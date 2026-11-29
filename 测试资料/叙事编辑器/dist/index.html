@@ -1,0 +1,140 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>外境 · 叙事试场</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="style.css">
+  <script src="vendor/moveable.min.js" defer></script>
+  <script src="vendor/matter.min.js" defer></script>
+  <script src="sample.js" defer></script>
+  <script src="runtime.js" defer></script>
+  <script src="reading.js" defer></script>
+  <script src="physics.js" defer></script>
+  <script src="physical-session.js" defer></script>
+  <script src="app.js" defer></script>
+  <script src="reading-editor.js" defer></script>
+  <script src="pose-editor.js" defer></script>
+  <script src="player-source.js" defer></script>
+  <script src="packaging.js" defer></script>
+  <script src="image-cut.js" defer></script>
+</head>
+<body>
+  <header class="header">
+    <div class="brand"><span class="brand-mark" aria-hidden="true">◩</span><div><h1>叙事试场</h1><span>外境 / 功能验证</span></div></div>
+    <div class="header-actions">
+      <button id="import-project">打开项目</button>
+      <button id="save-project">保存项目</button>
+      <details id="package-menu"><summary>模板与发布</summary><div class="package-actions">
+        <button id="export-template">另存当前场景为模板</button><button id="import-template">导入场景模板</button>
+        <button id="add-letter-scene">套用修订书信模板</button><button id="add-blackout-scene">套用涂黑留词模板</button>
+        <button id="export-player">导出离线作品 HTML</button>
+      </div></details>
+      <button id="mode" class="primary">进入试玩</button>
+      <button id="restart" hidden>重置试玩</button>
+      <details id="world-menu" hidden><summary>落字互动</summary><div class="world-actions">
+        <form id="drop-text-form"><div id="deposit-tools">
+          <label for="deposit-text">要投放的文字</label><input id="deposit-text" maxlength="180" placeholder="输入一句话，再投放到当前页面">
+          <div class="actions"><button type="submit">从上方投放</button><button id="drop-at-point" type="button" aria-pressed="false">点击画布投放</button></div>
+        </div></form>
+        <label for="world-pointer">鼠标方式</label><select id="world-pointer"><option value="grab">按住拖动</option><option value="brush">扫过拨动</option></select>
+        <div class="actions"><button id="pause-physics">暂停物理</button><button id="step-physics" disabled>步进一帧</button><button id="undo-drop" disabled>收回最近一批投放</button></div>
+        <output id="world-stats">本页 0 个字块</output>
+        <div class="actions"><button id="save-progress">保存试玩进度</button><button id="open-progress">打开试玩进度</button><button id="clear-deposits">清掉本页落字</button></div>
+        <span id="world-status" role="status"></span>
+      </div></details>
+      <button id="release-text" hidden>释放本页文字</button><button id="restore-text" hidden>恢复排版</button>
+    </div>
+  </header>
+  <main id="workspace" class="workspace">
+    <aside id="library" class="sidebar" aria-label="场景与图层">
+      <section class="scenes">
+        <div class="section-title"><h2>场景</h2><button id="add-scene" class="square" aria-label="新增场景" title="新增场景">＋</button></div>
+        <button id="add-reading-scene" class="wide-button">新建阅读场景</button>
+        <button id="add-window-scene" class="wide-button">套用挖孔批注模板</button>
+        <div id="scenes" class="list"></div>
+      </section>
+      <section class="layers">
+        <div class="section-title"><h2>图层</h2><span id="layer-count"></span></div>
+        <div class="layer-tools" aria-label="新增图层">
+          <button data-add="text" title="新增文字">文字</button>
+          <button data-add="symbol" title="新增符号">符号</button>
+          <button data-add="shape" title="新增几何图块">图块</button>
+          <button data-add="image" title="导入图片">图片</button>
+          <button data-add="hotspot" title="新增透明热区">热区</button>
+        </div>
+        <div id="layers" class="list layer-list"></div>
+      </section>
+    </aside>
+    <section id="stage-panel" class="stage-panel" aria-label="场景画布">
+      <div class="stage-bar"><span id="stage-mode">编辑画布</span><span id="scene-readout"></span><span id="size-readout"></span></div>
+      <div id="viewport" class="viewport" tabindex="0" aria-label="可滚动的画布">
+        <div id="surface" class="surface"><div id="stage" class="stage">
+          <div id="objects"></div><div id="reading-particles" aria-hidden="true"></div><div id="physics-bodies" aria-hidden="true"></div>
+          <div id="annotation" hidden>
+            <div id="annotation-line" aria-hidden="true"></div>
+            <aside id="annotation-card" aria-label="页边批注">
+              <header><span class="note-caption">页边批注</span><button id="annotation-close" type="button" aria-label="关闭批注">×</button></header>
+              <p id="annotation-text"></p>
+              <button id="annotation-use" type="button"></button><button id="annotation-drop" type="button" hidden>再投放这个词</button><button id="annotation-next" type="button">进入后续场景</button>
+            </aside>
+          </div>
+        </div></div>
+      </div>
+      <div class="stage-foot"><span id="stage-help"></span><span id="status" role="status"></span></div>
+    </section>
+    <aside id="properties" class="sidebar properties" aria-label="属性与交互">
+      <div class="tabs">
+        <button data-tab="object" class="active">对象</button>
+        <button data-tab="rules">交互</button>
+        <button data-tab="scene">场景</button>
+        <button data-tab="physics">物理</button>
+      </div>
+      <div id="inspector" class="inspector"></div>
+    </aside>
+  </main>
+  <input id="project-file" type="file" accept=".json,application/json" hidden>
+  <input id="template-file" type="file" accept=".json,application/json" hidden>
+  <input id="physics-preset-file" type="file" accept=".json,application/json" hidden>
+  <input id="progress-file" type="file" accept=".json,application/json" hidden>
+  <script id="embedded-project" type="application/json"></script>
+  <dialog id="pose-editor" aria-labelledby="pose-heading">
+    <header class="reading-editor-header"><h2 id="pose-heading">拼贴运动预览</h2><button id="pose-cancel">取消</button></header>
+    <div class="pose-main"><div id="pose-screen"><div id="pose-world"></div></div>
+      <div id="pose-controls"></div></div>
+    <footer class="reading-editor-footer"><div class="actions"><button id="pose-play">播放动画</button><label for="pose-progress">进度</label><input id="pose-progress" type="range" min="0" max="100" value="100"><output id="pose-percent">100%</output></div><button id="pose-save" class="primary">保存姿态</button></footer>
+  </dialog>
+  <input id="asset-file" type="file" accept="image/png,image/jpeg,image/webp,image/gif,image/avif,image/svg+xml" hidden>
+  <input id="font-file" type="file" accept=".woff,.woff2,.ttf,.otf" hidden>
+  <dialog id="reading-editor" aria-labelledby="reading-title">
+    <form id="reading-form">
+      <header class="reading-editor-header"><h2 id="reading-title">编辑正文与批注</h2><button id="reading-cancel" type="button">取消</button></header>
+      <div class="reading-editor-grid">
+        <section>
+          <label class="field" for="reading-body">1. 写正文，用鼠标或键盘选中可点击的词句</label>
+          <textarea id="reading-body" rows="10" placeholder="在这里输入或粘贴正文。" required></textarea>
+          <button id="reading-add-anchor" type="button">给选中文字加批注</button>
+          <div id="reading-anchor-list" class="list" aria-label="已添加的批注"></div>
+        </section>
+        <section id="reading-settings" aria-label="批注设置"></section>
+      </div>
+      <footer class="reading-editor-footer">
+        <span id="reading-status" role="status"></span>
+        <div class="actions"><button type="submit" value="save">保存</button><button class="primary" type="submit" value="play">保存并试玩</button></div>
+      </footer>
+    </form>
+  </dialog>
+  <dialog id="cut-dialog" aria-labelledby="cut-title" aria-describedby="cut-status">
+    <h2 id="cut-title">圈选拆层</h2>
+    <p id="cut-status" role="status"></p>
+    <canvas id="cut-preview" aria-label="在图片上依次标记多边形选区的顶点"></canvas>
+    <div class="actions cut-actions">
+      <button id="cut-cancel" autofocus>取消</button>
+      <button id="cut-undo" disabled>撤回上一个点</button>
+      <button id="cut-confirm" class="primary" disabled>拆成新图层</button>
+    </div>
+  </dialog>
+  <style id="custom-style"></style>
+</body>
+</html>
