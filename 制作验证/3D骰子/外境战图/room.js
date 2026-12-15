@@ -13147,7 +13147,7 @@ function detachedLeft(){
  if(down){pending=data;return}
  let scroll=[...root.querySelectorAll('.camp,.tickets')].map(el=>[el.scrollTop,el.scrollLeft])
  let fragment=document.createRange().createContextualFragment(data.html)
- root.dataset.skin=data.skin||0;root.replaceChildren(fragment)
+ for(let cls of ['simple','director','passenger','hasInbox'])root.classList.toggle(cls,data.flags?.includes(cls));root.dataset.skin=data.skin||0;root.replaceChildren(fragment)
  root.querySelectorAll('.camp,.tickets').forEach((el,i)=>{if(scroll[i]){el.scrollTop=scroll[i][0];el.scrollLeft=scroll[i][1]}})
  root.querySelectorAll('[data-command]').forEach(el=>{
  el.onclick=e=>{e.preventDefault();post({command:el.dataset.command})}
@@ -13172,7 +13172,7 @@ function floatingController(obr,root,mainSize,rightMove){
  frame=0;if(!float||!bc)return
  let snap=document.createElement('div');commands.clear()
  for(let source of root.children){
- if(!source.matches('.bar:not(#match),.dispatch,.columns,.roleDesk,.toolsBar'))continue
+ if(!source.matches('.bar:not(#match),.dispatch,.columns,.roleDesk,.toolsBar,.routeCard'))continue
  let clone=source.cloneNode(true),els=clone.querySelectorAll('button,input')
  source.querySelectorAll('button,input').forEach((real,j)=>{
  let n=els[j]
@@ -13182,7 +13182,7 @@ function floatingController(obr,root,mainSize,rightMove){
  })
  snap.append(clone)
  }
- bc.postMessage({html:snap.innerHTML,where,skin:root.dataset.skin})
+ bc.postMessage({html:snap.innerHTML,where,flags:[...root.classList],skin:root.dataset.skin})
  }
  function update(){if(float&&!frame)frame=requestAnimationFrame(mirror)}
  new MutationObserver(update).observe(root,{childList:true,subtree:true,characterData:true,attributes:true,attributeFilter:['hidden','disabled','class']})
@@ -13246,7 +13246,7 @@ function outcomeDesk(box,send){
  <div class="boothRow"><input class="phase" maxlength="22" placeholder="阶段" aria-label="当前阶段"><input class="condition" maxlength="56" placeholder="状态，如虚弱、燃烧" aria-label="当前状态"></div>
  <div class="boothRow"><label><input type="checkbox" class="down"> 当前倒地</label><button data-op="status">更新棋子</button></div>
  <div class="boothRow"><select class="pairLog" aria-label="本轮交锋"></select><button data-op="replay">地图回放</button></div>
- <div class="rollRead"></div>
+ <div class="scoreStrip"></div><div class="rollRead"></div>
  <div class="boothRow"><input class="damage" inputmode="decimal" maxlength="12" placeholder="所受伤害" aria-label="本次所受伤害"><label><input type="checkbox" class="knock"> 此次击倒</label><button data-op="damage">记入战报</button></div>
  <small class="rulingTip"></small>`
  box.querySelector('.onAir').after(panel)
@@ -13270,6 +13270,12 @@ function outcomeDesk(box,send){
  const l=rows.find(x=>x.key===pair.value),hit=l?.hits?.[l.ids.indexOf(who.value)]
  const sig=JSON.stringify([l?.key,who.value,hit])
  if(hitKey!==sig){hitKey=sig;q('.damage').value=hit?.damage??'';q('.knock').checked=!!hit?.down}
+ let strip=q('.scoreStrip');strip.replaceChildren()
+ if(l?.tot)for(let i of [0,1]){
+ let cell=document.createElement('div'),name=document.createElement('span'),n=document.createElement('b'),tag=document.createElement('small')
+ name.textContent=l.names[i];n.textContent=l.tot[i];tag.textContent=l.win<0?'平局':l.win===i?'胜出':'失败'
+ cell.classList.toggle('winner',l.win===i);cell.append(name,n,tag);strip.append(cell)
+ }
  q('.rollRead').textContent=l?.summary||'暂无该棋子的正式交锋'
  q('.rulingTip').textContent=model.block||'向全桌公开。此次击倒会同步勾选当前倒地，起身请单独更新棋子。'
  for(let op of ['damage','status','replay'])q('[data-op='+op+']').disabled=model.busy||!u||(op==='replay'?model.playing||!l:!!model.block||op==='damage'&&!l)
@@ -13299,12 +13305,133 @@ function outcomeDesk(box,send){
  }
 }
 
+// Visual navigation. All actions delegate to the existing room controller.
+function stationIcon(key){
+ const paths={
+ team:'M3 20v-2q0-5 6-5t6 5v2M9 3a4 4 0 1 0 .01 0M16 4q6 3 0 7m1 3q5 1 4 6',
+ clash:'M4 4l16 16M4 20L20 4M14 4h6v6M4 14v6h6',
+ dice:'M12 2l9 5v10l-9 5-9-5V7zM3 7l9 5 9-5M12 12v10M12 6v1M7 13v1m10-1v1',
+ stage:'M2 4h20v16H2zM3 5q2 6 5 7l-4 7M21 5q-2 6-5 7l4 7M9 15l3-6 3 6z',
+ music:'M9 16V5l11-2v11M9 16a3.5 3 0 1 1-7 0 3.5 3 0 1 1 7 0M20 14a3.5 3 0 1 1-7 0 3.5 3 0 1 1 7 0',
+ book:'M6 21h14V3H6q-3 0-3 3v13q0-2 3-2h14M8 7h7M8 11h5',
+ state:'M12 2l9 4v6q-1 6-9 10-8-4-9-10V6zM7 12h3l2-4 2 8 1-4h2',
+ tools:'M4 5h6v6H4zM15 5h5v6h-5zM4 15h6v5H4zM15 15h5v5h-5z',
+ cue:'M3 4h18v16H3zM9 8l7 4-7 4z',
+ eye:'M2 12Q12-3 22 12 12 27 2 12M15 12a3 3 0 1 1-6 0 3 3 0 1 1 6 0'
+ }
+ const svg=document.createElementNS('http://www.w3.org/2000/svg','svg')
+ svg.setAttribute('viewBox','0 0 24 24');svg.setAttribute('aria-hidden','true')
+ const path=document.createElementNS(svg.namespaceURI,'path');path.setAttribute('d',paths[key]);svg.append(path)
+ return svg
+}
+function drawAssignments(board,units,list,selected,photo,title,token,choose){
+ const groups=[0,1].map(i=>units.filter(u=>u.side===i&&token(u.id)))
+ const rows=Math.max(1,...groups.map(g=>g.length))
+ const pos=new Map(),height=rows*60
+ board.className='assignmentMap';board.replaceChildren()
+ for(let [i,team] of groups.entries()){
+ let col=document.createElement('div');col.className='side'+i;board.append(col)
+ team.forEach((u,j)=>{
+ let card=document.createElement('button'),label=document.createElement('span')
+ card.dataset.id=u.id;card.dataset.caption=title(u.id);card.append(photo(token(u.id)),label)
+ label.textContent=title(u.id);let sub=document.createElement('small')
+ sub.textContent=(i?'乙':'甲')+(j+1)+(u.id.startsWith('demo')?'':' · '+u.id.slice(-4));label.append(sub)
+ card.title=title(u.id)+(u.target?' → '+title(u.target):' · 待命')
+ card.setAttribute('aria-pressed',String(u.id===selected));card.onclick=()=>choose(u)
+ col.append(card);pos.set(u.id,30*(rows-team.length)+j*60+30)
+ })
+ }
+ let ns='http://www.w3.org/2000/svg',svg=document.createElementNS(ns,'svg')
+ svg.setAttribute('viewBox','0 0 120 '+height);svg.setAttribute('preserveAspectRatio','none');svg.style.height=height+'px'
+ function add(tag,attrs){
+ const el=document.createElementNS(ns,tag);for(let [k,v] of Object.entries(attrs))el.setAttribute(k,v);svg.append(el);return el
+ }
+ for(let [index,p] of list.entries()){
+ let y=pos.get(p.a.id),z=pos.get(p.b.id)
+ if(y==null||z==null)continue
+ let attr={fill:'none','stroke-linecap':'round',d:'M4 '+y+' C57 '+y+' 63 '+z+' 116 '+z}
+ let gold='#ffd16c',red='#ff8963',col=p.dir==='a'?gold:p.dir==='b'?red:'#fff1c4'
+ const line=add('path',{...attr,stroke:'#0b0808','stroke-width':6})
+ let trace=add('path',{...attr,stroke:col,'stroke-width':2.5})
+ if(p.dir!=='a')add('path',{d:'M0 '+y+' l14 -6 -3 6 3 6 Z',fill:red})
+ if(p.dir!=='b')add('path',{d:'M120 '+z+' l-14 -6 3 6 -3 6 Z',fill:gold})
+ const x=p.dir==='b'?88:32,t=p.dir==='b'?.76:.24
+ const v=y+(z-y)*t*t*(3-2*t)
+ add('circle',{cx:x,cy:v,r:10,fill:'#18120e',stroke:col})
+ add('text',{x,y:v+4,'text-anchor':'middle',fill:col,'font-size':13}).textContent=index+1
+ if([p.a.id,p.b.id].includes(selected)){trace.setAttribute('stroke-width','4');line.setAttribute('stroke-width','8')}
+ }
+ board.insertBefore(svg,board.lastChild)
+}
+
+function guideBooth(box,groups){
+ const tabs=document.createElement('nav');tabs.className='sceneTabs'
+ const entries=[[4,'state','战况'],[0,'stage','舞台'],[1,'music','音乐'],[2,'cue','场次'],[3,'dice','干涉']]
+ let current=0,all=false,stamp,prior=0,queued=false
+ const words=['先看预览，点「布景」同步给全桌。','播放与暂停影响全桌，收听音量由个人设置。','先选场次，点「开演」同步场景与配乐。','预约后，下一组在公布前等待你确认。','先选受伤方，再选交锋。更新棋子会同步给全桌。']
+ const hint=box.querySelector('.onAir')
+ hint.before(tabs)
+ const caption=document.createElement('div');caption.className='guideTip';tabs.after(caption)
+ function paint(){
+ box.classList.toggle('onePane',!all)
+ for(let b of tabs.children){
+ let i=+b.dataset.index
+ b.hidden=groups[i].hidden&&!(i===3&&queued)
+ b.setAttribute('aria-pressed',String(!all&&i===current))
+ groups[i].classList.toggle('activePane',i===current)
+ }
+ caption.textContent=all?'':words[current]
+ }
+ function show(i){
+ current=i;groups[i].open=true;paint()
+ }
+ for(let [i,icon,label] of entries){
+ let b=document.createElement('button');b.dataset.index=i;b.append(stationIcon(icon),label)
+ b.onclick=()=>{show(i);if(all)groups[i].scrollIntoView({block:'nearest'})}
+ tabs.append(b)
+ }
+ const toggle=document.createElement('button')
+ toggle.onclick=()=>{all=!all;toggle.textContent=all?'分栏':'展开全部';paint()}
+ toggle.textContent='展开全部';box.querySelector('.boothBar').append(toggle)
+ const scene=document.createElement('div');scene.className='sceneWindow'
+ scene.innerHTML='<canvas width="840" height="246"></canvas><div><small>STAGE　/　本机预览</small><b></b></div>'
+ groups[0].querySelector('summary').after(scene)
+ const canvas=scene.querySelector('canvas'),pen=canvas.getContext('2d'),weather=box.querySelector('.weather')
+ const ranges=[...box.querySelectorAll('.faders input')]
+ let timer=0
+ function draw(){
+ scene.querySelector('b').textContent=weather.value
+ pen.clearRect(0,0,840,246)
+ paintVillage(pen,840,246,{layers:ranges.map(x=>Number(x.value)),speed:1},performance.now())
+ }
+ const visible=new IntersectionObserver(([e])=>{
+ clearInterval(timer);if(e.isIntersecting){draw();if(!matchMedia('(prefers-reduced-motion: reduce)').matches)timer=setInterval(draw,80)}
+ })
+ visible.observe(scene);weather.addEventListener('change',draw);ranges.forEach(x=>x.addEventListener('input',draw))
+ window.addEventListener('pagehide',()=>{clearInterval(timer);visible.disconnect()},{once:true})
+ return {
+ layout(){
+ if(groups[current].hidden)current=entries.find(([i])=>!groups[i].hidden)?.[0]??0
+ if(!all)groups[current].open=true
+ paint()
+ },
+ update(view){
+ let id=view.review?.nonce
+ const last=view.ruling.logs.at(-1)?.key
+ if(id&&!queued){prior=current;queued=true;groups[3].hidden=false;show(3)}
+ if(!id&&queued){queued=false;show(prior)}
+ if(last&&last!==stamp&&!queued&&!groups[4].hidden)show(4)
+ stamp=last
+ }
+ }
+}
+
 // Local inspector view. The room controller validates and executes every command.
 function makeBooth(node,send){
  const box=document.createElement('div')
  box.className='booth';box.hidden=true
  node.querySelector('.personal').before(box)
- box.innerHTML=`<div class="boothBar"><b>常态调试</b><span class="liveName"></span><button data-op="layout">布局</button></div>
+ box.innerHTML=`<div class="boothBar"><b>当前</b><span class="liveName"></span><button data-op="layout">布局</button></div>
  <div class="layoutOpts" hidden><div>骰池 <select class="poolMode"><option value="mini">简报</option><option value="full">完整</option><option value="off">收起</option></select></div><div class="choices"></div></div>
  <div class="onAir" role="status"></div>
  <details open><summary>舞台　/　手动</summary>
@@ -13322,6 +13449,7 @@ function makeBooth(node,send){
  <details open class="review"><summary>对拼干涉　/　试验</summary><button data-op="arm">下一组复核</button><div class="reviewDice"></div></details>`
  const ruling=outcomeDesk(box,sendOp)
  const q=s=>box.querySelector(s),groups=[...box.querySelectorAll('details:not(.ruling)'),box.querySelector('.ruling')]
+ const navigatorPanel=guideBooth(box,groups)
  let view,owner='',layout={},rev='',locked=false
  const prefs=()=>{try{localStorage.setItem('wm:booth/'+owner,JSON.stringify(layout))}catch{}}
  function paintLayout(){
@@ -13331,7 +13459,7 @@ function makeBooth(node,send){
  let el=node.querySelector(sel);el.hidden=!(layout[k]??(k!=='mine'))
  if(k==='reports')el.previousElementSibling.querySelector('b').hidden=el.hidden
  }
- groups.forEach((g,i)=>{g.hidden=layout['hide'+i]===true;g.open=!layout['fold'+i]})
+ groups.forEach((g,i)=>{g.hidden=layout['hide'+i]===true;g.open=!layout['fold'+i]});navigatorPanel.layout()
  }
  function setup(){
  try{layout=JSON.parse(localStorage.getItem('wm:booth/'+owner)||'{}')||{}}catch{layout={}}
@@ -13344,7 +13472,7 @@ function makeBooth(node,send){
  }
  paintLayout()
  }
- groups.forEach((g,i)=>g.ontoggle=()=>{if(!owner)return;layout['fold'+i]=!g.open;prefs()})
+ groups.forEach((g,i)=>g.ontoggle=()=>{if(!owner||box.classList.contains('onePane'))return;layout['fold'+i]=!g.open;prefs()})
  function mode(value){layout.pool=value;paintLayout();prefs();node.querySelector('.fold').textContent=({full:'骰池 · 完整',mini:'骰池 · 简报',off:'骰池 · 收起'})[value]}
  q('.poolMode').onchange=e=>mode(e.target.value)
  function options(sel,entries){
@@ -13396,8 +13524,8 @@ function makeBooth(node,send){
  view=data.booth
  if(owner!==(data.prefix||'dm')){owner=data.prefix||'dm';setup();mode(layout.pool||'mini')}
  locked=view.busy;for(let btn of box.querySelectorAll('button[data-op]'))btn.disabled=locked&&!['layout','next','follow','arm','break','confirm','undo'].includes(btn.dataset.op);box.dataset.reply=view.reply||''
- ruling.update(view.ruling,data.prefix)
- q('.onAir').textContent=view.message||'手动调节与场次预设独立于战斗编排'
+ ruling.update(view.ruling,data.prefix);navigatorPanel.update(view)
+ q('.onAir').textContent=view.message||''
  q('.liveName').textContent=view.label
  q('[data-op=pause]').textContent=view.paused?'继续':'暂停'
  options(q('.actor'),[['','无指定人物'],...data.choices.map(([id,name])=>[id,name])])
@@ -14876,6 +15004,8 @@ function archiveFile(data){
 
 function squad(obr,buildLabel,curve,legacy){
  const offline=!obr,passengerDemo=offline&&new URLSearchParams(location.search).has('player'),root=document.createElement('article'),key='cn.westmarch/formation2',marker=key+'/result',tag=key+'/arrows'
+ const learning=offline&&!passengerDemo&&new URLSearchParams(location.search).has('learn')
+ root.classList.toggle('learning',learning)
  root.id='squad'
  root.innerHTML=`<div class="bar"><b>外境　/　调度台</b><span id="network"></span><button id="mine">我的能力</button><button id="recap">战报</button><button id="backPair">双人模式</button></div>
  <div class="bar" id="admin"><button id="assign">棋子编队</button><button id="saveTeam">发布编队</button><label><input id="live" type="checkbox">实时共享</label><button id="removeMarks">清除结果</button><button id="settle" class="primary">拼点并标记</button></div>
@@ -14949,6 +15079,7 @@ function squad(obr,buildLabel,curve,legacy){
  })}
  }
  function updateBoard(){
+ drawGuide()
  let busy=playing||remote
  for(let id of ['inbox','undoRound'])$(id).hidden=!host
  $('inbox').textContent='提案 '+proposals.length
@@ -14973,22 +15104,49 @@ function squad(obr,buildLabel,curve,legacy){
  if(!list.length)ticketBar.textContent='待发车　·　拖动头像指向对手，或声明行动'
  }
  function planOrder(){
- let list=ordered(),area=box('行程表 · 交锋顺序')
+ const draft=structuredClone(state.units),area=box('交锋图 · 指定目标与顺序')
+ const info=document.createElement('p'),board=document.createElement('div'),footer=document.createElement('div'),sequence=document.createElement('div')
+ let picked=null,list=[],order=ordered().map(pairKey)
+ const version=revision
+ function chooseDraft(a){
+ if(!host||playing||!a)return
+ if(!picked||picked.side===a.side){picked=picked===a?null:a}
+ else{
+ if(picked.kind&&!['拦截','交锋'].includes(picked.kind))Object.assign(picked,{kind:'交锋',object:'',move:'',motif:'素描'})
+ picked.target=a.id;picked=null
+ }
+ paint()
+ }
  function paint(){
- area.replaceChildren()
+ info.textContent=picked?'已选 '+title(picked.id)+'，点另一侧头像指定目标。':'先点行动者，再点对手。双向箭头表示双方互相指定。'
+ list=pairs(draft).sort((a,b)=>{const rank=p=>order.includes(pairKey(p))?order.indexOf(pairKey(p)):Infinity;return rank(a)-rank(b)})
+ drawAssignments(board,draft,list,picked?.id,photo,title,token,chooseDraft)
+ sequence.replaceChildren();footer.replaceChildren()
+ if(!list.length)sequence.textContent='尚未指定目标'
  list.forEach((p,i)=>{
  let line=document.createElement('div');line.className='formLine'
- let name=document.createElement('span');name.textContent=(i+1)+'　'+title(p.a.id)+(p.dir==='both'?' ↔ ':p.dir==='a'?' → ':' ← ')+title(p.b.id)
+ let name=document.createElement('span')
+ name.textContent=(i+1)+'　'+title(p.a.id)+(p.dir==='both'?' ↔ ':p.dir==='a'?' → ':' ← ')+title(p.b.id)
  line.append(name)
- if(host)for(let d of [-1,1]){
- let btn=act(d<0?'上移':'下移',()=>{[list[i],list[i+d]]=[list[i+d],list[i]];paint()})
- btn.disabled=!list[i+d];line.append(btn)
+ for(let d of [-1,1]){
+ let btn=act(d<0?'↑':'↓',()=>{[list[i],list[i+d]]=[list[i+d],list[i]];order=list.map(pairKey);paint()})
+ btn.title=d<0?'提前':'延后';btn.disabled=!list[i+d];line.append(btn)
  }
- area.append(line)
+ sequence.append(line)
  })
- if(!list.length)area.textContent='暂无交锋'
- else if(host)area.append(act('应用顺序',()=>{state.order=list.map(pairKey);$('sheet').close();changed()}))
+ if(picked?.target)footer.append(act('撤销该目标',()=>{picked.target='';picked=null;paint()}))
+ let applyOrder=act($('live').checked?'应用并共享':'应用编排',()=>{
+ if(!host||playing||version!==revision||draft.some(u=>!unit(u.id)||u.target&&!token(u.target))){info.textContent='编队已改变，请关闭后重开交锋图。';return}
+ for(let u of draft)if(unit(u.id).target!==u.target)Object.assign(unit(u.id),{target:u.target,kind:u.kind||'',move:u.move||'',object:u.object||'',motif:u.motif||''})
+ state.order=list.map(pairKey);chosen='';$('sheet').close();changed()
+ })
+ applyOrder.className='primary';footer.append(applyOrder)
  }
+ area.append(info,board,footer,sequence)
+ bindDrag(board,'button[data-id]','button[data-id]',(a,b)=>{
+ let actor=draft.find(u=>u.id===a.dataset.id),to=draft.find(u=>u.id===b.dataset.id)
+ if(actor&&to&&actor.side!==to.side){picked=actor;chooseDraft(to)}
+ })
  paint()
  }
  function validProposal(p){
@@ -15499,14 +15657,120 @@ function squad(obr,buildLabel,curve,legacy){
  root.dataset.skin=styleIndex();toolsBar.replaceChildren();toolsBar.hidden=!uid
  if(!uid)return
  toolsBar.append(act('乘客证',characterDesk),act('历石存档',archiveDesk))
+ toolsBar.firstChild.className='openCard';toolsBar.lastChild.className='openArchive'
  if(!host)playerTools()
  if(host){
  reelButtons();toolsBar.append(act('印记与音效',accentsDesk),act('时间轴',timelineDesk),act('怪物档案',()=>phaseDesk()),act('快捷栏',bindKeys))
+ for(let b of toolsBar.children)if(['印记与音效','时间轴','怪物档案','快捷栏'].includes(b.textContent))b.className='catalogueItem'
  const opts=new Map(quickOptions()),keys=sessionBook.keys?.[show?.preset||state.weather?.preset||'常态']||['arm','pause']
  for(let [i,k] of keys.entries())if(opts.has(k)){
  let b=act((i+1)+' '+(k==='arm'&&armed?'已预约复核':opts.get(k)),()=>runQuick(k));b.className='fastKey';toolsBar.append(b)
  }
  }
+ }
+
+ const guide=document.createElement('section')
+ guide.className='routeCard'
+ const heading=root.querySelector('.bar')
+ heading.after(guide)
+ let simple=true
+ try{simple=localStorage.getItem('wm:guide')!=='full'}catch{}
+ if(learning)simple=true
+ const switchView=act('',()=>{
+ simple=!simple
+ try{localStorage.setItem('wm:guide',simple?'simple':'full')}catch{}
+ drawGuide()
+ })
+ const catalogue=act('找工具',openCatalogue)
+ catalogue.prepend(stationIcon('tools'))
+ catalogue.className='findTool';switchView.className='switchView'
+ heading.append(catalogue,switchView)
+ if(offline&&!passengerDemo){let demo=act(learning?'退出练习':'跟做一次',()=>location.search=learning?'?team':'?team&learn');demo.className='learnEntry';heading.append(demo)}
+ function openCatalogue(){
+ const area=box('要做什么？')
+ const groups=host?[
+ ['team','带团准备',[['棋子编队','从地图分出两队','assign'],['怪物档案','存阶段、改头像、查伤害'],['乘客证','绑定人物和能力'],['历石存档','换图、备份与恢复']]],
+ ['clash','处理交锋',[['声明行动','指定行动与目标','declare'],['交锋图','连线指定目标与顺序','order'],['战报','查看原骰与伤害','recap'],['回退','恢复上一轮前的编排','undoRound'],['保存编队',offline?'保留在本机':'同步给全桌','saveTeam']]],
+ ['stage','现场演出',[['场景','地图标记与氛围','scenery'],['留声机','曲库与收听音量','openScore'],['导演台','编辑场次与字幕','directorDesk'],['时间轴','串联镜头、音乐与转场'],['印记与音效','换主题、播放音效'],['私密提词','只有本机可见','gmMemo']]],
+ ['tools','个人设置',[['快捷栏','绑定常用操作'],['面板设置','调整左栏显示','workbench'],['我的能力','个人备忘','mine'],['双人模式','退出群战','backPair']]]
+ ]:[
+ ['team','我的角色',[['选择角色','绑定地图棋子','pickSelf'],['乘客证','记录秘仪、仪轨和资源'],['我的能力','个人备忘','mine'],['历石存档','导出或恢复角色卡']]],
+ ['clash','本轮行动',[['声明行动','提交给主持人','myTurn'],['战报','查看双方的原骰和伤害','recap'],['收听设置','开启音乐与环境声','openScore']]]
+ ]
+ const grid=document.createElement('div');grid.className='toolGrid'
+ for(let [icon,title,rows] of groups){
+ const h=document.createElement('h3');h.append(stationIcon(icon),title);grid.append(h)
+ for(let [label,sub,id] of rows){
+ const target=id?$(id):[...toolsBar.children].find(x=>x.textContent===label)
+ if(!target||target.hidden&&id==='backPair')continue
+ const b=act(label,()=>{$('sheet').close();target.click()})
+ b.disabled=target.disabled
+ let detail=document.createElement('small');detail.textContent=sub;b.append(detail);grid.append(b)
+ }
+ }
+ area.append(grid)
+ }
+ function drawGuide(){
+ root.classList.toggle('simple',simple);switchView.textContent=simple?'全部功能':'简洁模式'
+ guide.replaceChildren();guide.hidden=!simple
+ if(!simple)return
+ const ready=state.units.filter(u=>token(u.id)),n=ordered().length,done=state.log.length
+ const teams=ready.some(u=>u.side===0)&&ready.some(u=>u.side===1)
+ let step=!teams?0:n||playing?2:done?3:1
+ let mine=own()
+ const hero=document.createElement('div');hero.className='routeHero'
+ let index=document.createElement('small'),titleLine=document.createElement('strong'),tip=document.createElement('span')
+ index.textContent=(host?'调度台':'乘客席')+'　/　'+(playing||done&&!n?'第 '+state.round+' 轮':'第 '+(state.round+1)+' 轮')+(offline?'　·　单机演练':'')
+ if(host){
+ titleLine.textContent=review?'等待复核':resume?'交锋暂停':playing?'交锋 '+currentStep+' / '+totalSteps:chosen?'选择 '+title(chosen)+' 的目标':trials.length?'试掷完成':!teams?'先把棋子分成两队':n?n+' 组交锋待结算':done?'本轮已结算':'指定第一组交锋'
+ tip.textContent=review?'右栏点骰调整，或使用「原骰继续」。':playing?'可以在组后暂停，记录伤害或切换阶段。':chosen?'点击另一队的头像。再点自己可取消。':trials.length?'试掷只在本机显示，正式结算会重新掷骰。':!teams?'点「棋子编队」，将双方分别放入甲、乙两队。':n?'拖头像改目标。先试掷看效果，再正式结算。':done?'在右侧「战况」记录伤害，或拖头像开始下一轮。':'从一方头像拖向对手，或依次点击双方头像。'
+ }else{
+ titleLine.textContent=mine?title(mine.id):'选一枚棋子作为自己'
+ tip.textContent=mine?'点能力或拖到目标头像，确认后才会发送。':'先选角色，再用乘客证记录能力。私人笔记仅保存在本机。'
+ }
+ if(learning){
+ const logged=state.log.some(l=>l.hits?.some(Boolean))
+ const part=logged?4:done?3:n||playing?2:1
+ index.textContent='练习　'+part+' / 4　 ·　不会写入战局'
+ titleLine.textContent=logged?'完成 · 去战报查看这次交锋':done?'给受伤方记一笔伤害':playing?'看双方保留的两颗骰':n?'点亮起的「本机结算」':chosen?'再点另一队的头像':'点击甲方「落选者」的头像'
+ tip.textContent=logged?'点「退出练习」返回原战局。':done?'在战况里选棋子，填写伤害，点「记入战报」。击倒由你决定。':n||playing?'骰子总分决定这次拼点胜负，伤害需要单独记录。':'两次点击就能指定目标，也可以拖动头像。'
+ root.dataset.lesson=part
+ const aside=root.querySelector('.inspector')
+ if(aside){
+ let tutorial=aside.querySelector('.lessonPath')
+ if(!tutorial){tutorial=document.createElement('div');tutorial.className='lessonPath';aside.querySelector('.dockTitle').after(tutorial)}
+ tutorial.replaceChildren()
+ let cast=document.createElement('div');cast.className='lessonScene'
+ let ids=chosen?[chosen,ready.find(u=>u.id!==chosen)?.id]:n?[ordered()[0].a.id,ordered()[0].b.id]:ready.map(u=>u.id)
+ for(let [i,id] of ids.entries()){
+ if(!token(id))continue
+ if(i)cast.append(n||done?'→':'···')
+ let person=act('',()=>choose(unit(id)));person.disabled=playing||!!done;person.className='side'+unit(id).side;person.append(photo(token(id)),title(id));cast.append(person)
+ }
+ tutorial.append(cast)
+ for(let [i,text] of ['指定目标','拼点结算','记录伤害','查看战报'].entries()){
+ let row=document.createElement('div');row.className=i+1<part?'passed':i+1===part?'present':''
+ let icon=document.createElement('b');icon.textContent=i+1<part?'✓':String(i+1)
+ row.append(icon,text);tutorial.append(row)
+ }
+ }
+
+ if(done&&!logged)hero.append(act('去记伤害',()=>{let tab=root.querySelector('.sceneTabs [data-index="4"]');tab.click();tab.scrollIntoView({block:'center'})}))
+ }
+ hero.prepend(index,titleLine,tip);guide.append(hero)
+ if(!host)return
+ const steps=document.createElement('div');steps.className='routeSteps'
+ for(let [i,[icon,label,id]] of [['team','棋子编队','assign'],['clash','交锋图','order'],['dice','正式结算','settle'],['book','战报','recap']].entries()){
+ let action=act(offline&&i===2?'本机结算':label,()=>{
+
+ $(id).click()
+ })
+ action.prepend(stationIcon(icon))
+ action.dataset.step=i;action.classList.toggle('next',i===step&&!playing&&(!learning||step===2||root.dataset.lesson==='4'))
+ action.disabled=i===3?!done:i===2?!n||playing:i===1?!teams||playing:playing
+ steps.append(action)
+ }
+ guide.append(steps)
  }
 
  function recordKey(l,i){return l.record||JSON.stringify([state.round,i,l.ids,l.pools])}
@@ -15520,7 +15784,7 @@ function squad(obr,buildLabel,curve,legacy){
  function rulingState(){
  return {busy:boothBusy,playing,block:blockRuling(),pick:inspected,
  units:state.units.filter(u=>token(u.id)).map(u=>({id:u.id,label:(u.side?'乙':'甲')+' · '+title(u.id)+' · '+u.id.slice(-4),phase:u.phase,condition:u.condition,down:u.down})),
- logs:state.log.map((l,i)=>({key:recordKey(l,i),ids:l.ids,hits:l.hits,label:'第 '+(i+1)+' 组　'+l.ids.map(title).join(' / '),summary:report(l)}))}
+ logs:state.log.map((l,i)=>({key:recordKey(l,i),ids:l.ids,names:l.ids.map(title),win:l.win,tot:l.tot,hits:l.hits,label:'第 '+(i+1)+' 组　'+l.ids.map(title).join(' / '),summary:report(l)}))}
  }
  async function adjudicate(b){
  let u=unit(b.subject),l=state.log.find((v,i)=>recordKey(v,i)===b.record),k=l?.ids.indexOf(b.subject),id=epoch
@@ -15549,7 +15813,7 @@ function squad(obr,buildLabel,curve,legacy){
  throw err
  }
  if(id!==epoch)return ''
- if(b.op==='damage')try{keepHit(l,k)}catch{note('本机履历保存失败')}
+ if(b.op==='damage'&&!learning)try{keepHit(l,k)}catch{note('本机履历保存失败')}
  render()
  if(state.log.length)$('match').textContent=report(state.log.at(-1))
  try{await marks(false,id)}catch{return '已保存，地图标签更新失败，请重试'}
@@ -15630,7 +15894,7 @@ function squad(obr,buildLabel,curve,legacy){
  review={...structuredClone(initial),initial,base:e.mods,original:e.pools,names:focus.map(title),nonce:crypto.randomUUID()}
  return new Promise(ok=>{
  $('release').hidden=false;proceed=()=>{$('release').hidden=true;let picked=review.cancel?null:arbiterPreview(review);review=null;proceed=null;ok(picked)}
- inspect();note('等待主持人复核 · 在右栏点骰或直接确认')
+ inspect();drawGuide();note('等待主持人复核 · 在右栏点骰或直接确认')
  })
  }
 
@@ -15645,7 +15909,7 @@ function squad(obr,buildLabel,curve,legacy){
  function paintRole(){
  root.classList.toggle('passenger',!host)
  root.classList.toggle('director',host)
- root.querySelector('.bar b').textContent=host?'外境　/　调度台':'外境　/　乘客席'
+ root.classList.toggle('hasInbox',!!proposals.length);root.querySelector('.bar b').textContent=host?'外境　/　调度台':'外境　/　乘客席'
  $('localWeather').hidden=host||!(state.weather||show);$('localWeather').textContent=hideWeather?'恢复动效':'隐藏动效'
  $('workbench').hidden=$('directorDesk').hidden=!host
  $('directorDesk').textContent=show?'导演台 · 演出中':'导演台'
@@ -15823,10 +16087,10 @@ function squad(obr,buildLabel,curve,legacy){
  s.onchange=load;load()
  body.append(hint,s,memo,act('保存到本机',()=>{try{if(memo.value)localStorage.setItem(storage(),memo.value);else localStorage.removeItem(storage());localStorage.setItem(prefix+'@mine',s.value);paintStudio();inspect();hint.textContent='已保存 · '+s.selectedOptions[0].text}catch{hint.textContent='未保存，请检查本地存储设置'}}))
  }
- function pairs(){
+ function pairs(units=state.units){
  let result=[]
- for(let u of state.units){
- let v=unit(u.target)
+ for(let u of units){
+ let v=units.find(x=>x.id===u.target)
  if(!v||u.side===v.side||!token(u.id)||!token(v.id))continue
  if(v.target===u.id&&u.side===1)continue
  result.push({a:u.side?v:u,b:u.side?u:v,dir:v.target===u.id?'both':u.side?'b':'a'})
@@ -15881,7 +16145,7 @@ function squad(obr,buildLabel,curve,legacy){
  waiting.add(payload.stamp)
  sending=sending.catch(()=>{}).then(async()=>{
  if(id!==epoch)return
- if(offline)localStorage.setItem(key,JSON.stringify(payload))
+ if(offline){if(!learning)localStorage.setItem(key,JSON.stringify(payload))}
  else{
  if(!host||await obr.player.getRole()!=='GM')throw Error('仅主持人可以发布')
  if(new TextEncoder().encode(JSON.stringify(payload)).length>14500)throw Error('战局记录过大，请精简编队或状态')
@@ -15967,7 +16231,7 @@ function squad(obr,buildLabel,curve,legacy){
  if(!token(a.id)||!token(b.id))continue
  let e=trayRoll();e=resolve({...e,mods:[a.mod,b.mod]})
  fast=false;currentStep++;focus=[a.id,b.id];render()
- if(armed){let picked=await reviewOnce(e);if(id!==epoch||run!==animation)return;if(!picked){note('已中断本组');continue}e=picked}
+ if(armed){let picked=await reviewOnce(e);if(id!==epoch||run!==animation)return;if(!picked){note('已中断本组');continue}e=picked;drawGuide()}
  $('match').textContent=title(a.id)+'　'+(dir==='both'?'↔':dir==='a'?'→':'←')+'　'+title(b.id)
  note((write?'正式':'试掷')+'　'+(log.length+1)+' / '+queue.length)
  await stage.open()
@@ -16008,10 +16272,15 @@ function squad(obr,buildLabel,curve,legacy){
  trials=[];clearTrial.hidden=true;inspected='';dock.roll(null);$('sheet').close();render();paintTray(ctx,null,0)
  try{
  if(offline){
- host=!passengerDemo;uid=host?'demo':'demo-player';loadBook();items=people.map((p,index)=>({id:'demo'+index,index,name:p.name,position:p}))
+ host=!passengerDemo;uid=learning?'demo-training':host?'demo':'demo-player';loadBook();items=people.map((p,index)=>({id:'demo'+index,index,name:p.name,position:p}))
  state.units=items.map((p,i)=>({id:p.id,mod:people[i].mod,side:+(i>=3),target:'demo'+(i+3)%6,fx:'',motif:motifs[[1,2,3,4,5,0][i]],move:['持握雷霆','余音','','','',''][i]}))
+ if(learning){items=items.filter(p=>[0,3].includes(p.index));state.units=state.units.filter(x=>token(x.id));for(let u of state.units)u.target=''}
  render();note(host?'独立演示 · 点击头像换目标，试掷不改记录':'乘客演示 · 选择自己的角色后声明行动')
- try{apply({[key]:JSON.parse(localStorage.getItem(key))})}catch{}
+ if(!learning)try{apply({[key]:JSON.parse(localStorage.getItem(key))})}catch{}
+ if(learning)note('练习场 · 随时可以退出')
+ const screen=new URLSearchParams(location.search).get('view')
+ if(screen==='plan'&&host)planOrder()
+ if(screen==='tools')openCatalogue()
  return
  }
  if(!await obr.scene.isReady()){note('等待场景');return}
@@ -16391,7 +16660,7 @@ else if(window.parent!==window&&new URLSearchParams(location.search).has('obrref
  root.querySelector('p').textContent=msg
  root.querySelector('button').onclick=()=>location.reload()
  }
- wait('正在连接 Owlbear · 本机版 3.5')
+ wait('正在连接 Owlbear · 本机版 3.6')
  let timer=setTimeout(()=>wait('未收到 Owlbear 房间握手，请刷新整个房间页面。'),7000)
  try{
  const {OBR,buildLabel,buildCurve}=localSDK()

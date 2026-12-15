@@ -3,7 +3,7 @@ function makeBooth(node,send){
  const box=document.createElement('div')
  box.className='booth';box.hidden=true
  node.querySelector('.personal').before(box)
- box.innerHTML=`<div class="boothBar"><b>常态调试</b><span class="liveName"></span><button data-op="layout">布局</button></div>
+ box.innerHTML=`<div class="boothBar"><b>当前</b><span class="liveName"></span><button data-op="layout">布局</button></div>
  <div class="layoutOpts" hidden><div>骰池 <select class="poolMode"><option value="mini">简报</option><option value="full">完整</option><option value="off">收起</option></select></div><div class="choices"></div></div>
  <div class="onAir" role="status"></div>
  <details open><summary>舞台　/　手动</summary>
@@ -21,6 +21,7 @@ function makeBooth(node,send){
  <details open class="review"><summary>对拼干涉　/　试验</summary><button data-op="arm">下一组复核</button><div class="reviewDice"></div></details>`
  const ruling=outcomeDesk(box,sendOp)
  const q=s=>box.querySelector(s),groups=[...box.querySelectorAll('details:not(.ruling)'),box.querySelector('.ruling')]
+ const navigatorPanel=guideBooth(box,groups)
  let view,owner='',layout={},rev='',locked=false
  const prefs=()=>{try{localStorage.setItem('wm:booth/'+owner,JSON.stringify(layout))}catch{}}
  function paintLayout(){
@@ -30,7 +31,7 @@ function makeBooth(node,send){
  let el=node.querySelector(sel);el.hidden=!(layout[k]??(k!=='mine'))
  if(k==='reports')el.previousElementSibling.querySelector('b').hidden=el.hidden
  }
- groups.forEach((g,i)=>{g.hidden=layout['hide'+i]===true;g.open=!layout['fold'+i]})
+ groups.forEach((g,i)=>{g.hidden=layout['hide'+i]===true;g.open=!layout['fold'+i]});navigatorPanel.layout()
  }
  function setup(){
  try{layout=JSON.parse(localStorage.getItem('wm:booth/'+owner)||'{}')||{}}catch{layout={}}
@@ -43,7 +44,7 @@ function makeBooth(node,send){
  }
  paintLayout()
  }
- groups.forEach((g,i)=>g.ontoggle=()=>{if(!owner)return;layout['fold'+i]=!g.open;prefs()})
+ groups.forEach((g,i)=>g.ontoggle=()=>{if(!owner||box.classList.contains('onePane'))return;layout['fold'+i]=!g.open;prefs()})
  function mode(value){layout.pool=value;paintLayout();prefs();node.querySelector('.fold').textContent=({full:'骰池 · 完整',mini:'骰池 · 简报',off:'骰池 · 收起'})[value]}
  q('.poolMode').onchange=e=>mode(e.target.value)
  function options(sel,entries){
@@ -95,8 +96,8 @@ function makeBooth(node,send){
  view=data.booth
  if(owner!==(data.prefix||'dm')){owner=data.prefix||'dm';setup();mode(layout.pool||'mini')}
  locked=view.busy;for(let btn of box.querySelectorAll('button[data-op]'))btn.disabled=locked&&!['layout','next','follow','arm','break','confirm','undo'].includes(btn.dataset.op);box.dataset.reply=view.reply||''
- ruling.update(view.ruling,data.prefix)
- q('.onAir').textContent=view.message||'手动调节与场次预设独立于战斗编排'
+ ruling.update(view.ruling,data.prefix);navigatorPanel.update(view)
+ q('.onAir').textContent=view.message||''
  q('.liveName').textContent=view.label
  q('[data-op=pause]').textContent=view.paused?'继续':'暂停'
  options(q('.actor'),[['','无指定人物'],...data.choices.map(([id,name])=>[id,name])])

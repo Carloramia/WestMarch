@@ -40,7 +40,7 @@ function detachedLeft(){
  if(down){pending=data;return}
  let scroll=[...root.querySelectorAll('.camp,.tickets')].map(el=>[el.scrollTop,el.scrollLeft])
  let fragment=document.createRange().createContextualFragment(data.html)
- root.dataset.skin=data.skin||0;root.replaceChildren(fragment)
+ for(let cls of ['simple','director','passenger','hasInbox'])root.classList.toggle(cls,data.flags?.includes(cls));root.dataset.skin=data.skin||0;root.replaceChildren(fragment)
  root.querySelectorAll('.camp,.tickets').forEach((el,i)=>{if(scroll[i]){el.scrollTop=scroll[i][0];el.scrollLeft=scroll[i][1]}})
  root.querySelectorAll('[data-command]').forEach(el=>{
  el.onclick=e=>{e.preventDefault();post({command:el.dataset.command})}
@@ -65,7 +65,7 @@ function floatingController(obr,root,mainSize,rightMove){
  frame=0;if(!float||!bc)return
  let snap=document.createElement('div');commands.clear()
  for(let source of root.children){
- if(!source.matches('.bar:not(#match),.dispatch,.columns,.roleDesk,.toolsBar'))continue
+ if(!source.matches('.bar:not(#match),.dispatch,.columns,.roleDesk,.toolsBar,.routeCard'))continue
  let clone=source.cloneNode(true),els=clone.querySelectorAll('button,input')
  source.querySelectorAll('button,input').forEach((real,j)=>{
  let n=els[j]
@@ -75,7 +75,7 @@ function floatingController(obr,root,mainSize,rightMove){
  })
  snap.append(clone)
  }
- bc.postMessage({html:snap.innerHTML,where,skin:root.dataset.skin})
+ bc.postMessage({html:snap.innerHTML,where,flags:[...root.classList],skin:root.dataset.skin})
  }
  function update(){if(float&&!frame)frame=requestAnimationFrame(mirror)}
  new MutationObserver(update).observe(root,{childList:true,subtree:true,characterData:true,attributes:true,attributeFilter:['hidden','disabled','class']})

@@ -34,6 +34,14 @@ f.onload=async()=>{
  try{
  let wait=()=>new Promise(r=>setTimeout(r,100)),assert=(ok,key)=>{if(!ok)throw Error(key+' '+find('activity')?.textContent)}
  await wait();await wait()
+ if(!find('squad').classList.contains('simple'))d.querySelector('.switchView').click()
+ assert(d.querySelector('.routeSteps .next').dataset.step==='0','guided start')
+ d.querySelector('.findTool').click()
+ assert(d.querySelectorAll('.toolGrid button').length>9,'catalogue')
+ find('sheet').close()
+ d.querySelector('.switchView').click()
+ assert(!find('squad').classList.contains('simple'),'advanced')
+ d.querySelector('.switchView').click()
  assert(find('assign')&&!find('admin').hidden,'GM')
  assert(find('squad').classList.contains('director'),'DM')
  find('gmMemo').click();find('sheetBody').querySelector('textarea').value='PRIVATE_TEST'
@@ -87,7 +95,19 @@ f.onload=async()=>{
  assert(!JSON.stringify(meta).includes('SECRET')&&JSON.stringify(meta).includes('wet'),'privacy')
  w.addEventListener('error',e=>out.textContent='JS '+e.message);let now=performance.now();w.requestAnimationFrame=fn=>setTimeout(()=>fn(now+=260),10)
  await wait();assert(find('squad').classList.contains('split'),'split')
+ d.querySelector('.routeSteps [data-step="1"]').click()
+ assert(d.querySelectorAll('.assignmentMap button').length===5&&d.querySelectorAll('.assignmentMap circle').length===2,'map')
+ d.querySelector('.assignmentMap [data-id="A"]').click()
+ d.querySelector('.assignmentMap [data-id="D"]').click()
+ assert(d.querySelector('.assignmentMap [data-id="A"]').title.includes('→'),'set target')
+ find('sheet').close()
+ assert(d.querySelector('.routeSteps .next').dataset.step==='2','guided resolve')
  let side=document.querySelector('#inspectwin').contentDocument
+ let tab=i=>side.querySelector('.sceneTabs [data-index="'+i+'"]')
+ tab(0).click()
+ assert(side.querySelector('.sceneWindow').offsetWidth>0&&!side.querySelector('.ruling').offsetWidth,'stage only')
+ tab(1).click();assert(side.querySelector('.songs').offsetWidth>0&&!side.querySelector('.sceneWindow').offsetWidth,'music only')
+ tab(0).click()
  assert(side.querySelector('.personal pre').textContent==='SECRET'&&side.querySelector('.inspect pre').textContent.includes('Skill'),'inspector '+side.querySelector('.personal pre')?.textContent+' '+side.querySelector('.inspect pre')?.textContent)
  await find('practice').onclick();await wait();assert(items.length===5&&local.filter(x=>x.type==='LABEL').length===3&&!local.some(x=>x.type==='CURVE'),'trial '+local.length)
 
@@ -115,6 +135,7 @@ f.onload=async()=>{
  assert(!state.units.some(u=>u.target)&&!local.some(x=>x.type==='CURVE'),'cleanup');assert(state.log.length===2&&items.length===8,'results '+items.length)
  assert(items.find(x=>x.attachedTo==='C').text.plainText.split(String.fromCharCode(10)).length===2,'focus')
 
+ assert(tab(4).getAttribute('aria-pressed')==='true'&&side.querySelectorAll('.scoreStrip b').length===2,'guided result')
  const pickUnit=side.querySelector('.subject');pickUnit.value='C';pickUnit.onchange()
  const history=side.querySelector('.pairLog')
  assert(history.length===2,'pair count')

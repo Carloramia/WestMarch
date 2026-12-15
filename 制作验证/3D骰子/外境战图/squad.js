@@ -1,5 +1,7 @@
 function squad(obr,buildLabel,curve,legacy){
  const offline=!obr,passengerDemo=offline&&new URLSearchParams(location.search).has('player'),root=document.createElement('article'),key='cn.westmarch/formation2',marker=key+'/result',tag=key+'/arrows'
+ const learning=offline&&!passengerDemo&&new URLSearchParams(location.search).has('learn')
+ root.classList.toggle('learning',learning)
  root.id='squad'
  root.innerHTML=`<div class="bar"><b>外境　/　调度台</b><span id="network"></span><button id="mine">我的能力</button><button id="recap">战报</button><button id="backPair">双人模式</button></div>
  <div class="bar" id="admin"><button id="assign">棋子编队</button><button id="saveTeam">发布编队</button><label><input id="live" type="checkbox">实时共享</label><button id="removeMarks">清除结果</button><button id="settle" class="primary">拼点并标记</button></div>
@@ -73,6 +75,7 @@ function squad(obr,buildLabel,curve,legacy){
  })}
  }
  function updateBoard(){
+ drawGuide()
  let busy=playing||remote
  for(let id of ['inbox','undoRound'])$(id).hidden=!host
  $('inbox').textContent='提案 '+proposals.length
@@ -97,22 +100,49 @@ function squad(obr,buildLabel,curve,legacy){
  if(!list.length)ticketBar.textContent='待发车　·　拖动头像指向对手，或声明行动'
  }
  function planOrder(){
- let list=ordered(),area=box('行程表 · 交锋顺序')
+ const draft=structuredClone(state.units),area=box('交锋图 · 指定目标与顺序')
+ const info=document.createElement('p'),board=document.createElement('div'),footer=document.createElement('div'),sequence=document.createElement('div')
+ let picked=null,list=[],order=ordered().map(pairKey)
+ const version=revision
+ function chooseDraft(a){
+ if(!host||playing||!a)return
+ if(!picked||picked.side===a.side){picked=picked===a?null:a}
+ else{
+ if(picked.kind&&!['拦截','交锋'].includes(picked.kind))Object.assign(picked,{kind:'交锋',object:'',move:'',motif:'素描'})
+ picked.target=a.id;picked=null
+ }
+ paint()
+ }
  function paint(){
- area.replaceChildren()
+ info.textContent=picked?'已选 '+title(picked.id)+'，点另一侧头像指定目标。':'先点行动者，再点对手。双向箭头表示双方互相指定。'
+ list=pairs(draft).sort((a,b)=>{const rank=p=>order.includes(pairKey(p))?order.indexOf(pairKey(p)):Infinity;return rank(a)-rank(b)})
+ drawAssignments(board,draft,list,picked?.id,photo,title,token,chooseDraft)
+ sequence.replaceChildren();footer.replaceChildren()
+ if(!list.length)sequence.textContent='尚未指定目标'
  list.forEach((p,i)=>{
  let line=document.createElement('div');line.className='formLine'
- let name=document.createElement('span');name.textContent=(i+1)+'　'+title(p.a.id)+(p.dir==='both'?' ↔ ':p.dir==='a'?' → ':' ← ')+title(p.b.id)
+ let name=document.createElement('span')
+ name.textContent=(i+1)+'　'+title(p.a.id)+(p.dir==='both'?' ↔ ':p.dir==='a'?' → ':' ← ')+title(p.b.id)
  line.append(name)
- if(host)for(let d of [-1,1]){
- let btn=act(d<0?'上移':'下移',()=>{[list[i],list[i+d]]=[list[i+d],list[i]];paint()})
- btn.disabled=!list[i+d];line.append(btn)
+ for(let d of [-1,1]){
+ let btn=act(d<0?'↑':'↓',()=>{[list[i],list[i+d]]=[list[i+d],list[i]];order=list.map(pairKey);paint()})
+ btn.title=d<0?'提前':'延后';btn.disabled=!list[i+d];line.append(btn)
  }
- area.append(line)
+ sequence.append(line)
  })
- if(!list.length)area.textContent='暂无交锋'
- else if(host)area.append(act('应用顺序',()=>{state.order=list.map(pairKey);$('sheet').close();changed()}))
+ if(picked?.target)footer.append(act('撤销该目标',()=>{picked.target='';picked=null;paint()}))
+ let applyOrder=act($('live').checked?'应用并共享':'应用编排',()=>{
+ if(!host||playing||version!==revision||draft.some(u=>!unit(u.id)||u.target&&!token(u.target))){info.textContent='编队已改变，请关闭后重开交锋图。';return}
+ for(let u of draft)if(unit(u.id).target!==u.target)Object.assign(unit(u.id),{target:u.target,kind:u.kind||'',move:u.move||'',object:u.object||'',motif:u.motif||''})
+ state.order=list.map(pairKey);chosen='';$('sheet').close();changed()
+ })
+ applyOrder.className='primary';footer.append(applyOrder)
  }
+ area.append(info,board,footer,sequence)
+ bindDrag(board,'button[data-id]','button[data-id]',(a,b)=>{
+ let actor=draft.find(u=>u.id===a.dataset.id),to=draft.find(u=>u.id===b.dataset.id)
+ if(actor&&to&&actor.side!==to.side){picked=actor;chooseDraft(to)}
+ })
  paint()
  }
  function validProposal(p){
@@ -623,14 +653,120 @@ function squad(obr,buildLabel,curve,legacy){
  root.dataset.skin=styleIndex();toolsBar.replaceChildren();toolsBar.hidden=!uid
  if(!uid)return
  toolsBar.append(act('乘客证',characterDesk),act('历石存档',archiveDesk))
+ toolsBar.firstChild.className='openCard';toolsBar.lastChild.className='openArchive'
  if(!host)playerTools()
  if(host){
  reelButtons();toolsBar.append(act('印记与音效',accentsDesk),act('时间轴',timelineDesk),act('怪物档案',()=>phaseDesk()),act('快捷栏',bindKeys))
+ for(let b of toolsBar.children)if(['印记与音效','时间轴','怪物档案','快捷栏'].includes(b.textContent))b.className='catalogueItem'
  const opts=new Map(quickOptions()),keys=sessionBook.keys?.[show?.preset||state.weather?.preset||'常态']||['arm','pause']
  for(let [i,k] of keys.entries())if(opts.has(k)){
  let b=act((i+1)+' '+(k==='arm'&&armed?'已预约复核':opts.get(k)),()=>runQuick(k));b.className='fastKey';toolsBar.append(b)
  }
  }
+ }
+
+ const guide=document.createElement('section')
+ guide.className='routeCard'
+ const heading=root.querySelector('.bar')
+ heading.after(guide)
+ let simple=true
+ try{simple=localStorage.getItem('wm:guide')!=='full'}catch{}
+ if(learning)simple=true
+ const switchView=act('',()=>{
+ simple=!simple
+ try{localStorage.setItem('wm:guide',simple?'simple':'full')}catch{}
+ drawGuide()
+ })
+ const catalogue=act('找工具',openCatalogue)
+ catalogue.prepend(stationIcon('tools'))
+ catalogue.className='findTool';switchView.className='switchView'
+ heading.append(catalogue,switchView)
+ if(offline&&!passengerDemo){let demo=act(learning?'退出练习':'跟做一次',()=>location.search=learning?'?team':'?team&learn');demo.className='learnEntry';heading.append(demo)}
+ function openCatalogue(){
+ const area=box('要做什么？')
+ const groups=host?[
+ ['team','带团准备',[['棋子编队','从地图分出两队','assign'],['怪物档案','存阶段、改头像、查伤害'],['乘客证','绑定人物和能力'],['历石存档','换图、备份与恢复']]],
+ ['clash','处理交锋',[['声明行动','指定行动与目标','declare'],['交锋图','连线指定目标与顺序','order'],['战报','查看原骰与伤害','recap'],['回退','恢复上一轮前的编排','undoRound'],['保存编队',offline?'保留在本机':'同步给全桌','saveTeam']]],
+ ['stage','现场演出',[['场景','地图标记与氛围','scenery'],['留声机','曲库与收听音量','openScore'],['导演台','编辑场次与字幕','directorDesk'],['时间轴','串联镜头、音乐与转场'],['印记与音效','换主题、播放音效'],['私密提词','只有本机可见','gmMemo']]],
+ ['tools','个人设置',[['快捷栏','绑定常用操作'],['面板设置','调整左栏显示','workbench'],['我的能力','个人备忘','mine'],['双人模式','退出群战','backPair']]]
+ ]:[
+ ['team','我的角色',[['选择角色','绑定地图棋子','pickSelf'],['乘客证','记录秘仪、仪轨和资源'],['我的能力','个人备忘','mine'],['历石存档','导出或恢复角色卡']]],
+ ['clash','本轮行动',[['声明行动','提交给主持人','myTurn'],['战报','查看双方的原骰和伤害','recap'],['收听设置','开启音乐与环境声','openScore']]]
+ ]
+ const grid=document.createElement('div');grid.className='toolGrid'
+ for(let [icon,title,rows] of groups){
+ const h=document.createElement('h3');h.append(stationIcon(icon),title);grid.append(h)
+ for(let [label,sub,id] of rows){
+ const target=id?$(id):[...toolsBar.children].find(x=>x.textContent===label)
+ if(!target||target.hidden&&id==='backPair')continue
+ const b=act(label,()=>{$('sheet').close();target.click()})
+ b.disabled=target.disabled
+ let detail=document.createElement('small');detail.textContent=sub;b.append(detail);grid.append(b)
+ }
+ }
+ area.append(grid)
+ }
+ function drawGuide(){
+ root.classList.toggle('simple',simple);switchView.textContent=simple?'全部功能':'简洁模式'
+ guide.replaceChildren();guide.hidden=!simple
+ if(!simple)return
+ const ready=state.units.filter(u=>token(u.id)),n=ordered().length,done=state.log.length
+ const teams=ready.some(u=>u.side===0)&&ready.some(u=>u.side===1)
+ let step=!teams?0:n||playing?2:done?3:1
+ let mine=own()
+ const hero=document.createElement('div');hero.className='routeHero'
+ let index=document.createElement('small'),titleLine=document.createElement('strong'),tip=document.createElement('span')
+ index.textContent=(host?'调度台':'乘客席')+'　/　'+(playing||done&&!n?'第 '+state.round+' 轮':'第 '+(state.round+1)+' 轮')+(offline?'　·　单机演练':'')
+ if(host){
+ titleLine.textContent=review?'等待复核':resume?'交锋暂停':playing?'交锋 '+currentStep+' / '+totalSteps:chosen?'选择 '+title(chosen)+' 的目标':trials.length?'试掷完成':!teams?'先把棋子分成两队':n?n+' 组交锋待结算':done?'本轮已结算':'指定第一组交锋'
+ tip.textContent=review?'右栏点骰调整，或使用「原骰继续」。':playing?'可以在组后暂停，记录伤害或切换阶段。':chosen?'点击另一队的头像。再点自己可取消。':trials.length?'试掷只在本机显示，正式结算会重新掷骰。':!teams?'点「棋子编队」，将双方分别放入甲、乙两队。':n?'拖头像改目标。先试掷看效果，再正式结算。':done?'在右侧「战况」记录伤害，或拖头像开始下一轮。':'从一方头像拖向对手，或依次点击双方头像。'
+ }else{
+ titleLine.textContent=mine?title(mine.id):'选一枚棋子作为自己'
+ tip.textContent=mine?'点能力或拖到目标头像，确认后才会发送。':'先选角色，再用乘客证记录能力。私人笔记仅保存在本机。'
+ }
+ if(learning){
+ const logged=state.log.some(l=>l.hits?.some(Boolean))
+ const part=logged?4:done?3:n||playing?2:1
+ index.textContent='练习　'+part+' / 4　 ·　不会写入战局'
+ titleLine.textContent=logged?'完成 · 去战报查看这次交锋':done?'给受伤方记一笔伤害':playing?'看双方保留的两颗骰':n?'点亮起的「本机结算」':chosen?'再点另一队的头像':'点击甲方「落选者」的头像'
+ tip.textContent=logged?'点「退出练习」返回原战局。':done?'在战况里选棋子，填写伤害，点「记入战报」。击倒由你决定。':n||playing?'骰子总分决定这次拼点胜负，伤害需要单独记录。':'两次点击就能指定目标，也可以拖动头像。'
+ root.dataset.lesson=part
+ const aside=root.querySelector('.inspector')
+ if(aside){
+ let tutorial=aside.querySelector('.lessonPath')
+ if(!tutorial){tutorial=document.createElement('div');tutorial.className='lessonPath';aside.querySelector('.dockTitle').after(tutorial)}
+ tutorial.replaceChildren()
+ let cast=document.createElement('div');cast.className='lessonScene'
+ let ids=chosen?[chosen,ready.find(u=>u.id!==chosen)?.id]:n?[ordered()[0].a.id,ordered()[0].b.id]:ready.map(u=>u.id)
+ for(let [i,id] of ids.entries()){
+ if(!token(id))continue
+ if(i)cast.append(n||done?'→':'···')
+ let person=act('',()=>choose(unit(id)));person.disabled=playing||!!done;person.className='side'+unit(id).side;person.append(photo(token(id)),title(id));cast.append(person)
+ }
+ tutorial.append(cast)
+ for(let [i,text] of ['指定目标','拼点结算','记录伤害','查看战报'].entries()){
+ let row=document.createElement('div');row.className=i+1<part?'passed':i+1===part?'present':''
+ let icon=document.createElement('b');icon.textContent=i+1<part?'✓':String(i+1)
+ row.append(icon,text);tutorial.append(row)
+ }
+ }
+
+ if(done&&!logged)hero.append(act('去记伤害',()=>{let tab=root.querySelector('.sceneTabs [data-index="4"]');tab.click();tab.scrollIntoView({block:'center'})}))
+ }
+ hero.prepend(index,titleLine,tip);guide.append(hero)
+ if(!host)return
+ const steps=document.createElement('div');steps.className='routeSteps'
+ for(let [i,[icon,label,id]] of [['team','棋子编队','assign'],['clash','交锋图','order'],['dice','正式结算','settle'],['book','战报','recap']].entries()){
+ let action=act(offline&&i===2?'本机结算':label,()=>{
+
+ $(id).click()
+ })
+ action.prepend(stationIcon(icon))
+ action.dataset.step=i;action.classList.toggle('next',i===step&&!playing&&(!learning||step===2||root.dataset.lesson==='4'))
+ action.disabled=i===3?!done:i===2?!n||playing:i===1?!teams||playing:playing
+ steps.append(action)
+ }
+ guide.append(steps)
  }
 
  function recordKey(l,i){return l.record||JSON.stringify([state.round,i,l.ids,l.pools])}
@@ -644,7 +780,7 @@ function squad(obr,buildLabel,curve,legacy){
  function rulingState(){
  return {busy:boothBusy,playing,block:blockRuling(),pick:inspected,
  units:state.units.filter(u=>token(u.id)).map(u=>({id:u.id,label:(u.side?'乙':'甲')+' · '+title(u.id)+' · '+u.id.slice(-4),phase:u.phase,condition:u.condition,down:u.down})),
- logs:state.log.map((l,i)=>({key:recordKey(l,i),ids:l.ids,hits:l.hits,label:'第 '+(i+1)+' 组　'+l.ids.map(title).join(' / '),summary:report(l)}))}
+ logs:state.log.map((l,i)=>({key:recordKey(l,i),ids:l.ids,names:l.ids.map(title),win:l.win,tot:l.tot,hits:l.hits,label:'第 '+(i+1)+' 组　'+l.ids.map(title).join(' / '),summary:report(l)}))}
  }
  async function adjudicate(b){
  let u=unit(b.subject),l=state.log.find((v,i)=>recordKey(v,i)===b.record),k=l?.ids.indexOf(b.subject),id=epoch
@@ -673,7 +809,7 @@ function squad(obr,buildLabel,curve,legacy){
  throw err
  }
  if(id!==epoch)return ''
- if(b.op==='damage')try{keepHit(l,k)}catch{note('本机履历保存失败')}
+ if(b.op==='damage'&&!learning)try{keepHit(l,k)}catch{note('本机履历保存失败')}
  render()
  if(state.log.length)$('match').textContent=report(state.log.at(-1))
  try{await marks(false,id)}catch{return '已保存，地图标签更新失败，请重试'}
@@ -754,7 +890,7 @@ function squad(obr,buildLabel,curve,legacy){
  review={...structuredClone(initial),initial,base:e.mods,original:e.pools,names:focus.map(title),nonce:crypto.randomUUID()}
  return new Promise(ok=>{
  $('release').hidden=false;proceed=()=>{$('release').hidden=true;let picked=review.cancel?null:arbiterPreview(review);review=null;proceed=null;ok(picked)}
- inspect();note('等待主持人复核 · 在右栏点骰或直接确认')
+ inspect();drawGuide();note('等待主持人复核 · 在右栏点骰或直接确认')
  })
  }
 
@@ -769,7 +905,7 @@ function squad(obr,buildLabel,curve,legacy){
  function paintRole(){
  root.classList.toggle('passenger',!host)
  root.classList.toggle('director',host)
- root.querySelector('.bar b').textContent=host?'外境　/　调度台':'外境　/　乘客席'
+ root.classList.toggle('hasInbox',!!proposals.length);root.querySelector('.bar b').textContent=host?'外境　/　调度台':'外境　/　乘客席'
  $('localWeather').hidden=host||!(state.weather||show);$('localWeather').textContent=hideWeather?'恢复动效':'隐藏动效'
  $('workbench').hidden=$('directorDesk').hidden=!host
  $('directorDesk').textContent=show?'导演台 · 演出中':'导演台'
@@ -947,10 +1083,10 @@ function squad(obr,buildLabel,curve,legacy){
  s.onchange=load;load()
  body.append(hint,s,memo,act('保存到本机',()=>{try{if(memo.value)localStorage.setItem(storage(),memo.value);else localStorage.removeItem(storage());localStorage.setItem(prefix+'@mine',s.value);paintStudio();inspect();hint.textContent='已保存 · '+s.selectedOptions[0].text}catch{hint.textContent='未保存，请检查本地存储设置'}}))
  }
- function pairs(){
+ function pairs(units=state.units){
  let result=[]
- for(let u of state.units){
- let v=unit(u.target)
+ for(let u of units){
+ let v=units.find(x=>x.id===u.target)
  if(!v||u.side===v.side||!token(u.id)||!token(v.id))continue
  if(v.target===u.id&&u.side===1)continue
  result.push({a:u.side?v:u,b:u.side?u:v,dir:v.target===u.id?'both':u.side?'b':'a'})
@@ -1005,7 +1141,7 @@ function squad(obr,buildLabel,curve,legacy){
  waiting.add(payload.stamp)
  sending=sending.catch(()=>{}).then(async()=>{
  if(id!==epoch)return
- if(offline)localStorage.setItem(key,JSON.stringify(payload))
+ if(offline){if(!learning)localStorage.setItem(key,JSON.stringify(payload))}
  else{
  if(!host||await obr.player.getRole()!=='GM')throw Error('仅主持人可以发布')
  if(new TextEncoder().encode(JSON.stringify(payload)).length>14500)throw Error('战局记录过大，请精简编队或状态')
@@ -1091,7 +1227,7 @@ function squad(obr,buildLabel,curve,legacy){
  if(!token(a.id)||!token(b.id))continue
  let e=trayRoll();e=resolve({...e,mods:[a.mod,b.mod]})
  fast=false;currentStep++;focus=[a.id,b.id];render()
- if(armed){let picked=await reviewOnce(e);if(id!==epoch||run!==animation)return;if(!picked){note('已中断本组');continue}e=picked}
+ if(armed){let picked=await reviewOnce(e);if(id!==epoch||run!==animation)return;if(!picked){note('已中断本组');continue}e=picked;drawGuide()}
  $('match').textContent=title(a.id)+'　'+(dir==='both'?'↔':dir==='a'?'→':'←')+'　'+title(b.id)
  note((write?'正式':'试掷')+'　'+(log.length+1)+' / '+queue.length)
  await stage.open()
@@ -1132,10 +1268,15 @@ function squad(obr,buildLabel,curve,legacy){
  trials=[];clearTrial.hidden=true;inspected='';dock.roll(null);$('sheet').close();render();paintTray(ctx,null,0)
  try{
  if(offline){
- host=!passengerDemo;uid=host?'demo':'demo-player';loadBook();items=people.map((p,index)=>({id:'demo'+index,index,name:p.name,position:p}))
+ host=!passengerDemo;uid=learning?'demo-training':host?'demo':'demo-player';loadBook();items=people.map((p,index)=>({id:'demo'+index,index,name:p.name,position:p}))
  state.units=items.map((p,i)=>({id:p.id,mod:people[i].mod,side:+(i>=3),target:'demo'+(i+3)%6,fx:'',motif:motifs[[1,2,3,4,5,0][i]],move:['持握雷霆','余音','','','',''][i]}))
+ if(learning){items=items.filter(p=>[0,3].includes(p.index));state.units=state.units.filter(x=>token(x.id));for(let u of state.units)u.target=''}
  render();note(host?'独立演示 · 点击头像换目标，试掷不改记录':'乘客演示 · 选择自己的角色后声明行动')
- try{apply({[key]:JSON.parse(localStorage.getItem(key))})}catch{}
+ if(!learning)try{apply({[key]:JSON.parse(localStorage.getItem(key))})}catch{}
+ if(learning)note('练习场 · 随时可以退出')
+ const screen=new URLSearchParams(location.search).get('view')
+ if(screen==='plan'&&host)planOrder()
+ if(screen==='tools')openCatalogue()
  return
  }
  if(!await obr.scene.isReady()){note('等待场景');return}

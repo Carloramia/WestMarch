@@ -14,7 +14,7 @@ function outcomeDesk(box,send){
  <div class="boothRow"><input class="phase" maxlength="22" placeholder="阶段" aria-label="当前阶段"><input class="condition" maxlength="56" placeholder="状态，如虚弱、燃烧" aria-label="当前状态"></div>
  <div class="boothRow"><label><input type="checkbox" class="down"> 当前倒地</label><button data-op="status">更新棋子</button></div>
  <div class="boothRow"><select class="pairLog" aria-label="本轮交锋"></select><button data-op="replay">地图回放</button></div>
- <div class="rollRead"></div>
+ <div class="scoreStrip"></div><div class="rollRead"></div>
  <div class="boothRow"><input class="damage" inputmode="decimal" maxlength="12" placeholder="所受伤害" aria-label="本次所受伤害"><label><input type="checkbox" class="knock"> 此次击倒</label><button data-op="damage">记入战报</button></div>
  <small class="rulingTip"></small>`
  box.querySelector('.onAir').after(panel)
@@ -38,6 +38,12 @@ function outcomeDesk(box,send){
  const l=rows.find(x=>x.key===pair.value),hit=l?.hits?.[l.ids.indexOf(who.value)]
  const sig=JSON.stringify([l?.key,who.value,hit])
  if(hitKey!==sig){hitKey=sig;q('.damage').value=hit?.damage??'';q('.knock').checked=!!hit?.down}
+ let strip=q('.scoreStrip');strip.replaceChildren()
+ if(l?.tot)for(let i of [0,1]){
+ let cell=document.createElement('div'),name=document.createElement('span'),n=document.createElement('b'),tag=document.createElement('small')
+ name.textContent=l.names[i];n.textContent=l.tot[i];tag.textContent=l.win<0?'平局':l.win===i?'胜出':'失败'
+ cell.classList.toggle('winner',l.win===i);cell.append(name,n,tag);strip.append(cell)
+ }
  q('.rollRead').textContent=l?.summary||'暂无该棋子的正式交锋'
  q('.rulingTip').textContent=model.block||'向全桌公开。此次击倒会同步勾选当前倒地，起身请单独更新棋子。'
  for(let op of ['damage','status','replay'])q('[data-op='+op+']').disabled=model.busy||!u||(op==='replay'?model.playing||!l:!!model.block||op==='damage'&&!l)

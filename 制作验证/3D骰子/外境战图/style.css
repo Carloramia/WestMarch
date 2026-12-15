@@ -271,3 +271,112 @@ body.panelBody,body.dockOnly,body:has(>#squad.solo:not([hidden])){place-items:no
 .booth .reviewDice .rollRead{font-size:13px}
 .toolsBar button:focus-visible,.booth button:focus-visible{outline:2px solid var(--paper)}
 @media(max-width:780px){#squad.solo{display:block}}
+/* Guided station view */
+#squad.solo{grid-template-rows:repeat(8,max-content) 1fr}
+#squad.solo .inspector{grid-row:1/10}
+#squad.solo>:not(.inspector,dialog){grid-column:1}
+#squad .routeCard{min-width:0}
+#squad .routeHero{display:grid;gap:6px;position:relative;isolation:isolate;padding:15px 17px;border:1px solid #946534;background:linear-gradient(90deg,#160f0afa 0%,#1d100dc4 46%,#1d100d26),linear-gradient(0deg,#100d0ee6,transparent 80%),url(station.png) center 38%/cover}
+#squad .routeHero small,.sceneWindow small{font:600 11px/1.5 Georgia,system-ui;letter-spacing:2px;color:var(--paper)}
+#squad .routeHero strong{font:700 23px/1.35 SimSun,serif;color:#fff1d8;overflow-wrap:anywhere}
+#squad .routeHero span{font:13px/1.6 system-ui;color:#efdac0;text-shadow:0 1px 4px #000}
+.routeSteps,.sceneTabs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px;margin:7px 0 0}
+.sceneTabs{grid-template-columns:repeat(auto-fit,minmax(52px,1fr));margin:9px 0 6px}
+#squad .routeSteps button,.inspector .sceneTabs button{display:flex;align-items:center;justify-content:center;gap:5px;color:#ead2ae;min-width:0;padding:10px 3px;background:#201a17;border:1px solid #664930;clip-path:none;font:600 13px/1.45 system-ui;white-space:normal}
+.inspector .sceneTabs button{flex-direction:column;gap:7px}
+#squad .routeSteps button.next,.inspector .sceneTabs button[aria-pressed=true]{background:linear-gradient(135deg,#ffe2a2,#c9893b);color:#271607;border-color:#ffe2a2;box-shadow:inset 0 0 0 2px #ae773b}
+#squad .routeSteps button:disabled{opacity:.5}
+#squad .routeSteps button:enabled:hover,.inspector .sceneTabs button:hover{border-color:var(--paper);filter:brightness(1.2)}
+:is(.routeSteps,.sceneTabs,.toolGrid,.findTool) svg{display:inline-block;width:20px;height:20px;flex:none;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round;vertical-align:middle}
+#squad .findTool svg{width:15px;height:15px;margin-right:4px}
+#squad .findTool{color:var(--paper);border-color:var(--edge)}
+#squad.simple :is(#mine,#backPair,#undoRound,#removeMarks,#bells,#scenery,#declare,#order,#gmMemo,#workbench,.openArchive,.catalogueItem),#squad.simple.director :is(#recap,#assign,#settle,.roleDesk,.openCard),#squad.simple:not(.hasInbox) #inbox,#squad.simple.director #practice:disabled,#squad.simple.director .dispatch>.bar:not(:has(button:not([hidden]):is(#hold,#release,#skipFilm))),#squad.simple.passenger .dispatch>.bar:not(:has(#lines)){display:none}
+#squad.simple.director.hasInbox .dispatch>.bar{display:flex}
+#squad.simple.director #admin{gap:10px;justify-content:flex-end}
+#squad.simple.director #admin label{font-size:12px}
+#squad.simple.director #admin:not(:has(label:not([hidden]))) #saveTeam{display:none}
+#squad.simple.director .dispatch{border:0;padding:0}
+#squad.simple .toolsBar{border:0;background:transparent;padding:0;gap:5px}
+#squad.simple .toolsBar button.fastKey{border:1px dashed #86643e;color:#ffce89;font-size:12px}
+#squad.simple .toolsBar button.fastKey:hover{background:#543519}
+#squad.simple .tickets{min-height:0;gap:4px;line-height:1.5}
+#squad.simple .tickets button{padding:7px 10px}
+#squad.simple #activity{font-size:12px;flex:1 1 130px}
+#squad.simple .unit{min-height:55px;margin-bottom:5px;border-left-width:2px}
+#squad.simple .unit .head{gap:12px}
+#squad.simple .unit button:not(.head){font-size:12px;padding:5px 7px}
+#squad.simple .columns h3{font-size:15px;padding:8px;letter-spacing:2px}
+#squad.simple .columns section{padding:6px 8px 4px;background:linear-gradient(120deg,#221c1670,#0e0c0c)}
+.inspector .boothBar{margin:0;font-size:12px}
+.inspector .boothBar b{font:13px system-ui;color:#c9af86}
+.inspector .liveName{color:var(--paper)}
+.inspector .guideTip,.inspector .onAir{font:12px/1.6 system-ui;padding:3px 2px;color:#dbc19c}
+.inspector .onAir{color:#f6d183}
+.inspector .guideTip:empty,.inspector .onAir:empty,.booth.onePane>details:not(.activePane),.booth.onePane>details>summary{display:none}
+.inspector[data-skin] .booth.onePane>details.activePane{border:0;padding:0;background:none;margin:5px 0 12px}
+.booth .sceneWindow{position:relative;isolation:isolate;overflow:hidden;aspect-ratio:3.4;border:1px solid var(--edge);background:#21150f url(station.png) center 42%/cover;margin:4px 0 9px}
+.booth .sceneWindow canvas{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+.booth .sceneWindow>div{position:absolute;inset:0;display:flex;flex-direction:column;justify-content:end;gap:4px;padding:12px 15px;background:linear-gradient(25deg,#100b09ed 0%,#100b0955 45%,transparent 90%);color:#fff1d4}
+.booth .sceneWindow b{font:700 21px SimSun,serif}
+.inspector .boothRow :is(button,select,input:not([type=checkbox])){min-height:32px}
+.inspector .booth .faders{gap:9px 18px;padding:9px 7px;background:#07060766;border-block:1px solid #89624170;margin-bottom:9px}
+.inspector .booth .fxKeys button{padding:9px 6px;background:linear-gradient(130deg,#3b291b,#1b1310)}
+.inspector .booth .fxKeys button:hover{color:#fff8e8;border-color:#ffbf72}
+.inspector .booth button:is([data-op=scene],[data-op=damage],[data-op=fire],[data-op=song],[data-op=confirm]):enabled{background:#ebba72;color:#251506;font-weight:bold}
+.inspector .scoreStrip{display:grid;grid-template-columns:1fr 1fr;gap:4px}
+.inspector .scoreStrip>div{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;padding:7px 12px;background:linear-gradient(110deg,#4a331a,#211712);border-bottom:2px solid #deb267}
+.inspector .scoreStrip>div+div{background:linear-gradient(110deg,#50251a,#211312);border-color:#e57553}
+.inspector .scoreStrip b{grid-area:1/2/3/3;font:700 27px Georgia}
+.inspector .scoreStrip .winner{color:#ffda81}
+.inspector .scoreStrip small{letter-spacing:3px}
+#squad .toolGrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(160px,100%),1fr));gap:6px}
+#squad .toolGrid h3{grid-column:1/-1;font-size:15px;color:#ffd598;margin:10px 0 2px}
+#squad .toolGrid h3 svg{margin-right:7px}
+#squad .toolGrid button{text-align:left;padding:10px 12px;color:#ffde9e;white-space:normal;border-left:3px solid #bc8745}
+#squad .toolGrid small{display:block;font:12px/1.5 system-ui;color:#dbc4a6;margin-top:4px}
+@container(max-width:440px){#squad .routeSteps button{flex-direction:column;font-size:12px}}
+@media(max-width:780px){#squad.solo{display:block}#squad .routeSteps button{flex-direction:column;font-size:12px}}
+
+#squad #sheet:has(.assignmentMap){width:min(650px,94vw);box-sizing:border-box}
+.assignmentMap{display:grid;grid-template-columns:minmax(0,1fr) 24% minmax(0,1fr);align-items:center;overflow:hidden;padding:8px 0;background:radial-gradient(ellipse,#4b322244,transparent),#0e0b0b;border-block:1px solid #876238}
+.assignmentMap svg{width:100%;pointer-events:none}
+.assignmentMap>div{display:grid;grid-auto-rows:60px;align-items:center;min-width:0}
+#squad #sheetBody .assignmentMap button{display:flex;align-items:center;justify-content:flex-start;gap:6px;height:50px;width:100%;margin:0;padding:4px;color:var(--tint);border:1px solid var(--tint);background:linear-gradient(115deg,var(--bg),#100e0e);text-align:left;touch-action:none;cursor:grab;min-width:0;clip-path:none}
+#squad #sheetBody .assignmentMap button:is([aria-pressed=true],.drop){background:#603e21;outline:2px solid #ffe1a4;outline-offset:-3px}
+#squad .assignmentMap .tile{width:32px;height:36px}
+.assignmentMap button>span:last-child{min-width:0;text-overflow:ellipsis;overflow:hidden;white-space:nowrap;font-size:13px}
+.assignmentMap small{display:block;color:#ccbaa6;font:11px system-ui}
+.assignmentMap+div{text-align:right;padding-top:6px}
+#squad .assignmentMap~div .formLine{margin:0;padding:0;gap:2px}
+#squad .assignmentMap~div .formLine span{margin:0;max-width:none}
+#squad.simple #admin:not(:has(label:not([hidden]))){display:none}
+
+#squad.simple.director.hasInbox .dispatch>.bar{display:flex!important}
+#squad .switchView,#squad .findTool{white-space:nowrap}
+#squad.simple.director #activity:empty{display:none}
+
+#squad .learnEntry{color:#ffe0a3;background:#42301e}
+#squad.learning :is(.toolsBar,.switchView,.findTool,.dispatch,#practice,#admin,.roleDesk,.boothBar,.fold,.inspect,.personal,.layoutOpts,.sceneTabs button:not([data-index="4"]),.unit button:not(.head)){display:none!important}
+#squad.learning .routeHero button{justify-self:start;margin-top:4px;color:#22170b;background:#ffd08a}
+#squad.learning[data-lesson="1"]:not(:has(.pick)) .side0.unit,#squad.learning[data-lesson="1"]:has(.side0.pick) .side1.unit,#squad.learning[data-lesson="1"]:has(.side1.pick) .side0.unit,#squad.learning[data-lesson="3"] .ruling .damage{outline:2px solid #ffc865;outline-offset:1px;box-shadow:0 0 17px #d295403b}
+#squad.learning[data-lesson="1"] .inspector .booth,#squad.learning[data-lesson="2"] .inspector .booth{display:none}
+#squad.learning .inspector .booth .sceneTabs button[hidden]{display:none}
+#squad.learning .sceneTabs{grid-template-columns:1fr}
+#squad.learning .ruling .boothRow:has(.phase,.down){display:none}
+#squad.learning .unit .tile{width:62px;height:62px}
+
+#squad.learning .routeSteps button:is([data-step="0"],[data-step="1"]){display:none}
+#squad.learning .routeSteps{grid-template-columns:1fr 1fr}
+.lessonPath{padding:8px 0 15px}
+.lessonPath>div:not(.lessonScene){display:flex;align-items:center;gap:12px;font:15px system-ui;color:#bfad96;padding:9px 16px}
+.lessonPath>div>b{font:16px/28px Georgia;display:inline-block;width:29px;text-align:center;border:1px solid;border-radius:50%}
+.lessonPath>div.present{color:#ffcf7d;background:linear-gradient(90deg,#66411777,transparent)}
+.lessonPath>div.passed{color:#a9d4b3}
+.lessonPath .lessonScene{display:flex;justify-content:space-evenly;align-items:center;gap:8px;padding:25px 0 22px;background:linear-gradient(#110f10aa,#110f10ab),url(station.png) center/cover;font-size:27px;color:#ffd787;margin-bottom:12px}
+.lessonScene>button{display:grid;border:0;background:transparent;place-items:center;gap:9px;color:var(--tint);font:700 16px SimSun}
+#squad.learning .lessonScene .tile{height:82px;width:82px}
+#squad.learning:is([data-lesson="3"],[data-lesson="4"]) .lessonPath{display:none}
+#squad.learning:is([data-lesson="1"],[data-lesson="2"]) .inspector>:is(.reports,.rollbox,.reports~div,.rollbox+.dockTitle){display:none}
+
+#squad.learning .lessonScene>button{color:var(--tint);padding:0;clip-path:none;background:transparent;border:none}
+#squad.learning .lessonScene>button:hover{filter:brightness(1.2)}
