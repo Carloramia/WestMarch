@@ -199,7 +199,27 @@ function conductor({obr,host,box,act,root,owner}){
  if(localUrl)URL.revokeObjectURL(localUrl);localUrl='';status()
  }
  window.addEventListener('pagehide',reset)
- return {open,reset,setBed,current:()=>({title:track?.title||'',paused:!!track?.paused}),
+ function sting(i,local){
+ if(!enabled&&!local)return
+ if(!enabled){unlock().then(()=>sting(i,false)).catch(()=>{});return}
+ const tones=[
+ [[554,0,.95],[831,.018,.52],[1108,.06,.38],[659,.21,1.05]],
+ [[1600,0,.025],[280,.015,.07],[900,.075,.05]],
+ Array.from({length:12},(_,j)=>[640+(j*797)%3000,j*.014,.06+j*.013]),
+ [[55,0,1.4],[82,.05,1.2],[110,.1,.85]],
+ [[220,0,.65],[330,.12,.55],[440,.24,.5],[660,.4,.45]]
+ ][i]
+ if(!tones)return
+ for(let [hz,delay,duration] of tones){
+ const t=ac.currentTime+delay,osc=ac.createOscillator(),gain=ac.createGain()
+ osc.type=i===1||i===2?'triangle':'sine';osc.frequency.setValueAtTime(hz,t)
+ if(i===4||i===2)osc.frequency.exponentialRampToValueAtTime(hz*(i===4?2:.53),t+duration)
+ gain.gain.setValueAtTime(.0001,t);gain.gain.exponentialRampToValueAtTime(i===2?.07:.14,t+Math.min(duration*.25,.012))
+ gain.gain.exponentialRampToValueAtTime(.0001,t+duration)
+ osc.connect(gain);gain.connect(bus);osc.start(t);osc.stop(t+duration+.01)
+ }
+ }
+ return {sting,open,reset,setBed,current:()=>({title:track?.title||'',paused:!!track?.paused}),
  async manual(op,id,link){
  if(!host())throw Error('仅主持人可控制音乐')
  if(op==='stop')return track?.kind==='file'?take(null):send({kind:'stop'})

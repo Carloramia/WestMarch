@@ -89,7 +89,7 @@ function stageWindow(){
  if(data?.spot){spot=data.spot;return}
  if(data&&'sky' in data){intro=data.sky?.show;spot=null;sky=weatherSpec(data.sky);if(!raf)tick();return}
  if(!data){state=null;if(!raf)tick();return}
- if(state?.event!==data.event)state={...data,roll:data.preview?{win:-1}:reviewedRoll(data.pools,data.mods,data.broken)}
+ if(state?.event!==data.event)state={...data,roll:data.preview?{win:-1}:reviewedRoll(data.pools,data.mods,data.broken,data.override)}
  else Object.assign(state,data)
  if(!raf&&(state.preview||Date.now()-data.start<2500))tick()
  }
@@ -231,7 +231,7 @@ function drawEncounter(c,s,t,w,h){
  if(t<1430)label('VS',0,1,20,'#ffe4a5')
  else{
  label(r.tot[first],-31,0,20,colors[first],34)
- label(won<0?'=':won===first?'>':'<',0,1,19,'#fff')
+ label(r.override!=null?'判':won<0?'=':won===first?'>':'<',0,1,19,'#fff')
  label(r.tot[1-first],31,0,20,colors[1-first],34)
  }
  c.restore()
@@ -247,7 +247,7 @@ function drawEncounter(c,s,t,w,h){
  label(s.labels[i]+' · '+(won<0?'平局':won===i?'胜出':'失败'),x,-10,16,colors[i],155)
  label(s.hits?.[i]?outcomeText(s.hits[i]):equation(r,i,2000),x,12,15,'#fff0d3',155)
  }
- label(r.tot[0]+(won<0?' = ':won===0?' > ':' < ')+r.tot[1],0,1,21,'#ffdfa1',88)
+ label(r.tot[0]+(r.override!=null?' 判 ':won<0?' = ':won===0?' > ':' < ')+r.tot[1],0,1,21,'#ffdfa1',88)
  c.restore()
  }
 }
@@ -303,12 +303,13 @@ function rehearsalStage(token,enabled){
  panel.append(button)
  }
  overlay.append(surface,panel);document.body.append(overlay)
- const ctx=surface.getContext('2d'),roll=reviewedRoll(data.pools,data.mods,data.broken)
+ const ctx=surface.getContext('2d'),roll=reviewedRoll(data.pools,data.mods,data.broken,data.override)
  function draw(){
  let w=innerWidth,h=innerHeight,d=Math.min(devicePixelRatio,2)
  if(surface.width!==Math.round(w*d)||surface.height!==Math.round(h*d)){surface.width=Math.round(w*d);surface.height=Math.round(h*d)}
  ctx.setTransform(d,0,0,d,0,0);ctx.clearRect(0,0,w,h)
  const age=Date.now()-data.start,small=w<820
+ if(data.replay&&age>2500){stop();return}
  let points=[{x:w*(small?.46:.34),y:h*(small?.32:.44)},{x:w*(small?.54:.66),y:h*(small?.69:.56)}]
  points.forEach(({x,y},i)=>{
  ctx.save();ctx.beginPath();ctx.arc(x,y,31,0,2*Math.PI);ctx.clip();portrait(ctx,token(data.ids[i]).index,x-31,y-31,62);ctx.restore()

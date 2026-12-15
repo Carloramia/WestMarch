@@ -13141,12 +13141,13 @@ function detachedLeft(){
  let root=document.createElement('article');root.id='squad';root.className='dockLeft split';document.body.append(root)
  let ch=new BroadcastChannel('wm-float-'+floatKey),post=data=>ch.postMessage(data)
  panelRail(root,'left',d=>post({move:d}))
- let down=false,pending=null
+ let down=false,pending=null,origin={x:20,y:56}
+ bindSkillDrag(root,origin,skill=>post({skill}))
  function show(data){
  if(down){pending=data;return}
  let scroll=[...root.querySelectorAll('.camp,.tickets')].map(el=>[el.scrollTop,el.scrollLeft])
  let fragment=document.createRange().createContextualFragment(data.html)
- root.replaceChildren(fragment)
+ root.dataset.skin=data.skin||0;root.replaceChildren(fragment)
  root.querySelectorAll('.camp,.tickets').forEach((el,i)=>{if(scroll[i]){el.scrollTop=scroll[i][0];el.scrollLeft=scroll[i][1]}})
  root.querySelectorAll('[data-command]').forEach(el=>{
  el.onclick=e=>{e.preventDefault();post({command:el.dataset.command})}
@@ -13157,7 +13158,7 @@ function detachedLeft(){
  }
  root.addEventListener('pointerdown',()=>down=true,true)
  for(let name of ['pointerup','pointercancel','blur'])window.addEventListener(name,()=>setTimeout(()=>{down=false;if(pending){let p=pending;pending=null;show(p)}},75))
- ch.onmessage=({data})=>{if(data.html)show(data)}
+ ch.onmessage=({data})=>{if(data.html){Object.assign(origin,data.where);show(data)}}
  root.addEventListener('hoverdrop',e=>post({aim:e.detail}));post({ready:true})
 }
 function floatingController(obr,root,mainSize,rightMove){
@@ -13171,7 +13172,7 @@ function floatingController(obr,root,mainSize,rightMove){
  frame=0;if(!float||!bc)return
  let snap=document.createElement('div');commands.clear()
  for(let source of root.children){
- if(!source.matches('.bar:not(#match),.dispatch,.columns,.roleDesk'))continue
+ if(!source.matches('.bar:not(#match),.dispatch,.columns,.roleDesk,.toolsBar'))continue
  let clone=source.cloneNode(true),els=clone.querySelectorAll('button,input')
  source.querySelectorAll('button,input').forEach((real,j)=>{
  let n=els[j]
@@ -13181,7 +13182,7 @@ function floatingController(obr,root,mainSize,rightMove){
  })
  snap.append(clone)
  }
- bc.postMessage({html:snap.innerHTML})
+ bc.postMessage({html:snap.innerHTML,where,skin:root.dataset.skin})
  }
  function update(){if(float&&!frame)frame=requestAnimationFrame(mirror)}
  new MutationObserver(update).observe(root,{childList:true,subtree:true,characterData:true,attributes:true,attributeFilter:['hidden','disabled','class']})
@@ -13217,6 +13218,7 @@ function floatingController(obr,root,mainSize,rightMove){
  let row=id=>[...root.querySelectorAll('.unit')].find(n=>n.dataset.id===id)
  if(data.hover)row(data.hover)?.onmouseenter?.()
  if(data.aim)root.dispatchEvent(new CustomEvent('hoverdrop',{detail:data.aim}))
+ if(data.skill)root.dispatchEvent(new CustomEvent('skilldrop',{detail:data.skill}))
  if(data.drag)root.dispatchEvent(new CustomEvent('floatdrop',{detail:data.drag}))
  }
  try{
@@ -13382,7 +13384,7 @@ function makeBooth(node,send){
  if(op==='follow'){q('.actor').value=view.pick||'';return}
  if(op==='next'){let s=q('.slots');s.selectedIndex=(s.selectedIndex+1)%s.length;describe();return}
  if(locked&&!['arm','break','confirm','undo'].includes(op)){q('.onAir').textContent='上一条演出尚未完成，请稍候重试';return}
- sendOp(op,{fx:b.dataset.fx,die:b.dataset.die,nonce:view.review?.nonce})
+ sendOp(op,{fx:b.dataset.fx,value:b.dataset.value,die:b.dataset.die,nonce:view.review?.nonce})
  }
  function apply(data){
  box.hidden=!data.host
@@ -13413,17 +13415,56 @@ function makeBooth(node,send){
  let g=q('.review');g.open=true;g.hidden=false;requestAnimationFrame(()=>g.scrollIntoView({block:'nearest'}))
  for(let [i,pool] of d.pools.entries()){
  let row=document.createElement('div');row.className='boothRow';row.textContent=d.names[i]
- pool.forEach((n,j)=>{let b=document.createElement('button');b.className='checkDie';b.dataset.op='break';b.dataset.die=i*3+j;b.textContent=n;b.classList.toggle('broken',d.broken[i]===j);row.append(b)})
+ pool.forEach((n,j)=>{let b=document.createElement('button');b.className='checkDie';b.dataset.op='break';b.disabled=d.step!==0;b.dataset.die=i*3+j;b.textContent=(d.locked.includes(i*3+j)?'◆':'')+n;b.classList.toggle('broken',d.broken[i]===j);row.append(b)})
  el.append(row)
  }
- let tip=document.createElement('small');tip.textContent='点骰标记破坏。每方保留至少两颗，确认才结算。'
+ interventionUI(el,d);let tip=document.createElement('small');tip.textContent='选操作或点数后点骰。追加骰参与取高，每方一颗。中断保留目标。'
  el.append(tip)
  for(let [op,label] of [['undo','恢复原骰'],['confirm','确认结算']]){let b=document.createElement('button');b.textContent=label;b.dataset.op=op;el.append(b)}
  }
  }
  return {apply,cycle(){if(!view||box.hidden)return false;mode(({full:'mini',mini:'off',off:'full'})[layout.pool||'mini']);return true}}
 }
-function reviewedRoll(pools,mods,broken=[-1,-1]){
+function arbiterPreview(d){
+ let pools=d.pools.map(p=>p.slice()),broken=d.broken.slice()
+ let changes=[]
+ for(let i of [0,1]){
+ let name=i?'乙':'甲',extra=d.extra[i]
+ if(d.pools[i].join()!==d.original[i].join())changes.push(name+'原骰 '+d.original[i].join(' ')+' → '+d.pools[i].join(' '))
+ if(d.mods[i]!==d.base[i])changes.push(name+'加值 '+d.base[i]+' → '+d.mods[i])
+ if(broken[i]>=0)changes.push(name+'破坏 '+pools[i][broken[i]])
+ if(extra){
+ let k=broken[i]>=0?broken[i]:pools[i].indexOf(Math.min(...pools[i]))
+ let use=broken[i]>=0||extra>pools[i][k]
+ changes.push(name+'追加 '+extra+(use?' 替换第'+(k+1)+'骰':' 未取用'))
+ if(use){pools[i][k]=extra;broken[i]=-1}
+ }
+ }
+ let r=reviewedRoll(pools,d.mods,broken,d.override)
+ if(d.override!=null)changes.push('主持人裁定 '+['平局','甲胜','乙胜'][d.override+1])
+ r.audit=changes.length?'【'+changes.join('，')+'】':''
+ return r
+}
+function interventionUI(el,d){
+ function action(label,op,value){
+ let b=document.createElement('button');b.dataset.op=op;b.dataset.value=value;b.textContent=label;el.append(b);return b
+ }
+ let r=arbiterPreview(d)
+ let info=document.createElement('div');info.className='rollRead'
+ info.textContent=['原骰复核','取骰与加值','胜负裁定'][d.step]+'　'+r.tot.join(' ∶ ')+'　'+['平局','甲胜','乙胜'][r.win+1]+r.audit
+ el.append(info)
+ if(d.step===0)for(let [op,label] of [['break','破坏'],['roll','重掷'],['lock','锁定'],...Array.from({length:6},(_,i)=>[String(i+1),String(i+1)])]){
+ action(label,'mode',op).classList.toggle('goCue',d.mode===op)
+ }
+ if(d.step===1)for(let i of [0,1]){
+ let line=document.createElement('span');line.textContent=(i?'乙':'甲')+' 加值 '+d.mods[i];el.append(line)
+ action('−','delta',i*2);action('+','delta',i*2+1);action(d.extra[i]?'撤追加 '+d.extra[i]:'追加 D6','extra',i)
+ }
+ if(d.step===2)for(let [i,t] of ['按点数','平局','甲胜','乙胜'].entries())action(t,'override',i-2)
+ action(['取骰与加值 →','胜负裁定 →','返回原骰'][d.step],'step',0);action('中断本组','interrupt',0)
+}
+
+function reviewedRoll(pools,mods,broken=[-1,-1],override=null){
  let e=resolve({ids:[0,3],pools,mods})
  if(!Array.isArray(broken)||broken.length!==2||broken.some(k=>!Number.isInteger(k)||k< -1||k>2))throw Error('破坏标记无效')
  e.broken=broken.slice()
@@ -13432,7 +13473,9 @@ function reviewedRoll(pools,mods,broken=[-1,-1]){
  if(e.keep[i].length<2)e.keep[i]=[0,1,2].filter(j=>j!==broken[i]).sort((a,b)=>pools[i][b]-pools[i][a])
  e.tot[i]=mods[i]+e.keep[i].reduce((sum,k)=>sum+pools[i][k],0)
  }
+ e.override=[-1,0,1].includes(override)?override:null
  e.win=e.tot[0]===e.tot[1]?-1:+(e.tot[0]<e.tot[1])
+ if(e.override!=null)e.win=e.override
  return e
 }
 
@@ -13474,7 +13517,7 @@ function makeInspector(node,send){
  tick()
  }
  return data=>{
- desk.apply(data)
+ node.dataset.skin=data.skin||0;desk.apply(data)
  get('.dockTitle b').textContent=data.host?'主持人　/　演出席':'乘客档案　/　随身簿';choices=data.choices;prefix=data.prefix
  let mark=JSON.stringify([data.choices,prefix])
  let pick=sel.value
@@ -13589,13 +13632,19 @@ function splitView(obr,root,edit,command){
  return {set(data){view=data;sync()},roll(e,elapsed=0){roll=e?{broken:e.broken,labels:e.labels,ids:e.ids,mods:e.mods,pools:e.pools,keep:e.keep,tot:e.tot,win:e.win,key:crypto.randomUUID(),start:Date.now()-elapsed}:null;sync()}}
 }
 
-function bindDrag(zone,selector,target,onDrop){
+function bindSkillDrag(zone,origin,send){
+ bindDrag(zone,'.ritual','.unit',(a,b)=>send([{...a.dataset},b.dataset.id]),(a,e)=>{
+ if(e.clientX>=0&&e.clientX<innerWidth&&e.clientY>=0&&e.clientY<innerHeight)return
+ send([{...a.dataset},'',{x:origin.x+e.clientX,y:origin.y+e.clientY}])
+ })
+}
+function bindDrag(zone,selector,target,onDrop,outside){
  let drag=null,over=null,frame=0,block=false
  function hit(){
  if(!drag?.ghost)return
  let n=document.elementFromPoint(drag.x,drag.y)?.closest(target)
  if(n&&!zone.contains(n))n=null
- if(n!==over){over?.classList.remove('drop');n?.classList.add('drop');over=n;if(n?.dataset.id)zone.closest('#squad')?.dispatchEvent(new CustomEvent('hoverdrop',{detail:[drag.from.dataset.id,n.dataset.id]}))}
+ if(n!==over){over?.classList.remove('drop');n?.classList.add('drop');over=n;if(n?.dataset.id&&drag.from.dataset.id)zone.closest('#squad')?.dispatchEvent(new CustomEvent('hoverdrop',{detail:[drag.from.dataset.id,n.dataset.id]}))}
  let box=n?.closest('.camp,.roster')||n
  if(box){let r=box.getBoundingClientRect(),delta=drag.y<r.top+24?-7:drag.y>r.bottom-24?7:0
  if(delta)box.scrollTop+=delta}
@@ -13603,13 +13652,14 @@ function bindDrag(zone,selector,target,onDrop){
  }
  function stop(e,commit){
  if(!drag||e&&e.pointerId!==drag.pointer)return
- let from=drag.from,to=over
+ let from=drag.from,to=commit?document.elementFromPoint(e.clientX,e.clientY)?.closest(target):over,dragged=!!drag.ghost
  if(drag.ghost){block=true;setTimeout(()=>block=false,60);drag.ghost.remove();drag.pen?.remove()}
  drag=null;cancelAnimationFrame(frame);over?.classList.remove('drop');over=null
- if(commit&&to&&from!==to)onDrop(from,to)
+ if(commit&&dragged&&to&&from!==to)onDrop(from,to)
+ else if(commit&&dragged&&!to)outside?.(from,e)
  }
  zone.addEventListener('click',e=>{if(block){e.preventDefault();e.stopImmediatePropagation()}},true)
- zone.addEventListener('dragstart',e=>e.preventDefault())
+ zone.addEventListener('dragstart',e=>{if(e.target.closest(selector))e.preventDefault()})
  zone.addEventListener('pointerdown',e=>{
  let from=e.target.closest(selector)
  if(!from||e.button!==0||drag)return
@@ -13867,7 +13917,7 @@ function paintTray(ctx,e,age){
  }
  g.restore()
  }
- text(hit?(['>','<'][e.win]||'='):'VS',450,114,22,gold)
+ text(hit&&e.override!=null?'判':hit?(['>','<'][e.win]||'='):'VS',450,114,22,gold)
  }finally{g=old;trayMaterial=false}
 }
 function mineralAtRest(p){if(roundedMesh)jewel({...p,z:0,axes:[[1,0,0],[0,1,0],[0,0,1]]});else{g.scale(.59,.59);mineral(p.n,p.i)}}
@@ -13915,7 +13965,7 @@ function banner(c,x,y,i,color,age,loss,art){
 }
 function atmosphere(c,w,h,t,theme){
  c.save()
- let tint=theme==='婚礼'?'#73350e':theme==='聚巢'?'#08060c':theme==='余烬'?'#42140e':'#080815'
+ let tint=theme==='月夜'?'#122c4c':theme==='干花'?'#433022':theme==='婚礼'?'#73350e':theme==='聚巢'?'#08060c':theme==='余烬'?'#42140e':'#080815'
  let fade=Math.min(1,t/210,Math.max(0,(2220-t)/260))
  c.globalAlpha=fade
  let vignette=c.createRadialGradient(w*.5,h*.46,h*.19,w*.5,h*.5,Math.hypot(w,h)*.55)
@@ -14152,7 +14202,7 @@ function stageWindow(){
  if(data?.spot){spot=data.spot;return}
  if(data&&'sky' in data){intro=data.sky?.show;spot=null;sky=weatherSpec(data.sky);if(!raf)tick();return}
  if(!data){state=null;if(!raf)tick();return}
- if(state?.event!==data.event)state={...data,roll:data.preview?{win:-1}:reviewedRoll(data.pools,data.mods,data.broken)}
+ if(state?.event!==data.event)state={...data,roll:data.preview?{win:-1}:reviewedRoll(data.pools,data.mods,data.broken,data.override)}
  else Object.assign(state,data)
  if(!raf&&(state.preview||Date.now()-data.start<2500))tick()
  }
@@ -14294,7 +14344,7 @@ function drawEncounter(c,s,t,w,h){
  if(t<1430)label('VS',0,1,20,'#ffe4a5')
  else{
  label(r.tot[first],-31,0,20,colors[first],34)
- label(won<0?'=':won===first?'>':'<',0,1,19,'#fff')
+ label(r.override!=null?'判':won<0?'=':won===first?'>':'<',0,1,19,'#fff')
  label(r.tot[1-first],31,0,20,colors[1-first],34)
  }
  c.restore()
@@ -14310,7 +14360,7 @@ function drawEncounter(c,s,t,w,h){
  label(s.labels[i]+' · '+(won<0?'平局':won===i?'胜出':'失败'),x,-10,16,colors[i],155)
  label(s.hits?.[i]?outcomeText(s.hits[i]):equation(r,i,2000),x,12,15,'#fff0d3',155)
  }
- label(r.tot[0]+(won<0?' = ':won===0?' > ':' < ')+r.tot[1],0,1,21,'#ffdfa1',88)
+ label(r.tot[0]+(r.override!=null?' 判 ':won<0?' = ':won===0?' > ':' < ')+r.tot[1],0,1,21,'#ffdfa1',88)
  c.restore()
  }
 }
@@ -14366,12 +14416,13 @@ function rehearsalStage(token,enabled){
  panel.append(button)
  }
  overlay.append(surface,panel);document.body.append(overlay)
- const ctx=surface.getContext('2d'),roll=reviewedRoll(data.pools,data.mods,data.broken)
+ const ctx=surface.getContext('2d'),roll=reviewedRoll(data.pools,data.mods,data.broken,data.override)
  function draw(){
  let w=innerWidth,h=innerHeight,d=Math.min(devicePixelRatio,2)
  if(surface.width!==Math.round(w*d)||surface.height!==Math.round(h*d)){surface.width=Math.round(w*d);surface.height=Math.round(h*d)}
  ctx.setTransform(d,0,0,d,0,0);ctx.clearRect(0,0,w,h)
  const age=Date.now()-data.start,small=w<820
+ if(data.replay&&age>2500){stop();return}
  let points=[{x:w*(small?.46:.34),y:h*(small?.32:.44)},{x:w*(small?.54:.66),y:h*(small?.69:.56)}]
  points.forEach(({x,y},i)=>{
  ctx.save();ctx.beginPath();ctx.arc(x,y,31,0,2*Math.PI);ctx.clip();portrait(ctx,token(data.ids[i]).index,x-31,y-31,62);ctx.restore()
@@ -14741,7 +14792,27 @@ function conductor({obr,host,box,act,root,owner}){
  if(localUrl)URL.revokeObjectURL(localUrl);localUrl='';status()
  }
  window.addEventListener('pagehide',reset)
- return {open,reset,setBed,current:()=>({title:track?.title||'',paused:!!track?.paused}),
+ function sting(i,local){
+ if(!enabled&&!local)return
+ if(!enabled){unlock().then(()=>sting(i,false)).catch(()=>{});return}
+ const tones=[
+ [[554,0,.95],[831,.018,.52],[1108,.06,.38],[659,.21,1.05]],
+ [[1600,0,.025],[280,.015,.07],[900,.075,.05]],
+ Array.from({length:12},(_,j)=>[640+(j*797)%3000,j*.014,.06+j*.013]),
+ [[55,0,1.4],[82,.05,1.2],[110,.1,.85]],
+ [[220,0,.65],[330,.12,.55],[440,.24,.5],[660,.4,.45]]
+ ][i]
+ if(!tones)return
+ for(let [hz,delay,duration] of tones){
+ const t=ac.currentTime+delay,osc=ac.createOscillator(),gain=ac.createGain()
+ osc.type=i===1||i===2?'triangle':'sine';osc.frequency.setValueAtTime(hz,t)
+ if(i===4||i===2)osc.frequency.exponentialRampToValueAtTime(hz*(i===4?2:.53),t+duration)
+ gain.gain.setValueAtTime(.0001,t);gain.gain.exponentialRampToValueAtTime(i===2?.07:.14,t+Math.min(duration*.25,.012))
+ gain.gain.exponentialRampToValueAtTime(.0001,t+duration)
+ osc.connect(gain);gain.connect(bus);osc.start(t);osc.stop(t+duration+.01)
+ }
+ }
+ return {sting,open,reset,setBed,current:()=>({title:track?.title||'',paused:!!track?.paused}),
  async manual(op,id,link){
  if(!host())throw Error('仅主持人可控制音乐')
  if(op==='stop')return track?.kind==='file'?take(null):send({kind:'stop'})
@@ -14774,6 +14845,35 @@ function conductor({obr,host,box,act,root,owner}){
  },receive:meta=>{receive(meta);root.querySelector('.deck')?.refreshURL?.()},status}
 }
 
+// Local archives are never sent over OBR. Only a mapped roster can enter a draft.
+function validateArchive(data,gm){
+ const check=x=>{if(!x)throw Error('存档格式不符，请检查版本和身份')}
+ const obj=x=>x&&typeof x==='object'&&!Array.isArray(x)
+ const str=x=>typeof x==='string'&&x.length<100000
+ const list=(a,fn)=>Array.isArray(a)&&a.every(fn)
+ const fields=(x,names)=>obj(x)&&names.split(' ').every(k=>x[k]==null||str(x[k]))
+ check(data?.format==='westmarch/3.5'&&data.gm===gm&&obj(data.book)&&obj(data.notes))
+ let b=data.book
+ check(Object.entries(data.notes).every(([k,v])=>k.length<500&&str(v)))
+ check(list(b.cards||[],x=>fields(x,'id name rank resource skills rituals aspect notes')&&str(x.id)&&str(x.name)))
+ check(obj(b.links||{})&&Object.values(b.links||{}).every(str))
+ if(!gm)return {book:{cards:b.cards||[],links:b.links||{}},notes:data.notes}
+ check(list(b.profiles||[],u=>fields(u,'id phase key condition alias skill fx face size cue')&&str(u.id)&&str(u.key)&&Number.isInteger(u.mod)&&Math.abs(u.mod)<100))
+ check(list(b.reels||[],v=>obj(v)&&str(v.name)&&list(v.lines,l=>obj(l)&&str(l.actor)&&str(l.key)&&Number.isFinite(l.delay)&&l.delay>=0)))
+ check(list(b.history||[],h=>obj(h)&&str(h.id)&&str(h.damage)))
+ check(obj(b.keys||{})&&Object.values(b.keys||{}).every(xs=>list(xs,str)))
+ check(list(data.songs,s=>obj(s)&&str(s.title)&&str(s.url)&&s.url.startsWith('https://')))
+ check(list(data.slots,s=>fields(s,'preset name link actor caption memo effect')&&str(s.name)&&str(s.caption)&&str(s.actor)&&(Object.hasOwn(villagePresets,s.preset)||s.preset==='无动效')&&Number.isInteger(s.bed)&&s.bed>=0&&s.bed<soundscapes.length&&Number.isInteger(s.slot)&&s.slot>=-1&&s.slot<stationCues.length&&(!s.layers||list(s.layers,Number.isFinite))))
+ check(list(b.saves||[],s=>obj(s)&&str(s.name)&&Number.isInteger(s.round)&&list(s.units,u=>fields(u,'id phase condition alias skill fx face size kind move object target motif label')&&str(u.id)&&str(u.fx)&&str(u.target)&&Number.isInteger(u.mod)&&Math.abs(u.mod)<100&&[0,1].includes(u.side))&&list(s.log,l=>obj(l)&&str(l.summary)&&Array.isArray(l.ids)&&l.ids.length===2&&l.ids.every(str)&&[-1,0,1].includes(l.win)&&list(l.tot,Number.isFinite)&&(!l.hits||list(l.hits,h=>!h||str(h.damage)))&&reviewedRoll(l.pools,l.mods,l.broken,l.override))))
+ return data
+}
+function archiveFile(data){
+ const link=document.createElement('a')
+ link.href=URL.createObjectURL(new Blob([JSON.stringify(data,null,2)],{type:'application/json'}))
+ link.download='WestMarch-'+(data.gm?'GM':'PC')+'-'+Date.now()+'.json'
+ link.click();setTimeout(()=>URL.revokeObjectURL(link.href),5000)
+}
+
 function squad(obr,buildLabel,curve,legacy){
  const offline=!obr,passengerDemo=offline&&new URLSearchParams(location.search).has('player'),root=document.createElement('article'),key='cn.westmarch/formation2',marker=key+'/result',tag=key+'/arrows'
  root.id='squad'
@@ -14787,7 +14887,7 @@ function squad(obr,buildLabel,curve,legacy){
  let state={units:[],log:[],round:0},items=[],host=offline,chosen='',playing=false,epoch=0,seq=0,saved='',timer,preview=true,focus=[],unsub,uid='',sending=Promise.resolve()
  const ctx=root.querySelector('canvas').getContext('2d'),note=s=>$('activity').textContent=s
  const token=id=>items.find(x=>x.id===id),unit=id=>state.units.find(u=>u.id===id)
- const title=id=>{let it=token(id);return (it?.text?.plainText||it?.name||'棋子').slice(0,18)}
+ const title=id=>{let it=token(id);return (unit(id)?.alias||it?.text?.plainText||it?.name||'棋子').slice(0,18)}
  const act=(text,fn)=>{let b=document.createElement('button');b.textContent=text;b.onclick=fn;return b}
  const stage=offline?rehearsalStage(token,()=>preview):mapStage(obr,token,()=>preview,note)
  let inspected='',trials=[],hideWeather=false,aimKey='',aimActive=false
@@ -14844,7 +14944,7 @@ function squad(obr,buildLabel,curve,legacy){
  return [describe(u),threats.length?'指向此人　'+threats.join('、'):''].filter(Boolean).join('\n')
  }
  function castArt(ids){
- return {theme:state.theme||themes[0],arts:ids.map(id=>{
+ return {theme:['','聚巢','月夜','干花'][styleIndex()]||state.theme||themes[0],arts:ids.map(id=>{
  let u=unit(id);if(!u?.target||!ids.includes(u.target))return {label:'应对',kind:'应对',motif:'素描'};return {label:(u?.move||u?.kind||'交锋').slice(0,22),motif:u?.motif||'素描',kind:u?.kind||'交锋'}
  })}
  }
@@ -14901,7 +15001,7 @@ function squad(obr,buildLabel,curve,legacy){
  inspected=p.actor;chosen='';$('sheet').close();changed()
  if(!duel)note('已记录声明 · 由主持人裁定，不自动掷骰')
  }
- function declare(actor,target){
+ function declare(actor,target,ability){
  let area=box(host?'声明行动':'提交公开行动'),mine
  try{mine=localStorage.getItem(key+'/private/'+uid+'/@mine')}catch{}
  let who=field(area,'行动者',optionList(state.units.filter(u=>token(u.id))),actor||mine||inspected)
@@ -14928,7 +15028,7 @@ function squad(obr,buildLabel,curve,legacy){
  function remember(){drafts.set(who.value,{move:move.value,kind:type.value,motif:fx.value,target:aim.value});if(!host)paintRole()}
  who.onchange=()=>{target='';sync()};type.onchange=()=>{targets(aim.value);remember()};skill.onchange=()=>{move.value=skill.value;remember()}
  move.oninput=aim.onchange=fx.onchange=remember
- sync();area.append(move,info,act(host?'确认行动':'提交给主持人',async()=>{
+ sync();if(ability){type.value=ability.kind;targets(target);move.value=ability.move;remember()}area.append(move,info,act(host?'确认行动':'提交给主持人',async()=>{
  let p={actor:who.value,target:aim.value,kind:type.value,motif:fx.value,move:move.value.trim()}
  if(!validProposal(p)){info.textContent='请重新选择行动者与有效目标';return}
  if(remote||playing){info.textContent='正在结算，请稍后再提交';return}
@@ -14953,7 +15053,7 @@ function squad(obr,buildLabel,curve,legacy){
  $('order').onclick=planOrder
  $('declare').onclick=()=>declare()
  $('hold').onclick=()=>{if(boothBusy&&resume)return;hold=!hold;if(!hold)resume?.();updateBoard()}
- $('release').onclick=()=>{if(proceed){review.broken=[-1,-1];proceed();inspect()}}
+ $('release').onclick=()=>{if(proceed){Object.assign(review,review.initial);proceed();inspect()}}
  $('skipFilm').onclick=()=>fast=true
  $('scenery').onclick=()=>{
  let area=box('场景 · 演出与标记');if(show)area.append('导演台正在演出，收场后恢复这里设置的持续动效。')
@@ -15030,6 +15130,385 @@ function squad(obr,buildLabel,curve,legacy){
  }catch{}
  return {slots,external}
  }
+ // Local production notes are deliberately separate from the public formation.
+ const toolsBar=document.createElement('div')
+ toolsBar.className='toolsBar';roles.after(toolsBar)
+ let sessionBook={},scope=''
+ function loadBook(){
+ scope='wm:campaign/'+uid
+ try{sessionBook=JSON.parse(localStorage.getItem(scope)||'{}')||{}}catch{sessionBook={}}
+ }
+ function persistBook(next){
+ if(!uid)throw Error('请等待身份就绪')
+ localStorage.setItem(scope,JSON.stringify(next));sessionBook=next;paintStudio()
+ }
+ function control(parent,text,value='',max=48,lines=false){
+ let label=document.createElement('label'),el=document.createElement(lines?'textarea':'input')
+ label.className='formLine';el.value=value;el.maxLength=max;label.append(text,el);parent.append(label);return el
+ }
+ function work(title){
+ const area=box(title);area.classList.add('stationForm')
+ let status=document.createElement('p');status.className='boothNotice';area.append(status)
+ const stamp=epoch
+ function button(label,run){
+ const b=act(label,async()=>{
+ if(stamp!==epoch||b.disabled)return
+ b.disabled=true
+ try{status.textContent=await run()||''}catch(err){status.textContent=err.message}finally{b.disabled=false}
+ })
+ return b
+ }
+ return {area,button,status}
+ }
+ function historyFor(id){return (sessionBook.history||[]).filter(r=>r.id===id)}
+ function keepHit(l,k){
+ const id=l.ids[k],hit=l.hits[k],ref=l.record||recordKey(l,state.log.indexOf(l))
+ let entry={id,ref,round:state.round,opponent:title(l.ids[1-k]),name:title(id),time:Date.now(),...hit}
+ persistBook({...sessionBook,history:[entry,...(sessionBook.history||[]).filter(x=>x.ref!==ref||x.id!==id)]})
+ }
+ function phaseDesk(id){
+ const {area,button,status}=work('怪物档案 · 阶段与伤害')
+ const choose=field(area,'单位',optionList(state.units.filter(u=>token(u.id))),id||inspected)
+ choose.onchange=()=>phaseDesk(choose.value)
+ let u=unit(choose.value)
+ if(!u){area.append('先将棋子编入队伍');return}
+ const list=(sessionBook.profiles||[]).filter(x=>x.id===u.id)
+ const select=field(area,'阶段档案',[['','从当前状态新建'],...list.map(p=>[p.key,p.phase])])
+ const alias=control(area,'公开名称',u.alias||'',24),phase=control(area,'阶段',u.phase||'',22),condition=control(area,'状态',u.condition||'',56)
+ const mod=control(area,'拼点加值',u.mod),skill=control(area,'公开能力',u.skill||'',360,true),fx=control(area,'公开效果',u.fx||'',160)
+ const face=field(area,'头像来源',[['','原头像'],...optionList(items)],u.face),size=field(area,'头像尺寸',['小','标准','大'],u.size||'标准')
+ const cue=field(area,'联动开演',[['','不联动'],...library().slots.map((s,i)=>[String(i),s.name])])
+ const history=document.createElement('section')
+ function fill(p){
+ for(let [key,input] of Object.entries({alias,phase,condition,mod,skill,fx,face,size,cue}))input.value=p[key]??(key==='size'?'标准':'')
+ }
+ select.onchange=()=>fill(list.find(p=>p.key===select.value)||u)
+ function collect(){
+ if(!phase.value.trim()||!mod.value.trim()||!Number.isInteger(+mod.value)||Math.abs(+mod.value)>99)throw Error('请填写阶段与有效整数加值')
+ return {id:u.id,key:select.value||crypto.randomUUID(),phase:phase.value.trim(),alias:alias.value.trim(),condition:condition.value,mod:+mod.value,skill:skill.value,fx:fx.value,face:face.value,size:size.value,cue:cue.value}
+ }
+ area.append(button('保存阶段到本机',()=>{
+ let p=collect()
+ persistBook({...sessionBook,profiles:[...(sessionBook.profiles||[]).filter(x=>x.key!==p.key),p]})
+ if(!select.value){list.push(p);select.add(new Option(p.phase,p.key))}
+ else{Object.assign(list.find(x=>x.key===p.key),p);select.selectedOptions[0].textContent=p.phase}
+ select.value=p.key;return '已保存，可在快捷栏绑定'
+ }),button('切换并公开',async()=>{await applyPhase(collect());$('sheet').close()}))
+ history.append('受伤履历 · 本机')
+ for(let r of historyFor(u.id)){let p=document.createElement('p');p.textContent=new Date(r.time).toLocaleDateString()+'　轮 '+r.round+' 对 '+r.opponent+'　'+outcomeText(r);history.append(p)}
+ area.append(history)
+ }
+ async function applyPhase(p){
+ if(!host||!p||!token(p.id)||!unit(p.id))throw Error('请检查阶段绑定与棋子')
+ if(blockRuling())throw Error(blockRuling())
+ let u=unit(p.id),old={...u},version=epoch
+ const {alias,phase,condition,mod,skill,fx,face,size}=p
+ Object.assign(u,{alias,phase,condition,mod,skill,fx,face,size})
+ try{await publish()}catch(err){for(let key of Object.keys(u))if(!(key in old))delete u[key];Object.assign(u,old);throw err}
+ if(epoch!==version)return
+ render();await marks(false,version)
+ if(p.cue!==''&&p.cue!=null)await playSlot(p.cue)
+ note(title(p.id)+' · '+phase)
+ }
+ async function playSlot(index){
+ let {slots,external}=library(),s=slots[Number(index)]
+ if(!s)throw Error('场次已移除')
+ let source=s.link?external.find(x=>x.url===s.link):null
+ if(s.link&&!source)throw Error('曲库中缺少该曲目')
+ await perform({preset:s.preset,slot:s.slot,bed:s.bed,actor:s.actor,caption:s.caption,effect:s.effect||'',layers:s.layers,source})
+ }
+ let reel=null
+ function stopReel(){
+ if(reel)clearTimeout(reel.timer)
+ reel=null;paintStudio()
+ }
+ function clockReel(delay){
+ const r=reel
+ if(!r||r.paused)return
+ r.left=delay;r.until=Date.now()+delay
+ r.timer=setTimeout(()=>{if(r===reel)advanceReel()},delay)
+ }
+ async function advanceReel(){
+ const r=reel
+ if(!r||r.busy||!host)return
+ clearTimeout(r.timer);r.paused=false
+ if(!r.lines[r.index]){stopReel();note('时间轴结束 · 保持当前舞台');return}
+ const line=r.lines[r.index]
+ r.busy=true;paintStudio()
+ try{
+ if(boothBusy)throw Error('上一条指令尚未完成，请稍后继续')
+ let [op,id]=line.key.split(':')
+ if(op==='show')await playSlot(id)
+ else if(op==='phase')await applyPhase(sessionBook.profiles?.find(x=>x.key===id))
+ else if(op==='fx')await perform({...manualBase(),actor:line.actor,effect:id,onlyEffect:true},true)
+ else if(op==='sting')await strike(+id)
+ else if(op==='song')await music.manual('song',id)
+ else if(op==='stop')await music.manual('stop')
+ else if(op==='end')await perform(null)
+ else if(op==='camera'){
+ let p=token(line.actor)?.position
+ if(!p)throw Error('找不到取景单位')
+ if(obr){
+ let half=Number(id)
+ await obr.viewport.animateToBounds({min:{x:p.x-half,y:p.y-half},max:{x:p.x+half,y:p.y+half},center:{x:p.x,y:p.y},width:half*2,height:half*2})
+ }else{inspected=line.actor;inspect();markFocus([line.actor]);note('本机预演 · 取景 '+title(line.actor))}
+ }else if(op!=='wait')throw Error('未识别的指令')
+ if(reel!==r)return
+ r.index++;r.paused=op==='wait';r.left=0
+ if(!r.paused)clockReel(line.delay*1000)
+ }catch(e){r.paused=true;r.left=0;note('时间轴暂停 · '+e.message)}
+ finally{r.busy=false;paintStudio()}
+ }
+ function reelButtons(){
+ const r=reel
+ if(!r)return
+ let state=document.createElement('strong')
+ state.textContent=r.name+'　'+Math.min(r.index+Number(r.busy),r.lines.length)+' / '+r.lines.length+(r.paused?'　等待':'')
+ let pause=act(r.paused?'继续演出':'暂停演出',()=>{
+ if(r.paused){r.paused=false;clockReel(r.left)}
+ else{r.paused=true;clearTimeout(r.timer);r.left=Math.max(0,r.until-Date.now())}
+ paintStudio()
+ })
+ let skip=act('跳过下一条',()=>{r.index++;advanceReel()})
+ pause.disabled=skip.disabled=r.busy
+ toolsBar.append(state,pause,skip,act('终止序列',stopReel))
+ }
+ function timelineDesk(){
+ const {area,button}=work('场记 · 演出时间轴')
+ const all=sessionBook.reels||[]
+ const pick=field(area,'剧目',[['','新剧目'],...all.map(x=>[x.id,x.name])])
+ const name=control(area,'名称','新剧目',30)
+ const list=document.createElement('section')
+ let lines=[]
+ const opts=[['wait','等待主持人'],['camera:240','近景 · 本机'],['camera:700','全景 · 本机'],...quickOptions().filter(x=>!['pause','arm'].includes(x[0])),...stationCues.map(([n],i)=>['song:'+i,'配乐 · '+n]),['stop','停止配乐']]
+ const who=field(area,'特效 / 取景棋子',[['','舞台中心'],...optionList(items)],inspected)
+ const what=field(area,'演出指令',opts)
+ const delay=control(area,'执行后等待秒数','2')
+ function draw(){
+ list.replaceChildren()
+ lines.forEach((line,i)=>{
+ let row=document.createElement('div');row.className='formLine'
+ row.append((i+1)+'　'+(new Map(opts).get(line.key)||'已失效')+' '+(line.actor?title(line.actor):'')+'　'+line.delay+'s',
+ act('↑',()=>{if(i){[lines[i-1],lines[i]]=[line,lines[i-1]];draw()}}),act('移除',()=>{lines.splice(i,1);draw()}))
+ list.append(row)
+ })
+ }
+ pick.onchange=()=>{let v=all.find(x=>x.id===pick.value);lines=structuredClone(v?.lines||[]);name.value=v?.name||'新剧目';draw()}
+ function save(){
+ if(!lines.length||!name.value.trim())throw Error('请填写名称并添加指令')
+ let entry={id:pick.value||crypto.randomUUID(),name:name.value.trim(),lines:structuredClone(lines)}
+ persistBook({...sessionBook,reels:[...all.filter(x=>x.id!==entry.id),entry]})
+ return entry
+ }
+ area.append(button('加入序列',()=>{
+ if(!Number.isFinite(+delay.value)||+delay.value<0||+delay.value>86400)throw Error('请核对等待时间')
+ if(what.value.startsWith('camera')&&!who.value)throw Error('取景需要指定棋子')
+ lines.push({key:what.value,actor:/^(camera|fx):/.test(what.value)?who.value:'',delay:+delay.value});draw()
+ }),list,button('保存剧目',()=>{save();$('sheet').close()}),button('保存并开演',()=>{
+ if(reel)throw Error('请先终止当前序列')
+ let entry=save();$('sheet').close();reel={...entry,index:0,paused:false,busy:false};advanceReel()
+ }))
+ }
+
+ function characterDesk(){
+ let {area,button}=work('乘客证 · 仅保存在本机')
+ let savedCards=sessionBook.cards||[]
+ let who=field(area,'绑定棋子',optionList(state.units.filter(u=>token(u.id))),own()?.id||inspected)
+ let pick=field(area,'读取档案',[['','新建'],...savedCards.map(c=>[c.id,c.name])],sessionBook.links?.[who.value])
+ let inputs={}
+ for(let [k,t] of Object.entries({name:'姓名',rank:'位格',aspect:'性相',resource:'资源与层数',skills:'秘仪 · 每行一项',rituals:'仪轨 · 每行一项',notes:'私人笔记'})){
+ inputs[k]=control(area,t,'',k==='name'?40:1200,['skills','rituals','notes'].includes(k))
+ }
+ pick.onchange=()=>{
+ let v=savedCards.find(c=>c.id===pick.value)
+ for(let [k,n] of Object.entries(inputs))n.value=v?.[k]??(k==='name'&&who.value?title(who.value):'')
+ }
+ who.onchange=()=>{pick.value=sessionBook.links?.[who.value]||'';pick.onchange()}
+ pick.onchange()
+ area.append('同一房间换图后可选择新棋子，重新绑定已保存的乘客证。只有确认声明的文字会被公开。',button('保存并绑定',()=>{
+ if(!who.value||!inputs.name.value.trim())throw Error('请选择棋子并填写姓名')
+ let c={id:pick.value||crypto.randomUUID()}
+ for(let [k,n] of Object.entries(inputs))c[k]=n.value.trim()
+ persistBook({...sessionBook,cards:[...savedCards.filter(v=>v.id!==c.id),c],links:{...sessionBook.links,[who.value]:c.id}})
+ localStorage.setItem(key+'/private/'+uid+'/@mine',who.value)
+ $('sheet').close();render()
+ }))
+ }
+ function playerTools(){
+ const u=own()
+ if(!u)return
+ const c=sessionBook.cards?.find(x=>x.id===sessionBook.links?.[u.id])
+ const strip=document.createElement('div');strip.className='cardStrip'
+ const incoming=state.units.filter(x=>x.target===u.id).map(x=>title(x.id))
+ strip.textContent=[c?.name,c?.rank,c?.aspect,c?.resource,unitCondition(u),incoming.length?'指向我 · '+incoming.join('、'):''].filter(Boolean).join('　')
+ toolsBar.append(strip)
+ for(let [kind,text] of [['交锋',[u.skill,c?.skills].filter(Boolean).join('\n')],['仪轨',c?.rituals||'']]){
+ for(let skill of new Set(text.split('\n').map(s=>s.trim()).filter(Boolean))){
+ let b=act((kind==='仪轨'?'◇ ':'◆ ')+skill.slice(0,20),()=>useSkill(b.dataset,targetPick))
+ b.className='ritual';b.title=skill;b.disabled=playing||remote
+ Object.assign(b.dataset,{actor:u.id,kind,move:skill.slice(0,96),caption:skill.slice(0,24)})
+ toolsBar.append(b)
+ }
+ }
+ }
+ async function useSkill(data,target,point){
+ if(!own()||own().id!==data.actor||playing||remote||host)return
+ if(point&&obr){
+ let choices=items.filter(it=>it.id!==data.actor&&(data.kind==='仪轨'||unit(it.id)&&unit(it.id).side!==own().side))
+ let near=await Promise.all(choices.map(async it=>{
+ try{let p=await obr.viewport.transformPoint(it.position);return {id:it.id,d:Math.hypot(point.x-p.x,point.y-p.y)}}catch{return {d:Infinity}}
+ }))
+ let hit=near.sort((a,b)=>a.d-b.d)[0]
+ if(!hit||hit.d>52){note('未命中棋子，可拖至头像或选中地图目标再点能力');return}
+ target=hit.id
+ }
+ if(playing||remote||own()?.id!==data.actor)return
+ declare(data.actor,target,data)
+ }
+ root.addEventListener('skilldrop',e=>useSkill(...e.detail))
+ bindSkillDrag(root,{x:20,y:56},detail=>root.dispatchEvent(new CustomEvent('skilldrop',{detail})))
+
+ function archiveDesk(){
+ const {area,button,status}=work('历石 · 战役存档')
+ area.dataset.private='true'
+ const prefix=key+'/private/'+uid+'/'
+ function collect(){
+ let {slots,external}=library()
+ const notes=Object.fromEntries(Object.keys(localStorage).filter(k=>k.startsWith(prefix)).map(k=>[k.slice(prefix.length),localStorage.getItem(k)]))
+ const data={format:'westmarch/3.5',gm:host,book:sessionBook,notes}
+ if(host)Object.assign(data,{slots,songs:external})
+ return data
+ }
+ function restore(file){
+ const data=validateArchive(file,host)
+ if(reel||playing||boothBusy)throw Error('请先结束演出与战斗')
+ let edits=[[scope,JSON.stringify(data.book)],...Object.entries(data.notes).map(([k,v])=>[prefix+k,v])]
+ if(host)edits.push(['wm:cue-sheet/'+uid,JSON.stringify(data.slots)],['wm:music-library/'+uid,JSON.stringify(data.songs)])
+ let prev=edits.map(([k])=>[k,localStorage.getItem(k)])
+ localStorage.setItem(scope+'/previous',JSON.stringify(collect()))
+ try{for(let [k,v] of edits)localStorage.setItem(k,v)}catch(err){
+ for(let [k,v] of prev)if(v===null)localStorage.removeItem(k);else localStorage.setItem(k,v)
+ throw err
+ }
+ loadBook();render();archiveDesk()
+ }
+ if(host){
+ const label=control(area,'存档名','第 '+state.round+' 轮 · '+new Date().toLocaleDateString())
+ area.append(button('记录当前战局',()=>{
+ if(playing||reel||!label.value.trim())throw Error('请先结束演出、结算并填写名称')
+ let save=structuredClone({name:label.value,units:state.units.map(u=>({...u,label:title(u.id)})),log:state.log,skin:styleIndex(),theme:state.theme,weather:state.weather,round:state.round,order:state.order})
+ persistBook({...sessionBook,saves:[save,...sessionBook.saves||[]]});archiveDesk()
+ }))
+ const saves=sessionBook.saves||[]
+ if(saves.length){
+ let pick=field(area,'战局',saves.map((s,i)=>[String(i),s.name]))
+ let mapping=document.createElement('div');area.append(mapping)
+ pick.onchange=()=>{
+ mapping.replaceChildren()
+ let save=saves[+pick.value]
+ let rows=save.units.map(u=>field(mapping,u.label||u.id,[['','请选择棋子'],...optionList(items)],u.id))
+ mapping.append(button('还原为未发布草稿',()=>{
+ if(playing||reel||boothBusy||pending.size)throw Error('请先完成当前操作')
+ let ids=rows.map(s=>s.value)
+ if(ids.some(x=>!token(x))||new Set(ids).size!==ids.length)throw Error('请为每个角色指定不同的在场棋子')
+ let links=new Map(save.units.map((u,i)=>[u.id,ids[i]])),map=x=>links.get(x)||''
+ let src=structuredClone(save)
+ let units=src.units.map(u=>({...u,id:map(u.id),target:map(u.target),face:map(u.face),object:map(u.object)}))
+ let log=src.log.filter(l=>l.ids.every(x=>links.has(x))).map(l=>({...l,ids:l.ids.map(map)}))
+ let order=(Array.isArray(src.order)?src.order:[]).flatMap(k=>{try{return [JSON.stringify(JSON.parse(k).map(map))]}catch{return []}})
+ clearTimeout(timer);undo=structuredClone(state);endArrow();clearPractice()
+ state={units,log,skin:src.skin||0,round:src.round,weather:weatherSpec(src.weather),theme:themes.includes(src.theme)?src.theme:themes[0],order}
+ revision++;dirty=true;chosen='';focus=[];dock.roll(null);$('sheet').close();climate();render();note('已恢复草稿 · 请核对后手动发布')
+ }))
+ }
+ pick.onchange()
+ }
+ }
+ const file=document.createElement('input');file.type='file';file.accept='.json'
+ let pendingFile
+ const restoreBtn=button('确认恢复本机档案',()=>{if(!pendingFile)throw Error('请先选择存档');restore(pendingFile)})
+ file.onchange=async()=>{
+ pendingFile=null
+ try{
+ let f=file.files[0];if(!f||f.size>12000000)throw Error('请使用小于 12 MB 的 JSON 文件')
+ let raw=JSON.parse(await f.text(),(k,v)=>['__proto__','prototype','constructor'].includes(k)?undefined:v)
+ pendingFile=validateArchive(raw,host);status.textContent='将替换本机档案 · 乘客证 '+(pendingFile.book.cards||[]).length+' 张，战局 '+(pendingFile.book.saves||[]).length+' 份'
+ }catch(e){status.textContent=e.message}
+ }
+ area.append(document.createElement('hr'),'备份含私密资料，仅供本人保存。恢复会替换档案并合并同名笔记，不自动发布。',button('导出 JSON',()=>archiveFile(collect())),file,restoreBtn)
+ if(localStorage.getItem(scope+'/previous'))area.append(button('撤销上次导入',()=>restore(JSON.parse(localStorage.getItem(scope+'/previous')))))
+ }
+
+ const accents=['暮钟车站','黑章 · 聚巢','月章 · 夜访','病村 · 干花']
+ const stings=['到站钟','票钳','碎裂','低鸣','倒转']
+ const strikeChannel='cn.westmarch/sting1'
+ let lastSting=0
+ async function strike(i){
+ if(!host||!stings[i])return
+ if(obr)await obr.broadcast.sendMessage(strikeChannel,{i},{destination:'REMOTE'})
+ music.sting(i,true)
+ }
+ if(obr)obr.broadcast.onMessage(strikeChannel,({data})=>{
+ if(!Number.isInteger(data?.i)||!stings[data.i]||Date.now()-lastSting<350)return
+ lastSting=Date.now();music.sting(data.i,false)
+ })
+ function accentsDesk(){
+ let {area,button}=work('车站印记 · 主题与音效')
+ const style=field(area,'全桌主题',accents,accents[state.skin||0])
+ area.append(button('应用主题',async()=>{
+ if(playing||dirty&&!offline||boothBusy)throw Error('请先完成结算并发布编队')
+ let prev=state.skin;state.skin=style.selectedIndex
+ try{await publish()}catch(e){state.skin=prev;throw e}
+ render();$('sheet').close()
+ }))
+ area.append(document.createElement('hr'),'现场音效 · 发送给开启收听的成员')
+ stings.forEach((s,i)=>area.append(button(s,()=>strike(i))))
+ area.append(document.createElement('hr'),'在快捷栏绑定常用声音，或将声音作为时间轴指令。')
+ }
+ function styleIndex(){return Number.isInteger(state.skin)&&accents[state.skin]?state.skin:0}
+
+ function quickOptions(){
+ return [['pause','组后暂停'],['arm','复核'],['end','收场'],...stings.map((s,i)=>['sting:'+i,s]),...motifs.slice(1).map(m=>['fx:'+m,m]),...library().slots.map((s,i)=>['show:'+i,s.name]),...(sessionBook.profiles||[]).map(p=>['phase:'+p.key,title(p.id)+' · '+p.phase])]
+ }
+ function bindKeys(){
+ let {area,button}=work('调度快捷栏 · 当前布景')
+ let theme=show?.preset||state.weather?.preset||'常态',opts=[['','空位'],...quickOptions()]
+ let cells=Array.from({length:8},(_,i)=>field(area,'车票 '+(i+1),opts,sessionBook.keys?.[theme]?.[i]||''))
+ for(let [i,s] of cells.entries()){
+ s.draggable=true;s.ondragstart=e=>e.dataTransfer.setData('text/plain',String(i))
+ s.ondragover=e=>e.preventDefault()
+ s.ondrop=e=>{e.preventDefault();let other=cells[e.dataTransfer.getData('text/plain')];if(other instanceof HTMLSelectElement)[s.value,other.value]=[other.value,s.value]}
+ }
+ area.append(button('保存 · '+theme,()=>{persistBook({...sessionBook,keys:{...sessionBook.keys,[theme]:cells.map(s=>s.value)}});$('sheet').close()}))
+ }
+ async function runQuick(key){
+ if(!host||boothBusy)return
+ let [op,id]=key.split(':')
+ if(op==='pause'){if(playing)$('hold').click();else note('请在连战中使用组后暂停');return}
+ if(op==='arm')return command({op,request:crypto.randomUUID()})
+ boothBusy=true;inspect()
+ try{
+ if(op==='show')await playSlot(id)
+ if(op==='sting')await strike(+id)
+ if(op==='phase')await applyPhase(sessionBook.profiles?.find(x=>x.key===id))
+ if(op==='end')await perform(null)
+ if(op==='fx')await perform({...manualBase(),actor:token(inspected)?inspected:'',effect:id,onlyEffect:true},true)
+ }catch(e){note(e.message)}finally{boothBusy=false;inspect();paintStudio()}
+ }
+ function paintStudio(){
+ root.dataset.skin=styleIndex();toolsBar.replaceChildren();toolsBar.hidden=!uid
+ if(!uid)return
+ toolsBar.append(act('乘客证',characterDesk),act('历石存档',archiveDesk))
+ if(!host)playerTools()
+ if(host){
+ reelButtons();toolsBar.append(act('印记与音效',accentsDesk),act('时间轴',timelineDesk),act('怪物档案',()=>phaseDesk()),act('快捷栏',bindKeys))
+ const opts=new Map(quickOptions()),keys=sessionBook.keys?.[show?.preset||state.weather?.preset||'常态']||['arm','pause']
+ for(let [i,k] of keys.entries())if(opts.has(k)){
+ let b=act((i+1)+' '+(k==='arm'&&armed?'已预约复核':opts.get(k)),()=>runQuick(k));b.className='fastKey';toolsBar.append(b)
+ }
+ }
+ }
+
  function recordKey(l,i){return l.record||JSON.stringify([state.round,i,l.ids,l.pools])}
  function report(l){
  let extra=l.ids.map((id,k)=>l.hits?.[k]?title(id)+' '+outcomeText(l.hits[k]):'').filter(Boolean)
@@ -15049,9 +15528,9 @@ function squad(obr,buildLabel,curve,legacy){
  if(b.op!=='status'&&(!l||k<0))throw Error('请选择正式交锋')
  if(b.op==='replay'){
  if(playing||!l.ids.every(token))throw Error('请等待本组结束，并确认双方在场')
- let e=reviewedRoll(l.pools,l.mods,l.broken)
+ let e=reviewedRoll(l.pools,l.mods,l.broken,l.override)
  e.labels=l.ids.map(title);endArrow(false)
- stage.play({...castArt(l.ids),arts:l.arts||castArt(l.ids).arts,ids:l.ids,pools:l.pools,mods:l.mods,broken:l.broken,labels:e.labels,dir:l.dir||'both',hits:l.hits,start:Date.now()})
+ stage.play({...castArt(l.ids),replay:true,arts:l.arts||castArt(l.ids).arts,ids:l.ids,pools:l.pools,mods:l.mods,broken:l.broken,override:l.override,labels:e.labels,dir:l.dir||'both',hits:l.hits,start:Date.now()})
  dock.roll(e);return '仅本机回放 · 沿用原骰'
  }
  if(blockRuling())throw Error(blockRuling())
@@ -15070,6 +15549,7 @@ function squad(obr,buildLabel,curve,legacy){
  throw err
  }
  if(id!==epoch)return ''
+ if(b.op==='damage')try{keepHit(l,k)}catch{note('本机履历保存失败')}
  render()
  if(state.log.length)$('match').textContent=report(state.log.at(-1))
  try{await marks(false,id)}catch{return '已保存，地图标签更新失败，请重试'}
@@ -15087,14 +15567,27 @@ function squad(obr,buildLabel,curve,legacy){
  async function command(b){
  if(!host||root.hidden)return
  const {op}=b
- if(op==='arm'){boothReply=b.request;armed=!armed;inspect();return}
- if(['break','undo','confirm'].includes(op)){
+ if(op==='arm'){boothReply=b.request;armed=!armed;note(armed?'下一组等待复核':'已取消下一组复核');paintStudio();inspect();return}
+ if(['break','undo','confirm','mode','delta','extra','override','step','interrupt'].includes(op)){
  if(!review||review.nonce!==b.nonce)return
  if(op==='break'){
  let n=Number(b.die);if(!Number.isInteger(n)||n<0||n>5)return
- let i=Math.floor(n/3);review.broken[i]=review.broken[i]===n%3?-1:n%3
+ let i=Math.floor(n/3),j=n%3,mode=review.mode
+ if(mode==='lock')review.locked=review.locked.includes(n)?review.locked.filter(x=>x!==n):[...review.locked,n]
+ else if(!review.locked.includes(n)){
+ if(mode==='break')review.broken[i]=review.broken[i]===j?-1:j
+ else if(mode==='roll')review.pools[i][j]=trayRoll().pools[i][j]
+ else if(/^[1-6]$/.test(mode))review.pools[i][j]=+mode
  }
- boothReply=b.request;if(op==='undo')review.broken=[-1,-1]
+ }
+ let v=Number(b.value)
+ if(op==='mode')review.mode=b.value
+ if(op==='delta'&&[0,1,2,3].includes(v)){let j=v>>1;review.mods[j]=Math.max(-99,Math.min(99,review.mods[j]+(v%2?1:-1)))}
+ if(op==='step')review.step=(review.step+1)%3
+ if(op==='override')review.override=v===-2?null:v
+ if(op==='extra'&&[0,1].includes(v))review.extra[v]=review.extra[v]?0:trayRoll().pools[v][0]
+ if(op==='interrupt'){review.cancel=true;proceed?.()}
+ boothReply=b.request;if(op==='undo')Object.assign(review,structuredClone(review.initial))
  if(op==='confirm')proceed?.()
  inspect();return
  }
@@ -15132,10 +15625,11 @@ function squad(obr,buildLabel,curve,legacy){
  finally{if(version===epoch){boothReply=b.request;boothBusy=false;inspect()}}
  }
  function reviewOnce(e){
- armed=false
- review={names:focus.map(title),pools:e.pools,broken:[-1,-1],nonce:crypto.randomUUID()}
+ armed=false;paintStudio()
+ let initial={step:0,mode:'break',locked:[],extra:[0,0],mods:e.mods,pools:e.pools,override:null,broken:[-1,-1]}
+ review={...structuredClone(initial),initial,base:e.mods,original:e.pools,names:focus.map(title),nonce:crypto.randomUUID()}
  return new Promise(ok=>{
- $('release').hidden=false;proceed=()=>{$('release').hidden=true;let picked=review.broken.slice();review=null;proceed=null;ok(picked)}
+ $('release').hidden=false;proceed=()=>{$('release').hidden=true;let picked=review.cancel?null:arbiterPreview(review);review=null;proceed=null;ok(picked)}
  inspect();note('等待主持人复核 · 在右栏点骰或直接确认')
  })
  }
@@ -15190,7 +15684,7 @@ function squad(obr,buildLabel,curve,legacy){
  if(v.id===show?.id)return
  show={id:v.id,start:v.start,caption:v.caption,actor:v.actor,name:token(v.actor)?title(v.actor):'',preset:v.preset,bed:v.bed,layers:weatherSpec(v)?.layers,onlyEffect:v.onlyEffect===true,effect:motifs.includes(v.effect)?v.effect:''}
  }else show=null
- music.setBed(show?.bed||0);climate();paintRole()
+ music.setBed(show?.bed||0);climate();paintRole();paintStudio()
  }
  async function perform(data,keep=false){
  if(!host)throw Error('仅主持人可控制舞台')
@@ -15240,7 +15734,7 @@ function squad(obr,buildLabel,curve,legacy){
  }
  function inspect(){
  let u=unit(inspected)
- dock.set({host,booth:host?boothState():null,prefix:uid?key+'/private/'+uid+'/':'',choices:state.units.filter(u=>token(u.id)).map(u=>[u.id,title(u.id)+' · '+u.id.slice(-4),[u.skill,u.fx].filter(Boolean).join('\n')]),name:token(inspected)?title(inspected):'',detail:!token(inspected)?'':u?'拼点 '+sign(u.mod)+'　'+(token(u.target)?'→ '+title(u.target):'待命')+'\n'+(intentOf(u)?intentOf(u)+'\n':'')+(u.skill||'未记录公开能力')+'\n效果 · '+(u.fx||'无')+(unitCondition(u)?'\n'+unitCondition(u):''):'尚未编队',log:trials.length?trials.map(l=>"试掷 · "+l.summary):state.log.map(report),match:focus.map(title).join(' / ')})
+ dock.set({host,skin:styleIndex(),booth:host?boothState():null,prefix:uid?key+'/private/'+uid+'/':'',choices:state.units.filter(u=>token(u.id)).map(u=>[u.id,title(u.id)+' · '+u.id.slice(-4),[u.skill,u.fx].filter(Boolean).join('\n')]),name:token(inspected)?title(inspected):'',detail:!token(inspected)?'':u?'拼点 '+sign(u.mod)+'　'+(token(u.target)?'→ '+title(u.target):'待命')+'\n'+(intentOf(u)?intentOf(u)+'\n':'')+(u.skill||'未记录公开能力')+'\n效果 · '+(u.fx||'无')+(unitCondition(u)?'\n'+unitCondition(u):''):'尚未编队',log:trials.length?trials.map(l=>"试掷 · "+l.summary):state.log.map(report),match:focus.map(title).join(' / ')})
  }
  if(obr)obr.player.onChange(p=>{if(p.role&&host!==(p.role==='GM')){init();return}if(p.selection?.length===1&&token(p.selection[0])){inspected=p.selection[0];if(!host){targetPick=inspected;paintRole()}inspect();hintArrow(inspected,'',true)}})
  function assignDrag(from,to){
@@ -15255,10 +15749,11 @@ function squad(obr,buildLabel,curve,legacy){
  root.addEventListener('hoverdrop',e=>{let [a,b]=e.detail;if(a&&b&&unit(a)?.side!==unit(b)?.side)hintArrow(a,b)})
  root.addEventListener('floatdrop',e=>assignDrag(...e.detail.map(id=>[...root.querySelectorAll('.unit')].find(v=>v.dataset.id===id))))
  function box(name){
- delete $('sheetBody').dataset.preserveMusic;let d=$('sheet');d.querySelector('h2').textContent=name;$('sheetBody').replaceChildren();if(!d.open)d.showModal();return $('sheetBody')
+ $('sheetBody').classList.remove('stationForm');delete $('sheetBody').dataset.preserveMusic;let d=$('sheet');d.querySelector('h2').textContent=name;$('sheetBody').replaceChildren();if(!d.open)d.showModal();return $('sheetBody')
  }
  function photo(it){
- let tile=document.createElement('span');tile.className='tile'
+ let actor=unit(it.id);it=token(actor?.face)||it
+ let tile=document.createElement('span');tile.className='tile';tile.dataset.size=actor?.size||'标准'
  tile.textContent=title(it.id)[0]
  if(offline){tile.style.backgroundImage='url(portraits.png)';tile.style.backgroundPosition=(it.index%3)*50+'% '+(it.index>2?100:0)+'%';tile.textContent=''}
  else if(/^https:\/\//.test(it.image?.url)){let pic=new Image();pic.alt='';pic.src=it.image.url;pic.onload=()=>tile.replaceChildren(pic)}
@@ -15326,7 +15821,7 @@ function squad(obr,buildLabel,curve,legacy){
  function load(){try{memo.value=localStorage.getItem(storage())??''}catch{hint.textContent='浏览器禁止本地存储'}}
  try{let pick=which||localStorage.getItem(prefix+'@mine');if([...s.options].some(o=>o.value===pick))s.value=pick}catch{}
  s.onchange=load;load()
- body.append(hint,s,memo,act('保存到本机',()=>{try{if(memo.value)localStorage.setItem(storage(),memo.value);else localStorage.removeItem(storage());localStorage.setItem(prefix+'@mine',s.value);inspect();hint.textContent='已保存 · '+s.selectedOptions[0].text}catch{hint.textContent='未保存，请检查本地存储设置'}}))
+ body.append(hint,s,memo,act('保存到本机',()=>{try{if(memo.value)localStorage.setItem(storage(),memo.value);else localStorage.removeItem(storage());localStorage.setItem(prefix+'@mine',s.value);paintStudio();inspect();hint.textContent='已保存 · '+s.selectedOptions[0].text}catch{hint.textContent='未保存，请检查本地存储设置'}}))
  }
  function pairs(){
  let result=[]
@@ -15345,6 +15840,7 @@ function squad(obr,buildLabel,curve,legacy){
  if(a.kind&&!['拦截','交锋'].includes(a.kind)){a.kind='交锋';a.object='';a.move='';a.motif='素描'}a.target=u.id;chosen='';changed();hintArrow(a.id,u.id,true)
  }
  function render(){
+ paintStudio()
  $('admin').hidden=!host
  $('network').textContent=offline?'单机演示':(host?'主持人':'玩家')+' · '+items.length+' 枚棋子'
  for(let i of [0,1]){
@@ -15380,7 +15876,7 @@ function squad(obr,buildLabel,curve,legacy){
  }
  function publish(cast=null){
  clearTimeout(timer)
- let payload=structuredClone({units:state.units,log:state.log,round:state.round,weather:weatherSpec(state.weather),order:state.order||[],theme:state.theme||themes[0],cast,stamp:crypto.randomUUID()}),id=epoch
+ let payload=structuredClone({units:state.units,log:state.log,round:state.round,weather:weatherSpec(state.weather),order:state.order||[],theme:state.theme||themes[0],skin:styleIndex(),cast,stamp:crypto.randomUUID()}),id=epoch
  let edit=revision,waiting=pending
  waiting.add(payload.stamp)
  sending=sending.catch(()=>{}).then(async()=>{
@@ -15410,6 +15906,7 @@ function squad(obr,buildLabel,curve,legacy){
  if(playing)playing=false
  if(!x.units.every(u=>u&&typeof u.id==='string'&&[0,1].includes(u.side)&&Number.isInteger(u.mod)&&Math.abs(u.mod)<=99&&typeof u.target==='string'&&typeof u.fx==='string'))return
  if(x.order&&!Array.isArray(x.order)||x.units.some(u=>['move','motif','kind','skill','object'].some(k=>u[k]!=null&&typeof u[k]!=='string')))return
+ if(x.units.some(u=>['alias','face','size'].some(k=>u[k]!=null&&typeof u[k]!=='string')))return
  if(!x.log.every(v=>Array.isArray(v?.ids)&&v.ids.length===2&&[-1,0,1].includes(v.win)&&typeof v.summary==='string'))return
  if(x.units.some(u=>['phase','condition'].some(k=>u[k]!=null&&typeof u[k]!=='string')||u.down!=null&&typeof u.down!=='boolean'))return
  if(x.log.some(v=>v.hits!=null&&(!Array.isArray(v.hits)||v.hits.length!==2||v.hits.some(h=>h!=null&&(typeof h.damage!=='string'||typeof h.down!=='boolean')))))return
@@ -15419,17 +15916,17 @@ function squad(obr,buildLabel,curve,legacy){
  if(x.cast&&Math.abs(Date.now()-x.cast.start)>=2300)endArrow();if(!x.cast){if(!x.log.length&&ordered().length)hintArrow(ordered()[0].a.id,ordered()[0].b.id);else{endArrow();stage.stop(!x.log.length||!pairs().length)}}
  if(!host&&x.cast&&Math.abs(Date.now()-x.cast.start)<2300&&Array.isArray(x.cast.ids)&&x.cast.ids.length===2&&x.cast.ids.every(id=>token(id))){
  try{
- let roll=reviewedRoll(x.cast.pools,x.cast.mods,x.cast.broken)
+ let roll=reviewedRoll(x.cast.pools,x.cast.mods,x.cast.broken,x.cast.override)
  endArrow(false);remote=true;focus=x.cast.ids;render();cue(x.cast.start);setTimeout(()=>{if(run===animation&&remote){remote=false;focus=[];stage.stop();render();note('等待主持人同步结果')}},4600);$('match').textContent=focus.map(title).join('　↔　')
  note('主持人正在结算 · 同步骰面')
- roll.labels=focus.map(title);stage.play({...x.cast,arts:castArt(focus).arts,theme:state.theme,labels:roll.labels});dock.roll(roll,Math.max(0,Date.now()-x.cast.start));runTray(ctx,roll,()=>run===animation,Math.max(0,Math.min(1700,Date.now()-x.cast.start)))
+ roll.labels=focus.map(title);stage.play({...x.cast,arts:castArt(focus).arts,theme:x.cast.theme||state.theme,labels:roll.labels});dock.roll(roll,Math.max(0,Date.now()-x.cast.start));runTray(ctx,roll,()=>run===animation,Math.max(0,Math.min(1700,Date.now()-x.cast.start)))
  return
  }catch{}
  }
  if(x.log.length){
  let last=x.log.at(-1)
  $('match').textContent=report(last)
- try{let ev=reviewedRoll(last.pools,last.mods,last.broken);ev.labels=last.ids.map(title);dock.roll(ev,2200);paintTray(ctx,ev,2200)}catch{}
+ try{let ev=reviewedRoll(last.pools,last.mods,last.broken,last.override);ev.labels=last.ids.map(title);dock.roll(ev,2200);paintTray(ctx,ev,2200)}catch{}
  }else{$('match').textContent='';dock.roll(null);paintTray(ctx,null,0)}
  note(x.log.length?'第 '+x.round+' 轮 · '+x.log.length+' 组已结算，点战报查看':'已读取场景编队')
  }
@@ -15470,20 +15967,20 @@ function squad(obr,buildLabel,curve,legacy){
  if(!token(a.id)||!token(b.id))continue
  let e=trayRoll();e=resolve({...e,mods:[a.mod,b.mod]})
  fast=false;currentStep++;focus=[a.id,b.id];render()
- if(armed){let picked=await reviewOnce(e);if(id!==epoch||run!==animation)return;e=reviewedRoll(e.pools,e.mods,picked)}
+ if(armed){let picked=await reviewOnce(e);if(id!==epoch||run!==animation)return;if(!picked){note('已中断本组');continue}e=picked}
  $('match').textContent=title(a.id)+'　'+(dir==='both'?'↔':dir==='a'?'→':'←')+'　'+title(b.id)
  note((write?'正式':'试掷')+'　'+(log.length+1)+' / '+queue.length)
  await stage.open()
  if(id!==epoch||run!==animation)return
- let cast={...castArt(focus),ids:focus.slice(),mods:e.mods,pools:e.pools,broken:e.broken||[-1,-1],dir,start:Date.now()}
+ let cast={...castArt(focus),ids:focus.slice(),mods:e.mods,pools:e.pools,override:e.override??null,broken:e.broken||[-1,-1],dir,start:Date.now()}
  if(write&&!offline)await publish(cast)
  if(id!==epoch||run!==animation)return
  cue(Date.now());stage.play({...cast,labels:focus.map(title),start:Date.now()})
  e.labels=focus.map(title);dock.roll(e);if(!await runTray(ctx,e,()=>epoch===id&&run===animation&&!fast)){if(epoch!==id||run!==animation)return;dock.roll(e,2200);paintTray(ctx,e,2200)}
  stage.stop(false)
  if(!token(a.id)||!token(b.id))continue
- let summary=focus.map((i,k)=>title(i)+(unit(i)?.target===focus[1-k]&&unit(i)?.move?'〈'+unit(i).move.slice(0,24)+'〉':'')+' ['+e.pools[k].map((v,j)=>e.broken?.[k]===j?'×'+v:v).join(' ')+'] '+equation(e,k,2000)).join('　/　')+'　'+(e.win<0?'平局':title(focus[1-e.win])+' 失败')
- log.push({record:crypto.randomUUID(),dir,arts:cast.arts,ids:focus.slice(),win:e.win,tot:e.tot,summary,mods:e.mods,pools:e.pools,broken:e.broken||[-1,-1]})
+ let summary=(e.audit||'')+focus.map((i,k)=>title(i)+(unit(i)?.target===focus[1-k]&&unit(i)?.move?'〈'+unit(i).move.slice(0,24)+'〉':'')+' ['+e.pools[k].map((v,j)=>e.broken?.[k]===j?'×'+v:v).join(' ')+'] '+equation(e,k,2000)).join('　/　')+'　'+(e.win<0?'平局':title(focus[1-e.win])+' 失败')
+ log.push({record:crypto.randomUUID(),dir,arts:cast.arts,ids:focus.slice(),win:e.win,tot:e.tot,summary,mods:e.mods,pools:e.pools,override:e.override??null,broken:e.broken||[-1,-1]})
  if(write){
  state.log=log
  if(a.target===b.id){a.target='';a.kind='';a.move='';a.motif=''}
@@ -15495,6 +15992,7 @@ function squad(obr,buildLabel,curve,legacy){
  $('match').textContent=summary
  if(hold&&currentStep<totalSteps){await new Promise(ok=>{resume=ok;updateBoard();inspect()});resume=null;if(run!==animation)return}
  }
+ if(write&&!log.length&&undo){state.round=undo.round;state.log=undo.log;undo=null;note('本轮未结算 · 保留原编排');return}
  note(write?'结算完成 · '+log.length+' 组'+(offline?' · 单机':' · 已标记地图'):'试掷完成 · 未发布')
  }catch(err){note('结算中断 · '+err.message)}
  finally{if(run===animation){stage.stop();playing=false;hold=false;resume=null;focus=[];render()}}
@@ -15504,12 +16002,13 @@ function squad(obr,buildLabel,curve,legacy){
  items=all.filter(visible);render()
  }
  async function init(){
+ stopReel()
  targetPick='';drafts.clear();revision=0;pending=new Set();dirty=false;proceed?.();armed=false;boothBusy=false;boothMessage='';show=null;music.reset();let id=++epoch;animation++;aimActive=false;stage.climate(null);resume?.();resume=null;proposals=[];undo=null;sounds.forEach(clearTimeout);sounds=[];remote=hold=fast=false;stage.stop();clearTimeout(timer);unsub?.();unsub=null
  playing=false;saved='';chosen='';state={units:[],log:[],round:0};items=[];uid='';host=offline;focus=[];$('live').checked=false
  trials=[];clearTrial.hidden=true;inspected='';dock.roll(null);$('sheet').close();render();paintTray(ctx,null,0)
  try{
  if(offline){
- host=!passengerDemo;uid=host?'demo':'demo-player';items=people.map((p,index)=>({id:'demo'+index,index,name:p.name,position:p}))
+ host=!passengerDemo;uid=host?'demo':'demo-player';loadBook();items=people.map((p,index)=>({id:'demo'+index,index,name:p.name,position:p}))
  state.units=items.map((p,i)=>({id:p.id,mod:people[i].mod,side:+(i>=3),target:'demo'+(i+3)%6,fx:'',motif:motifs[[1,2,3,4,5,0][i]],move:['持握雷霆','余音','','','',''][i]}))
  render();note(host?'独立演示 · 点击头像换目标，试掷不改记录':'乘客演示 · 选择自己的角色后声明行动')
  try{apply({[key]:JSON.parse(localStorage.getItem(key))})}catch{}
@@ -15518,7 +16017,7 @@ function squad(obr,buildLabel,curve,legacy){
  if(!await obr.scene.isReady()){note('等待场景');return}
  let [role,all,pid,m]=await Promise.all([obr.player.getRole(),obr.scene.items.getItems(),obr.player.getId(),obr.scene.getMetadata()])
  if(id!==epoch)return
- host=role==='GM';if(pid&&obr.room.id)uid=obr.room.id+'/'+pid
+ host=role==='GM';if(pid&&obr.room.id)uid=obr.room.id+'/'+pid;loadBook()
  try{let stale=(await obr.scene.local.getItems()).filter(x=>x.type==='CURVE'&&x.metadata?.[tag]===true)
  if(stale.length)await obr.scene.local.deleteItems(stale.map(x=>x.id))}catch{}
  if(id!==epoch)return
@@ -15528,7 +16027,7 @@ function squad(obr,buildLabel,curve,legacy){
  }catch(e){note('场景读取失败 · '+e.message)}
  }
  $('assign').onclick=chooser;$('mine').onclick=personal
- $('saveTeam').onclick=()=>publish().catch(e=>note(e.message))
+ $('saveTeam').onclick=()=>publish().then(()=>marks(false)).catch(e=>note(e.message))
  $('live').onchange=()=>{clearTimeout(timer);if($('live').checked)publish().catch(e=>note(e.message))}
  $('lines').onclick=()=>{preview=!preview;$('lines').textContent=preview?'隐藏箭头':'显示箭头';if(!preview)endArrow();else hintArrow(ordered().find(p=>p.a.id===inspected||p.b.id===inspected)?inspected:ordered()[0]?.a.id);}
  $('practice').onclick=()=>play(false);$('settle').onclick=()=>play(true)
@@ -15550,7 +16049,7 @@ function squad(obr,buildLabel,curve,legacy){
  
  }
  $('backPair').textContent=offline?'返回轮战':'双人模式'
- $('backPair').onclick=()=>{root.hidden=true;stage.climate(null);stage.stop();legacy.hidden=false}
+ $('backPair').onclick=()=>{stopReel();root.hidden=true;stage.climate(null);stage.stop();legacy.hidden=false}
  let go=act('群战',()=>{if(offline)seek(t,false);legacy.hidden=true;root.hidden=false;climate();render()})
  ;(offline?document.querySelector('.tools'):legacy.querySelector('.top')).append(go)
  legacy.hidden=true;init()
@@ -15892,7 +16391,7 @@ else if(window.parent!==window&&new URLSearchParams(location.search).has('obrref
  root.querySelector('p').textContent=msg
  root.querySelector('button').onclick=()=>location.reload()
  }
- wait('正在连接 Owlbear · 本机版 2.9')
+ wait('正在连接 Owlbear · 本机版 3.5')
  let timer=setTimeout(()=>wait('未收到 Owlbear 房间握手，请刷新整个房间页面。'),7000)
  try{
  const {OBR,buildLabel,buildCurve}=localSDK()

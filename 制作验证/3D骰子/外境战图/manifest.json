@@ -1,8 +1,8 @@
 {
   "name": "外境 · 轮战白板",
-  "version": "2.9.0",
+  "version": "3.5.0",
   "manifest_version": 1,
-  "description": "主持人调度、乘客行动、病村留声机与地图交锋",
+  "description": "乘客证、地图交锋、阶段档案、时间轴与历石存档",
   "icon": "/icon.svg",
   "action": {
     "title": "外境 · 轮战",

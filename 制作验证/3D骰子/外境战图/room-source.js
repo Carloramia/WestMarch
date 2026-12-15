@@ -330,7 +330,7 @@ else if(window.parent!==window&&new URLSearchParams(location.search).has('obrref
  root.querySelector('p').textContent=msg
  root.querySelector('button').onclick=()=>location.reload()
  }
- wait('正在连接 Owlbear · 本机版 2.9')
+ wait('正在连接 Owlbear · 本机版 3.5')
  let timer=setTimeout(()=>wait('未收到 Owlbear 房间握手，请刷新整个房间页面。'),7000)
  try{
  const {OBR,buildLabel,buildCurve}=localSDK()

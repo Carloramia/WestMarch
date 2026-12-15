@@ -1,6 +1,6 @@
 const http=require('node:http'),fs=require('node:fs')
 const html=`<!doctype html><meta charset="utf-8"><body><img hidden src='/hold'><p id="res">WAIT</p><iframe width="500" height="1080"></iframe><script>
-Object.keys(localStorage).filter(k=>k.startsWith('wm:cue-sheet/')).forEach(k=>localStorage.removeItem(k));let f=document.querySelector('iframe'),out=document.querySelector('p')
+Object.keys(localStorage).filter(k=>k.startsWith('wm:cue-sheet/')).forEach(k=>localStorage.removeItem(k));Object.keys(localStorage).filter(k=>k.startsWith('wm:campaign/')).forEach(k=>localStorage.removeItem(k));let f=document.querySelector('iframe'),out=document.querySelector('p')
 new MutationObserver(()=>{if(/PASS|FAIL|ERROR|^JS /.test(out.textContent))fetch('/done')}).observe(out,{childList:true});let items=['A','B','C','D','E'].map((id,k)=>({id,type:'IMAGE',visible:true,name:'同名',position:{x:k*100,y:k*80},layer:'CHARACTER',image:{url:''}}))
 let paints=0,frames=[],modals=0,local=[],meta={},role='GM'
 onmessage=({data:m,source})=>{
@@ -105,6 +105,7 @@ f.onload=async()=>{
  let rolling=find('settle').onclick();for(let k=0;k<40&&!side.querySelector('.checkDie');k++)await wait()
  await tap('break');assert(side.querySelector('.broken'),'broken')
  await tap('undo');assert(!side.querySelector('.broken'),'undo')
+ await tap('step');await tap('extra');await tap('delta');await tap('step');await tap('override');await tap('undo')
  await tap('break');await tap('confirm');out.textContent='rolling';await rolling;out.textContent='done';await wait()
  
  assert(paints>0,"no pixels");assert(modals>=2&&!document.querySelector('#mapfx'),'modal cleanup '+modals)
@@ -133,12 +134,60 @@ f.onload=async()=>{
  find('recap').click()
  assert(find('sheetBody').textContent.includes('受伤 7'),'report')
  find('sheet').close()
+
+ const byName=name=>[...d.querySelectorAll('button')].find(el=>el.textContent===name&&!el.closest('[hidden]'))
+ const tools=name=>[...d.querySelectorAll('.toolsBar button')].find(el=>el.textContent===name)
+ tools('怪物档案').click()
+ let sub=find('sheetBody').querySelector('select');sub.value='C';sub.onchange()
+ assert(find('sheetBody').textContent.includes('受伤 7'),'history')
+ let label=text=>[...find('sheetBody').querySelectorAll('label')].find(e=>e.firstChild.textContent===text).querySelector('input,select')
+ label('阶段').value='第三阶段';await byName('保存阶段到本机').onclick()
+ await byName('切换并公开').onclick();await wait()
+ assert(status().includes('第三阶段'),'phase')
+ tools('时间轴').click()
+ label('执行后等待秒数').value='0.1'
+ for(let op of ['camera:240','wait','fx:余音']){
+ label('特效 / 取景棋子').value='C';label('演出指令').value=op;await byName('加入序列').onclick()
+ }
+ await byName('保存并开演').onclick();await wait();await wait();await wait()
+ assert(tools('继续演出'),'reel wait')
+ tools('继续演出').click();await wait();await wait();await wait()
+ assert(meta[show]?.effect==='余音'&&meta[show]?.actor==='C','reel fx')
+ await tap('end')
+
+ tools('印记与音效').click()
+ label('全桌主题').selectedIndex=2
+ await byName('应用主题').onclick()
+ assert(snapshot().skin===2,'chapter skin')
+ tools('快捷栏').click()
+ label('车票 1').value='sting:0'
+ await byName('保存 · 常态').onclick()
+ assert(tools('1 到站钟'),'keys')
+ tools('历石存档').click()
+ await byName('记录当前战局').onclick()
+ const bookKey=Object.keys(localStorage).find(k=>k.startsWith('wm:campaign/'))
+ const store=JSON.parse(localStorage.getItem(bookKey))
+ assert(store.saves.length===1&&store.reels.length&&store.profiles.length,'checkpoint')
+ let exported
+ const old=w.URL.createObjectURL;w.URL.createObjectURL=b=>{exported=b;return 'blob:test'}
+ w.HTMLAnchorElement.prototype.click=()=>{}
+ await byName('导出 JSON').onclick()
+ w.URL.createObjectURL=old
+ let file=find('sheetBody').querySelector('input[type=file]')
+ let dataFile=new w.DataTransfer();dataFile.items.add(new w.File([exported],'save.json'))
+ file.files=dataFile.files;await file.onchange()
+ assert(find('sheetBody').textContent.includes('将替换本机档案'),'import '+find('sheetBody').querySelector('.boothNotice').textContent)
+ await byName('确认恢复本机档案').onclick()
+ assert(byName('撤销上次导入'),'undo import')
+ const published=snapshot().stamp
+ await byName('还原为未发布草稿').onclick()
+ assert(snapshot().stamp===published&&find('pendingTag').textContent==='未发布','draft')
  role='PLAYER'
  f.onload=async()=>{let q=f.contentWindow;q.postMessage({id:'OBR_READY',data:{ref:'test',userId:'two'}},location.origin)
  await wait();await wait()
  let doc=q.document
  doc.querySelector('#openScore').click()
- let ok=doc.querySelector('#camp1').textContent.includes('第二阶段')&&!doc.querySelector('.personal pre')?.textContent.includes('SECRET')&&doc.querySelector('#squad').classList.contains('passenger')&&!doc.querySelector('.cueList')&&!doc.querySelector('#scorePause')&&doc.querySelector('#workbench').hidden&&doc.querySelector('#myTurn')&&!doc.querySelector('.myTicket').hidden&&doc.querySelector('.booth').hidden
+ let ok=doc.querySelector('#camp1').textContent.includes('第三阶段')&&!doc.querySelector('.personal pre')?.textContent.includes('SECRET')&&doc.querySelector('#squad').classList.contains('passenger')&&!doc.querySelector('.cueList')&&!doc.querySelector('#scorePause')&&doc.querySelector('#workbench').hidden&&doc.querySelector('#myTurn')&&!doc.querySelector('.myTicket').hidden&&doc.querySelector('.booth').hidden
  doc.getElementById('sheet').close()
  const click=id=>doc.getElementById(id).click()
  click('pickSelf');doc.querySelector('#sheetBody button').click()
@@ -149,6 +198,19 @@ f.onload=async()=>{
  field.value='临时草稿';field.oninput();doc.getElementById('sheet').close()
  click('myTurn')
  ok=ok&&doc.querySelector('#sheetBody textarea').value==='临时草稿'&&!JSON.stringify(meta).includes('临时草稿')
+ doc.getElementById('sheet').close()
+ const ctl=(name)=>[...doc.querySelectorAll('button')].find(el=>el.textContent===name)
+ ctl('乘客证').click()
+ let skills=doc.querySelectorAll('.stationForm textarea')
+ skills[1].value='测试秘仪'
+ await ctl('保存并绑定').onclick()
+ const card=doc.querySelector('.ritual[title="测试秘仪"]')
+ if(!card){out.textContent='PLAYER CARD FAIL';return}
+ const target=doc.querySelector('#camp1 .head')
+ card.scrollIntoView({block:'center'})
+ let start=card.getBoundingClientRect(),dest=target.getBoundingClientRect()
+ for(let [event,r] of [['pointerdown',start],['pointermove',dest],['pointerup',dest]])card.dispatchEvent(new q.PointerEvent(event,{pointerId:9,bubbles:true,clientX:r.left+8,clientY:r.top+8}))
+ ok=ok&&doc.querySelector('#sheet').open&&doc.querySelector('#sheetBody textarea')?.value==='测试秘仪'&&!JSON.stringify(meta).includes('测试秘仪')
  out.textContent=ok&&q.document.querySelector('#admin')?.hidden&&q.document.querySelector('#camp0').textContent.includes('wet')?'SQUAD PASS':'PLAYER FAIL'}
  f.contentWindow.location.reload()
  }catch(e){out.textContent='ERROR '+e.message+' '+d.body.innerText.slice(0,100)}
@@ -162,7 +224,7 @@ let release;http.createServer((req,res)=>{
  if(!['room.js','board.js','index.html','portraits.png','station.png','style.css'].includes(file)){res.writeHead(404);return res.end()}
  res.setHeader('Content-Type',file.endsWith('js')?'text/javascript':file.endsWith('html')?'text/html':file.endsWith('css')?'text/css':'image/png')
  fs.createReadStream(file).pipe(res)
-}).listen(15183,'127.0.0.1')
+}).listen(15185,'127.0.0.1')
 setTimeout(()=>process.exit(0),22000)
 
 

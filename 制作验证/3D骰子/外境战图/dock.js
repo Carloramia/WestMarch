@@ -36,7 +36,7 @@ function makeInspector(node,send){
  tick()
  }
  return data=>{
- desk.apply(data)
+ node.dataset.skin=data.skin||0;desk.apply(data)
  get('.dockTitle b').textContent=data.host?'主持人　/　演出席':'乘客档案　/　随身簿';choices=data.choices;prefix=data.prefix
  let mark=JSON.stringify([data.choices,prefix])
  let pick=sel.value
@@ -151,13 +151,19 @@ function splitView(obr,root,edit,command){
  return {set(data){view=data;sync()},roll(e,elapsed=0){roll=e?{broken:e.broken,labels:e.labels,ids:e.ids,mods:e.mods,pools:e.pools,keep:e.keep,tot:e.tot,win:e.win,key:crypto.randomUUID(),start:Date.now()-elapsed}:null;sync()}}
 }
 
-function bindDrag(zone,selector,target,onDrop){
+function bindSkillDrag(zone,origin,send){
+ bindDrag(zone,'.ritual','.unit',(a,b)=>send([{...a.dataset},b.dataset.id]),(a,e)=>{
+ if(e.clientX>=0&&e.clientX<innerWidth&&e.clientY>=0&&e.clientY<innerHeight)return
+ send([{...a.dataset},'',{x:origin.x+e.clientX,y:origin.y+e.clientY}])
+ })
+}
+function bindDrag(zone,selector,target,onDrop,outside){
  let drag=null,over=null,frame=0,block=false
  function hit(){
  if(!drag?.ghost)return
  let n=document.elementFromPoint(drag.x,drag.y)?.closest(target)
  if(n&&!zone.contains(n))n=null
- if(n!==over){over?.classList.remove('drop');n?.classList.add('drop');over=n;if(n?.dataset.id)zone.closest('#squad')?.dispatchEvent(new CustomEvent('hoverdrop',{detail:[drag.from.dataset.id,n.dataset.id]}))}
+ if(n!==over){over?.classList.remove('drop');n?.classList.add('drop');over=n;if(n?.dataset.id&&drag.from.dataset.id)zone.closest('#squad')?.dispatchEvent(new CustomEvent('hoverdrop',{detail:[drag.from.dataset.id,n.dataset.id]}))}
  let box=n?.closest('.camp,.roster')||n
  if(box){let r=box.getBoundingClientRect(),delta=drag.y<r.top+24?-7:drag.y>r.bottom-24?7:0
  if(delta)box.scrollTop+=delta}
@@ -165,13 +171,14 @@ function bindDrag(zone,selector,target,onDrop){
  }
  function stop(e,commit){
  if(!drag||e&&e.pointerId!==drag.pointer)return
- let from=drag.from,to=over
+ let from=drag.from,to=commit?document.elementFromPoint(e.clientX,e.clientY)?.closest(target):over,dragged=!!drag.ghost
  if(drag.ghost){block=true;setTimeout(()=>block=false,60);drag.ghost.remove();drag.pen?.remove()}
  drag=null;cancelAnimationFrame(frame);over?.classList.remove('drop');over=null
- if(commit&&to&&from!==to)onDrop(from,to)
+ if(commit&&dragged&&to&&from!==to)onDrop(from,to)
+ else if(commit&&dragged&&!to)outside?.(from,e)
  }
  zone.addEventListener('click',e=>{if(block){e.preventDefault();e.stopImmediatePropagation()}},true)
- zone.addEventListener('dragstart',e=>e.preventDefault())
+ zone.addEventListener('dragstart',e=>{if(e.target.closest(selector))e.preventDefault()})
  zone.addEventListener('pointerdown',e=>{
  let from=e.target.closest(selector)
  if(!from||e.button!==0||drag)return

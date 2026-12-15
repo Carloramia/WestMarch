@@ -116,7 +116,7 @@ function paintTray(ctx,e,age){
  }
  g.restore()
  }
- text(hit?(['>','<'][e.win]||'='):'VS',450,114,22,gold)
+ text(hit&&e.override!=null?'判':hit?(['>','<'][e.win]||'='):'VS',450,114,22,gold)
  }finally{g=old;trayMaterial=false}
 }
 function mineralAtRest(p){if(roundedMesh)jewel({...p,z:0,axes:[[1,0,0],[0,1,0],[0,0,1]]});else{g.scale(.59,.59);mineral(p.n,p.i)}}

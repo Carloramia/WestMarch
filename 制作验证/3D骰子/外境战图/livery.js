@@ -39,7 +39,7 @@ function banner(c,x,y,i,color,age,loss,art){
 }
 function atmosphere(c,w,h,t,theme){
  c.save()
- let tint=theme==='婚礼'?'#73350e':theme==='聚巢'?'#08060c':theme==='余烬'?'#42140e':'#080815'
+ let tint=theme==='月夜'?'#122c4c':theme==='干花'?'#433022':theme==='婚礼'?'#73350e':theme==='聚巢'?'#08060c':theme==='余烬'?'#42140e':'#080815'
  let fade=Math.min(1,t/210,Math.max(0,(2220-t)/260))
  c.globalAlpha=fade
  let vignette=c.createRadialGradient(w*.5,h*.46,h*.19,w*.5,h*.5,Math.hypot(w,h)*.55)

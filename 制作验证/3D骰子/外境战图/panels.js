@@ -34,12 +34,13 @@ function detachedLeft(){
  let root=document.createElement('article');root.id='squad';root.className='dockLeft split';document.body.append(root)
  let ch=new BroadcastChannel('wm-float-'+floatKey),post=data=>ch.postMessage(data)
  panelRail(root,'left',d=>post({move:d}))
- let down=false,pending=null
+ let down=false,pending=null,origin={x:20,y:56}
+ bindSkillDrag(root,origin,skill=>post({skill}))
  function show(data){
  if(down){pending=data;return}
  let scroll=[...root.querySelectorAll('.camp,.tickets')].map(el=>[el.scrollTop,el.scrollLeft])
  let fragment=document.createRange().createContextualFragment(data.html)
- root.replaceChildren(fragment)
+ root.dataset.skin=data.skin||0;root.replaceChildren(fragment)
  root.querySelectorAll('.camp,.tickets').forEach((el,i)=>{if(scroll[i]){el.scrollTop=scroll[i][0];el.scrollLeft=scroll[i][1]}})
  root.querySelectorAll('[data-command]').forEach(el=>{
  el.onclick=e=>{e.preventDefault();post({command:el.dataset.command})}
@@ -50,7 +51,7 @@ function detachedLeft(){
  }
  root.addEventListener('pointerdown',()=>down=true,true)
  for(let name of ['pointerup','pointercancel','blur'])window.addEventListener(name,()=>setTimeout(()=>{down=false;if(pending){let p=pending;pending=null;show(p)}},75))
- ch.onmessage=({data})=>{if(data.html)show(data)}
+ ch.onmessage=({data})=>{if(data.html){Object.assign(origin,data.where);show(data)}}
  root.addEventListener('hoverdrop',e=>post({aim:e.detail}));post({ready:true})
 }
 function floatingController(obr,root,mainSize,rightMove){
@@ -64,7 +65,7 @@ function floatingController(obr,root,mainSize,rightMove){
  frame=0;if(!float||!bc)return
  let snap=document.createElement('div');commands.clear()
  for(let source of root.children){
- if(!source.matches('.bar:not(#match),.dispatch,.columns,.roleDesk'))continue
+ if(!source.matches('.bar:not(#match),.dispatch,.columns,.roleDesk,.toolsBar'))continue
  let clone=source.cloneNode(true),els=clone.querySelectorAll('button,input')
  source.querySelectorAll('button,input').forEach((real,j)=>{
  let n=els[j]
@@ -74,7 +75,7 @@ function floatingController(obr,root,mainSize,rightMove){
  })
  snap.append(clone)
  }
- bc.postMessage({html:snap.innerHTML})
+ bc.postMessage({html:snap.innerHTML,where,skin:root.dataset.skin})
  }
  function update(){if(float&&!frame)frame=requestAnimationFrame(mirror)}
  new MutationObserver(update).observe(root,{childList:true,subtree:true,characterData:true,attributes:true,attributeFilter:['hidden','disabled','class']})
@@ -110,6 +111,7 @@ function floatingController(obr,root,mainSize,rightMove){
  let row=id=>[...root.querySelectorAll('.unit')].find(n=>n.dataset.id===id)
  if(data.hover)row(data.hover)?.onmouseenter?.()
  if(data.aim)root.dispatchEvent(new CustomEvent('hoverdrop',{detail:data.aim}))
+ if(data.skill)root.dispatchEvent(new CustomEvent('skilldrop',{detail:data.skill}))
  if(data.drag)root.dispatchEvent(new CustomEvent('floatdrop',{detail:data.drag}))
  }
  try{

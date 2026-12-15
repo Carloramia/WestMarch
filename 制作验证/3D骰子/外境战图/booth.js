@@ -83,7 +83,7 @@ function makeBooth(node,send){
  if(op==='follow'){q('.actor').value=view.pick||'';return}
  if(op==='next'){let s=q('.slots');s.selectedIndex=(s.selectedIndex+1)%s.length;describe();return}
  if(locked&&!['arm','break','confirm','undo'].includes(op)){q('.onAir').textContent='上一条演出尚未完成，请稍候重试';return}
- sendOp(op,{fx:b.dataset.fx,die:b.dataset.die,nonce:view.review?.nonce})
+ sendOp(op,{fx:b.dataset.fx,value:b.dataset.value,die:b.dataset.die,nonce:view.review?.nonce})
  }
  function apply(data){
  box.hidden=!data.host
@@ -114,17 +114,56 @@ function makeBooth(node,send){
  let g=q('.review');g.open=true;g.hidden=false;requestAnimationFrame(()=>g.scrollIntoView({block:'nearest'}))
  for(let [i,pool] of d.pools.entries()){
  let row=document.createElement('div');row.className='boothRow';row.textContent=d.names[i]
- pool.forEach((n,j)=>{let b=document.createElement('button');b.className='checkDie';b.dataset.op='break';b.dataset.die=i*3+j;b.textContent=n;b.classList.toggle('broken',d.broken[i]===j);row.append(b)})
+ pool.forEach((n,j)=>{let b=document.createElement('button');b.className='checkDie';b.dataset.op='break';b.disabled=d.step!==0;b.dataset.die=i*3+j;b.textContent=(d.locked.includes(i*3+j)?'◆':'')+n;b.classList.toggle('broken',d.broken[i]===j);row.append(b)})
  el.append(row)
  }
- let tip=document.createElement('small');tip.textContent='点骰标记破坏。每方保留至少两颗，确认才结算。'
+ interventionUI(el,d);let tip=document.createElement('small');tip.textContent='选操作或点数后点骰。追加骰参与取高，每方一颗。中断保留目标。'
  el.append(tip)
  for(let [op,label] of [['undo','恢复原骰'],['confirm','确认结算']]){let b=document.createElement('button');b.textContent=label;b.dataset.op=op;el.append(b)}
  }
  }
  return {apply,cycle(){if(!view||box.hidden)return false;mode(({full:'mini',mini:'off',off:'full'})[layout.pool||'mini']);return true}}
 }
-function reviewedRoll(pools,mods,broken=[-1,-1]){
+function arbiterPreview(d){
+ let pools=d.pools.map(p=>p.slice()),broken=d.broken.slice()
+ let changes=[]
+ for(let i of [0,1]){
+ let name=i?'乙':'甲',extra=d.extra[i]
+ if(d.pools[i].join()!==d.original[i].join())changes.push(name+'原骰 '+d.original[i].join(' ')+' → '+d.pools[i].join(' '))
+ if(d.mods[i]!==d.base[i])changes.push(name+'加值 '+d.base[i]+' → '+d.mods[i])
+ if(broken[i]>=0)changes.push(name+'破坏 '+pools[i][broken[i]])
+ if(extra){
+ let k=broken[i]>=0?broken[i]:pools[i].indexOf(Math.min(...pools[i]))
+ let use=broken[i]>=0||extra>pools[i][k]
+ changes.push(name+'追加 '+extra+(use?' 替换第'+(k+1)+'骰':' 未取用'))
+ if(use){pools[i][k]=extra;broken[i]=-1}
+ }
+ }
+ let r=reviewedRoll(pools,d.mods,broken,d.override)
+ if(d.override!=null)changes.push('主持人裁定 '+['平局','甲胜','乙胜'][d.override+1])
+ r.audit=changes.length?'【'+changes.join('，')+'】':''
+ return r
+}
+function interventionUI(el,d){
+ function action(label,op,value){
+ let b=document.createElement('button');b.dataset.op=op;b.dataset.value=value;b.textContent=label;el.append(b);return b
+ }
+ let r=arbiterPreview(d)
+ let info=document.createElement('div');info.className='rollRead'
+ info.textContent=['原骰复核','取骰与加值','胜负裁定'][d.step]+'　'+r.tot.join(' ∶ ')+'　'+['平局','甲胜','乙胜'][r.win+1]+r.audit
+ el.append(info)
+ if(d.step===0)for(let [op,label] of [['break','破坏'],['roll','重掷'],['lock','锁定'],...Array.from({length:6},(_,i)=>[String(i+1),String(i+1)])]){
+ action(label,'mode',op).classList.toggle('goCue',d.mode===op)
+ }
+ if(d.step===1)for(let i of [0,1]){
+ let line=document.createElement('span');line.textContent=(i?'乙':'甲')+' 加值 '+d.mods[i];el.append(line)
+ action('−','delta',i*2);action('+','delta',i*2+1);action(d.extra[i]?'撤追加 '+d.extra[i]:'追加 D6','extra',i)
+ }
+ if(d.step===2)for(let [i,t] of ['按点数','平局','甲胜','乙胜'].entries())action(t,'override',i-2)
+ action(['取骰与加值 →','胜负裁定 →','返回原骰'][d.step],'step',0);action('中断本组','interrupt',0)
+}
+
+function reviewedRoll(pools,mods,broken=[-1,-1],override=null){
  let e=resolve({ids:[0,3],pools,mods})
  if(!Array.isArray(broken)||broken.length!==2||broken.some(k=>!Number.isInteger(k)||k< -1||k>2))throw Error('破坏标记无效')
  e.broken=broken.slice()
@@ -133,6 +172,8 @@ function reviewedRoll(pools,mods,broken=[-1,-1]){
  if(e.keep[i].length<2)e.keep[i]=[0,1,2].filter(j=>j!==broken[i]).sort((a,b)=>pools[i][b]-pools[i][a])
  e.tot[i]=mods[i]+e.keep[i].reduce((sum,k)=>sum+pools[i][k],0)
  }
+ e.override=[-1,0,1].includes(override)?override:null
  e.win=e.tot[0]===e.tot[1]?-1:+(e.tot[0]<e.tot[1])
+ if(e.override!=null)e.win=e.override
  return e
 }
