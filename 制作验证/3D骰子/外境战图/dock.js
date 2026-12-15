@@ -1,0 +1,207 @@
+const dockToken=new URLSearchParams(location.search).get('wmDock')
+function makeInspector(node,send){
+ node.className='inspector'
+ node.innerHTML=`<div class="dockTitle"><b>乘客档案　/　随身簿</b><button class="fold">收起骰盘</button></div>
+ <section class="personal"><div class="dockTitle"><b>我的能力</b><select aria-label="我的角色"></select><button class="editMe">编辑</button></div><pre></pre></section>
+ <section class="inspect"><div class="dockTitle"><b>选中单位</b><strong></strong></div><pre></pre></section>
+ <div class="rollbox"><div class="dockTitle"><b>交锋记录</b><span></span></div><div class="felt"><canvas width="900" height="920"></canvas></div></div>
+ <div class="dockTitle"><b>本轮战报</b><button class="closeDock">合并面板</button></div><div class="reports"></div>`
+ const get=s=>node.querySelector(s),sel=get('select'),surface=get('canvas'),paper=surface.getContext('2d'),strip=document.createElement('canvas')
+ strip.width=1800;strip.height=460
+ const desk=makeBooth(node,send)
+ let choices=[],prefix='',selected='',snapshot='',rid='',turn=0,stored=''
+ function personal(){
+ let memo=''
+ try{if(prefix)memo=localStorage.getItem(prefix+sel.value)||''}catch{}
+ let shared=choices.find(x=>x[0]===sel.value)?.[2]
+ get('.personal pre').textContent=[shared,memo&&shared?'我的记录 · '+memo:memo].filter(Boolean).join('\n')||'暂无记录 · 选定自己的角色后编辑，仅保存在本机'
+ }
+ sel.onchange=()=>{try{if(prefix)localStorage.setItem(prefix+'@mine',sel.value)}catch{};personal()}
+ get('.editMe').onclick=()=>send({type:'edit',id:sel.value})
+ get('.closeDock').onclick=()=>send({type:'close'})
+ get('.fold').onclick=()=>{if(desk.cycle())return;get('.rollbox').hidden=!get('.rollbox').hidden;get('.fold').textContent=get('.rollbox').hidden?'展开骰盘':'收起骰盘'}
+ function drawRoll(event){
+ const serial=++turn
+ function tick(){
+ if(serial!==turn)return
+ let age=Math.max(0,Date.now()-event.start)
+ paintTray(strip.getContext('2d'),event,age)
+ paper.clearRect(0,0,900,920)
+ for(let i=0;i<2;i++){
+ paper.drawImage(strip,i?936:0,0,864,460,18,i*460,864,460)
+ }
+ paper.fillStyle='#987445';paper.fillRect(20,459,860,2)
+ if(age<2200)requestAnimationFrame(tick)
+ }
+ tick()
+ }
+ return data=>{
+ desk.apply(data)
+ get('.dockTitle b').textContent=data.host?'主持人　/　演出席':'乘客档案　/　随身簿';choices=data.choices;prefix=data.prefix
+ let mark=JSON.stringify([data.choices,prefix])
+ let pick=sel.value
+ try{pick=prefix&&localStorage.getItem(prefix+'@mine')||pick}catch{}
+ if(mark!==snapshot||pick!==sel.value&&[...sel.options].some(o=>o.value===pick)){
+ snapshot=mark
+ try{selected=prefix&&localStorage.getItem(prefix+'@mine')}catch{}
+ sel.replaceChildren(new Option('个人记录','self'))
+ for(let [id,name] of data.choices)sel.add(new Option(name,id))
+ if(data.choices.some(([id])=>id===selected))sel.value=selected
+ }
+ personal()
+ get('.inspect strong').textContent=data.name||'未选中'
+ get('.inspect pre').textContent=data.detail||'点左侧头像，或在原地图上选择一个棋子'
+ let log=JSON.stringify(data.log)
+ if(stored!==log){
+ stored=log;get('.reports').replaceChildren()
+ for(let s of data.log.slice().reverse()){let row=document.createElement('p');row.textContent=s;get('.reports').append(row)}
+ if(!data.log.length)get('.reports').textContent='结算后在这里查看双方原骰、加值和胜负'
+ }
+ get('.rollbox span').textContent=data.match||(node.dataset.pool==='mini'&&data.log.at(-1))||'等待拼点'
+ if(data.roll&&rid!==data.roll.key){rid=data.roll.key;drawRoll(data.roll)}
+ if(!data.roll){turn++;rid='';paper.clearRect(0,0,900,920);paper.fillStyle='#c9ab84';paper.font='36px serif';paper.textAlign='center';paper.fillText('投骰后显示双方骰池',450,460)}
+ }
+}
+function rightWindow(){
+ document.querySelector('main').hidden=true
+ document.body.classList.add('dockOnly')
+ let el=document.createElement('aside');document.body.append(el)
+ let bc=new BroadcastChannel('wm-table-'+dockToken)
+ panelRail(el,'right',move=>bc.postMessage({type:'move',move}))
+ let receive=makeInspector(el,x=>bc.postMessage(x))
+ bc.onmessage=({data})=>{if(data.type==='view')receive(data)}
+ bc.postMessage({type:'ready'})
+ window.addEventListener('pagehide',()=>bc.postMessage({type:'bye',generation:Number(new URLSearchParams(location.search).get('gen'))}))
+}
+function splitView(obr,root,edit,command){
+ let token=crypto.randomUUID(),bc=typeof BroadcastChannel==='function'?new BroadcastChannel('wm-table-'+token):null
+ const id='cn.westmarch.tray.'+token
+ let size={width:480,height:680},leftPanel,offset={x:0,y:0},generation=0
+ let opened=false,connected=false,view=null,active=true,roll=null,auto=true
+ let inline=document.createElement('aside');root.append(inline)
+ let button=document.createElement('button');button.textContent='双侧';root.querySelector('.bar').append(button)
+ function onmsg(data){
+ if(data.type==='booth'&&active)return command(data)
+ if(data.type==='move'){
+ let m=data.move
+ offset=m.home?{x:0,y:0}:{x:offset.x+m.dx,y:offset.y+m.dy}
+ relocate();return
+ }
+ if(data.type==='ready'){connected=true;sync()}
+ if(data.type==='bye'&&data.generation===generation){opened=connected=false;sync();leftPanel?.restore()}
+ if(data.type==='close')switchMode(false)
+ if(data.type==='edit'&&active)edit(data.id)
+ }
+ if(bc)bc.onmessage=({data})=>onmsg(data)
+ let receive=makeInspector(inline,onmsg)
+ function sync(){
+ let split=active&&connected&&opened
+ root.classList.toggle('split',split)
+ inline.hidden=split
+ button.textContent=split?'合并':'双侧'
+ if(!view)return
+ let payload={...view,type:'view',roll}
+ if(split)bc.postMessage(payload)
+ else receive(payload)
+ }
+ async function switchMode(on){
+ if(!obr)return
+ auto=on
+ if(!on){
+ await leftPanel?.restore()
+ if(opened)await obr.popover.close(id).catch(()=>{})
+ opened=connected=false;sync();return
+ }
+ try{
+ let [w,h]=await Promise.all([obr.viewport.getWidth(),obr.viewport.getHeight()])
+ if(!Number.isFinite(w)||!Number.isFinite(h)||!active)return
+ let width=Math.min(504,Math.max(330,Math.floor((w-390)*.31))),height=Math.min(1140,Math.max(380,h-124))
+ size={width,height,w,h};await leftPanel.fit()
+ if(!bc||w<1070||opened||!active){sync();return}
+ await place()
+ }catch(e){opened=connected=false;sync();button.title='无法打开右栏，点击重试'}
+ }
+ async function place(){
+ let {width,height,w,h}=size
+ let top=Math.max(12,Math.min(h-245,62+offset.y)),right=Math.max(width+12,Math.min(w-12,w-70+offset.x))
+ offset={x:right-w+70,y:top-62}
+ opened=true
+ let rev=++generation
+ await obr.popover.open({id,url:'/index.html?wmDock='+token+'&gen='+rev,width,height:Math.min(height,h-top-12),anchorReference:'POSITION',anchorPosition:{left:right,top},transformOrigin:{horizontal:'RIGHT',vertical:'TOP'},disableClickAway:true})
+ sync()
+ setTimeout(()=>{if(rev===generation&&opened&&!connected){obr.popover.close(id).catch(()=>{});opened=false;sync();leftPanel.restore()}},4000)
+ }
+ async function relocate(){
+ generation++;connected=false
+ await obr.popover.close(id).catch(()=>{})
+ try{await place()}catch{opened=false;sync();leftPanel.restore()}
+ }
+ button.onclick=()=>switchMode(!opened)
+ if(!obr){button.hidden=true;root.classList.add('solo');inline.querySelector('.closeDock').hidden=true}
+ else{
+ root.classList.add('dockLeft');leftPanel=floatingController(obr,root,()=>size)
+ const adjust=()=>{active=!root.hidden;document.body.classList.toggle('panelBody',active);sync()
+ if(!active){let restore=auto;switchMode(false);auto=restore;obr.action.setWidth(1050).catch(()=>{});obr.action.setHeight(680).catch(()=>{})}
+ else switchMode(true)}
+ new MutationObserver(adjust).observe(root,{attributes:true,attributeFilter:['hidden']})
+ if(obr.action.onOpenChange)obr.action.onOpenChange(v=>{if(!v){let restore=auto;switchMode(false);auto=restore}else if(!root.hidden&&auto)switchMode(true)})
+ window.addEventListener('pagehide',()=>{if(opened)obr.popover.close(id).catch(()=>{})})
+ switchMode(true)
+ }
+ return {set(data){view=data;sync()},roll(e,elapsed=0){roll=e?{broken:e.broken,labels:e.labels,ids:e.ids,mods:e.mods,pools:e.pools,keep:e.keep,tot:e.tot,win:e.win,key:crypto.randomUUID(),start:Date.now()-elapsed}:null;sync()}}
+}
+
+function bindDrag(zone,selector,target,onDrop){
+ let drag=null,over=null,frame=0,block=false
+ function hit(){
+ if(!drag?.ghost)return
+ let n=document.elementFromPoint(drag.x,drag.y)?.closest(target)
+ if(n&&!zone.contains(n))n=null
+ if(n!==over){over?.classList.remove('drop');n?.classList.add('drop');over=n;if(n?.dataset.id)zone.closest('#squad')?.dispatchEvent(new CustomEvent('hoverdrop',{detail:[drag.from.dataset.id,n.dataset.id]}))}
+ let box=n?.closest('.camp,.roster')||n
+ if(box){let r=box.getBoundingClientRect(),delta=drag.y<r.top+24?-7:drag.y>r.bottom-24?7:0
+ if(delta)box.scrollTop+=delta}
+ frame=requestAnimationFrame(hit)
+ }
+ function stop(e,commit){
+ if(!drag||e&&e.pointerId!==drag.pointer)return
+ let from=drag.from,to=over
+ if(drag.ghost){block=true;setTimeout(()=>block=false,60);drag.ghost.remove();drag.pen?.remove()}
+ drag=null;cancelAnimationFrame(frame);over?.classList.remove('drop');over=null
+ if(commit&&to&&from!==to)onDrop(from,to)
+ }
+ zone.addEventListener('click',e=>{if(block){e.preventDefault();e.stopImmediatePropagation()}},true)
+ zone.addEventListener('dragstart',e=>e.preventDefault())
+ zone.addEventListener('pointerdown',e=>{
+ let from=e.target.closest(selector)
+ if(!from||e.button!==0||drag)return
+ drag={from,pointer:e.pointerId,x0:e.clientX,y0:e.clientY}
+ })
+ zone.addEventListener('pointermove',e=>{
+ if(!drag||drag.pointer!==e.pointerId)return
+ drag.x=e.clientX;drag.y=e.clientY
+ if(!drag.ghost&&Math.hypot(e.clientX-drag.x0,e.clientY-drag.y0)>6){
+ if(e.isTrusted)zone.setPointerCapture(e.pointerId)
+ let pen=document.createElementNS('http://www.w3.org/2000/svg','svg')
+ pen.style.cssText='position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:9998;filter:drop-shadow(1px 1px 1px black)'
+ pen.innerHTML='<path fill="none" stroke="#ffce72" stroke-width="2.4" stroke-linecap="round"/><path fill="#ffce72"/>'
+ zone.append(pen);drag.pen=pen
+ let ghost=document.createElement('div');ghost.className='carry'
+ ghost.textContent=drag.from.dataset.caption||drag.from.innerText.split('\n')[0]
+ zone.append(ghost);drag.ghost=ghost
+ }
+ if(drag.ghost){
+ let {x0:a,y0:b,x,y,pen}=drag,dx=x-a,dy=y-b,r=Math.hypot(dx,dy)||1
+ let k=Math.min(36,r*.19),p=(a+x)/2-dy*k/r,q=(b+y)/2+dx*k/r
+ pen.firstChild.setAttribute('d', 'M'+a+' '+b+' Q'+p+' '+q+' '+x+' '+y+' M'+(a+2)+' '+b+' Q'+(p+4)+' '+(q+1)+' '+x+' '+y)
+ pen.lastChild.setAttribute('d','M0 0 L-21 -7 L-13 0 L-17 6 Z')
+ pen.lastChild.setAttribute('transform','translate('+x+' '+y+') rotate('+Math.atan2(y-q,x-p)*180/Math.PI+')')
+ drag.ghost.style.transform='translate('+(drag.x+12)+'px,'+(drag.y+10)+'px)';cancelAnimationFrame(frame);hit()}
+ })
+ zone.addEventListener('pointerup',e=>stop(e,true))
+ zone.addEventListener('pointercancel',e=>stop(e,false))
+ zone.addEventListener('lostpointercapture',e=>stop(e,false))
+ zone.addEventListener('pointerleave',e=>{if(!drag?.ghost)stop(e,false)})
+ zone.addEventListener('keydown',e=>{if(e.key==='Escape')stop(null,false)})
+}
+

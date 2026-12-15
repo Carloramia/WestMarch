@@ -1,0 +1,239 @@
+*{box-sizing:border-box}body{margin:0;min-height:100vh;background:repeating-linear-gradient(125deg,#ffc26104 0 1px,transparent 1px 6px),radial-gradient(ellipse at top,#332620,#0a0909 78%);color:#f2dfbc;font:14px system-ui;display:grid;place-items:center}main{width:min(100%,1500px,calc((100vh - 230px)*2.4));min-width:min(100%,870px);padding:8px 14px}header,footer,.brand,.score,.strip,.rail,nav,.tools,footer div,.entry{display:flex;align-items:center;gap:7px}header,footer,.strip{justify-content:space-between}header{padding-bottom:10px;position:relative}.brand{font:900 22px SimSun;color:#e5ac5c}.brand span{color:#e8d9bd;font-size:17px}small{color:#bca589;letter-spacing:1px;font-size:12px}.brand small{display:block;font:bold 10px Georgia;margin-top:4px;letter-spacing:2px}.score{position:absolute;left:50%;transform:translateX(-50%);gap:18px;font:bold 17px SimSun;white-space:nowrap}strong{font:bold 30px Georgia;color:#ffc55e}strong:last-child{color:#ff7254}button,select,input{background:#221c18;color:#f0d5a3;border:1px solid #69523a;padding:8px 12px;font:inherit}button,select{cursor:pointer}button{clip-path:polygon(6px 0,100% 0,100% calc(100% - 6px),calc(100% - 6px) 100%,0 100%,0 6px)}button:hover,button.active{background:#533520;border-color:#f0ab44;color:white}button:disabled{opacity:.4}#go,.primary{background:#e6a13c;color:#150e07;font-weight:900;min-width:102px}#board{position:relative;border:1px solid #a07840;box-shadow:0 5px 24px #0008}canvas{width:100%;display:block;touch-action:none;cursor:grab}#zoom,#status{position:absolute;bottom:6px;display:flex;gap:3px;left:8px}#zoom button{font-size:12px;padding:4px 9px;background:#100e0be0}#zoom .active{color:#ffbd59;border-color:#f1ae3c}#status{left:auto;right:12px;color:#e3c49a;text-shadow:0 1px 4px black;font-size:12px;pointer-events:none}.strip{border-bottom:1px solid #765534;background:linear-gradient(90deg,#563514,#15110e 36% 64%,#54201b);padding:7px 2%;min-height:59px}.strip>div{width:32%;font-size:17px}#right{text-align:right;color:#ffab90}#left{color:#ffcf75}.center{text-align:center}#stage{color:#d69b55;font:bold 12px Georgia;letter-spacing:3px}#log{font-weight:bold}.rail{margin:10px 0}nav{flex:1;overflow:auto;gap:5px}nav button{flex:1;min-width:69px;padding:3px;display:grid;grid-template-columns:1fr 1fr;position:relative;gap:2px;justify-items:center;background:linear-gradient(#37281d,#0c0908)}nav button.now{background:#78521f;border-color:#ffda85;box-shadow:inset 0 -3px #f7ba51}nav b{grid-column:span 2;font: bold 13px Georgia}nav canvas{width:30px;pointer-events:none}.rail>button{padding:18px 6px}dialog{background:#191511;color:#ebdabe;border:1px solid #bd9054;padding:20px;width:min(94vw,630px)}dialog::backdrop{background:#060504b8}h2{margin:0 0 16px;color:#f1bb69;font: bold 21px SimSun}.entry{padding:4px 0;flex-wrap:wrap}.entry select{max-width:31%;flex:1}input{max-width:100%}p{line-height:1.7}#content button{margin:4px}input[type=number]{width:80px}#content{clear:both}#content label{display:block;margin:10px 0}#content img{width:74px}button:focus-visible{outline:2px solid ivory}
+@media(max-width:960px){.brand small,footer small{display:none}main{padding:4px}.score{position:static;transform:none;gap:6px}button,select{padding:6px;font-size:12px}.strip>div{font-size:14px}header,footer{flex-wrap:wrap;justify-content:space-around}.rail{margin:5px 0}#status{display:none}}
+@media(max-width:630px){.brand{font-size:15px}#zoom{bottom:0}#zoom button{font-size:10px;padding:2px 4px}.strip>div{font-size:11px}#stage{letter-spacing:0;font-size:10px}header{gap:3px;padding-bottom:4px}nav button{min-width:62px}}
+
+[hidden]{display:none!important}#binding{width:min(96vw,960px);padding:24px;border:1px solid #957041;background:#16110e}#binding .top,#sides,#sides section{display:flex;align-items:center;justify-content:space-between;gap:12px}#binding b{color:#efbc67;font-size:18px}#sides section{flex:1;min-width:0;justify-content:center;border:1px solid #d79d48;background:#302011;padding:16px 8px}#sides section+section{border-color:#ca523b;background:#301712}#sides img{width:88px;height:88px;object-fit:contain}#sides select{margin:6px 0;width:210px}#binding canvas{margin:14px 0;cursor:default}#report{text-align:center;font-size:17px;color:#ffcb75}#binding p{color:#d2bfa6}#sides span{font-size:12px}@media(max-width:820px){#sides img{width:48px;height:48px}#sides select{width:145px}#binding{padding:10px}}
+#aim{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:10px 0}#aim label{display:flex;align-items:center;gap:6px}#bend{padding:0;width:115px;accent-color:#ffbf49}#aimNote{font-size:12px;color:#edc485}#binding{padding:14px}#binding p{margin:9px 0}#binding canvas{margin:6px 0}#binding.narrow{padding:9px}#binding.narrow #sides img,#binding.narrow #six,#binding.narrow #duel,#binding.narrow>p:last-child,#binding.narrow #erase{display:none}#binding.narrow #sides section{padding:6px}#binding.narrow #sides select{width:146px}#binding.narrow #aim{gap:5px}#binding.narrow #aimNote{flex-basis:100%}#binding.narrow #report{font-size:12px}#binding.narrow #sides span{font-size:10px}
+#squad{width:min(98vw,1010px);background:linear-gradient(125deg,#211a16,#131111 58%,#231710);border:1px solid #805e3d;padding:9px 15px;font:14px system-ui}
+#squad .bar{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:4px 0}
+#squad .bar b{font:900 22px SimSun;color:#f1b859}
+#network,#activity,#admin label{margin-right:auto;color:#d9bf96}
+#squad button{padding:6px 10px}#squad #admin{border-block:1px solid #584331;padding:5px 0}#squad input{accent-color:#f2a646}
+#squad .columns{display:grid;grid-template-columns:1fr 1fr;gap:12px}#squad h3{font:bold 14px SimSun;margin:2px 0 6px;color:#ffc759}
+#squad section+section h3{color:#ff8364}
+#camp0,#camp1{max-height:200px;overflow:auto;scrollbar-width:thin}
+#squad .unit{display:flex;align-items:center;gap:5px;padding-right:6px;margin-bottom:4px;border-left:3px solid var(--tint);background:linear-gradient(110deg,var(--bg),#100f0e)}
+#squad .side0{--tint:#f8b550;--bg:#47301c}
+#squad .side1{--tint:#ee7156;--bg:#421f19}
+#squad .unit.pick,#squad .unit.current{box-shadow:inset 0 0 0 2px var(--tint),inset 0 0 22px #ffbb4426}
+#squad .unit .head{display:flex;align-items:center;gap:9px;flex:1;text-align:left;background:transparent;min-width:0;padding:4px;border:0}
+#squad .head>div{min-width:0;flex:1}#squad .head b{color:var(--tint);margin-right:10px}
+#squad .tile{display:grid;place-items:center;flex:none;background:#130e0b center/300% 200%;width:51px;height:51px;color:#eac282;font:24px SimSun;border:1px solid var(--tint);clip-path:polygon(0 0,100% 0,100% 88%,50% 100%,0 88%)}
+.tile img{width:100%;height:100%;object-fit:cover;min-height:0}
+#squad .head small{display:block;text-overflow:ellipsis;overflow:hidden;white-space:nowrap;margin-top:4px}
+#squad .felt,#binding #duel{background:repeating-linear-gradient(2deg,#75412433 0 2px,#1c0d0844 3px 5px,transparent 6px 9px),linear-gradient(105deg,#1e100c,#7b4626,#331c13 60%,#744021 90%,#20120e);padding:10px;border:2px solid #120b08;border-radius:9px;box-shadow:inset 0 0 7px #000,0 1px 0 #aa805a}
+#squad .felt canvas{background:radial-gradient(ellipse at center,#332e32,#211f22 85%);box-shadow:inset 0 6px 14px #000c,0 0 0 3px #190d08;cursor:default}
+#binding #duel{background-color:#232025;background-image:none;border:9px ridge #50311e}
+#match{justify-content:center;min-height:21px;color:#ffcc8a}
+#squad .roster{display:grid;grid-template-columns:repeat(auto-fill,minmax(125px,1fr));gap:6px;max-height:45vh;overflow:auto}
+#squad .roster>div{background:var(--bg,#241d17);border:1px solid var(--tint,#5c5043);padding:4px}
+#squad .roster button,#squad .roster select{width:100%;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+#squad .roster .tile{margin:0 auto 6px}
+#squad textarea{display:block;color:#f4dfbf;background:#100f0e;margin:12px 0;width:100%;height:130px;font:16px system-ui;padding:10px}
+@media(max-width:680px){#squad .columns{grid-template-columns:1fr}#squad{padding:5px}#squad .bar b{font-size:16px}#squad .unit .tile{width:35px;height:35px}#camp0,#camp1{max-height:146px}}
+/* Dock layout */
+#squad>.felt,#squad>#match{display:none}
+#squad .unit .head,.roster button{cursor:grab;touch-action:none;user-select:none}
+#squad .tile,#squad .head *,.roster button *{pointer-events:none}
+#squad .drop,.zones .drop{outline:2px dashed #ffe39a;outline-offset:-3px;background:#624325!important}
+.carry{position:fixed;top:0;left:0;z-index:9999;pointer-events:none;background:#241913ef;padding:6px 12px;color:#ffdc93;border:1px solid #cb8f42;box-shadow:0 6px 18px #0009}
+.zones{display:grid;grid-template-columns:repeat(3,1fr);gap:5px;margin-bottom:9px}
+.zones>div{border:1px dashed var(--tint,#b99d77);background:var(--bg,#271f1c);color:var(--tint,#eddfbd);text-align:center;padding:15px 0}
+.inspector{box-sizing:border-box;width:100%;min-width:0;padding:10px 13px;background:linear-gradient(130deg,#211914,#100f10 60%,#201710);color:#e8d7bd;border:1px solid #78522d;line-height:1.5;font:14px system-ui}
+.dockOnly{display:block;min-height:0}
+.dockTitle{display:flex;align-items:center;justify-content:space-between;gap:5px;margin:4px 0 8px;color:#d9aa71}
+.dockTitle b{white-space:nowrap;font:bold 16px SimSun;color:#ffd58b}
+.dockTitle strong{font:15px system-ui;color:#ffcd79}
+.dockTitle button,.dockTitle select{padding:5px 8px!important;font-size:12px;max-width:52%}
+.inspector section,.inspector .reports{border-top:1px solid #674e34;padding:7px 0}
+.inspector pre{white-space:pre-wrap;overflow-wrap:anywhere;max-height:165px;overflow:auto;color:#f3e4ca;font:14px/1.6 system-ui;margin:0;padding:7px 10px;background:#08070888;border-left:2px solid #d6a55e}
+.inspector .inspect pre{border-left-color:#d36040}
+.inspector .reports{max-height:225px;overflow:auto;font-size:13px}
+.reports p{margin:5px 0;border-bottom:1px solid #412f23}
+.inspector .felt,#squad .inspector .felt{width:100%;max-width:448px;margin:0 auto 10px;background:repeating-linear-gradient(176deg,#17090155 0 1px,#a0602d18 1px 3px,transparent 4px 7px),linear-gradient(122deg,#2e160c,#8d4e28 25%,#3a1b0e 43%,#582e18 63%,#8c5029,#201209);padding:10px;border-radius:9px;box-shadow:inset 0 0 5px #000;border:1px solid #916449}
+.inspector .felt canvas,#squad .inspector .felt canvas{background:radial-gradient(ellipse,#353135,#1b191d);box-shadow:inset 0 9px 19px #000e,0 0 0 3px #1d100b;cursor:default}
+.inspector .rollbox span{font-size:13px}
+#squad .bar{gap:5px}#squad .bar button{padding:6px 8px;font-size:13px}
+#squad.dockLeft{padding:9px;width:100%;align-self:start}
+#squad.dockLeft .columns{display:grid;grid-template-columns:1fr}
+#squad.dockLeft .camp{max-height:clamp(155px,calc(50vh - 139px),440px)}
+#squad.dockLeft .unit .tile{width:45px;height:45px}
+#squad .unit .head>div{overflow:hidden;overflow-wrap:anywhere}
+#squad .unit .head b{display:inline-block;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;vertical-align:middle}
+#squad .unit .head{font-size:14px}
+#squad .bar b{font-size:17px}#squad .bar #network{font-size:12px}
+#squad .inspector .closeDock{display:none}
+#squad.dockLeft:not(.split) .inspector .felt{max-width:300px}
+#squad .roster{grid-template-columns:repeat(auto-fill,minmax(99px,1fr))}
+#squad.solo{width:min(100vw,1210px);display:grid;grid-template-columns:1.25fr 1fr;gap:8px;grid-template-rows:auto auto auto 1fr;align-self:start}
+#squad.solo>.columns{grid-template-columns:1fr;align-content:start}
+#squad.solo .inspector{grid-column:2;grid-row:1 / 5}
+#squad.solo .camp{max-height:300px}
+@media(max-width:780px){#squad.solo{display:block}}
+
+
+/* West March · brass, vellum and railway enamel */
+#squad,.inspector{color:#d9c9b2;background:repeating-linear-gradient(120deg,#fdd48203 0 1px,transparent 1px 5px),radial-gradient(ellipse at 0 0,#372820 0,transparent 50%),linear-gradient(135deg,#181719,#100f11);border:1px solid #755636;box-shadow:inset 0 0 0 3px #141214,inset 0 0 0 4px #463729;scrollbar-width:thin;scrollbar-color:#87603e #1a1515}
+#squad.solo{width:min(100%,1210px);grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);grid-template-rows:auto auto auto auto 1fr;min-height:98vh}
+#squad.solo .inspector{grid-row:1/6}
+#squad>.bar:first-child,.inspector>.dockTitle:first-child{padding:8px 4px 10px;border-bottom:3px double #856744;margin:0 0 8px}
+#squad>.bar:first-child b,.inspector>.dockTitle:first-child b{letter-spacing:2px;color:#ffda92;font:700 18px SimSun,serif}
+#squad>.bar:first-child b:before,.inspector>.dockTitle:first-child b:before{content:'◈';margin-right:7px}
+#squad .dispatch,.columns,.columns section{min-width:0}
+#squad .dispatch{padding:3px 0 9px;border-block:1px solid #674e36}
+#squad .tickets{display:flex;overflow-x:auto;align-items:center;gap:5px;min-height:34px;white-space:nowrap;color:#e1bf84;font:13px/1.6 Georgia,SimSun;scrollbar-width:thin}
+#squad .tickets button{flex:none;max-width:212px;text-overflow:ellipsis;overflow:hidden;white-space:nowrap;color:#241811;background:linear-gradient(113deg,#b18d59,#efd5a2 44%,#cfac75);padding:6px 12px;font:600 13px Georgia,SimSun;border:0;clip-path:polygon(0 0,100% 0,100% 35%,97% 50%,100% 65%,100% 100%,0 100%,0 65%,3% 50%,0 35%)}
+#squad .tickets button:hover{filter:brightness(1.19)}
+#squad .dispatch .bar button{font-size:12px;padding:6px 8px}
+#squad .columns section{background:#09090b62;padding:6px;border:1px solid #4b3c2e}
+#squad .columns h3{letter-spacing:3px;border-bottom:1px solid #614d39;padding:5px 4px 8px}
+#squad .columns section+section h3{color:#ef8d71}
+#squad .unit{border-bottom:1px solid #46382e;margin-bottom:5px;padding-block:4px;background:linear-gradient(112deg,var(--bg),#1b191a 66%,#151316)}
+#squad .unit .tile{border-radius:0;clip-path:polygon(0 0,100% 0,100% 84%,50% 100%,0 84%);outline:none}
+#squad .unit .head b{font:700 15px/1.35 Georgia,SimSun;color:var(--tint)}
+#squad .unit small{color:#c1b09c}
+#squad .unit:hover,#squad .unit.current{box-shadow:inset 0 0 0 1px var(--tint),inset 0 0 26px var(--bg)}
+#squad .unit.pick,#squad .unit.drop{outline:2px solid #ffd677;outline-offset:-2px}
+#squad button:disabled{opacity:.43;cursor:default}
+#squad .formLine{display:flex;align-items:center;gap:6px;margin:8px 0;padding:6px 0;border-bottom:1px dashed #705437}
+#squad .formLine select,#squad .formLine span{flex:1;min-width:0;max-width:75%;margin-left:auto}
+#squad #sheetBody textarea{width:100%;min-height:85px;resize:vertical}
+#squad #sheetBody p{line-height:1.65;overflow-wrap:anywhere}
+#squad #sheetBody button{margin:4px}
+#squad .bar #activity{font-size:12px}
+#squad #hold,#squad #skipFilm{color:#ffdc89;border-color:#a47a49}
+.inspector .personal pre{background:linear-gradient(115deg,#ddc498,#c5a476);color:#322418;border:1px solid #8e6d41;box-shadow:inset 0 0 15px #58422644;font-family:Georgia,SimSun;line-height:1.8}
+.inspector .inspect pre{padding:10px 12px;line-height:1.65}
+.inspector .reports p{padding:8px 4px;line-height:1.6}
+#squad.solo .inspector{align-self:stretch}
+#squad .columns{margin-top:6px}
+@media(max-width:780px){#squad.solo{display:block;padding:9px}#squad.solo .inspector{margin-top:10px}}
+.rehearsal{position:fixed;inset:0;background:linear-gradient(#150d1266,#150d1255),center/cover url(station.png);z-index:9000}
+.rehearsal canvas{position:absolute;inset:0;width:100%;height:100%}
+.rehearsal div{position:absolute;bottom:12px;left:50%;transform:translateX(-50%);display:flex;gap:12px;white-space:nowrap}
+#squad .tickets{max-width:100%}
+#squad .formLine{overflow-wrap:anywhere}
+#squad .unit .head small{display:block;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+#squad .camp{scrollbar-width:thin}
+#squad.dockLeft .camp{max-height:clamp(140px,calc(50vh - 185px),420px)}
+
+/* Panels are independently sized by Owlbear. Keep the body's min-content out of their width. */
+body.panelBody,body.dockOnly,body:has(>#squad.solo:not([hidden])){display:block;min-width:0;width:100%;min-height:0;overflow-wrap:anywhere}
+body.panelBody,body.dockOnly{scrollbar-width:thin;scrollbar-color:#94724e #171315}
+#squad.solo{margin:auto}
+#squad.parked{display:none!important}
+#squad.dockLeft,body.dockOnly .inspector{width:auto;max-width:100%;min-width:0;container-type:inline-size}
+#squad.dockLeft .columns,#squad.solo .columns{grid-template-columns:minmax(0,1fr)}
+#squad .bar,#squad .bar>*,#squad .camp,#squad .unit,.dockTitle,.dockTitle>*,.inspector section,.inspector pre,.inspector select{min-width:0;max-width:100%}
+#squad .bar button,.dockTitle button,#squad .bar label{white-space:normal;flex-shrink:0}
+#squad .bar b,#squad #network{flex-shrink:0}
+#squad .dispatch{width:100%;contain:inline-size}
+#squad .tickets{display:flex;flex-wrap:wrap;gap:4px;overflow:auto;max-height:77px;padding:3px 0}
+#squad .tickets button{flex:1 1 126px;max-width:100%;font-size:12px;padding:6px 9px}
+#squad .targetText{display:inline-block;vertical-align:middle;max-width:100%;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;color:#f2dbab}
+#squad .targetText.aimed:before{content:'';display:inline-block;vertical-align:middle;width:27px;height:12px;margin:0 5px 2px 0;background:var(--tint,#ffcb69);clip-path:polygon(0 56%,25% 36%,68% 31%,57% 0,100% 47%,59% 100%,68% 56%,31% 53%)}
+.dockTitle{flex-wrap:wrap}
+.inspector canvas{max-width:100%;height:auto}
+.panelRail{display:flex;gap:4px;align-items:center;padding:4px 8px;background:linear-gradient(180deg,#37291d,#1a1512);border-bottom:1px solid #a37b49;position:sticky;top:0;z-index:25;font:12px system-ui;color:#eed098}
+.panelRail strong{cursor:grab;flex:1;touch-action:none;user-select:none;font-weight:500;letter-spacing:1px;min-width:60px}
+.panelRail strong:active{cursor:grabbing;color:white}
+.panelRail button,.returnPin{padding:4px 9px;font-size:12px;min-width:27px}
+.returnPin{margin:6px}
+#squad .weatherDesk{background:#141818;border:1px solid #82664a;padding:8px;margin:0 0 12px}
+#squad .weatherDesk header{font:700 16px SimSun;letter-spacing:2px;color:#ffda99}
+#squad .weatherDesk canvas{display:block;cursor:default;margin-top:7px;width:100%;height:auto;background:linear-gradient(#12252144,#1d281f99),url(station.png) center/cover}
+#squad .weatherDesk .sliders label{display:flex;align-items:center;gap:10px;padding:4px;color:#e7cfa4}
+#squad .weatherDesk output{width:45px;text-align:right}
+#squad .weatherDesk input[type=range]{flex:1;min-width:0;accent-color:#d8ad6e}
+#squad .weatherDesk button{font-size:12px;padding:6px}
+#squad .weatherDesk button.chosen,#squad .weatherBtns button:first-child{background:#e4bd78;color:#190f0b}
+#squad #sheet{max-width:calc(100vw - 18px);max-height:92vh;overflow:auto}
+.deskSky{pointer-events:none;position:fixed;inset:0;z-index:9001;width:100%;height:100%;background:transparent}
+@container(max-width:380px){#squad .unit .tile{width:32px;height:32px}#squad .bar button,#squad .unit button:not(.head){padding:5px;font-size:12px}#squad .columns section{padding:3px}#squad .unit .head{gap:4px}}
+body.panelBody,body.dockOnly,body:has(>#squad.solo:not([hidden])){place-items:normal}#squad.dockLeft,body.dockOnly .inspector{width:100%}
+.skyTools{position:fixed;display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:6px;top:18px;left:50%;transform:translateX(-50%);width:max-content;max-width:96vw;height:auto;background:#120f0ded;border:1px solid #a78456;padding:9px;box-shadow:0 6px 32px #0009}
+.skyTools b{font:700 16px SimSun;color:#f1d69c;padding:0 9px}
+.skyTools button{width:auto;height:auto;padding:7px;font:13px SimSun}
+.skyTools button.skyOn{background:#dec48d;color:#291510}
+
+.skyTools button{white-space:nowrap;flex:none}
+
+#squad .unit.previewed{box-shadow:inset 0 0 0 1px var(--tint),inset 0 0 25px var(--bg)}
+
+/* Separate operator and passenger surfaces. */
+#squad.solo{grid-template-rows:auto auto auto auto auto 1fr}
+#squad.solo .inspector{grid-row:1/7}
+#squad .roleDesk{min-width:0;max-width:100%;margin:5px 0}
+#squad .musicBar,#squad .gmCue,.deck .transport{display:flex;align-items:center;flex-wrap:wrap;gap:5px;padding:5px 0}
+#squad .musicBar{background:linear-gradient(105deg,#35291e,#151417);border-block:1px solid #755a35;padding:5px}
+#squad .musicBar span{min-width:72px;flex:1;font-size:12px;color:#e9c695;overflow-wrap:anywhere}
+#squad .roleDesk button{font-size:12px;padding:6px 9px}
+#squad .gmCue b{font:700 14px SimSun;color:#f5ce89;letter-spacing:2px;padding:0 5px}
+#squad .myTicket{margin-top:8px;padding:14px;background:linear-gradient(130deg,#e9d1a3,#bea073);color:#291e19;outline:1px dashed #775537;outline-offset:-6px}
+#squad .myTicket b{font:700 19px SimSun}
+#squad .myTicket p{font:14px/1.6 system-ui;white-space:pre-wrap;max-height:114px;overflow:auto}
+#squad .myTicket #myTurn{background:#492b1b;border-color:#38231c;color:#fff0cb}
+#squad.passenger>.bar:first-child{border-bottom-color:#647b82}
+#squad.passenger .dispatch{border:none;padding-bottom:0}
+#squad.denseRows .tile{width:30px;height:30px}
+#squad.denseRows .unit{padding-block:0;margin-bottom:1px}
+#squad.denseRows .unit .head{font-size:12px}
+#squad .deck{max-width:460px;min-width:0;overflow-wrap:anywhere}
+.deck .record{display:flex;align-items:center;gap:17px;padding:12px;border-block:1px solid #aa804b;background:radial-gradient(ellipse at top left,#453124,#111013)}
+.deck .record i{display:block;flex:none;width:56px;height:56px;border-radius:50%;background:radial-gradient(circle,#121012 0 5%,#c88145 6% 28%,#090809 29% 34%,transparent 35%),repeating-radial-gradient(circle,#242226 0 2px,#454048 2px 3px);box-shadow:0 0 0 2px #765c3c,0 4px 10px black}
+.deck .record b{font:700 16px/1.45 SimSun;color:#efc983}
+.deck label{display:flex;align-items:center;gap:8px}
+.deck input[type=range]{flex:1;min-width:50px;accent-color:#ddb36f}
+.deck input:not([type=range]){display:block;width:100%;margin:6px 0}
+.deck output{min-width:38px}
+#squad .deck p{font-size:13px;color:#c9bba6}
+#squad .deck .feedback{color:#ffab86}
+.deck .cueList{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
+#squad .cueList button{text-align:left;padding:12px 8px;font:700 14px SimSun;white-space:normal;color:#efcf93}
+.deck small{display:block;margin:7px 0 0;color:#b6ac9e;font:12px system-ui}
+#squad #sheetBody .deck button{margin:3px}
+@media(max-width:780px){#squad.solo{display:block}}
+.songShelf>div{display:flex;gap:5px}.songShelf button:first-child{flex:1;text-align:left;overflow-wrap:anywhere;white-space:normal}#squad .deck{width:min(408px,calc(100vw - 84px))}
+.gmCue span{font:12px system-ui;color:#d3bd93}.gmCue #pendingTag{margin-left:auto}#squad .unsent{color:#ffbe63;border-color:#bd8e4c}#squad #aimAt{max-width:100%;white-space:normal}#squad .myTicket button{margin:2px}
+.showDesk{width:min(425px,calc(100vw - 82px));color:#eedabb}
+.showDesk .marquee{font:14px/1.6 SimSun;color:#efc077}
+.showDesk .stops{display:flex;gap:2px;max-width:100%;overflow:auto;scrollbar-width:thin;padding:5px 0}
+#squad .stops button{margin:1px;white-space:nowrap;padding:7px 10px;font-size:13px}
+#squad .stops .current,#squad .showButtons button:nth-child(4){color:#231817;background:#f0be66}
+.showDesk canvas{width:100%;height:auto;display:block;cursor:default;background:linear-gradient(#110b1666,#130e12a0),url(station.png) center/cover}
+.showDesk .publicFrame{border:1px solid #886743;background:#241e1b;padding:6px}
+.showDesk input{width:100%;margin:5px 0}
+.showDesk details{padding:8px 5px;color:#b7c6c6}
+.showDesk summary{cursor:pointer;font-size:13px}
+.showDesk .showButtons{display:flex;flex-wrap:wrap}
+#squad .showButtons button{padding:6px 9px;font-size:13px}
+.showDesk .cueNotice{font-size:12px;color:#edc082;margin:4px}
+#squad #directorDesk{color:#ffda86;border-color:#c18c48}
+#squad .showDesk .formLine{margin:1px;padding:3px;font-size:13px}
+
+.inspector[data-pool=off] .rollbox,.inspector[data-pool=mini] .rollbox .felt{display:none!important}
+.inspector .rollbox span{white-space:normal;overflow-wrap:anywhere}
+.booth{font:13px/1.55 system-ui;color:#eddcbc;overflow-wrap:anywhere}
+.booth details,.booth .layoutOpts{margin:7px 0;padding:5px 9px;background:linear-gradient(110deg,#38281c77,#0b0909aa);border:1px solid #674829;border-left:3px solid #bd8a46}
+.booth summary,.boothBar b{font:bold 15px/1.8 SimSun,serif;color:#ffd693;letter-spacing:1px;cursor:pointer}
+.boothBar,.boothRow,.fxKeys,.choices,.reviewDice{display:flex;align-items:center;gap:5px;flex-wrap:wrap;margin:5px 0}
+.booth .liveName,.boothRow select,.boothRow input{flex:1 1 90px;min-width:0}
+.boothRow select,.boothRow input,.booth button{max-width:100%;box-sizing:border-box;padding:5px 7px;font-size:13px}
+.booth .goCue,.booth .broken{background:#e5ac53;color:#211408;font-weight:700}
+.booth .broken{text-decoration:line-through;background:#ab3925;color:white}
+.booth .checkDie{font:bold 18px Georgia;min-width:33px}
+.booth .fxKeys button{flex:1 0 auto;color:#fed58b}
+.booth .cueInfo,.booth .onAir{color:#cfb58e;font-size:12px}
+.booth .faders{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(142px,100%),1fr));gap:2px 12px}
+.booth .faders label{display:grid;grid-template-columns:2.3em 1fr 2em;align-items:center;gap:4px}
+.booth .faders input{min-width:0;width:100%;padding:0;margin:0;accent-color:#e2ad55}
+.booth output{font:12px Georgia;color:#ffd58e;text-align:right}
+.booth .reviewDice>*:is(div,small){width:100%}
+.booth details.review:has(.checkDie){border-color:#ffac56;background:#452215}
+
+.booth details.ruling{border-left-color:#dc7951}
+.booth .rollRead{font:14px/1.6 system-ui;color:#ffdb92;background:#09080899;padding:6px 9px;border-left:2px solid #986735}
+.booth .rulingTip{color:#d3bfa0;font-size:12px}
+.booth .ruling .damage{max-width:112px}
+.booth .ruling input[type=checkbox]{width:auto;accent-color:#ecb565}
+.booth .ruling button[data-op=damage]{color:#ffd384;border-color:#a17747}

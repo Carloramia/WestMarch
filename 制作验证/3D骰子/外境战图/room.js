@@ -1,0 +1,15936 @@
+/*
+ * Copyright (c) 2015 cannon.js Authors
+ *
+ * Permission is hereby granted, free of charge, to any person
+ * obtaining a copy of this software and associated documentation
+ * files (the "Software"), to deal in the Software without
+ * restriction, including without limitation the rights to use, copy,
+ * modify, merge, publish, distribute, sublicense, and/or sell copies
+ * of the Software, and to permit persons to whom the Software is
+ * furnished to do so, subject to the following conditions:
+ *
+ * The above copyright notice and this permission notice shall be
+ * included in all copies or substantial portions of the Software.
+ *
+ * THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND,
+ * EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF
+ * MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND
+ * NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE
+ * LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION
+ * OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION
+ * WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
+ */
+
+const Rigid=((exports,require)=>{
+'use strict';
+
+Object.defineProperty(exports, '__esModule', { value: true });
+
+/**
+ * Records what objects are colliding with each other
+ */
+class ObjectCollisionMatrix {
+  /**
+   * The matrix storage.
+   */
+
+  /**
+   * @todo Remove useless constructor
+   */
+  constructor() {
+    this.matrix = {};
+  }
+  /**
+   * get
+   */
+
+
+  get(bi, bj) {
+    let {
+      id: i
+    } = bi;
+    let {
+      id: j
+    } = bj;
+
+    if (j > i) {
+      const temp = j;
+      j = i;
+      i = temp;
+    }
+
+    return `${i}-${j}` in this.matrix;
+  }
+  /**
+   * set
+   */
+
+
+  set(bi, bj, value) {
+    let {
+      id: i
+    } = bi;
+    let {
+      id: j
+    } = bj;
+
+    if (j > i) {
+      const temp = j;
+      j = i;
+      i = temp;
+    }
+
+    if (value) {
+      this.matrix[`${i}-${j}`] = true;
+    } else {
+      delete this.matrix[`${i}-${j}`];
+    }
+  }
+  /**
+   * Empty the matrix
+   */
+
+
+  reset() {
+    this.matrix = {};
+  }
+  /**
+   * Set max number of objects
+   */
+
+
+  setNumObjects(n) {}
+
+}
+
+/**
+ * A 3x3 matrix.
+ * Authored by {@link http://github.com/schteppe/ schteppe}
+ */
+class Mat3 {
+  /**
+   * A vector of length 9, containing all matrix elements.
+   */
+
+  /**
+   * @param elements A vector of length 9, containing all matrix elements.
+   */
+  constructor(elements) {
+    if (elements === void 0) {
+      elements = [0, 0, 0, 0, 0, 0, 0, 0, 0];
+    }
+
+    this.elements = elements;
+  }
+  /**
+   * Sets the matrix to identity
+   * @todo Should perhaps be renamed to `setIdentity()` to be more clear.
+   * @todo Create another function that immediately creates an identity matrix eg. `eye()`
+   */
+
+
+  identity() {
+    const e = this.elements;
+    e[0] = 1;
+    e[1] = 0;
+    e[2] = 0;
+    e[3] = 0;
+    e[4] = 1;
+    e[5] = 0;
+    e[6] = 0;
+    e[7] = 0;
+    e[8] = 1;
+  }
+  /**
+   * Set all elements to zero
+   */
+
+
+  setZero() {
+    const e = this.elements;
+    e[0] = 0;
+    e[1] = 0;
+    e[2] = 0;
+    e[3] = 0;
+    e[4] = 0;
+    e[5] = 0;
+    e[6] = 0;
+    e[7] = 0;
+    e[8] = 0;
+  }
+  /**
+   * Sets the matrix diagonal elements from a Vec3
+   */
+
+
+  setTrace(vector) {
+    const e = this.elements;
+    e[0] = vector.x;
+    e[4] = vector.y;
+    e[8] = vector.z;
+  }
+  /**
+   * Gets the matrix diagonal elements
+   */
+
+
+  getTrace(target) {
+    if (target === void 0) {
+      target = new Vec3();
+    }
+
+    const e = this.elements;
+    target.x = e[0];
+    target.y = e[4];
+    target.z = e[8];
+    return target;
+  }
+  /**
+   * Matrix-Vector multiplication
+   * @param v The vector to multiply with
+   * @param target Optional, target to save the result in.
+   */
+
+
+  vmult(v, target) {
+    if (target === void 0) {
+      target = new Vec3();
+    }
+
+    const e = this.elements;
+    const x = v.x;
+    const y = v.y;
+    const z = v.z;
+    target.x = e[0] * x + e[1] * y + e[2] * z;
+    target.y = e[3] * x + e[4] * y + e[5] * z;
+    target.z = e[6] * x + e[7] * y + e[8] * z;
+    return target;
+  }
+  /**
+   * Matrix-scalar multiplication
+   */
+
+
+  smult(s) {
+    for (let i = 0; i < this.elements.length; i++) {
+      this.elements[i] *= s;
+    }
+  }
+  /**
+   * Matrix multiplication
+   * @param matrix Matrix to multiply with from left side.
+   */
+
+
+  mmult(matrix, target) {
+    if (target === void 0) {
+      target = new Mat3();
+    }
+
+    const A = this.elements;
+    const B = matrix.elements;
+    const T = target.elements;
+    const a11 = A[0],
+          a12 = A[1],
+          a13 = A[2],
+          a21 = A[3],
+          a22 = A[4],
+          a23 = A[5],
+          a31 = A[6],
+          a32 = A[7],
+          a33 = A[8];
+    const b11 = B[0],
+          b12 = B[1],
+          b13 = B[2],
+          b21 = B[3],
+          b22 = B[4],
+          b23 = B[5],
+          b31 = B[6],
+          b32 = B[7],
+          b33 = B[8];
+    T[0] = a11 * b11 + a12 * b21 + a13 * b31;
+    T[1] = a11 * b12 + a12 * b22 + a13 * b32;
+    T[2] = a11 * b13 + a12 * b23 + a13 * b33;
+    T[3] = a21 * b11 + a22 * b21 + a23 * b31;
+    T[4] = a21 * b12 + a22 * b22 + a23 * b32;
+    T[5] = a21 * b13 + a22 * b23 + a23 * b33;
+    T[6] = a31 * b11 + a32 * b21 + a33 * b31;
+    T[7] = a31 * b12 + a32 * b22 + a33 * b32;
+    T[8] = a31 * b13 + a32 * b23 + a33 * b33;
+    return target;
+  }
+  /**
+   * Scale each column of the matrix
+   */
+
+
+  scale(vector, target) {
+    if (target === void 0) {
+      target = new Mat3();
+    }
+
+    const e = this.elements;
+    const t = target.elements;
+
+    for (let i = 0; i !== 3; i++) {
+      t[3 * i + 0] = vector.x * e[3 * i + 0];
+      t[3 * i + 1] = vector.y * e[3 * i + 1];
+      t[3 * i + 2] = vector.z * e[3 * i + 2];
+    }
+
+    return target;
+  }
+  /**
+   * Solve Ax=b
+   * @param b The right hand side
+   * @param target Optional. Target vector to save in.
+   * @return The solution x
+   * @todo should reuse arrays
+   */
+
+
+  solve(b, target) {
+    if (target === void 0) {
+      target = new Vec3();
+    }
+
+    // Construct equations
+    const nr = 3; // num rows
+
+    const nc = 4; // num cols
+
+    const eqns = [];
+    let i;
+    let j;
+
+    for (i = 0; i < nr * nc; i++) {
+      eqns.push(0);
+    }
+
+    for (i = 0; i < 3; i++) {
+      for (j = 0; j < 3; j++) {
+        eqns[i + nc * j] = this.elements[i + 3 * j];
+      }
+    }
+
+    eqns[3 + 4 * 0] = b.x;
+    eqns[3 + 4 * 1] = b.y;
+    eqns[3 + 4 * 2] = b.z; // Compute right upper triangular version of the matrix - Gauss elimination
+
+    let n = 3;
+    const k = n;
+    let np;
+    const kp = 4; // num rows
+
+    let p;
+
+    do {
+      i = k - n;
+
+      if (eqns[i + nc * i] === 0) {
+        // the pivot is null, swap lines
+        for (j = i + 1; j < k; j++) {
+          if (eqns[i + nc * j] !== 0) {
+            np = kp;
+
+            do {
+              // do ligne( i ) = ligne( i ) + ligne( k )
+              p = kp - np;
+              eqns[p + nc * i] += eqns[p + nc * j];
+            } while (--np);
+
+            break;
+          }
+        }
+      }
+
+      if (eqns[i + nc * i] !== 0) {
+        for (j = i + 1; j < k; j++) {
+          const multiplier = eqns[i + nc * j] / eqns[i + nc * i];
+          np = kp;
+
+          do {
+            // do ligne( k ) = ligne( k ) - multiplier * ligne( i )
+            p = kp - np;
+            eqns[p + nc * j] = p <= i ? 0 : eqns[p + nc * j] - eqns[p + nc * i] * multiplier;
+          } while (--np);
+        }
+      }
+    } while (--n); // Get the solution
+
+
+    target.z = eqns[2 * nc + 3] / eqns[2 * nc + 2];
+    target.y = (eqns[1 * nc + 3] - eqns[1 * nc + 2] * target.z) / eqns[1 * nc + 1];
+    target.x = (eqns[0 * nc + 3] - eqns[0 * nc + 2] * target.z - eqns[0 * nc + 1] * target.y) / eqns[0 * nc + 0];
+
+    if (isNaN(target.x) || isNaN(target.y) || isNaN(target.z) || target.x === Infinity || target.y === Infinity || target.z === Infinity) {
+      throw `Could not solve equation! Got x=[${target.toString()}], b=[${b.toString()}], A=[${this.toString()}]`;
+    }
+
+    return target;
+  }
+  /**
+   * Get an element in the matrix by index. Index starts at 0, not 1!!!
+   * @param value If provided, the matrix element will be set to this value.
+   */
+
+
+  e(row, column, value) {
+    if (value === undefined) {
+      return this.elements[column + 3 * row];
+    } else {
+      // Set value
+      this.elements[column + 3 * row] = value;
+    }
+  }
+  /**
+   * Copy another matrix into this matrix object.
+   */
+
+
+  copy(matrix) {
+    for (let i = 0; i < matrix.elements.length; i++) {
+      this.elements[i] = matrix.elements[i];
+    }
+
+    return this;
+  }
+  /**
+   * Returns a string representation of the matrix.
+   */
+
+
+  toString() {
+    let r = '';
+    const sep = ',';
+
+    for (let i = 0; i < 9; i++) {
+      r += this.elements[i] + sep;
+    }
+
+    return r;
+  }
+  /**
+   * reverse the matrix
+   * @param target Target matrix to save in.
+   * @return The solution x
+   */
+
+
+  reverse(target) {
+    if (target === void 0) {
+      target = new Mat3();
+    }
+
+    // Construct equations
+    const nr = 3; // num rows
+
+    const nc = 6; // num cols
+
+    const eqns = reverse_eqns;
+    let i;
+    let j;
+
+    for (i = 0; i < 3; i++) {
+      for (j = 0; j < 3; j++) {
+        eqns[i + nc * j] = this.elements[i + 3 * j];
+      }
+    }
+
+    eqns[3 + 6 * 0] = 1;
+    eqns[3 + 6 * 1] = 0;
+    eqns[3 + 6 * 2] = 0;
+    eqns[4 + 6 * 0] = 0;
+    eqns[4 + 6 * 1] = 1;
+    eqns[4 + 6 * 2] = 0;
+    eqns[5 + 6 * 0] = 0;
+    eqns[5 + 6 * 1] = 0;
+    eqns[5 + 6 * 2] = 1; // Compute right upper triangular version of the matrix - Gauss elimination
+
+    let n = 3;
+    const k = n;
+    let np;
+    const kp = nc; // num rows
+
+    let p;
+
+    do {
+      i = k - n;
+
+      if (eqns[i + nc * i] === 0) {
+        // the pivot is null, swap lines
+        for (j = i + 1; j < k; j++) {
+          if (eqns[i + nc * j] !== 0) {
+            np = kp;
+
+            do {
+              // do line( i ) = line( i ) + line( k )
+              p = kp - np;
+              eqns[p + nc * i] += eqns[p + nc * j];
+            } while (--np);
+
+            break;
+          }
+        }
+      }
+
+      if (eqns[i + nc * i] !== 0) {
+        for (j = i + 1; j < k; j++) {
+          const multiplier = eqns[i + nc * j] / eqns[i + nc * i];
+          np = kp;
+
+          do {
+            // do line( k ) = line( k ) - multiplier * line( i )
+            p = kp - np;
+            eqns[p + nc * j] = p <= i ? 0 : eqns[p + nc * j] - eqns[p + nc * i] * multiplier;
+          } while (--np);
+        }
+      }
+    } while (--n); // eliminate the upper left triangle of the matrix
+
+
+    i = 2;
+
+    do {
+      j = i - 1;
+
+      do {
+        const multiplier = eqns[i + nc * j] / eqns[i + nc * i];
+        np = nc;
+
+        do {
+          p = nc - np;
+          eqns[p + nc * j] = eqns[p + nc * j] - eqns[p + nc * i] * multiplier;
+        } while (--np);
+      } while (j--);
+    } while (--i); // operations on the diagonal
+
+
+    i = 2;
+
+    do {
+      const multiplier = 1 / eqns[i + nc * i];
+      np = nc;
+
+      do {
+        p = nc - np;
+        eqns[p + nc * i] = eqns[p + nc * i] * multiplier;
+      } while (--np);
+    } while (i--);
+
+    i = 2;
+
+    do {
+      j = 2;
+
+      do {
+        p = eqns[nr + j + nc * i];
+
+        if (isNaN(p) || p === Infinity) {
+          throw `Could not reverse! A=[${this.toString()}]`;
+        }
+
+        target.e(i, j, p);
+      } while (j--);
+    } while (i--);
+
+    return target;
+  }
+  /**
+   * Set the matrix from a quaterion
+   */
+
+
+  setRotationFromQuaternion(q) {
+    const x = q.x;
+    const y = q.y;
+    const z = q.z;
+    const w = q.w;
+    const x2 = x + x;
+    const y2 = y + y;
+    const z2 = z + z;
+    const xx = x * x2;
+    const xy = x * y2;
+    const xz = x * z2;
+    const yy = y * y2;
+    const yz = y * z2;
+    const zz = z * z2;
+    const wx = w * x2;
+    const wy = w * y2;
+    const wz = w * z2;
+    const e = this.elements;
+    e[3 * 0 + 0] = 1 - (yy + zz);
+    e[3 * 0 + 1] = xy - wz;
+    e[3 * 0 + 2] = xz + wy;
+    e[3 * 1 + 0] = xy + wz;
+    e[3 * 1 + 1] = 1 - (xx + zz);
+    e[3 * 1 + 2] = yz - wx;
+    e[3 * 2 + 0] = xz - wy;
+    e[3 * 2 + 1] = yz + wx;
+    e[3 * 2 + 2] = 1 - (xx + yy);
+    return this;
+  }
+  /**
+   * Transpose the matrix
+   * @param target Optional. Where to store the result.
+   * @return The target Mat3, or a new Mat3 if target was omitted.
+   */
+
+
+  transpose(target) {
+    if (target === void 0) {
+      target = new Mat3();
+    }
+
+    const M = this.elements;
+    const T = target.elements;
+    let tmp; //Set diagonals
+
+    T[0] = M[0];
+    T[4] = M[4];
+    T[8] = M[8];
+    tmp = M[1];
+    T[1] = M[3];
+    T[3] = tmp;
+    tmp = M[2];
+    T[2] = M[6];
+    T[6] = tmp;
+    tmp = M[5];
+    T[5] = M[7];
+    T[7] = tmp;
+    return target;
+  }
+
+}
+const reverse_eqns = [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0];
+
+/**
+ * 3-dimensional vector
+ * @example
+ *     const v = new Vec3(1, 2, 3)
+ *     console.log('x=' + v.x) // x=1
+ */
+
+class Vec3 {
+  constructor(x, y, z) {
+    if (x === void 0) {
+      x = 0.0;
+    }
+
+    if (y === void 0) {
+      y = 0.0;
+    }
+
+    if (z === void 0) {
+      z = 0.0;
+    }
+
+    this.x = x;
+    this.y = y;
+    this.z = z;
+  }
+  /**
+   * Vector cross product
+   * @param target Optional target to save in.
+   */
+
+
+  cross(vector, target) {
+    if (target === void 0) {
+      target = new Vec3();
+    }
+
+    const vx = vector.x;
+    const vy = vector.y;
+    const vz = vector.z;
+    const x = this.x;
+    const y = this.y;
+    const z = this.z;
+    target.x = y * vz - z * vy;
+    target.y = z * vx - x * vz;
+    target.z = x * vy - y * vx;
+    return target;
+  }
+  /**
+   * Set the vectors' 3 elements
+   */
+
+
+  set(x, y, z) {
+    this.x = x;
+    this.y = y;
+    this.z = z;
+    return this;
+  }
+  /**
+   * Set all components of the vector to zero.
+   */
+
+
+  setZero() {
+    this.x = this.y = this.z = 0;
+  }
+  /**
+   * Vector addition
+   */
+
+
+  vadd(vector, target) {
+    if (target) {
+      target.x = vector.x + this.x;
+      target.y = vector.y + this.y;
+      target.z = vector.z + this.z;
+    } else {
+      return new Vec3(this.x + vector.x, this.y + vector.y, this.z + vector.z);
+    }
+  }
+  /**
+   * Vector subtraction
+   * @param target Optional target to save in.
+   */
+
+
+  vsub(vector, target) {
+    if (target) {
+      target.x = this.x - vector.x;
+      target.y = this.y - vector.y;
+      target.z = this.z - vector.z;
+    } else {
+      return new Vec3(this.x - vector.x, this.y - vector.y, this.z - vector.z);
+    }
+  }
+  /**
+   * Get the cross product matrix a_cross from a vector, such that a x b = a_cross * b = c
+   *
+   * See {@link https://www8.cs.umu.se/kurser/TDBD24/VT06/lectures/Lecture6.pdf Umeå University Lecture}
+   */
+
+
+  crossmat() {
+    return new Mat3([0, -this.z, this.y, this.z, 0, -this.x, -this.y, this.x, 0]);
+  }
+  /**
+   * Normalize the vector. Note that this changes the values in the vector.
+    * @return Returns the norm of the vector
+   */
+
+
+  normalize() {
+    const x = this.x;
+    const y = this.y;
+    const z = this.z;
+    const n = Math.sqrt(x * x + y * y + z * z);
+
+    if (n > 0.0) {
+      const invN = 1 / n;
+      this.x *= invN;
+      this.y *= invN;
+      this.z *= invN;
+    } else {
+      // Make something up
+      this.x = 0;
+      this.y = 0;
+      this.z = 0;
+    }
+
+    return n;
+  }
+  /**
+   * Get the version of this vector that is of length 1.
+   * @param target Optional target to save in
+   * @return Returns the unit vector
+   */
+
+
+  unit(target) {
+    if (target === void 0) {
+      target = new Vec3();
+    }
+
+    const x = this.x;
+    const y = this.y;
+    const z = this.z;
+    let ninv = Math.sqrt(x * x + y * y + z * z);
+
+    if (ninv > 0.0) {
+      ninv = 1.0 / ninv;
+      target.x = x * ninv;
+      target.y = y * ninv;
+      target.z = z * ninv;
+    } else {
+      target.x = 1;
+      target.y = 0;
+      target.z = 0;
+    }
+
+    return target;
+  }
+  /**
+   * Get the length of the vector
+   */
+
+
+  length() {
+    const x = this.x;
+    const y = this.y;
+    const z = this.z;
+    return Math.sqrt(x * x + y * y + z * z);
+  }
+  /**
+   * Get the squared length of the vector.
+   */
+
+
+  lengthSquared() {
+    return this.dot(this);
+  }
+  /**
+   * Get distance from this point to another point
+   */
+
+
+  distanceTo(p) {
+    const x = this.x;
+    const y = this.y;
+    const z = this.z;
+    const px = p.x;
+    const py = p.y;
+    const pz = p.z;
+    return Math.sqrt((px - x) * (px - x) + (py - y) * (py - y) + (pz - z) * (pz - z));
+  }
+  /**
+   * Get squared distance from this point to another point
+   */
+
+
+  distanceSquared(p) {
+    const x = this.x;
+    const y = this.y;
+    const z = this.z;
+    const px = p.x;
+    const py = p.y;
+    const pz = p.z;
+    return (px - x) * (px - x) + (py - y) * (py - y) + (pz - z) * (pz - z);
+  }
+  /**
+   * Multiply all the components of the vector with a scalar.
+   * @param target The vector to save the result in.
+   */
+
+
+  scale(scalar, target) {
+    if (target === void 0) {
+      target = new Vec3();
+    }
+
+    const x = this.x;
+    const y = this.y;
+    const z = this.z;
+    target.x = scalar * x;
+    target.y = scalar * y;
+    target.z = scalar * z;
+    return target;
+  }
+  /**
+   * Multiply the vector with an other vector, component-wise.
+   * @param target The vector to save the result in.
+   */
+
+
+  vmul(vector, target) {
+    if (target === void 0) {
+      target = new Vec3();
+    }
+
+    target.x = vector.x * this.x;
+    target.y = vector.y * this.y;
+    target.z = vector.z * this.z;
+    return target;
+  }
+  /**
+   * Scale a vector and add it to this vector. Save the result in "target". (target = this + vector * scalar)
+   * @param target The vector to save the result in.
+   */
+
+
+  addScaledVector(scalar, vector, target) {
+    if (target === void 0) {
+      target = new Vec3();
+    }
+
+    target.x = this.x + scalar * vector.x;
+    target.y = this.y + scalar * vector.y;
+    target.z = this.z + scalar * vector.z;
+    return target;
+  }
+  /**
+   * Calculate dot product
+   * @param vector
+   */
+
+
+  dot(vector) {
+    return this.x * vector.x + this.y * vector.y + this.z * vector.z;
+  }
+
+  isZero() {
+    return this.x === 0 && this.y === 0 && this.z === 0;
+  }
+  /**
+   * Make the vector point in the opposite direction.
+   * @param target Optional target to save in
+   */
+
+
+  negate(target) {
+    if (target === void 0) {
+      target = new Vec3();
+    }
+
+    target.x = -this.x;
+    target.y = -this.y;
+    target.z = -this.z;
+    return target;
+  }
+  /**
+   * Compute two artificial tangents to the vector
+   * @param t1 Vector object to save the first tangent in
+   * @param t2 Vector object to save the second tangent in
+   */
+
+
+  tangents(t1, t2) {
+    const norm = this.length();
+
+    if (norm > 0.0) {
+      const n = Vec3_tangents_n;
+      const inorm = 1 / norm;
+      n.set(this.x * inorm, this.y * inorm, this.z * inorm);
+      const randVec = Vec3_tangents_randVec;
+
+      if (Math.abs(n.x) < 0.9) {
+        randVec.set(1, 0, 0);
+        n.cross(randVec, t1);
+      } else {
+        randVec.set(0, 1, 0);
+        n.cross(randVec, t1);
+      }
+
+      n.cross(t1, t2);
+    } else {
+      // The normal length is zero, make something up
+      t1.set(1, 0, 0);
+      t2.set(0, 1, 0);
+    }
+  }
+  /**
+   * Converts to a more readable format
+   */
+
+
+  toString() {
+    return `${this.x},${this.y},${this.z}`;
+  }
+  /**
+   * Converts to an array
+   */
+
+
+  toArray() {
+    return [this.x, this.y, this.z];
+  }
+  /**
+   * Copies value of source to this vector.
+   */
+
+
+  copy(vector) {
+    this.x = vector.x;
+    this.y = vector.y;
+    this.z = vector.z;
+    return this;
+  }
+  /**
+   * Do a linear interpolation between two vectors
+   * @param t A number between 0 and 1. 0 will make this function return u, and 1 will make it return v. Numbers in between will generate a vector in between them.
+   */
+
+
+  lerp(vector, t, target) {
+    const x = this.x;
+    const y = this.y;
+    const z = this.z;
+    target.x = x + (vector.x - x) * t;
+    target.y = y + (vector.y - y) * t;
+    target.z = z + (vector.z - z) * t;
+  }
+  /**
+   * Check if a vector equals is almost equal to another one.
+   */
+
+
+  almostEquals(vector, precision) {
+    if (precision === void 0) {
+      precision = 1e-6;
+    }
+
+    if (Math.abs(this.x - vector.x) > precision || Math.abs(this.y - vector.y) > precision || Math.abs(this.z - vector.z) > precision) {
+      return false;
+    }
+
+    return true;
+  }
+  /**
+   * Check if a vector is almost zero
+   */
+
+
+  almostZero(precision) {
+    if (precision === void 0) {
+      precision = 1e-6;
+    }
+
+    if (Math.abs(this.x) > precision || Math.abs(this.y) > precision || Math.abs(this.z) > precision) {
+      return false;
+    }
+
+    return true;
+  }
+  /**
+   * Check if the vector is anti-parallel to another vector.
+   * @param precision Set to zero for exact comparisons
+   */
+
+
+  isAntiparallelTo(vector, precision) {
+    this.negate(antip_neg);
+    return antip_neg.almostEquals(vector, precision);
+  }
+  /**
+   * Clone the vector
+   */
+
+
+  clone() {
+    return new Vec3(this.x, this.y, this.z);
+  }
+
+}
+Vec3.ZERO = new Vec3(0, 0, 0);
+Vec3.UNIT_X = new Vec3(1, 0, 0);
+Vec3.UNIT_Y = new Vec3(0, 1, 0);
+Vec3.UNIT_Z = new Vec3(0, 0, 1);
+const Vec3_tangents_n = new Vec3();
+const Vec3_tangents_randVec = new Vec3();
+const antip_neg = new Vec3();
+
+/**
+ * Axis aligned bounding box class.
+ */
+class AABB {
+  /**
+   * The lower bound of the bounding box
+   */
+
+  /**
+   * The upper bound of the bounding box
+   */
+  constructor(options) {
+    if (options === void 0) {
+      options = {};
+    }
+
+    this.lowerBound = new Vec3();
+    this.upperBound = new Vec3();
+
+    if (options.lowerBound) {
+      this.lowerBound.copy(options.lowerBound);
+    }
+
+    if (options.upperBound) {
+      this.upperBound.copy(options.upperBound);
+    }
+  }
+  /**
+   * Set the AABB bounds from a set of points.
+   * @param points An array of Vec3's.
+   * @return The self object
+   */
+
+
+  setFromPoints(points, position, quaternion, skinSize) {
+    const l = this.lowerBound;
+    const u = this.upperBound;
+    const q = quaternion; // Set to the first point
+
+    l.copy(points[0]);
+
+    if (q) {
+      q.vmult(l, l);
+    }
+
+    u.copy(l);
+
+    for (let i = 1; i < points.length; i++) {
+      let p = points[i];
+
+      if (q) {
+        q.vmult(p, tmp$1);
+        p = tmp$1;
+      }
+
+      if (p.x > u.x) {
+        u.x = p.x;
+      }
+
+      if (p.x < l.x) {
+        l.x = p.x;
+      }
+
+      if (p.y > u.y) {
+        u.y = p.y;
+      }
+
+      if (p.y < l.y) {
+        l.y = p.y;
+      }
+
+      if (p.z > u.z) {
+        u.z = p.z;
+      }
+
+      if (p.z < l.z) {
+        l.z = p.z;
+      }
+    } // Add offset
+
+
+    if (position) {
+      position.vadd(l, l);
+      position.vadd(u, u);
+    }
+
+    if (skinSize) {
+      l.x -= skinSize;
+      l.y -= skinSize;
+      l.z -= skinSize;
+      u.x += skinSize;
+      u.y += skinSize;
+      u.z += skinSize;
+    }
+
+    return this;
+  }
+  /**
+   * Copy bounds from an AABB to this AABB
+   * @param aabb Source to copy from
+   * @return The this object, for chainability
+   */
+
+
+  copy(aabb) {
+    this.lowerBound.copy(aabb.lowerBound);
+    this.upperBound.copy(aabb.upperBound);
+    return this;
+  }
+  /**
+   * Clone an AABB
+   */
+
+
+  clone() {
+    return new AABB().copy(this);
+  }
+  /**
+   * Extend this AABB so that it covers the given AABB too.
+   */
+
+
+  extend(aabb) {
+    this.lowerBound.x = Math.min(this.lowerBound.x, aabb.lowerBound.x);
+    this.upperBound.x = Math.max(this.upperBound.x, aabb.upperBound.x);
+    this.lowerBound.y = Math.min(this.lowerBound.y, aabb.lowerBound.y);
+    this.upperBound.y = Math.max(this.upperBound.y, aabb.upperBound.y);
+    this.lowerBound.z = Math.min(this.lowerBound.z, aabb.lowerBound.z);
+    this.upperBound.z = Math.max(this.upperBound.z, aabb.upperBound.z);
+  }
+  /**
+   * Returns true if the given AABB overlaps this AABB.
+   */
+
+
+  overlaps(aabb) {
+    const l1 = this.lowerBound;
+    const u1 = this.upperBound;
+    const l2 = aabb.lowerBound;
+    const u2 = aabb.upperBound; //      l2        u2
+    //      |---------|
+    // |--------|
+    // l1       u1
+
+    const overlapsX = l2.x <= u1.x && u1.x <= u2.x || l1.x <= u2.x && u2.x <= u1.x;
+    const overlapsY = l2.y <= u1.y && u1.y <= u2.y || l1.y <= u2.y && u2.y <= u1.y;
+    const overlapsZ = l2.z <= u1.z && u1.z <= u2.z || l1.z <= u2.z && u2.z <= u1.z;
+    return overlapsX && overlapsY && overlapsZ;
+  } // Mostly for debugging
+
+
+  volume() {
+    const l = this.lowerBound;
+    const u = this.upperBound;
+    return (u.x - l.x) * (u.y - l.y) * (u.z - l.z);
+  }
+  /**
+   * Returns true if the given AABB is fully contained in this AABB.
+   */
+
+
+  contains(aabb) {
+    const l1 = this.lowerBound;
+    const u1 = this.upperBound;
+    const l2 = aabb.lowerBound;
+    const u2 = aabb.upperBound; //      l2        u2
+    //      |---------|
+    // |---------------|
+    // l1              u1
+
+    return l1.x <= l2.x && u1.x >= u2.x && l1.y <= l2.y && u1.y >= u2.y && l1.z <= l2.z && u1.z >= u2.z;
+  }
+
+  getCorners(a, b, c, d, e, f, g, h) {
+    const l = this.lowerBound;
+    const u = this.upperBound;
+    a.copy(l);
+    b.set(u.x, l.y, l.z);
+    c.set(u.x, u.y, l.z);
+    d.set(l.x, u.y, u.z);
+    e.set(u.x, l.y, u.z);
+    f.set(l.x, u.y, l.z);
+    g.set(l.x, l.y, u.z);
+    h.copy(u);
+  }
+  /**
+   * Get the representation of an AABB in another frame.
+   * @return The "target" AABB object.
+   */
+
+
+  toLocalFrame(frame, target) {
+    const corners = transformIntoFrame_corners;
+    const a = corners[0];
+    const b = corners[1];
+    const c = corners[2];
+    const d = corners[3];
+    const e = corners[4];
+    const f = corners[5];
+    const g = corners[6];
+    const h = corners[7]; // Get corners in current frame
+
+    this.getCorners(a, b, c, d, e, f, g, h); // Transform them to new local frame
+
+    for (let i = 0; i !== 8; i++) {
+      const corner = corners[i];
+      frame.pointToLocal(corner, corner);
+    }
+
+    return target.setFromPoints(corners);
+  }
+  /**
+   * Get the representation of an AABB in the global frame.
+   * @return The "target" AABB object.
+   */
+
+
+  toWorldFrame(frame, target) {
+    const corners = transformIntoFrame_corners;
+    const a = corners[0];
+    const b = corners[1];
+    const c = corners[2];
+    const d = corners[3];
+    const e = corners[4];
+    const f = corners[5];
+    const g = corners[6];
+    const h = corners[7]; // Get corners in current frame
+
+    this.getCorners(a, b, c, d, e, f, g, h); // Transform them to new local frame
+
+    for (let i = 0; i !== 8; i++) {
+      const corner = corners[i];
+      frame.pointToWorld(corner, corner);
+    }
+
+    return target.setFromPoints(corners);
+  }
+  /**
+   * Check if the AABB is hit by a ray.
+   */
+
+
+  overlapsRay(ray) {
+    const {
+      direction,
+      from
+    } = ray; // const t = 0
+    // ray.direction is unit direction vector of ray
+
+    const dirFracX = 1 / direction.x;
+    const dirFracY = 1 / direction.y;
+    const dirFracZ = 1 / direction.z; // this.lowerBound is the corner of AABB with minimal coordinates - left bottom, rt is maximal corner
+
+    const t1 = (this.lowerBound.x - from.x) * dirFracX;
+    const t2 = (this.upperBound.x - from.x) * dirFracX;
+    const t3 = (this.lowerBound.y - from.y) * dirFracY;
+    const t4 = (this.upperBound.y - from.y) * dirFracY;
+    const t5 = (this.lowerBound.z - from.z) * dirFracZ;
+    const t6 = (this.upperBound.z - from.z) * dirFracZ; // const tmin = Math.max(Math.max(Math.min(t1, t2), Math.min(t3, t4)));
+    // const tmax = Math.min(Math.min(Math.max(t1, t2), Math.max(t3, t4)));
+
+    const tmin = Math.max(Math.max(Math.min(t1, t2), Math.min(t3, t4)), Math.min(t5, t6));
+    const tmax = Math.min(Math.min(Math.max(t1, t2), Math.max(t3, t4)), Math.max(t5, t6)); // if tmax < 0, ray (line) is intersecting AABB, but whole AABB is behing us
+
+    if (tmax < 0) {
+      //t = tmax;
+      return false;
+    } // if tmin > tmax, ray doesn't intersect AABB
+
+
+    if (tmin > tmax) {
+      //t = tmax;
+      return false;
+    }
+
+    return true;
+  }
+
+}
+const tmp$1 = new Vec3();
+const transformIntoFrame_corners = [new Vec3(), new Vec3(), new Vec3(), new Vec3(), new Vec3(), new Vec3(), new Vec3(), new Vec3()];
+
+/**
+ * Collision "matrix".
+ * It's actually a triangular-shaped array of whether two bodies are touching this step, for reference next step
+ */
+class ArrayCollisionMatrix {
+  /**
+   * The matrix storage.
+   */
+  constructor() {
+    this.matrix = [];
+  }
+  /**
+   * Get an element
+   */
+
+
+  get(bi, bj) {
+    let {
+      index: i
+    } = bi;
+    let {
+      index: j
+    } = bj;
+
+    if (j > i) {
+      const temp = j;
+      j = i;
+      i = temp;
+    }
+
+    return this.matrix[(i * (i + 1) >> 1) + j - 1];
+  }
+  /**
+   * Set an element
+   */
+
+
+  set(bi, bj, value) {
+    let {
+      index: i
+    } = bi;
+    let {
+      index: j
+    } = bj;
+
+    if (j > i) {
+      const temp = j;
+      j = i;
+      i = temp;
+    }
+
+    this.matrix[(i * (i + 1) >> 1) + j - 1] = value ? 1 : 0;
+  }
+  /**
+   * Sets all elements to zero
+   */
+
+
+  reset() {
+    for (let i = 0, l = this.matrix.length; i !== l; i++) {
+      this.matrix[i] = 0;
+    }
+  }
+  /**
+   * Sets the max number of objects
+   */
+
+
+  setNumObjects(n) {
+    this.matrix.length = n * (n - 1) >> 1;
+  }
+
+}
+
+/**
+ * Base class for objects that dispatches events.
+ */
+class EventTarget {
+  /**
+   * Add an event listener
+   * @return The self object, for chainability.
+   */
+  addEventListener(type, listener) {
+    if (this._listeners === undefined) {
+      this._listeners = {};
+    }
+
+    const listeners = this._listeners;
+
+    if (listeners[type] === undefined) {
+      listeners[type] = [];
+    }
+
+    if (!listeners[type].includes(listener)) {
+      listeners[type].push(listener);
+    }
+
+    return this;
+  }
+  /**
+   * Check if an event listener is added
+   */
+
+
+  hasEventListener(type, listener) {
+    if (this._listeners === undefined) {
+      return false;
+    }
+
+    const listeners = this._listeners;
+
+    if (listeners[type] !== undefined && listeners[type].includes(listener)) {
+      return true;
+    }
+
+    return false;
+  }
+  /**
+   * Check if any event listener of the given type is added
+   */
+
+
+  hasAnyEventListener(type) {
+    if (this._listeners === undefined) {
+      return false;
+    }
+
+    const listeners = this._listeners;
+    return listeners[type] !== undefined;
+  }
+  /**
+   * Remove an event listener
+   * @return The self object, for chainability.
+   */
+
+
+  removeEventListener(type, listener) {
+    if (this._listeners === undefined) {
+      return this;
+    }
+
+    const listeners = this._listeners;
+
+    if (listeners[type] === undefined) {
+      return this;
+    }
+
+    const index = listeners[type].indexOf(listener);
+
+    if (index !== -1) {
+      listeners[type].splice(index, 1);
+    }
+
+    return this;
+  }
+  /**
+   * Emit an event.
+   * @return The self object, for chainability.
+   */
+
+
+  dispatchEvent(event) {
+    if (this._listeners === undefined) {
+      return this;
+    }
+
+    const listeners = this._listeners;
+    const listenerArray = listeners[event.type];
+
+    if (listenerArray !== undefined) {
+      event.target = this;
+
+      for (let i = 0, l = listenerArray.length; i < l; i++) {
+        listenerArray[i].call(this, event);
+      }
+    }
+
+    return this;
+  }
+
+}
+
+/**
+ * A Quaternion describes a rotation in 3D space. The Quaternion is mathematically defined as Q = x*i + y*j + z*k + w, where (i,j,k) are imaginary basis vectors. (x,y,z) can be seen as a vector related to the axis of rotation, while the real multiplier, w, is related to the amount of rotation.
+ * @param x Multiplier of the imaginary basis vector i.
+ * @param y Multiplier of the imaginary basis vector j.
+ * @param z Multiplier of the imaginary basis vector k.
+ * @param w Multiplier of the real part.
+ * @see http://en.wikipedia.org/wiki/Quaternion
+ */
+
+class Quaternion {
+  constructor(x, y, z, w) {
+    if (x === void 0) {
+      x = 0;
+    }
+
+    if (y === void 0) {
+      y = 0;
+    }
+
+    if (z === void 0) {
+      z = 0;
+    }
+
+    if (w === void 0) {
+      w = 1;
+    }
+
+    this.x = x;
+    this.y = y;
+    this.z = z;
+    this.w = w;
+  }
+  /**
+   * Set the value of the quaternion.
+   */
+
+
+  set(x, y, z, w) {
+    this.x = x;
+    this.y = y;
+    this.z = z;
+    this.w = w;
+    return this;
+  }
+  /**
+   * Convert to a readable format
+   * @return "x,y,z,w"
+   */
+
+
+  toString() {
+    return `${this.x},${this.y},${this.z},${this.w}`;
+  }
+  /**
+   * Convert to an Array
+   * @return [x, y, z, w]
+   */
+
+
+  toArray() {
+    return [this.x, this.y, this.z, this.w];
+  }
+  /**
+   * Set the quaternion components given an axis and an angle in radians.
+   */
+
+
+  setFromAxisAngle(vector, angle) {
+    const s = Math.sin(angle * 0.5);
+    this.x = vector.x * s;
+    this.y = vector.y * s;
+    this.z = vector.z * s;
+    this.w = Math.cos(angle * 0.5);
+    return this;
+  }
+  /**
+   * Converts the quaternion to [ axis, angle ] representation.
+   * @param targetAxis A vector object to reuse for storing the axis.
+   * @return An array, first element is the axis and the second is the angle in radians.
+   */
+
+
+  toAxisAngle(targetAxis) {
+    if (targetAxis === void 0) {
+      targetAxis = new Vec3();
+    }
+
+    this.normalize(); // if w>1 acos and sqrt will produce errors, this cant happen if quaternion is normalised
+
+    const angle = 2 * Math.acos(this.w);
+    const s = Math.sqrt(1 - this.w * this.w); // assuming quaternion normalised then w is less than 1, so term always positive.
+
+    if (s < 0.001) {
+      // test to avoid divide by zero, s is always positive due to sqrt
+      // if s close to zero then direction of axis not important
+      targetAxis.x = this.x; // if it is important that axis is normalised then replace with x=1; y=z=0;
+
+      targetAxis.y = this.y;
+      targetAxis.z = this.z;
+    } else {
+      targetAxis.x = this.x / s; // normalise axis
+
+      targetAxis.y = this.y / s;
+      targetAxis.z = this.z / s;
+    }
+
+    return [targetAxis, angle];
+  }
+  /**
+   * Set the quaternion value given two vectors. The resulting rotation will be the needed rotation to rotate u to v.
+   */
+
+
+  setFromVectors(u, v) {
+    if (u.isAntiparallelTo(v)) {
+      const t1 = sfv_t1;
+      const t2 = sfv_t2;
+      u.tangents(t1, t2);
+      this.setFromAxisAngle(t1, Math.PI);
+    } else {
+      const a = u.cross(v);
+      this.x = a.x;
+      this.y = a.y;
+      this.z = a.z;
+      this.w = Math.sqrt(u.length() ** 2 * v.length() ** 2) + u.dot(v);
+      this.normalize();
+    }
+
+    return this;
+  }
+  /**
+   * Multiply the quaternion with an other quaternion.
+   */
+
+
+  mult(quat, target) {
+    if (target === void 0) {
+      target = new Quaternion();
+    }
+
+    const ax = this.x;
+    const ay = this.y;
+    const az = this.z;
+    const aw = this.w;
+    const bx = quat.x;
+    const by = quat.y;
+    const bz = quat.z;
+    const bw = quat.w;
+    target.x = ax * bw + aw * bx + ay * bz - az * by;
+    target.y = ay * bw + aw * by + az * bx - ax * bz;
+    target.z = az * bw + aw * bz + ax * by - ay * bx;
+    target.w = aw * bw - ax * bx - ay * by - az * bz;
+    return target;
+  }
+  /**
+   * Get the inverse quaternion rotation.
+   */
+
+
+  inverse(target) {
+    if (target === void 0) {
+      target = new Quaternion();
+    }
+
+    const x = this.x;
+    const y = this.y;
+    const z = this.z;
+    const w = this.w;
+    this.conjugate(target);
+    const inorm2 = 1 / (x * x + y * y + z * z + w * w);
+    target.x *= inorm2;
+    target.y *= inorm2;
+    target.z *= inorm2;
+    target.w *= inorm2;
+    return target;
+  }
+  /**
+   * Get the quaternion conjugate
+   */
+
+
+  conjugate(target) {
+    if (target === void 0) {
+      target = new Quaternion();
+    }
+
+    target.x = -this.x;
+    target.y = -this.y;
+    target.z = -this.z;
+    target.w = this.w;
+    return target;
+  }
+  /**
+   * Normalize the quaternion. Note that this changes the values of the quaternion.
+   */
+
+
+  normalize() {
+    let l = Math.sqrt(this.x * this.x + this.y * this.y + this.z * this.z + this.w * this.w);
+
+    if (l === 0) {
+      this.x = 0;
+      this.y = 0;
+      this.z = 0;
+      this.w = 0;
+    } else {
+      l = 1 / l;
+      this.x *= l;
+      this.y *= l;
+      this.z *= l;
+      this.w *= l;
+    }
+
+    return this;
+  }
+  /**
+   * Approximation of quaternion normalization. Works best when quat is already almost-normalized.
+   * @author unphased, https://github.com/unphased
+   */
+
+
+  normalizeFast() {
+    const f = (3.0 - (this.x * this.x + this.y * this.y + this.z * this.z + this.w * this.w)) / 2.0;
+
+    if (f === 0) {
+      this.x = 0;
+      this.y = 0;
+      this.z = 0;
+      this.w = 0;
+    } else {
+      this.x *= f;
+      this.y *= f;
+      this.z *= f;
+      this.w *= f;
+    }
+
+    return this;
+  }
+  /**
+   * Multiply the quaternion by a vector
+   */
+
+
+  vmult(v, target) {
+    if (target === void 0) {
+      target = new Vec3();
+    }
+
+    const x = v.x;
+    const y = v.y;
+    const z = v.z;
+    const qx = this.x;
+    const qy = this.y;
+    const qz = this.z;
+    const qw = this.w; // q*v
+
+    const ix = qw * x + qy * z - qz * y;
+    const iy = qw * y + qz * x - qx * z;
+    const iz = qw * z + qx * y - qy * x;
+    const iw = -qx * x - qy * y - qz * z;
+    target.x = ix * qw + iw * -qx + iy * -qz - iz * -qy;
+    target.y = iy * qw + iw * -qy + iz * -qx - ix * -qz;
+    target.z = iz * qw + iw * -qz + ix * -qy - iy * -qx;
+    return target;
+  }
+  /**
+   * Copies value of source to this quaternion.
+   * @return this
+   */
+
+
+  copy(quat) {
+    this.x = quat.x;
+    this.y = quat.y;
+    this.z = quat.z;
+    this.w = quat.w;
+    return this;
+  }
+  /**
+   * Convert the quaternion to euler angle representation. Order: YZX, as this page describes: https://www.euclideanspace.com/maths/standards/index.htm
+   * @param order Three-character string, defaults to "YZX"
+   */
+
+
+  toEuler(target, order) {
+    if (order === void 0) {
+      order = 'YZX';
+    }
+
+    let heading;
+    let attitude;
+    let bank;
+    const x = this.x;
+    const y = this.y;
+    const z = this.z;
+    const w = this.w;
+
+    switch (order) {
+      case 'YZX':
+        const test = x * y + z * w;
+
+        if (test > 0.499) {
+          // singularity at north pole
+          heading = 2 * Math.atan2(x, w);
+          attitude = Math.PI / 2;
+          bank = 0;
+        }
+
+        if (test < -0.499) {
+          // singularity at south pole
+          heading = -2 * Math.atan2(x, w);
+          attitude = -Math.PI / 2;
+          bank = 0;
+        }
+
+        if (heading === undefined) {
+          const sqx = x * x;
+          const sqy = y * y;
+          const sqz = z * z;
+          heading = Math.atan2(2 * y * w - 2 * x * z, 1 - 2 * sqy - 2 * sqz); // Heading
+
+          attitude = Math.asin(2 * test); // attitude
+
+          bank = Math.atan2(2 * x * w - 2 * y * z, 1 - 2 * sqx - 2 * sqz); // bank
+        }
+
+        break;
+
+      default:
+        throw new Error(`Euler order ${order} not supported yet.`);
+    }
+
+    target.y = heading;
+    target.z = attitude;
+    target.x = bank;
+  }
+  /**
+   * Set the quaternion components given Euler angle representation.
+   *
+   * @param order The order to apply angles: 'XYZ' or 'YXZ' or any other combination.
+   *
+   * See {@link https://www.mathworks.com/matlabcentral/fileexchange/20696-function-to-convert-between-dcm-euler-angles-quaternions-and-euler-vectors MathWorks} reference
+   */
+
+
+  setFromEuler(x, y, z, order) {
+    if (order === void 0) {
+      order = 'XYZ';
+    }
+
+    const c1 = Math.cos(x / 2);
+    const c2 = Math.cos(y / 2);
+    const c3 = Math.cos(z / 2);
+    const s1 = Math.sin(x / 2);
+    const s2 = Math.sin(y / 2);
+    const s3 = Math.sin(z / 2);
+
+    if (order === 'XYZ') {
+      this.x = s1 * c2 * c3 + c1 * s2 * s3;
+      this.y = c1 * s2 * c3 - s1 * c2 * s3;
+      this.z = c1 * c2 * s3 + s1 * s2 * c3;
+      this.w = c1 * c2 * c3 - s1 * s2 * s3;
+    } else if (order === 'YXZ') {
+      this.x = s1 * c2 * c3 + c1 * s2 * s3;
+      this.y = c1 * s2 * c3 - s1 * c2 * s3;
+      this.z = c1 * c2 * s3 - s1 * s2 * c3;
+      this.w = c1 * c2 * c3 + s1 * s2 * s3;
+    } else if (order === 'ZXY') {
+      this.x = s1 * c2 * c3 - c1 * s2 * s3;
+      this.y = c1 * s2 * c3 + s1 * c2 * s3;
+      this.z = c1 * c2 * s3 + s1 * s2 * c3;
+      this.w = c1 * c2 * c3 - s1 * s2 * s3;
+    } else if (order === 'ZYX') {
+      this.x = s1 * c2 * c3 - c1 * s2 * s3;
+      this.y = c1 * s2 * c3 + s1 * c2 * s3;
+      this.z = c1 * c2 * s3 - s1 * s2 * c3;
+      this.w = c1 * c2 * c3 + s1 * s2 * s3;
+    } else if (order === 'YZX') {
+      this.x = s1 * c2 * c3 + c1 * s2 * s3;
+      this.y = c1 * s2 * c3 + s1 * c2 * s3;
+      this.z = c1 * c2 * s3 - s1 * s2 * c3;
+      this.w = c1 * c2 * c3 - s1 * s2 * s3;
+    } else if (order === 'XZY') {
+      this.x = s1 * c2 * c3 - c1 * s2 * s3;
+      this.y = c1 * s2 * c3 - s1 * c2 * s3;
+      this.z = c1 * c2 * s3 + s1 * s2 * c3;
+      this.w = c1 * c2 * c3 + s1 * s2 * s3;
+    }
+
+    return this;
+  }
+
+  clone() {
+    return new Quaternion(this.x, this.y, this.z, this.w);
+  }
+  /**
+   * Performs a spherical linear interpolation between two quat
+   *
+   * @param toQuat second operand
+   * @param t interpolation amount between the self quaternion and toQuat
+   * @param target A quaternion to store the result in. If not provided, a new one will be created.
+   * @returns {Quaternion} The "target" object
+   */
+
+
+  slerp(toQuat, t, target) {
+    if (target === void 0) {
+      target = new Quaternion();
+    }
+
+    const ax = this.x;
+    const ay = this.y;
+    const az = this.z;
+    const aw = this.w;
+    let bx = toQuat.x;
+    let by = toQuat.y;
+    let bz = toQuat.z;
+    let bw = toQuat.w;
+    let omega;
+    let cosom;
+    let sinom;
+    let scale0;
+    let scale1; // calc cosine
+
+    cosom = ax * bx + ay * by + az * bz + aw * bw; // adjust signs (if necessary)
+
+    if (cosom < 0.0) {
+      cosom = -cosom;
+      bx = -bx;
+      by = -by;
+      bz = -bz;
+      bw = -bw;
+    } // calculate coefficients
+
+
+    if (1.0 - cosom > 0.000001) {
+      // standard case (slerp)
+      omega = Math.acos(cosom);
+      sinom = Math.sin(omega);
+      scale0 = Math.sin((1.0 - t) * omega) / sinom;
+      scale1 = Math.sin(t * omega) / sinom;
+    } else {
+      // "from" and "to" quaternions are very close
+      //  ... so we can do a linear interpolation
+      scale0 = 1.0 - t;
+      scale1 = t;
+    } // calculate final values
+
+
+    target.x = scale0 * ax + scale1 * bx;
+    target.y = scale0 * ay + scale1 * by;
+    target.z = scale0 * az + scale1 * bz;
+    target.w = scale0 * aw + scale1 * bw;
+    return target;
+  }
+  /**
+   * Rotate an absolute orientation quaternion given an angular velocity and a time step.
+   */
+
+
+  integrate(angularVelocity, dt, angularFactor, target) {
+    if (target === void 0) {
+      target = new Quaternion();
+    }
+
+    const ax = angularVelocity.x * angularFactor.x,
+          ay = angularVelocity.y * angularFactor.y,
+          az = angularVelocity.z * angularFactor.z,
+          bx = this.x,
+          by = this.y,
+          bz = this.z,
+          bw = this.w;
+    const half_dt = dt * 0.5;
+    target.x += half_dt * (ax * bw + ay * bz - az * by);
+    target.y += half_dt * (ay * bw + az * bx - ax * bz);
+    target.z += half_dt * (az * bw + ax * by - ay * bx);
+    target.w += half_dt * (-ax * bx - ay * by - az * bz);
+    return target;
+  }
+
+}
+const sfv_t1 = new Vec3();
+const sfv_t2 = new Vec3();
+
+/**
+ * The available shape types.
+ */
+const SHAPE_TYPES = {
+  /** SPHERE */
+  SPHERE: 1,
+
+  /** PLANE */
+  PLANE: 2,
+
+  /** BOX */
+  BOX: 4,
+
+  /** COMPOUND */
+  COMPOUND: 8,
+
+  /** CONVEXPOLYHEDRON */
+  CONVEXPOLYHEDRON: 16,
+
+  /** HEIGHTFIELD */
+  HEIGHTFIELD: 32,
+
+  /** PARTICLE */
+  PARTICLE: 64,
+
+  /** CYLINDER */
+  CYLINDER: 128,
+
+  /** TRIMESH */
+  TRIMESH: 256
+};
+/**
+ * ShapeType
+ */
+
+/**
+ * Base class for shapes
+ */
+class Shape {
+  /**
+   * Identifier of the Shape.
+   */
+
+  /**
+   * The type of this shape. Must be set to an int > 0 by subclasses.
+   */
+
+  /**
+   * The local bounding sphere radius of this shape.
+   */
+
+  /**
+   * Whether to produce contact forces when in contact with other bodies. Note that contacts will be generated, but they will be disabled.
+   * @default true
+   */
+
+  /**
+   * @default 1
+   */
+
+  /**
+   * @default -1
+   */
+
+  /**
+   * Optional material of the shape that regulates contact properties.
+   */
+
+  /**
+   * The body to which the shape is added to.
+   */
+
+  /**
+   * All the Shape types.
+   */
+  constructor(options) {
+    if (options === void 0) {
+      options = {};
+    }
+
+    this.id = Shape.idCounter++;
+    this.type = options.type || 0;
+    this.boundingSphereRadius = 0;
+    this.collisionResponse = options.collisionResponse ? options.collisionResponse : true;
+    this.collisionFilterGroup = options.collisionFilterGroup !== undefined ? options.collisionFilterGroup : 1;
+    this.collisionFilterMask = options.collisionFilterMask !== undefined ? options.collisionFilterMask : -1;
+    this.material = options.material ? options.material : null;
+    this.body = null;
+  }
+  /**
+   * Computes the bounding sphere radius.
+   * The result is stored in the property `.boundingSphereRadius`
+   */
+
+
+  updateBoundingSphereRadius() {
+    throw `computeBoundingSphereRadius() not implemented for shape type ${this.type}`;
+  }
+  /**
+   * Get the volume of this shape
+   */
+
+
+  volume() {
+    throw `volume() not implemented for shape type ${this.type}`;
+  }
+  /**
+   * Calculates the inertia in the local frame for this shape.
+   * @see http://en.wikipedia.org/wiki/List_of_moments_of_inertia
+   */
+
+
+  calculateLocalInertia(mass, target) {
+    throw `calculateLocalInertia() not implemented for shape type ${this.type}`;
+  }
+  /**
+   * @todo use abstract for these kind of methods
+   */
+
+
+  calculateWorldAABB(pos, quat, min, max) {
+    throw `calculateWorldAABB() not implemented for shape type ${this.type}`;
+  }
+
+}
+Shape.idCounter = 0;
+Shape.types = SHAPE_TYPES;
+
+/**
+ * Transformation utilities.
+ */
+class Transform {
+  /**
+   * position
+   */
+
+  /**
+   * quaternion
+   */
+  constructor(options) {
+    if (options === void 0) {
+      options = {};
+    }
+
+    this.position = new Vec3();
+    this.quaternion = new Quaternion();
+
+    if (options.position) {
+      this.position.copy(options.position);
+    }
+
+    if (options.quaternion) {
+      this.quaternion.copy(options.quaternion);
+    }
+  }
+  /**
+   * Get a global point in local transform coordinates.
+   */
+
+
+  pointToLocal(worldPoint, result) {
+    return Transform.pointToLocalFrame(this.position, this.quaternion, worldPoint, result);
+  }
+  /**
+   * Get a local point in global transform coordinates.
+   */
+
+
+  pointToWorld(localPoint, result) {
+    return Transform.pointToWorldFrame(this.position, this.quaternion, localPoint, result);
+  }
+  /**
+   * vectorToWorldFrame
+   */
+
+
+  vectorToWorldFrame(localVector, result) {
+    if (result === void 0) {
+      result = new Vec3();
+    }
+
+    this.quaternion.vmult(localVector, result);
+    return result;
+  }
+  /**
+   * pointToLocalFrame
+   */
+
+
+  static pointToLocalFrame(position, quaternion, worldPoint, result) {
+    if (result === void 0) {
+      result = new Vec3();
+    }
+
+    worldPoint.vsub(position, result);
+    quaternion.conjugate(tmpQuat$1);
+    tmpQuat$1.vmult(result, result);
+    return result;
+  }
+  /**
+   * pointToWorldFrame
+   */
+
+
+  static pointToWorldFrame(position, quaternion, localPoint, result) {
+    if (result === void 0) {
+      result = new Vec3();
+    }
+
+    quaternion.vmult(localPoint, result);
+    result.vadd(position, result);
+    return result;
+  }
+  /**
+   * vectorToWorldFrame
+   */
+
+
+  static vectorToWorldFrame(quaternion, localVector, result) {
+    if (result === void 0) {
+      result = new Vec3();
+    }
+
+    quaternion.vmult(localVector, result);
+    return result;
+  }
+  /**
+   * vectorToLocalFrame
+   */
+
+
+  static vectorToLocalFrame(position, quaternion, worldVector, result) {
+    if (result === void 0) {
+      result = new Vec3();
+    }
+
+    quaternion.w *= -1;
+    quaternion.vmult(worldVector, result);
+    quaternion.w *= -1;
+    return result;
+  }
+
+}
+const tmpQuat$1 = new Quaternion();
+
+/**
+ * A set of polygons describing a convex shape.
+ *
+ * The shape MUST be convex for the code to work properly. No polygons may be coplanar (contained
+ * in the same 3D plane), instead these should be merged into one polygon.
+ *
+ * @author qiao / https://github.com/qiao (original author, see https://github.com/qiao/three.js/commit/85026f0c769e4000148a67d45a9e9b9c5108836f)
+ * @author schteppe / https://github.com/schteppe
+ * @see https://www.altdevblogaday.com/2011/05/13/contact-generation-between-3d-convex-meshes/
+ *
+ * @todo Move the clipping functions to ContactGenerator?
+ * @todo Automatically merge coplanar polygons in constructor.
+ * @example
+ *     const convexShape = new CANNON.ConvexPolyhedron({ vertices, faces })
+ *     const convexBody = new CANNON.Body({ mass: 1, shape: convexShape })
+ *     world.addBody(convexBody)
+ */
+class ConvexPolyhedron extends Shape {
+  /** vertices */
+
+  /**
+   * Array of integer arrays, indicating which vertices each face consists of
+   */
+
+  /** faceNormals */
+
+  /** worldVertices */
+
+  /** worldVerticesNeedsUpdate */
+
+  /** worldFaceNormals */
+
+  /** worldFaceNormalsNeedsUpdate */
+
+  /**
+   * If given, these locally defined, normalized axes are the only ones being checked when doing separating axis check.
+   */
+
+  /** uniqueEdges */
+
+  /**
+   * @param vertices An array of Vec3's
+   * @param faces Array of integer arrays, describing which vertices that is included in each face.
+   */
+  constructor(props) {
+    if (props === void 0) {
+      props = {};
+    }
+
+    const {
+      vertices = [],
+      faces = [],
+      normals = [],
+      axes,
+      boundingSphereRadius
+    } = props;
+    super({
+      type: Shape.types.CONVEXPOLYHEDRON
+    });
+    this.vertices = vertices;
+    this.faces = faces;
+    this.faceNormals = normals;
+
+    if (this.faceNormals.length === 0) {
+      this.computeNormals();
+    }
+
+    if (!boundingSphereRadius) {
+      this.updateBoundingSphereRadius();
+    } else {
+      this.boundingSphereRadius = boundingSphereRadius;
+    }
+
+    this.worldVertices = []; // World transformed version of .vertices
+
+    this.worldVerticesNeedsUpdate = true;
+    this.worldFaceNormals = []; // World transformed version of .faceNormals
+
+    this.worldFaceNormalsNeedsUpdate = true;
+    this.uniqueAxes = axes ? axes.slice() : null;
+    this.uniqueEdges = [];
+    this.computeEdges();
+  }
+  /**
+   * Computes uniqueEdges
+   */
+
+
+  computeEdges() {
+    const faces = this.faces;
+    const vertices = this.vertices;
+    const edges = this.uniqueEdges;
+    edges.length = 0;
+    const edge = new Vec3();
+
+    for (let i = 0; i !== faces.length; i++) {
+      const face = faces[i];
+      const numVertices = face.length;
+
+      for (let j = 0; j !== numVertices; j++) {
+        const k = (j + 1) % numVertices;
+        vertices[face[j]].vsub(vertices[face[k]], edge);
+        edge.normalize();
+        let found = false;
+
+        for (let p = 0; p !== edges.length; p++) {
+          if (edges[p].almostEquals(edge) || edges[p].almostEquals(edge)) {
+            found = true;
+            break;
+          }
+        }
+
+        if (!found) {
+          edges.push(edge.clone());
+        }
+      }
+    }
+  }
+  /**
+   * Compute the normals of the faces.
+   * Will reuse existing Vec3 objects in the `faceNormals` array if they exist.
+   */
+
+
+  computeNormals() {
+    this.faceNormals.length = this.faces.length; // Generate normals
+
+    for (let i = 0; i < this.faces.length; i++) {
+      // Check so all vertices exists for this face
+      for (let j = 0; j < this.faces[i].length; j++) {
+        if (!this.vertices[this.faces[i][j]]) {
+          throw new Error(`Vertex ${this.faces[i][j]} not found!`);
+        }
+      }
+
+      const n = this.faceNormals[i] || new Vec3();
+      this.getFaceNormal(i, n);
+      n.negate(n);
+      this.faceNormals[i] = n;
+      const vertex = this.vertices[this.faces[i][0]];
+
+      if (n.dot(vertex) < 0) {
+        console.error(`.faceNormals[${i}] = Vec3(${n.toString()}) looks like it points into the shape? The vertices follow. Make sure they are ordered CCW around the normal, using the right hand rule.`);
+
+        for (let j = 0; j < this.faces[i].length; j++) {
+          console.warn(`.vertices[${this.faces[i][j]}] = Vec3(${this.vertices[this.faces[i][j]].toString()})`);
+        }
+      }
+    }
+  }
+  /**
+   * Compute the normal of a face from its vertices
+   */
+
+
+  getFaceNormal(i, target) {
+    const f = this.faces[i];
+    const va = this.vertices[f[0]];
+    const vb = this.vertices[f[1]];
+    const vc = this.vertices[f[2]];
+    ConvexPolyhedron.computeNormal(va, vb, vc, target);
+  }
+  /**
+   * Get face normal given 3 vertices
+   */
+
+
+  static computeNormal(va, vb, vc, target) {
+    const cb = new Vec3();
+    const ab = new Vec3();
+    vb.vsub(va, ab);
+    vc.vsub(vb, cb);
+    cb.cross(ab, target);
+
+    if (!target.isZero()) {
+      target.normalize();
+    }
+  }
+  /**
+   * @param minDist Clamp distance
+   * @param result The an array of contact point objects, see clipFaceAgainstHull
+   */
+
+
+  clipAgainstHull(posA, quatA, hullB, posB, quatB, separatingNormal, minDist, maxDist, result) {
+    const WorldNormal = new Vec3();
+    let closestFaceB = -1;
+    let dmax = -Number.MAX_VALUE;
+
+    for (let face = 0; face < hullB.faces.length; face++) {
+      WorldNormal.copy(hullB.faceNormals[face]);
+      quatB.vmult(WorldNormal, WorldNormal);
+      const d = WorldNormal.dot(separatingNormal);
+
+      if (d > dmax) {
+        dmax = d;
+        closestFaceB = face;
+      }
+    }
+
+    const worldVertsB1 = [];
+
+    for (let i = 0; i < hullB.faces[closestFaceB].length; i++) {
+      const b = hullB.vertices[hullB.faces[closestFaceB][i]];
+      const worldb = new Vec3();
+      worldb.copy(b);
+      quatB.vmult(worldb, worldb);
+      posB.vadd(worldb, worldb);
+      worldVertsB1.push(worldb);
+    }
+
+    if (closestFaceB >= 0) {
+      this.clipFaceAgainstHull(separatingNormal, posA, quatA, worldVertsB1, minDist, maxDist, result);
+    }
+  }
+  /**
+   * Find the separating axis between this hull and another
+   * @param target The target vector to save the axis in
+   * @return Returns false if a separation is found, else true
+   */
+
+
+  findSeparatingAxis(hullB, posA, quatA, posB, quatB, target, faceListA, faceListB) {
+    const faceANormalWS3 = new Vec3();
+    const Worldnormal1 = new Vec3();
+    const deltaC = new Vec3();
+    const worldEdge0 = new Vec3();
+    const worldEdge1 = new Vec3();
+    const Cross = new Vec3();
+    let dmin = Number.MAX_VALUE;
+    const hullA = this;
+
+    if (!hullA.uniqueAxes) {
+      const numFacesA = faceListA ? faceListA.length : hullA.faces.length; // Test face normals from hullA
+
+      for (let i = 0; i < numFacesA; i++) {
+        const fi = faceListA ? faceListA[i] : i; // Get world face normal
+
+        faceANormalWS3.copy(hullA.faceNormals[fi]);
+        quatA.vmult(faceANormalWS3, faceANormalWS3);
+        const d = hullA.testSepAxis(faceANormalWS3, hullB, posA, quatA, posB, quatB);
+
+        if (d === false) {
+          return false;
+        }
+
+        if (d < dmin) {
+          dmin = d;
+          target.copy(faceANormalWS3);
+        }
+      }
+    } else {
+      // Test unique axes
+      for (let i = 0; i !== hullA.uniqueAxes.length; i++) {
+        // Get world axis
+        quatA.vmult(hullA.uniqueAxes[i], faceANormalWS3);
+        const d = hullA.testSepAxis(faceANormalWS3, hullB, posA, quatA, posB, quatB);
+
+        if (d === false) {
+          return false;
+        }
+
+        if (d < dmin) {
+          dmin = d;
+          target.copy(faceANormalWS3);
+        }
+      }
+    }
+
+    if (!hullB.uniqueAxes) {
+      // Test face normals from hullB
+      const numFacesB = faceListB ? faceListB.length : hullB.faces.length;
+
+      for (let i = 0; i < numFacesB; i++) {
+        const fi = faceListB ? faceListB[i] : i;
+        Worldnormal1.copy(hullB.faceNormals[fi]);
+        quatB.vmult(Worldnormal1, Worldnormal1);
+        const d = hullA.testSepAxis(Worldnormal1, hullB, posA, quatA, posB, quatB);
+
+        if (d === false) {
+          return false;
+        }
+
+        if (d < dmin) {
+          dmin = d;
+          target.copy(Worldnormal1);
+        }
+      }
+    } else {
+      // Test unique axes in B
+      for (let i = 0; i !== hullB.uniqueAxes.length; i++) {
+        quatB.vmult(hullB.uniqueAxes[i], Worldnormal1);
+        const d = hullA.testSepAxis(Worldnormal1, hullB, posA, quatA, posB, quatB);
+
+        if (d === false) {
+          return false;
+        }
+
+        if (d < dmin) {
+          dmin = d;
+          target.copy(Worldnormal1);
+        }
+      }
+    } // Test edges
+
+
+    for (let e0 = 0; e0 !== hullA.uniqueEdges.length; e0++) {
+      // Get world edge
+      quatA.vmult(hullA.uniqueEdges[e0], worldEdge0);
+
+      for (let e1 = 0; e1 !== hullB.uniqueEdges.length; e1++) {
+        // Get world edge 2
+        quatB.vmult(hullB.uniqueEdges[e1], worldEdge1);
+        worldEdge0.cross(worldEdge1, Cross);
+
+        if (!Cross.almostZero()) {
+          Cross.normalize();
+          const dist = hullA.testSepAxis(Cross, hullB, posA, quatA, posB, quatB);
+
+          if (dist === false) {
+            return false;
+          }
+
+          if (dist < dmin) {
+            dmin = dist;
+            target.copy(Cross);
+          }
+        }
+      }
+    }
+
+    posB.vsub(posA, deltaC);
+
+    if (deltaC.dot(target) > 0.0) {
+      target.negate(target);
+    }
+
+    return true;
+  }
+  /**
+   * Test separating axis against two hulls. Both hulls are projected onto the axis and the overlap size is returned if there is one.
+   * @return The overlap depth, or FALSE if no penetration.
+   */
+
+
+  testSepAxis(axis, hullB, posA, quatA, posB, quatB) {
+    const hullA = this;
+    ConvexPolyhedron.project(hullA, axis, posA, quatA, maxminA);
+    ConvexPolyhedron.project(hullB, axis, posB, quatB, maxminB);
+    const maxA = maxminA[0];
+    const minA = maxminA[1];
+    const maxB = maxminB[0];
+    const minB = maxminB[1];
+
+    if (maxA < minB || maxB < minA) {
+      return false; // Separated
+    }
+
+    const d0 = maxA - minB;
+    const d1 = maxB - minA;
+    const depth = d0 < d1 ? d0 : d1;
+    return depth;
+  }
+  /**
+   * calculateLocalInertia
+   */
+
+
+  calculateLocalInertia(mass, target) {
+    // Approximate with box inertia
+    // Exact inertia calculation is overkill, but see http://geometrictools.com/Documentation/PolyhedralMassProperties.pdf for the correct way to do it
+    const aabbmax = new Vec3();
+    const aabbmin = new Vec3();
+    this.computeLocalAABB(aabbmin, aabbmax);
+    const x = aabbmax.x - aabbmin.x;
+    const y = aabbmax.y - aabbmin.y;
+    const z = aabbmax.z - aabbmin.z;
+    target.x = 1.0 / 12.0 * mass * (2 * y * 2 * y + 2 * z * 2 * z);
+    target.y = 1.0 / 12.0 * mass * (2 * x * 2 * x + 2 * z * 2 * z);
+    target.z = 1.0 / 12.0 * mass * (2 * y * 2 * y + 2 * x * 2 * x);
+  }
+  /**
+   * @param face_i Index of the face
+   */
+
+
+  getPlaneConstantOfFace(face_i) {
+    const f = this.faces[face_i];
+    const n = this.faceNormals[face_i];
+    const v = this.vertices[f[0]];
+    const c = -n.dot(v);
+    return c;
+  }
+  /**
+   * Clip a face against a hull.
+   * @param worldVertsB1 An array of Vec3 with vertices in the world frame.
+   * @param minDist Distance clamping
+   * @param Array result Array to store resulting contact points in. Will be objects with properties: point, depth, normal. These are represented in world coordinates.
+   */
+
+
+  clipFaceAgainstHull(separatingNormal, posA, quatA, worldVertsB1, minDist, maxDist, result) {
+    const faceANormalWS = new Vec3();
+    const edge0 = new Vec3();
+    const WorldEdge0 = new Vec3();
+    const worldPlaneAnormal1 = new Vec3();
+    const planeNormalWS1 = new Vec3();
+    const worldA1 = new Vec3();
+    const localPlaneNormal = new Vec3();
+    const planeNormalWS = new Vec3();
+    const hullA = this;
+    const worldVertsB2 = [];
+    const pVtxIn = worldVertsB1;
+    const pVtxOut = worldVertsB2;
+    let closestFaceA = -1;
+    let dmin = Number.MAX_VALUE; // Find the face with normal closest to the separating axis
+
+    for (let face = 0; face < hullA.faces.length; face++) {
+      faceANormalWS.copy(hullA.faceNormals[face]);
+      quatA.vmult(faceANormalWS, faceANormalWS);
+      const d = faceANormalWS.dot(separatingNormal);
+
+      if (d < dmin) {
+        dmin = d;
+        closestFaceA = face;
+      }
+    }
+
+    if (closestFaceA < 0) {
+      return;
+    } // Get the face and construct connected faces
+
+
+    const polyA = hullA.faces[closestFaceA];
+    polyA.connectedFaces = [];
+
+    for (let i = 0; i < hullA.faces.length; i++) {
+      for (let j = 0; j < hullA.faces[i].length; j++) {
+        if (
+        /* Sharing a vertex*/
+        polyA.indexOf(hullA.faces[i][j]) !== -1 &&
+        /* Not the one we are looking for connections from */
+        i !== closestFaceA &&
+        /* Not already added */
+        polyA.connectedFaces.indexOf(i) === -1) {
+          polyA.connectedFaces.push(i);
+        }
+      }
+    } // Clip the polygon to the back of the planes of all faces of hull A,
+    // that are adjacent to the witness face
+
+
+    const numVerticesA = polyA.length;
+
+    for (let i = 0; i < numVerticesA; i++) {
+      const a = hullA.vertices[polyA[i]];
+      const b = hullA.vertices[polyA[(i + 1) % numVerticesA]];
+      a.vsub(b, edge0);
+      WorldEdge0.copy(edge0);
+      quatA.vmult(WorldEdge0, WorldEdge0);
+      posA.vadd(WorldEdge0, WorldEdge0);
+      worldPlaneAnormal1.copy(this.faceNormals[closestFaceA]);
+      quatA.vmult(worldPlaneAnormal1, worldPlaneAnormal1);
+      posA.vadd(worldPlaneAnormal1, worldPlaneAnormal1);
+      WorldEdge0.cross(worldPlaneAnormal1, planeNormalWS1);
+      planeNormalWS1.negate(planeNormalWS1);
+      worldA1.copy(a);
+      quatA.vmult(worldA1, worldA1);
+      posA.vadd(worldA1, worldA1);
+      const otherFace = polyA.connectedFaces[i];
+      localPlaneNormal.copy(this.faceNormals[otherFace]);
+      const localPlaneEq = this.getPlaneConstantOfFace(otherFace);
+      planeNormalWS.copy(localPlaneNormal);
+      quatA.vmult(planeNormalWS, planeNormalWS);
+      const planeEqWS = localPlaneEq - planeNormalWS.dot(posA); // Clip face against our constructed plane
+
+      this.clipFaceAgainstPlane(pVtxIn, pVtxOut, planeNormalWS, planeEqWS); // Throw away all clipped points, but save the remaining until next clip
+
+      while (pVtxIn.length) {
+        pVtxIn.shift();
+      }
+
+      while (pVtxOut.length) {
+        pVtxIn.push(pVtxOut.shift());
+      }
+    } // only keep contact points that are behind the witness face
+
+
+    localPlaneNormal.copy(this.faceNormals[closestFaceA]);
+    const localPlaneEq = this.getPlaneConstantOfFace(closestFaceA);
+    planeNormalWS.copy(localPlaneNormal);
+    quatA.vmult(planeNormalWS, planeNormalWS);
+    const planeEqWS = localPlaneEq - planeNormalWS.dot(posA);
+
+    for (let i = 0; i < pVtxIn.length; i++) {
+      let depth = planeNormalWS.dot(pVtxIn[i]) + planeEqWS; // ???
+
+      if (depth <= minDist) {
+        console.log(`clamped: depth=${depth} to minDist=${minDist}`);
+        depth = minDist;
+      }
+
+      if (depth <= maxDist) {
+        const point = pVtxIn[i];
+
+        if (depth <= 1e-6) {
+          const p = {
+            point,
+            normal: planeNormalWS,
+            depth
+          };
+          result.push(p);
+        }
+      }
+    }
+  }
+  /**
+   * Clip a face in a hull against the back of a plane.
+   * @param planeConstant The constant in the mathematical plane equation
+   */
+
+
+  clipFaceAgainstPlane(inVertices, outVertices, planeNormal, planeConstant) {
+    let n_dot_first;
+    let n_dot_last;
+    const numVerts = inVertices.length;
+
+    if (numVerts < 2) {
+      return outVertices;
+    }
+
+    let firstVertex = inVertices[inVertices.length - 1];
+    let lastVertex = inVertices[0];
+    n_dot_first = planeNormal.dot(firstVertex) + planeConstant;
+
+    for (let vi = 0; vi < numVerts; vi++) {
+      lastVertex = inVertices[vi];
+      n_dot_last = planeNormal.dot(lastVertex) + planeConstant;
+
+      if (n_dot_first < 0) {
+        if (n_dot_last < 0) {
+          // Start < 0, end < 0, so output lastVertex
+          const newv = new Vec3();
+          newv.copy(lastVertex);
+          outVertices.push(newv);
+        } else {
+          // Start < 0, end >= 0, so output intersection
+          const newv = new Vec3();
+          firstVertex.lerp(lastVertex, n_dot_first / (n_dot_first - n_dot_last), newv);
+          outVertices.push(newv);
+        }
+      } else {
+        if (n_dot_last < 0) {
+          // Start >= 0, end < 0 so output intersection and end
+          const newv = new Vec3();
+          firstVertex.lerp(lastVertex, n_dot_first / (n_dot_first - n_dot_last), newv);
+          outVertices.push(newv);
+          outVertices.push(lastVertex);
+        }
+      }
+
+      firstVertex = lastVertex;
+      n_dot_first = n_dot_last;
+    }
+
+    return outVertices;
+  }
+  /**
+   * Updates `.worldVertices` and sets `.worldVerticesNeedsUpdate` to false.
+   */
+
+
+  computeWorldVertices(position, quat) {
+    while (this.worldVertices.length < this.vertices.length) {
+      this.worldVertices.push(new Vec3());
+    }
+
+    const verts = this.vertices;
+    const worldVerts = this.worldVertices;
+
+    for (let i = 0; i !== this.vertices.length; i++) {
+      quat.vmult(verts[i], worldVerts[i]);
+      position.vadd(worldVerts[i], worldVerts[i]);
+    }
+
+    this.worldVerticesNeedsUpdate = false;
+  }
+
+  computeLocalAABB(aabbmin, aabbmax) {
+    const vertices = this.vertices;
+    aabbmin.set(Number.MAX_VALUE, Number.MAX_VALUE, Number.MAX_VALUE);
+    aabbmax.set(-Number.MAX_VALUE, -Number.MAX_VALUE, -Number.MAX_VALUE);
+
+    for (let i = 0; i < this.vertices.length; i++) {
+      const v = vertices[i];
+
+      if (v.x < aabbmin.x) {
+        aabbmin.x = v.x;
+      } else if (v.x > aabbmax.x) {
+        aabbmax.x = v.x;
+      }
+
+      if (v.y < aabbmin.y) {
+        aabbmin.y = v.y;
+      } else if (v.y > aabbmax.y) {
+        aabbmax.y = v.y;
+      }
+
+      if (v.z < aabbmin.z) {
+        aabbmin.z = v.z;
+      } else if (v.z > aabbmax.z) {
+        aabbmax.z = v.z;
+      }
+    }
+  }
+  /**
+   * Updates `worldVertices` and sets `worldVerticesNeedsUpdate` to false.
+   */
+
+
+  computeWorldFaceNormals(quat) {
+    const N = this.faceNormals.length;
+
+    while (this.worldFaceNormals.length < N) {
+      this.worldFaceNormals.push(new Vec3());
+    }
+
+    const normals = this.faceNormals;
+    const worldNormals = this.worldFaceNormals;
+
+    for (let i = 0; i !== N; i++) {
+      quat.vmult(normals[i], worldNormals[i]);
+    }
+
+    this.worldFaceNormalsNeedsUpdate = false;
+  }
+  /**
+   * updateBoundingSphereRadius
+   */
+
+
+  updateBoundingSphereRadius() {
+    // Assume points are distributed with local (0,0,0) as center
+    let max2 = 0;
+    const verts = this.vertices;
+
+    for (let i = 0; i !== verts.length; i++) {
+      const norm2 = verts[i].lengthSquared();
+
+      if (norm2 > max2) {
+        max2 = norm2;
+      }
+    }
+
+    this.boundingSphereRadius = Math.sqrt(max2);
+  }
+  /**
+   * calculateWorldAABB
+   */
+
+
+  calculateWorldAABB(pos, quat, min, max) {
+    const verts = this.vertices;
+    let minx;
+    let miny;
+    let minz;
+    let maxx;
+    let maxy;
+    let maxz;
+    let tempWorldVertex = new Vec3();
+
+    for (let i = 0; i < verts.length; i++) {
+      tempWorldVertex.copy(verts[i]);
+      quat.vmult(tempWorldVertex, tempWorldVertex);
+      pos.vadd(tempWorldVertex, tempWorldVertex);
+      const v = tempWorldVertex;
+
+      if (minx === undefined || v.x < minx) {
+        minx = v.x;
+      }
+
+      if (maxx === undefined || v.x > maxx) {
+        maxx = v.x;
+      }
+
+      if (miny === undefined || v.y < miny) {
+        miny = v.y;
+      }
+
+      if (maxy === undefined || v.y > maxy) {
+        maxy = v.y;
+      }
+
+      if (minz === undefined || v.z < minz) {
+        minz = v.z;
+      }
+
+      if (maxz === undefined || v.z > maxz) {
+        maxz = v.z;
+      }
+    }
+
+    min.set(minx, miny, minz);
+    max.set(maxx, maxy, maxz);
+  }
+  /**
+   * Get approximate convex volume
+   */
+
+
+  volume() {
+    return 4.0 * Math.PI * this.boundingSphereRadius / 3.0;
+  }
+  /**
+   * Get an average of all the vertices positions
+   */
+
+
+  getAveragePointLocal(target) {
+    if (target === void 0) {
+      target = new Vec3();
+    }
+
+    const verts = this.vertices;
+
+    for (let i = 0; i < verts.length; i++) {
+      target.vadd(verts[i], target);
+    }
+
+    target.scale(1 / verts.length, target);
+    return target;
+  }
+  /**
+   * Transform all local points. Will change the .vertices
+   */
+
+
+  transformAllPoints(offset, quat) {
+    const n = this.vertices.length;
+    const verts = this.vertices; // Apply rotation
+
+    if (quat) {
+      // Rotate vertices
+      for (let i = 0; i < n; i++) {
+        const v = verts[i];
+        quat.vmult(v, v);
+      } // Rotate face normals
+
+
+      for (let i = 0; i < this.faceNormals.length; i++) {
+        const v = this.faceNormals[i];
+        quat.vmult(v, v);
+      }
+      /*
+            // Rotate edges
+            for(let i=0; i<this.uniqueEdges.length; i++){
+                const v = this.uniqueEdges[i];
+                quat.vmult(v,v);
+            }*/
+
+    } // Apply offset
+
+
+    if (offset) {
+      for (let i = 0; i < n; i++) {
+        const v = verts[i];
+        v.vadd(offset, v);
+      }
+    }
+  }
+  /**
+   * Checks whether p is inside the polyhedra. Must be in local coords.
+   * The point lies outside of the convex hull of the other points if and only if the direction
+   * of all the vectors from it to those other points are on less than one half of a sphere around it.
+   * @param p A point given in local coordinates
+   */
+
+
+  pointIsInside(p) {
+    const verts = this.vertices;
+    const faces = this.faces;
+    const normals = this.faceNormals;
+    const positiveResult = null;
+    const pointInside = new Vec3();
+    this.getAveragePointLocal(pointInside);
+
+    for (let i = 0; i < this.faces.length; i++) {
+      let n = normals[i];
+      const v = verts[faces[i][0]]; // We only need one point in the face
+      // This dot product determines which side of the edge the point is
+
+      const vToP = new Vec3();
+      p.vsub(v, vToP);
+      const r1 = n.dot(vToP);
+      const vToPointInside = new Vec3();
+      pointInside.vsub(v, vToPointInside);
+      const r2 = n.dot(vToPointInside);
+
+      if (r1 < 0 && r2 > 0 || r1 > 0 && r2 < 0) {
+        return false; // Encountered some other sign. Exit.
+      }
+    } // If we got here, all dot products were of the same sign.
+
+
+    return positiveResult ? 1 : -1;
+  }
+  /**
+   * Get max and min dot product of a convex hull at position (pos,quat) projected onto an axis.
+   * Results are saved in the array maxmin.
+   * @param result result[0] and result[1] will be set to maximum and minimum, respectively.
+   */
+
+
+  static project(shape, axis, pos, quat, result) {
+    const n = shape.vertices.length;
+    project_worldVertex;
+    const localAxis = project_localAxis;
+    let max = 0;
+    let min = 0;
+    const localOrigin = project_localOrigin;
+    const vs = shape.vertices;
+    localOrigin.setZero(); // Transform the axis to local
+
+    Transform.vectorToLocalFrame(pos, quat, axis, localAxis);
+    Transform.pointToLocalFrame(pos, quat, localOrigin, localOrigin);
+    const add = localOrigin.dot(localAxis);
+    min = max = vs[0].dot(localAxis);
+
+    for (let i = 1; i < n; i++) {
+      const val = vs[i].dot(localAxis);
+
+      if (val > max) {
+        max = val;
+      }
+
+      if (val < min) {
+        min = val;
+      }
+    }
+
+    min -= add;
+    max -= add;
+
+    if (min > max) {
+      // Inconsistent - swap
+      const temp = min;
+      min = max;
+      max = temp;
+    } // Output
+
+
+    result[0] = max;
+    result[1] = min;
+  }
+
+}
+const maxminA = [];
+const maxminB = [];
+const project_worldVertex = new Vec3();
+const project_localAxis = new Vec3();
+const project_localOrigin = new Vec3();
+
+/**
+ * A 3d box shape.
+ * @example
+ *     const size = 1
+ *     const halfExtents = new CANNON.Vec3(size, size, size)
+ *     const boxShape = new CANNON.Box(halfExtents)
+ *     const boxBody = new CANNON.Body({ mass: 1, shape: boxShape })
+ *     world.addBody(boxBody)
+ */
+class Box extends Shape {
+  /**
+   * The half extents of the box.
+   */
+
+  /**
+   * Used by the contact generator to make contacts with other convex polyhedra for example.
+   */
+  constructor(halfExtents) {
+    super({
+      type: Shape.types.BOX
+    });
+    this.halfExtents = halfExtents;
+    this.convexPolyhedronRepresentation = null;
+    this.updateConvexPolyhedronRepresentation();
+    this.updateBoundingSphereRadius();
+  }
+  /**
+   * Updates the local convex polyhedron representation used for some collisions.
+   */
+
+
+  updateConvexPolyhedronRepresentation() {
+    const sx = this.halfExtents.x;
+    const sy = this.halfExtents.y;
+    const sz = this.halfExtents.z;
+    const V = Vec3;
+    const vertices = [new V(-sx, -sy, -sz), new V(sx, -sy, -sz), new V(sx, sy, -sz), new V(-sx, sy, -sz), new V(-sx, -sy, sz), new V(sx, -sy, sz), new V(sx, sy, sz), new V(-sx, sy, sz)];
+    const faces = [[3, 2, 1, 0], // -z
+    [4, 5, 6, 7], // +z
+    [5, 4, 0, 1], // -y
+    [2, 3, 7, 6], // +y
+    [0, 4, 7, 3], // -x
+    [1, 2, 6, 5] // +x
+    ];
+    const axes = [new V(0, 0, 1), new V(0, 1, 0), new V(1, 0, 0)];
+    const h = new ConvexPolyhedron({
+      vertices,
+      faces,
+      axes
+    });
+    this.convexPolyhedronRepresentation = h;
+    h.material = this.material;
+  }
+  /**
+   * Calculate the inertia of the box.
+   */
+
+
+  calculateLocalInertia(mass, target) {
+    if (target === void 0) {
+      target = new Vec3();
+    }
+
+    Box.calculateInertia(this.halfExtents, mass, target);
+    return target;
+  }
+
+  static calculateInertia(halfExtents, mass, target) {
+    const e = halfExtents;
+    target.x = 1.0 / 12.0 * mass * (2 * e.y * 2 * e.y + 2 * e.z * 2 * e.z);
+    target.y = 1.0 / 12.0 * mass * (2 * e.x * 2 * e.x + 2 * e.z * 2 * e.z);
+    target.z = 1.0 / 12.0 * mass * (2 * e.y * 2 * e.y + 2 * e.x * 2 * e.x);
+  }
+  /**
+   * Get the box 6 side normals
+   * @param sixTargetVectors An array of 6 vectors, to store the resulting side normals in.
+   * @param quat Orientation to apply to the normal vectors. If not provided, the vectors will be in respect to the local frame.
+   */
+
+
+  getSideNormals(sixTargetVectors, quat) {
+    const sides = sixTargetVectors;
+    const ex = this.halfExtents;
+    sides[0].set(ex.x, 0, 0);
+    sides[1].set(0, ex.y, 0);
+    sides[2].set(0, 0, ex.z);
+    sides[3].set(-ex.x, 0, 0);
+    sides[4].set(0, -ex.y, 0);
+    sides[5].set(0, 0, -ex.z);
+
+    if (quat !== undefined) {
+      for (let i = 0; i !== sides.length; i++) {
+        quat.vmult(sides[i], sides[i]);
+      }
+    }
+
+    return sides;
+  }
+  /**
+   * Returns the volume of the box.
+   */
+
+
+  volume() {
+    return 8.0 * this.halfExtents.x * this.halfExtents.y * this.halfExtents.z;
+  }
+  /**
+   * updateBoundingSphereRadius
+   */
+
+
+  updateBoundingSphereRadius() {
+    this.boundingSphereRadius = this.halfExtents.length();
+  }
+  /**
+   * forEachWorldCorner
+   */
+
+
+  forEachWorldCorner(pos, quat, callback) {
+    const e = this.halfExtents;
+    const corners = [[e.x, e.y, e.z], [-e.x, e.y, e.z], [-e.x, -e.y, e.z], [-e.x, -e.y, -e.z], [e.x, -e.y, -e.z], [e.x, e.y, -e.z], [-e.x, e.y, -e.z], [e.x, -e.y, e.z]];
+
+    for (let i = 0; i < corners.length; i++) {
+      worldCornerTempPos.set(corners[i][0], corners[i][1], corners[i][2]);
+      quat.vmult(worldCornerTempPos, worldCornerTempPos);
+      pos.vadd(worldCornerTempPos, worldCornerTempPos);
+      callback(worldCornerTempPos.x, worldCornerTempPos.y, worldCornerTempPos.z);
+    }
+  }
+  /**
+   * calculateWorldAABB
+   */
+
+
+  calculateWorldAABB(pos, quat, min, max) {
+    const e = this.halfExtents;
+    worldCornersTemp[0].set(e.x, e.y, e.z);
+    worldCornersTemp[1].set(-e.x, e.y, e.z);
+    worldCornersTemp[2].set(-e.x, -e.y, e.z);
+    worldCornersTemp[3].set(-e.x, -e.y, -e.z);
+    worldCornersTemp[4].set(e.x, -e.y, -e.z);
+    worldCornersTemp[5].set(e.x, e.y, -e.z);
+    worldCornersTemp[6].set(-e.x, e.y, -e.z);
+    worldCornersTemp[7].set(e.x, -e.y, e.z);
+    const wc = worldCornersTemp[0];
+    quat.vmult(wc, wc);
+    pos.vadd(wc, wc);
+    max.copy(wc);
+    min.copy(wc);
+
+    for (let i = 1; i < 8; i++) {
+      const wc = worldCornersTemp[i];
+      quat.vmult(wc, wc);
+      pos.vadd(wc, wc);
+      const x = wc.x;
+      const y = wc.y;
+      const z = wc.z;
+
+      if (x > max.x) {
+        max.x = x;
+      }
+
+      if (y > max.y) {
+        max.y = y;
+      }
+
+      if (z > max.z) {
+        max.z = z;
+      }
+
+      if (x < min.x) {
+        min.x = x;
+      }
+
+      if (y < min.y) {
+        min.y = y;
+      }
+
+      if (z < min.z) {
+        min.z = z;
+      }
+    } // Get each axis max
+    // min.set(Infinity,Infinity,Infinity);
+    // max.set(-Infinity,-Infinity,-Infinity);
+    // this.forEachWorldCorner(pos,quat,function(x,y,z){
+    //     if(x > max.x){
+    //         max.x = x;
+    //     }
+    //     if(y > max.y){
+    //         max.y = y;
+    //     }
+    //     if(z > max.z){
+    //         max.z = z;
+    //     }
+    //     if(x < min.x){
+    //         min.x = x;
+    //     }
+    //     if(y < min.y){
+    //         min.y = y;
+    //     }
+    //     if(z < min.z){
+    //         min.z = z;
+    //     }
+    // });
+
+  }
+
+}
+const worldCornerTempPos = new Vec3();
+const worldCornersTemp = [new Vec3(), new Vec3(), new Vec3(), new Vec3(), new Vec3(), new Vec3(), new Vec3(), new Vec3()];
+
+/**
+ * BODY_TYPES
+ */
+const BODY_TYPES = {
+  /** DYNAMIC */
+  DYNAMIC: 1,
+
+  /** STATIC */
+  STATIC: 2,
+
+  /** KINEMATIC */
+  KINEMATIC: 4
+};
+/**
+ * BodyType
+ */
+
+/**
+ * BODY_SLEEP_STATES
+ */
+const BODY_SLEEP_STATES = {
+  /** AWAKE */
+  AWAKE: 0,
+
+  /** SLEEPY */
+  SLEEPY: 1,
+
+  /** SLEEPING */
+  SLEEPING: 2
+};
+/**
+ * BodySleepState
+ */
+
+/**
+ * Base class for all body types.
+ * @example
+ *     const shape = new CANNON.Sphere(1)
+ *     const body = new CANNON.Body({
+ *       mass: 1,
+ *       shape,
+ *     })
+ *     world.addBody(body)
+ */
+class Body extends EventTarget {
+  /**
+   * Dispatched after two bodies collide. This event is dispatched on each
+   * of the two bodies involved in the collision.
+   * @event collide
+   * @param body The body that was involved in the collision.
+   * @param contact The details of the collision.
+   */
+
+  /**
+   * A dynamic body is fully simulated. Can be moved manually by the user, but normally they move according to forces. A dynamic body can collide with all body types. A dynamic body always has finite, non-zero mass.
+   */
+
+  /**
+   * A static body does not move during simulation and behaves as if it has infinite mass. Static bodies can be moved manually by setting the position of the body. The velocity of a static body is always zero. Static bodies do not collide with other static or kinematic bodies.
+   */
+
+  /**
+   * A kinematic body moves under simulation according to its velocity. They do not respond to forces. They can be moved manually, but normally a kinematic body is moved by setting its velocity. A kinematic body behaves as if it has infinite mass. Kinematic bodies do not collide with other static or kinematic bodies.
+   */
+
+  /**
+   * AWAKE
+   */
+
+  /**
+   * SLEEPY
+   */
+
+  /**
+   * SLEEPING
+   */
+
+  /**
+   * Dispatched after a sleeping body has woken up.
+   * @event wakeup
+   */
+
+  /**
+   * Dispatched after a body has gone in to the sleepy state.
+   * @event sleepy
+   */
+
+  /**
+   * Dispatched after a body has fallen asleep.
+   * @event sleep
+   */
+  constructor(options) {
+    if (options === void 0) {
+      options = {};
+    }
+
+    super();
+    this.id = Body.idCounter++;
+    this.index = -1;
+    this.world = null;
+    this.vlambda = new Vec3();
+    this.collisionFilterGroup = typeof options.collisionFilterGroup === 'number' ? options.collisionFilterGroup : 1;
+    this.collisionFilterMask = typeof options.collisionFilterMask === 'number' ? options.collisionFilterMask : -1;
+    this.collisionResponse = typeof options.collisionResponse === 'boolean' ? options.collisionResponse : true;
+    this.position = new Vec3();
+    this.previousPosition = new Vec3();
+    this.interpolatedPosition = new Vec3();
+    this.initPosition = new Vec3();
+
+    if (options.position) {
+      this.position.copy(options.position);
+      this.previousPosition.copy(options.position);
+      this.interpolatedPosition.copy(options.position);
+      this.initPosition.copy(options.position);
+    }
+
+    this.velocity = new Vec3();
+
+    if (options.velocity) {
+      this.velocity.copy(options.velocity);
+    }
+
+    this.initVelocity = new Vec3();
+    this.force = new Vec3();
+    const mass = typeof options.mass === 'number' ? options.mass : 0;
+    this.mass = mass;
+    this.invMass = mass > 0 ? 1.0 / mass : 0;
+    this.material = options.material || null;
+    this.linearDamping = typeof options.linearDamping === 'number' ? options.linearDamping : 0.01;
+    this.type = mass <= 0.0 ? Body.STATIC : Body.DYNAMIC;
+
+    if (typeof options.type === typeof Body.STATIC) {
+      this.type = options.type;
+    }
+
+    this.allowSleep = typeof options.allowSleep !== 'undefined' ? options.allowSleep : true;
+    this.sleepState = Body.AWAKE;
+    this.sleepSpeedLimit = typeof options.sleepSpeedLimit !== 'undefined' ? options.sleepSpeedLimit : 0.1;
+    this.sleepTimeLimit = typeof options.sleepTimeLimit !== 'undefined' ? options.sleepTimeLimit : 1;
+    this.timeLastSleepy = 0;
+    this.wakeUpAfterNarrowphase = false;
+    this.torque = new Vec3();
+    this.quaternion = new Quaternion();
+    this.initQuaternion = new Quaternion();
+    this.previousQuaternion = new Quaternion();
+    this.interpolatedQuaternion = new Quaternion();
+
+    if (options.quaternion) {
+      this.quaternion.copy(options.quaternion);
+      this.initQuaternion.copy(options.quaternion);
+      this.previousQuaternion.copy(options.quaternion);
+      this.interpolatedQuaternion.copy(options.quaternion);
+    }
+
+    this.angularVelocity = new Vec3();
+
+    if (options.angularVelocity) {
+      this.angularVelocity.copy(options.angularVelocity);
+    }
+
+    this.initAngularVelocity = new Vec3();
+    this.shapes = [];
+    this.shapeOffsets = [];
+    this.shapeOrientations = [];
+    this.inertia = new Vec3();
+    this.invInertia = new Vec3();
+    this.invInertiaWorld = new Mat3();
+    this.invMassSolve = 0;
+    this.invInertiaSolve = new Vec3();
+    this.invInertiaWorldSolve = new Mat3();
+    this.fixedRotation = typeof options.fixedRotation !== 'undefined' ? options.fixedRotation : false;
+    this.angularDamping = typeof options.angularDamping !== 'undefined' ? options.angularDamping : 0.01;
+    this.linearFactor = new Vec3(1, 1, 1);
+
+    if (options.linearFactor) {
+      this.linearFactor.copy(options.linearFactor);
+    }
+
+    this.angularFactor = new Vec3(1, 1, 1);
+
+    if (options.angularFactor) {
+      this.angularFactor.copy(options.angularFactor);
+    }
+
+    this.aabb = new AABB();
+    this.aabbNeedsUpdate = true;
+    this.boundingRadius = 0;
+    this.wlambda = new Vec3();
+    this.isTrigger = Boolean(options.isTrigger);
+
+    if (options.shape) {
+      this.addShape(options.shape);
+    }
+
+    this.updateMassProperties();
+  }
+  /**
+   * Wake the body up.
+   */
+
+
+  wakeUp() {
+    const prevState = this.sleepState;
+    this.sleepState = Body.AWAKE;
+    this.wakeUpAfterNarrowphase = false;
+
+    if (prevState === Body.SLEEPING) {
+      this.dispatchEvent(Body.wakeupEvent);
+    }
+  }
+  /**
+   * Force body sleep
+   */
+
+
+  sleep() {
+    this.sleepState = Body.SLEEPING;
+    this.velocity.set(0, 0, 0);
+    this.angularVelocity.set(0, 0, 0);
+    this.wakeUpAfterNarrowphase = false;
+  }
+  /**
+   * Called every timestep to update internal sleep timer and change sleep state if needed.
+   * @param time The world time in seconds
+   */
+
+
+  sleepTick(time) {
+    if (this.allowSleep) {
+      const sleepState = this.sleepState;
+      const speedSquared = this.velocity.lengthSquared() + this.angularVelocity.lengthSquared();
+      const speedLimitSquared = this.sleepSpeedLimit ** 2;
+
+      if (sleepState === Body.AWAKE && speedSquared < speedLimitSquared) {
+        this.sleepState = Body.SLEEPY; // Sleepy
+
+        this.timeLastSleepy = time;
+        this.dispatchEvent(Body.sleepyEvent);
+      } else if (sleepState === Body.SLEEPY && speedSquared > speedLimitSquared) {
+        this.wakeUp(); // Wake up
+      } else if (sleepState === Body.SLEEPY && time - this.timeLastSleepy > this.sleepTimeLimit) {
+        this.sleep(); // Sleeping
+
+        this.dispatchEvent(Body.sleepEvent);
+      }
+    }
+  }
+  /**
+   * If the body is sleeping, it should be immovable / have infinite mass during solve. We solve it by having a separate "solve mass".
+   */
+
+
+  updateSolveMassProperties() {
+    if (this.sleepState === Body.SLEEPING || this.type === Body.KINEMATIC) {
+      this.invMassSolve = 0;
+      this.invInertiaSolve.setZero();
+      this.invInertiaWorldSolve.setZero();
+    } else {
+      this.invMassSolve = this.invMass;
+      this.invInertiaSolve.copy(this.invInertia);
+      this.invInertiaWorldSolve.copy(this.invInertiaWorld);
+    }
+  }
+  /**
+   * Convert a world point to local body frame.
+   */
+
+
+  pointToLocalFrame(worldPoint, result) {
+    if (result === void 0) {
+      result = new Vec3();
+    }
+
+    worldPoint.vsub(this.position, result);
+    this.quaternion.conjugate().vmult(result, result);
+    return result;
+  }
+  /**
+   * Convert a world vector to local body frame.
+   */
+
+
+  vectorToLocalFrame(worldVector, result) {
+    if (result === void 0) {
+      result = new Vec3();
+    }
+
+    this.quaternion.conjugate().vmult(worldVector, result);
+    return result;
+  }
+  /**
+   * Convert a local body point to world frame.
+   */
+
+
+  pointToWorldFrame(localPoint, result) {
+    if (result === void 0) {
+      result = new Vec3();
+    }
+
+    this.quaternion.vmult(localPoint, result);
+    result.vadd(this.position, result);
+    return result;
+  }
+  /**
+   * Convert a local body point to world frame.
+   */
+
+
+  vectorToWorldFrame(localVector, result) {
+    if (result === void 0) {
+      result = new Vec3();
+    }
+
+    this.quaternion.vmult(localVector, result);
+    return result;
+  }
+  /**
+   * Add a shape to the body with a local offset and orientation.
+   * @return The body object, for chainability.
+   */
+
+
+  addShape(shape, _offset, _orientation) {
+    const offset = new Vec3();
+    const orientation = new Quaternion();
+
+    if (_offset) {
+      offset.copy(_offset);
+    }
+
+    if (_orientation) {
+      orientation.copy(_orientation);
+    }
+
+    this.shapes.push(shape);
+    this.shapeOffsets.push(offset);
+    this.shapeOrientations.push(orientation);
+    this.updateMassProperties();
+    this.updateBoundingRadius();
+    this.aabbNeedsUpdate = true;
+    shape.body = this;
+    return this;
+  }
+  /**
+   * Remove a shape from the body.
+   * @return The body object, for chainability.
+   */
+
+
+  removeShape(shape) {
+    const index = this.shapes.indexOf(shape);
+
+    if (index === -1) {
+      console.warn('Shape does not belong to the body');
+      return this;
+    }
+
+    this.shapes.splice(index, 1);
+    this.shapeOffsets.splice(index, 1);
+    this.shapeOrientations.splice(index, 1);
+    this.updateMassProperties();
+    this.updateBoundingRadius();
+    this.aabbNeedsUpdate = true;
+    shape.body = null;
+    return this;
+  }
+  /**
+   * Update the bounding radius of the body. Should be done if any of the shapes are changed.
+   */
+
+
+  updateBoundingRadius() {
+    const shapes = this.shapes;
+    const shapeOffsets = this.shapeOffsets;
+    const N = shapes.length;
+    let radius = 0;
+
+    for (let i = 0; i !== N; i++) {
+      const shape = shapes[i];
+      shape.updateBoundingSphereRadius();
+      const offset = shapeOffsets[i].length();
+      const r = shape.boundingSphereRadius;
+
+      if (offset + r > radius) {
+        radius = offset + r;
+      }
+    }
+
+    this.boundingRadius = radius;
+  }
+  /**
+   * Updates the .aabb
+   */
+
+
+  updateAABB() {
+    const shapes = this.shapes;
+    const shapeOffsets = this.shapeOffsets;
+    const shapeOrientations = this.shapeOrientations;
+    const N = shapes.length;
+    const offset = tmpVec;
+    const orientation = tmpQuat;
+    const bodyQuat = this.quaternion;
+    const aabb = this.aabb;
+    const shapeAABB = updateAABB_shapeAABB;
+
+    for (let i = 0; i !== N; i++) {
+      const shape = shapes[i]; // Get shape world position
+
+      bodyQuat.vmult(shapeOffsets[i], offset);
+      offset.vadd(this.position, offset); // Get shape world quaternion
+
+      bodyQuat.mult(shapeOrientations[i], orientation); // Get shape AABB
+
+      shape.calculateWorldAABB(offset, orientation, shapeAABB.lowerBound, shapeAABB.upperBound);
+
+      if (i === 0) {
+        aabb.copy(shapeAABB);
+      } else {
+        aabb.extend(shapeAABB);
+      }
+    }
+
+    this.aabbNeedsUpdate = false;
+  }
+  /**
+   * Update `.inertiaWorld` and `.invInertiaWorld`
+   */
+
+
+  updateInertiaWorld(force) {
+    const I = this.invInertia;
+
+    if (I.x === I.y && I.y === I.z && !force) ; else {
+      const m1 = uiw_m1;
+      const m2 = uiw_m2;
+      uiw_m3;
+      m1.setRotationFromQuaternion(this.quaternion);
+      m1.transpose(m2);
+      m1.scale(I, m1);
+      m1.mmult(m2, this.invInertiaWorld);
+    }
+  }
+  /**
+   * Apply force to a point of the body. This could for example be a point on the Body surface.
+   * Applying force this way will add to Body.force and Body.torque.
+   * @param force The amount of force to add.
+   * @param relativePoint A point relative to the center of mass to apply the force on.
+   */
+
+
+  applyForce(force, relativePoint) {
+    if (relativePoint === void 0) {
+      relativePoint = new Vec3();
+    }
+
+    // Needed?
+    if (this.type !== Body.DYNAMIC) {
+      return;
+    }
+
+    if (this.sleepState === Body.SLEEPING) {
+      this.wakeUp();
+    } // Compute produced rotational force
+
+
+    const rotForce = Body_applyForce_rotForce;
+    relativePoint.cross(force, rotForce); // Add linear force
+
+    this.force.vadd(force, this.force); // Add rotational force
+
+    this.torque.vadd(rotForce, this.torque);
+  }
+  /**
+   * Apply force to a local point in the body.
+   * @param force The force vector to apply, defined locally in the body frame.
+   * @param localPoint A local point in the body to apply the force on.
+   */
+
+
+  applyLocalForce(localForce, localPoint) {
+    if (localPoint === void 0) {
+      localPoint = new Vec3();
+    }
+
+    if (this.type !== Body.DYNAMIC) {
+      return;
+    }
+
+    const worldForce = Body_applyLocalForce_worldForce;
+    const relativePointWorld = Body_applyLocalForce_relativePointWorld; // Transform the force vector to world space
+
+    this.vectorToWorldFrame(localForce, worldForce);
+    this.vectorToWorldFrame(localPoint, relativePointWorld);
+    this.applyForce(worldForce, relativePointWorld);
+  }
+  /**
+   * Apply torque to the body.
+   * @param torque The amount of torque to add.
+   */
+
+
+  applyTorque(torque) {
+    if (this.type !== Body.DYNAMIC) {
+      return;
+    }
+
+    if (this.sleepState === Body.SLEEPING) {
+      this.wakeUp();
+    } // Add rotational force
+
+
+    this.torque.vadd(torque, this.torque);
+  }
+  /**
+   * Apply impulse to a point of the body. This could for example be a point on the Body surface.
+   * An impulse is a force added to a body during a short period of time (impulse = force * time).
+   * Impulses will be added to Body.velocity and Body.angularVelocity.
+   * @param impulse The amount of impulse to add.
+   * @param relativePoint A point relative to the center of mass to apply the force on.
+   */
+
+
+  applyImpulse(impulse, relativePoint) {
+    if (relativePoint === void 0) {
+      relativePoint = new Vec3();
+    }
+
+    if (this.type !== Body.DYNAMIC) {
+      return;
+    }
+
+    if (this.sleepState === Body.SLEEPING) {
+      this.wakeUp();
+    } // Compute point position relative to the body center
+
+
+    const r = relativePoint; // Compute produced central impulse velocity
+
+    const velo = Body_applyImpulse_velo;
+    velo.copy(impulse);
+    velo.scale(this.invMass, velo); // Add linear impulse
+
+    this.velocity.vadd(velo, this.velocity); // Compute produced rotational impulse velocity
+
+    const rotVelo = Body_applyImpulse_rotVelo;
+    r.cross(impulse, rotVelo);
+    /*
+     rotVelo.x *= this.invInertia.x;
+     rotVelo.y *= this.invInertia.y;
+     rotVelo.z *= this.invInertia.z;
+     */
+
+    this.invInertiaWorld.vmult(rotVelo, rotVelo); // Add rotational Impulse
+
+    this.angularVelocity.vadd(rotVelo, this.angularVelocity);
+  }
+  /**
+   * Apply locally-defined impulse to a local point in the body.
+   * @param force The force vector to apply, defined locally in the body frame.
+   * @param localPoint A local point in the body to apply the force on.
+   */
+
+
+  applyLocalImpulse(localImpulse, localPoint) {
+    if (localPoint === void 0) {
+      localPoint = new Vec3();
+    }
+
+    if (this.type !== Body.DYNAMIC) {
+      return;
+    }
+
+    const worldImpulse = Body_applyLocalImpulse_worldImpulse;
+    const relativePointWorld = Body_applyLocalImpulse_relativePoint; // Transform the force vector to world space
+
+    this.vectorToWorldFrame(localImpulse, worldImpulse);
+    this.vectorToWorldFrame(localPoint, relativePointWorld);
+    this.applyImpulse(worldImpulse, relativePointWorld);
+  }
+  /**
+   * Should be called whenever you change the body shape or mass.
+   */
+
+
+  updateMassProperties() {
+    const halfExtents = Body_updateMassProperties_halfExtents;
+    this.invMass = this.mass > 0 ? 1.0 / this.mass : 0;
+    const I = this.inertia;
+    const fixed = this.fixedRotation; // Approximate with AABB box
+
+    this.updateAABB();
+    halfExtents.set((this.aabb.upperBound.x - this.aabb.lowerBound.x) / 2, (this.aabb.upperBound.y - this.aabb.lowerBound.y) / 2, (this.aabb.upperBound.z - this.aabb.lowerBound.z) / 2);
+    Box.calculateInertia(halfExtents, this.mass, I);
+    this.invInertia.set(I.x > 0 && !fixed ? 1.0 / I.x : 0, I.y > 0 && !fixed ? 1.0 / I.y : 0, I.z > 0 && !fixed ? 1.0 / I.z : 0);
+    this.updateInertiaWorld(true);
+  }
+  /**
+   * Get world velocity of a point in the body.
+   * @param worldPoint
+   * @param result
+   * @return The result vector.
+   */
+
+
+  getVelocityAtWorldPoint(worldPoint, result) {
+    const r = new Vec3();
+    worldPoint.vsub(this.position, r);
+    this.angularVelocity.cross(r, result);
+    this.velocity.vadd(result, result);
+    return result;
+  }
+  /**
+   * Move the body forward in time.
+   * @param dt Time step
+   * @param quatNormalize Set to true to normalize the body quaternion
+   * @param quatNormalizeFast If the quaternion should be normalized using "fast" quaternion normalization
+   */
+
+
+  integrate(dt, quatNormalize, quatNormalizeFast) {
+    // Save previous position
+    this.previousPosition.copy(this.position);
+    this.previousQuaternion.copy(this.quaternion);
+
+    if (!(this.type === Body.DYNAMIC || this.type === Body.KINEMATIC) || this.sleepState === Body.SLEEPING) {
+      // Only for dynamic
+      return;
+    }
+
+    const velo = this.velocity;
+    const angularVelo = this.angularVelocity;
+    const pos = this.position;
+    const force = this.force;
+    const torque = this.torque;
+    const quat = this.quaternion;
+    const invMass = this.invMass;
+    const invInertia = this.invInertiaWorld;
+    const linearFactor = this.linearFactor;
+    const iMdt = invMass * dt;
+    velo.x += force.x * iMdt * linearFactor.x;
+    velo.y += force.y * iMdt * linearFactor.y;
+    velo.z += force.z * iMdt * linearFactor.z;
+    const e = invInertia.elements;
+    const angularFactor = this.angularFactor;
+    const tx = torque.x * angularFactor.x;
+    const ty = torque.y * angularFactor.y;
+    const tz = torque.z * angularFactor.z;
+    angularVelo.x += dt * (e[0] * tx + e[1] * ty + e[2] * tz);
+    angularVelo.y += dt * (e[3] * tx + e[4] * ty + e[5] * tz);
+    angularVelo.z += dt * (e[6] * tx + e[7] * ty + e[8] * tz); // Use new velocity  - leap frog
+
+    pos.x += velo.x * dt;
+    pos.y += velo.y * dt;
+    pos.z += velo.z * dt;
+    quat.integrate(this.angularVelocity, dt, this.angularFactor, quat);
+
+    if (quatNormalize) {
+      if (quatNormalizeFast) {
+        quat.normalizeFast();
+      } else {
+        quat.normalize();
+      }
+    }
+
+    this.aabbNeedsUpdate = true; // Update world inertia
+
+    this.updateInertiaWorld();
+  }
+
+}
+Body.idCounter = 0;
+Body.COLLIDE_EVENT_NAME = 'collide';
+Body.DYNAMIC = BODY_TYPES.DYNAMIC;
+Body.STATIC = BODY_TYPES.STATIC;
+Body.KINEMATIC = BODY_TYPES.KINEMATIC;
+Body.AWAKE = BODY_SLEEP_STATES.AWAKE;
+Body.SLEEPY = BODY_SLEEP_STATES.SLEEPY;
+Body.SLEEPING = BODY_SLEEP_STATES.SLEEPING;
+Body.wakeupEvent = {
+  type: 'wakeup'
+};
+Body.sleepyEvent = {
+  type: 'sleepy'
+};
+Body.sleepEvent = {
+  type: 'sleep'
+};
+const tmpVec = new Vec3();
+const tmpQuat = new Quaternion();
+const updateAABB_shapeAABB = new AABB();
+const uiw_m1 = new Mat3();
+const uiw_m2 = new Mat3();
+const uiw_m3 = new Mat3();
+const Body_applyForce_rotForce = new Vec3();
+const Body_applyLocalForce_worldForce = new Vec3();
+const Body_applyLocalForce_relativePointWorld = new Vec3();
+const Body_applyImpulse_velo = new Vec3();
+const Body_applyImpulse_rotVelo = new Vec3();
+const Body_applyLocalImpulse_worldImpulse = new Vec3();
+const Body_applyLocalImpulse_relativePoint = new Vec3();
+const Body_updateMassProperties_halfExtents = new Vec3();
+
+/**
+ * Base class for broadphase implementations
+ * @author schteppe
+ */
+class Broadphase {
+  /**
+   * The world to search for collisions in.
+   */
+
+  /**
+   * If set to true, the broadphase uses bounding boxes for intersection tests, else it uses bounding spheres.
+   */
+
+  /**
+   * Set to true if the objects in the world moved.
+   */
+  constructor() {
+    this.world = null;
+    this.useBoundingBoxes = false;
+    this.dirty = true;
+  }
+  /**
+   * Get the collision pairs from the world
+   * @param world The world to search in
+   * @param p1 Empty array to be filled with body objects
+   * @param p2 Empty array to be filled with body objects
+   */
+
+
+  collisionPairs(world, p1, p2) {
+    throw new Error('collisionPairs not implemented for this BroadPhase class!');
+  }
+  /**
+   * Check if a body pair needs to be intersection tested at all.
+   */
+
+
+  needBroadphaseCollision(bodyA, bodyB) {
+    // Check collision filter masks
+    if ((bodyA.collisionFilterGroup & bodyB.collisionFilterMask) === 0 || (bodyB.collisionFilterGroup & bodyA.collisionFilterMask) === 0) {
+      return false;
+    } // Check types
+
+
+    if (((bodyA.type & Body.STATIC) !== 0 || bodyA.sleepState === Body.SLEEPING) && ((bodyB.type & Body.STATIC) !== 0 || bodyB.sleepState === Body.SLEEPING)) {
+      // Both bodies are static or sleeping. Skip.
+      return false;
+    }
+
+    return true;
+  }
+  /**
+   * Check if the bounding volumes of two bodies intersect.
+   */
+
+
+  intersectionTest(bodyA, bodyB, pairs1, pairs2) {
+    if (this.useBoundingBoxes) {
+      this.doBoundingBoxBroadphase(bodyA, bodyB, pairs1, pairs2);
+    } else {
+      this.doBoundingSphereBroadphase(bodyA, bodyB, pairs1, pairs2);
+    }
+  }
+  /**
+   * Check if the bounding spheres of two bodies are intersecting.
+   * @param pairs1 bodyA is appended to this array if intersection
+   * @param pairs2 bodyB is appended to this array if intersection
+   */
+
+
+  doBoundingSphereBroadphase(bodyA, bodyB, pairs1, pairs2) {
+    const r = Broadphase_collisionPairs_r;
+    bodyB.position.vsub(bodyA.position, r);
+    const boundingRadiusSum2 = (bodyA.boundingRadius + bodyB.boundingRadius) ** 2;
+    const norm2 = r.lengthSquared();
+
+    if (norm2 < boundingRadiusSum2) {
+      pairs1.push(bodyA);
+      pairs2.push(bodyB);
+    }
+  }
+  /**
+   * Check if the bounding boxes of two bodies are intersecting.
+   */
+
+
+  doBoundingBoxBroadphase(bodyA, bodyB, pairs1, pairs2) {
+    if (bodyA.aabbNeedsUpdate) {
+      bodyA.updateAABB();
+    }
+
+    if (bodyB.aabbNeedsUpdate) {
+      bodyB.updateAABB();
+    } // Check AABB / AABB
+
+
+    if (bodyA.aabb.overlaps(bodyB.aabb)) {
+      pairs1.push(bodyA);
+      pairs2.push(bodyB);
+    }
+  }
+  /**
+   * Removes duplicate pairs from the pair arrays.
+   */
+
+
+  makePairsUnique(pairs1, pairs2) {
+    const t = Broadphase_makePairsUnique_temp;
+    const p1 = Broadphase_makePairsUnique_p1;
+    const p2 = Broadphase_makePairsUnique_p2;
+    const N = pairs1.length;
+
+    for (let i = 0; i !== N; i++) {
+      p1[i] = pairs1[i];
+      p2[i] = pairs2[i];
+    }
+
+    pairs1.length = 0;
+    pairs2.length = 0;
+
+    for (let i = 0; i !== N; i++) {
+      const id1 = p1[i].id;
+      const id2 = p2[i].id;
+      const key = id1 < id2 ? `${id1},${id2}` : `${id2},${id1}`;
+      t[key] = i;
+      t.keys.push(key);
+    }
+
+    for (let i = 0; i !== t.keys.length; i++) {
+      const key = t.keys.pop();
+      const pairIndex = t[key];
+      pairs1.push(p1[pairIndex]);
+      pairs2.push(p2[pairIndex]);
+      delete t[key];
+    }
+  }
+  /**
+   * To be implemented by subcasses
+   */
+
+
+  setWorld(world) {}
+  /**
+   * Check if the bounding spheres of two bodies overlap.
+   */
+
+
+  static boundingSphereCheck(bodyA, bodyB) {
+    const dist = new Vec3(); // bsc_dist;
+
+    bodyA.position.vsub(bodyB.position, dist);
+    const sa = bodyA.shapes[0];
+    const sb = bodyB.shapes[0];
+    return Math.pow(sa.boundingSphereRadius + sb.boundingSphereRadius, 2) > dist.lengthSquared();
+  }
+  /**
+   * Returns all the bodies within the AABB.
+   */
+
+
+  aabbQuery(world, aabb, result) {
+    console.warn('.aabbQuery is not implemented in this Broadphase subclass.');
+    return [];
+  }
+
+} // Temp objects
+
+const Broadphase_collisionPairs_r = new Vec3();
+new Vec3();
+new Quaternion();
+new Vec3();
+const Broadphase_makePairsUnique_temp = {
+  keys: []
+};
+const Broadphase_makePairsUnique_p1 = [];
+const Broadphase_makePairsUnique_p2 = [];
+new Vec3();
+
+/**
+ * Axis aligned uniform grid broadphase.
+ * @todo Needs support for more than just planes and spheres.
+ */
+class GridBroadphase extends Broadphase {
+  /**
+   * Number of boxes along x
+   */
+
+  /**
+   * Number of boxes along y
+   */
+
+  /**
+   * Number of boxes along z
+   */
+
+  /**
+   * aabbMin
+   */
+
+  /**
+   * aabbMax
+   */
+
+  /**
+   * bins
+   */
+
+  /**
+   * binLengths
+   */
+
+  /**
+   * @param nx Number of boxes along x.
+   * @param ny Number of boxes along y.
+   * @param nz Number of boxes along z.
+   */
+  constructor(aabbMin, aabbMax, nx, ny, nz) {
+    if (aabbMin === void 0) {
+      aabbMin = new Vec3(100, 100, 100);
+    }
+
+    if (aabbMax === void 0) {
+      aabbMax = new Vec3(-100, -100, -100);
+    }
+
+    if (nx === void 0) {
+      nx = 10;
+    }
+
+    if (ny === void 0) {
+      ny = 10;
+    }
+
+    if (nz === void 0) {
+      nz = 10;
+    }
+
+    super();
+    this.nx = nx;
+    this.ny = ny;
+    this.nz = nz;
+    this.aabbMin = aabbMin;
+    this.aabbMax = aabbMax;
+    const nbins = this.nx * this.ny * this.nz;
+
+    if (nbins <= 0) {
+      throw "GridBroadphase: Each dimension's n must be >0";
+    }
+
+    this.bins = [];
+    this.binLengths = []; // Rather than continually resizing arrays (thrashing the memory), just record length and allow them to grow
+
+    this.bins.length = nbins;
+    this.binLengths.length = nbins;
+
+    for (let i = 0; i < nbins; i++) {
+      this.bins[i] = [];
+      this.binLengths[i] = 0;
+    }
+  }
+  /**
+   * Get all the collision pairs in the physics world
+   */
+
+
+  collisionPairs(world, pairs1, pairs2) {
+    const N = world.bodies.length;
+    const bodies = world.bodies;
+    const max = this.aabbMax;
+    const min = this.aabbMin;
+    const nx = this.nx;
+    const ny = this.ny;
+    const nz = this.nz;
+    const xstep = ny * nz;
+    const ystep = nz;
+    const zstep = 1;
+    const xmax = max.x;
+    const ymax = max.y;
+    const zmax = max.z;
+    const xmin = min.x;
+    const ymin = min.y;
+    const zmin = min.z;
+    const xmult = nx / (xmax - xmin);
+    const ymult = ny / (ymax - ymin);
+    const zmult = nz / (zmax - zmin);
+    const binsizeX = (xmax - xmin) / nx;
+    const binsizeY = (ymax - ymin) / ny;
+    const binsizeZ = (zmax - zmin) / nz;
+    const binRadius = Math.sqrt(binsizeX * binsizeX + binsizeY * binsizeY + binsizeZ * binsizeZ) * 0.5;
+    const types = Shape.types;
+    const SPHERE = types.SPHERE;
+    const PLANE = types.PLANE;
+    types.BOX;
+    types.COMPOUND;
+    types.CONVEXPOLYHEDRON;
+    const bins = this.bins;
+    const binLengths = this.binLengths;
+    const Nbins = this.bins.length; // Reset bins
+
+    for (let i = 0; i !== Nbins; i++) {
+      binLengths[i] = 0;
+    }
+
+    const ceil = Math.ceil;
+
+    function addBoxToBins(x0, y0, z0, x1, y1, z1, bi) {
+      let xoff0 = (x0 - xmin) * xmult | 0;
+      let yoff0 = (y0 - ymin) * ymult | 0;
+      let zoff0 = (z0 - zmin) * zmult | 0;
+      let xoff1 = ceil((x1 - xmin) * xmult);
+      let yoff1 = ceil((y1 - ymin) * ymult);
+      let zoff1 = ceil((z1 - zmin) * zmult);
+
+      if (xoff0 < 0) {
+        xoff0 = 0;
+      } else if (xoff0 >= nx) {
+        xoff0 = nx - 1;
+      }
+
+      if (yoff0 < 0) {
+        yoff0 = 0;
+      } else if (yoff0 >= ny) {
+        yoff0 = ny - 1;
+      }
+
+      if (zoff0 < 0) {
+        zoff0 = 0;
+      } else if (zoff0 >= nz) {
+        zoff0 = nz - 1;
+      }
+
+      if (xoff1 < 0) {
+        xoff1 = 0;
+      } else if (xoff1 >= nx) {
+        xoff1 = nx - 1;
+      }
+
+      if (yoff1 < 0) {
+        yoff1 = 0;
+      } else if (yoff1 >= ny) {
+        yoff1 = ny - 1;
+      }
+
+      if (zoff1 < 0) {
+        zoff1 = 0;
+      } else if (zoff1 >= nz) {
+        zoff1 = nz - 1;
+      }
+
+      xoff0 *= xstep;
+      yoff0 *= ystep;
+      zoff0 *= zstep;
+      xoff1 *= xstep;
+      yoff1 *= ystep;
+      zoff1 *= zstep;
+
+      for (let xoff = xoff0; xoff <= xoff1; xoff += xstep) {
+        for (let yoff = yoff0; yoff <= yoff1; yoff += ystep) {
+          for (let zoff = zoff0; zoff <= zoff1; zoff += zstep) {
+            const idx = xoff + yoff + zoff;
+            bins[idx][binLengths[idx]++] = bi;
+          }
+        }
+      }
+    } // Put all bodies into the bins
+
+
+    for (let i = 0; i !== N; i++) {
+      const bi = bodies[i];
+      const si = bi.shapes[0];
+
+      switch (si.type) {
+        case SPHERE:
+          {
+            const shape = si; // Put in bin
+            // check if overlap with other bins
+
+            const x = bi.position.x;
+            const y = bi.position.y;
+            const z = bi.position.z;
+            const r = shape.radius;
+            addBoxToBins(x - r, y - r, z - r, x + r, y + r, z + r, bi);
+            break;
+          }
+
+        case PLANE:
+          {
+            const shape = si;
+
+            if (shape.worldNormalNeedsUpdate) {
+              shape.computeWorldNormal(bi.quaternion);
+            }
+
+            const planeNormal = shape.worldNormal; //Relative position from origin of plane object to the first bin
+            //Incremented as we iterate through the bins
+
+            const xreset = xmin + binsizeX * 0.5 - bi.position.x;
+            const yreset = ymin + binsizeY * 0.5 - bi.position.y;
+            const zreset = zmin + binsizeZ * 0.5 - bi.position.z;
+            const d = GridBroadphase_collisionPairs_d;
+            d.set(xreset, yreset, zreset);
+
+            for (let xi = 0, xoff = 0; xi !== nx; xi++, xoff += xstep, d.y = yreset, d.x += binsizeX) {
+              for (let yi = 0, yoff = 0; yi !== ny; yi++, yoff += ystep, d.z = zreset, d.y += binsizeY) {
+                for (let zi = 0, zoff = 0; zi !== nz; zi++, zoff += zstep, d.z += binsizeZ) {
+                  if (d.dot(planeNormal) < binRadius) {
+                    const idx = xoff + yoff + zoff;
+                    bins[idx][binLengths[idx]++] = bi;
+                  }
+                }
+              }
+            }
+
+            break;
+          }
+
+        default:
+          {
+            if (bi.aabbNeedsUpdate) {
+              bi.updateAABB();
+            }
+
+            addBoxToBins(bi.aabb.lowerBound.x, bi.aabb.lowerBound.y, bi.aabb.lowerBound.z, bi.aabb.upperBound.x, bi.aabb.upperBound.y, bi.aabb.upperBound.z, bi);
+            break;
+          }
+      }
+    } // Check each bin
+
+
+    for (let i = 0; i !== Nbins; i++) {
+      const binLength = binLengths[i]; //Skip bins with no potential collisions
+
+      if (binLength > 1) {
+        const bin = bins[i]; // Do N^2 broadphase inside
+
+        for (let xi = 0; xi !== binLength; xi++) {
+          const bi = bin[xi];
+
+          for (let yi = 0; yi !== xi; yi++) {
+            const bj = bin[yi];
+
+            if (this.needBroadphaseCollision(bi, bj)) {
+              this.intersectionTest(bi, bj, pairs1, pairs2);
+            }
+          }
+        }
+      }
+    } //	for (let zi = 0, zoff=0; zi < nz; zi++, zoff+= zstep) {
+    //		console.log("layer "+zi);
+    //		for (let yi = 0, yoff=0; yi < ny; yi++, yoff += ystep) {
+    //			const row = '';
+    //			for (let xi = 0, xoff=0; xi < nx; xi++, xoff += xstep) {
+    //				const idx = xoff + yoff + zoff;
+    //				row += ' ' + binLengths[idx];
+    //			}
+    //			console.log(row);
+    //		}
+    //	}
+
+
+    this.makePairsUnique(pairs1, pairs2);
+  }
+
+}
+const GridBroadphase_collisionPairs_d = new Vec3();
+new Vec3();
+
+/**
+ * Naive broadphase implementation, used in lack of better ones.
+ *
+ * The naive broadphase looks at all possible pairs without restriction, therefore it has complexity N^2 _(which is bad)_
+ */
+class NaiveBroadphase extends Broadphase {
+  /**
+   * @todo Remove useless constructor
+   */
+  constructor() {
+    super();
+  }
+  /**
+   * Get all the collision pairs in the physics world
+   */
+
+
+  collisionPairs(world, pairs1, pairs2) {
+    const bodies = world.bodies;
+    const n = bodies.length;
+    let bi;
+    let bj; // Naive N^2 ftw!
+
+    for (let i = 0; i !== n; i++) {
+      for (let j = 0; j !== i; j++) {
+        bi = bodies[i];
+        bj = bodies[j];
+
+        if (!this.needBroadphaseCollision(bi, bj)) {
+          continue;
+        }
+
+        this.intersectionTest(bi, bj, pairs1, pairs2);
+      }
+    }
+  }
+  /**
+   * Returns all the bodies within an AABB.
+   * @param result An array to store resulting bodies in.
+   */
+
+
+  aabbQuery(world, aabb, result) {
+    if (result === void 0) {
+      result = [];
+    }
+
+    for (let i = 0; i < world.bodies.length; i++) {
+      const b = world.bodies[i];
+
+      if (b.aabbNeedsUpdate) {
+        b.updateAABB();
+      } // Ugly hack until Body gets aabb
+
+
+      if (b.aabb.overlaps(aabb)) {
+        result.push(b);
+      }
+    }
+
+    return result;
+  }
+
+}
+
+/**
+ * Storage for Ray casting data
+ */
+class RaycastResult {
+  /**
+   * rayFromWorld
+   */
+
+  /**
+   * rayToWorld
+   */
+
+  /**
+   * hitNormalWorld
+   */
+
+  /**
+   * hitPointWorld
+   */
+
+  /**
+   * hasHit
+   */
+
+  /**
+   * shape
+   */
+
+  /**
+   * body
+   */
+
+  /**
+   * The index of the hit triangle, if the hit shape was a trimesh
+   */
+
+  /**
+   * Distance to the hit. Will be set to -1 if there was no hit
+   */
+
+  /**
+   * If the ray should stop traversing the bodies
+   */
+  constructor() {
+    this.rayFromWorld = new Vec3();
+    this.rayToWorld = new Vec3();
+    this.hitNormalWorld = new Vec3();
+    this.hitPointWorld = new Vec3();
+    this.hasHit = false;
+    this.shape = null;
+    this.body = null;
+    this.hitFaceIndex = -1;
+    this.distance = -1;
+    this.shouldStop = false;
+  }
+  /**
+   * Reset all result data.
+   */
+
+
+  reset() {
+    this.rayFromWorld.setZero();
+    this.rayToWorld.setZero();
+    this.hitNormalWorld.setZero();
+    this.hitPointWorld.setZero();
+    this.hasHit = false;
+    this.shape = null;
+    this.body = null;
+    this.hitFaceIndex = -1;
+    this.distance = -1;
+    this.shouldStop = false;
+  }
+  /**
+   * abort
+   */
+
+
+  abort() {
+    this.shouldStop = true;
+  }
+  /**
+   * Set result data.
+   */
+
+
+  set(rayFromWorld, rayToWorld, hitNormalWorld, hitPointWorld, shape, body, distance) {
+    this.rayFromWorld.copy(rayFromWorld);
+    this.rayToWorld.copy(rayToWorld);
+    this.hitNormalWorld.copy(hitNormalWorld);
+    this.hitPointWorld.copy(hitPointWorld);
+    this.shape = shape;
+    this.body = body;
+    this.distance = distance;
+  }
+
+}
+
+let _Shape$types$SPHERE, _Shape$types$PLANE, _Shape$types$BOX, _Shape$types$CYLINDER, _Shape$types$CONVEXPO, _Shape$types$HEIGHTFI, _Shape$types$TRIMESH;
+
+/**
+ * RAY_MODES
+ */
+const RAY_MODES = {
+  /** CLOSEST */
+  CLOSEST: 1,
+
+  /** ANY */
+  ANY: 2,
+
+  /** ALL */
+  ALL: 4
+};
+/**
+ * RayMode
+ */
+
+_Shape$types$SPHERE = Shape.types.SPHERE;
+_Shape$types$PLANE = Shape.types.PLANE;
+_Shape$types$BOX = Shape.types.BOX;
+_Shape$types$CYLINDER = Shape.types.CYLINDER;
+_Shape$types$CONVEXPO = Shape.types.CONVEXPOLYHEDRON;
+_Shape$types$HEIGHTFI = Shape.types.HEIGHTFIELD;
+_Shape$types$TRIMESH = Shape.types.TRIMESH;
+
+/**
+ * A line in 3D space that intersects bodies and return points.
+ */
+class Ray {
+  /**
+   * from
+   */
+
+  /**
+   * to
+   */
+
+  /**
+   * direction
+   */
+
+  /**
+   * The precision of the ray. Used when checking parallelity etc.
+   * @default 0.0001
+   */
+
+  /**
+   * Set to `false` if you don't want the Ray to take `collisionResponse` flags into account on bodies and shapes.
+   * @default true
+   */
+
+  /**
+   * If set to `true`, the ray skips any hits with normal.dot(rayDirection) < 0.
+   * @default false
+   */
+
+  /**
+   * collisionFilterMask
+   * @default -1
+   */
+
+  /**
+   * collisionFilterGroup
+   * @default -1
+   */
+
+  /**
+   * The intersection mode. Should be Ray.ANY, Ray.ALL or Ray.CLOSEST.
+   * @default RAY.ANY
+   */
+
+  /**
+   * Current result object.
+   */
+
+  /**
+   * Will be set to `true` during intersectWorld() if the ray hit anything.
+   */
+
+  /**
+   * User-provided result callback. Will be used if mode is Ray.ALL.
+   */
+
+  /**
+   * CLOSEST
+   */
+
+  /**
+   * ANY
+   */
+
+  /**
+   * ALL
+   */
+  get [_Shape$types$SPHERE]() {
+    return this._intersectSphere;
+  }
+
+  get [_Shape$types$PLANE]() {
+    return this._intersectPlane;
+  }
+
+  get [_Shape$types$BOX]() {
+    return this._intersectBox;
+  }
+
+  get [_Shape$types$CYLINDER]() {
+    return this._intersectConvex;
+  }
+
+  get [_Shape$types$CONVEXPO]() {
+    return this._intersectConvex;
+  }
+
+  get [_Shape$types$HEIGHTFI]() {
+    return this._intersectHeightfield;
+  }
+
+  get [_Shape$types$TRIMESH]() {
+    return this._intersectTrimesh;
+  }
+
+  constructor(from, to) {
+    if (from === void 0) {
+      from = new Vec3();
+    }
+
+    if (to === void 0) {
+      to = new Vec3();
+    }
+
+    this.from = from.clone();
+    this.to = to.clone();
+    this.direction = new Vec3();
+    this.precision = 0.0001;
+    this.checkCollisionResponse = true;
+    this.skipBackfaces = false;
+    this.collisionFilterMask = -1;
+    this.collisionFilterGroup = -1;
+    this.mode = Ray.ANY;
+    this.result = new RaycastResult();
+    this.hasHit = false;
+
+    this.callback = result => {};
+  }
+  /**
+   * Do itersection against all bodies in the given World.
+   * @return True if the ray hit anything, otherwise false.
+   */
+
+
+  intersectWorld(world, options) {
+    this.mode = options.mode || Ray.ANY;
+    this.result = options.result || new RaycastResult();
+    this.skipBackfaces = !!options.skipBackfaces;
+    this.collisionFilterMask = typeof options.collisionFilterMask !== 'undefined' ? options.collisionFilterMask : -1;
+    this.collisionFilterGroup = typeof options.collisionFilterGroup !== 'undefined' ? options.collisionFilterGroup : -1;
+    this.checkCollisionResponse = typeof options.checkCollisionResponse !== 'undefined' ? options.checkCollisionResponse : true;
+
+    if (options.from) {
+      this.from.copy(options.from);
+    }
+
+    if (options.to) {
+      this.to.copy(options.to);
+    }
+
+    this.callback = options.callback || (() => {});
+
+    this.hasHit = false;
+    this.result.reset();
+    this.updateDirection();
+    this.getAABB(tmpAABB$1);
+    tmpArray.length = 0;
+    world.broadphase.aabbQuery(world, tmpAABB$1, tmpArray);
+    this.intersectBodies(tmpArray);
+    return this.hasHit;
+  }
+  /**
+   * Shoot a ray at a body, get back information about the hit.
+   * @deprecated @param result set the result property of the Ray instead.
+   */
+
+
+  intersectBody(body, result) {
+    if (result) {
+      this.result = result;
+      this.updateDirection();
+    }
+
+    const checkCollisionResponse = this.checkCollisionResponse;
+
+    if (checkCollisionResponse && !body.collisionResponse) {
+      return;
+    }
+
+    if ((this.collisionFilterGroup & body.collisionFilterMask) === 0 || (body.collisionFilterGroup & this.collisionFilterMask) === 0) {
+      return;
+    }
+
+    const xi = intersectBody_xi;
+    const qi = intersectBody_qi;
+
+    for (let i = 0, N = body.shapes.length; i < N; i++) {
+      const shape = body.shapes[i];
+
+      if (checkCollisionResponse && !shape.collisionResponse) {
+        continue; // Skip
+      }
+
+      body.quaternion.mult(body.shapeOrientations[i], qi);
+      body.quaternion.vmult(body.shapeOffsets[i], xi);
+      xi.vadd(body.position, xi);
+      this.intersectShape(shape, qi, xi, body);
+
+      if (this.result.shouldStop) {
+        break;
+      }
+    }
+  }
+  /**
+   * Shoot a ray at an array bodies, get back information about the hit.
+   * @param bodies An array of Body objects.
+   * @deprecated @param result set the result property of the Ray instead.
+   *
+   */
+
+
+  intersectBodies(bodies, result) {
+    if (result) {
+      this.result = result;
+      this.updateDirection();
+    }
+
+    for (let i = 0, l = bodies.length; !this.result.shouldStop && i < l; i++) {
+      this.intersectBody(bodies[i]);
+    }
+  }
+  /**
+   * Updates the direction vector.
+   */
+
+
+  updateDirection() {
+    this.to.vsub(this.from, this.direction);
+    this.direction.normalize();
+  }
+
+  intersectShape(shape, quat, position, body) {
+    const from = this.from; // Checking boundingSphere
+
+    const distance = distanceFromIntersection(from, this.direction, position);
+
+    if (distance > shape.boundingSphereRadius) {
+      return;
+    }
+
+    const intersectMethod = this[shape.type];
+
+    if (intersectMethod) {
+      intersectMethod.call(this, shape, quat, position, body, shape);
+    }
+  }
+
+  _intersectBox(box, quat, position, body, reportedShape) {
+    return this._intersectConvex(box.convexPolyhedronRepresentation, quat, position, body, reportedShape);
+  }
+
+  _intersectPlane(shape, quat, position, body, reportedShape) {
+    const from = this.from;
+    const to = this.to;
+    const direction = this.direction; // Get plane normal
+
+    const worldNormal = new Vec3(0, 0, 1);
+    quat.vmult(worldNormal, worldNormal);
+    const len = new Vec3();
+    from.vsub(position, len);
+    const planeToFrom = len.dot(worldNormal);
+    to.vsub(position, len);
+    const planeToTo = len.dot(worldNormal);
+
+    if (planeToFrom * planeToTo > 0) {
+      // "from" and "to" are on the same side of the plane... bail out
+      return;
+    }
+
+    if (from.distanceTo(to) < planeToFrom) {
+      return;
+    }
+
+    const n_dot_dir = worldNormal.dot(direction);
+
+    if (Math.abs(n_dot_dir) < this.precision) {
+      // No intersection
+      return;
+    }
+
+    const planePointToFrom = new Vec3();
+    const dir_scaled_with_t = new Vec3();
+    const hitPointWorld = new Vec3();
+    from.vsub(position, planePointToFrom);
+    const t = -worldNormal.dot(planePointToFrom) / n_dot_dir;
+    direction.scale(t, dir_scaled_with_t);
+    from.vadd(dir_scaled_with_t, hitPointWorld);
+    this.reportIntersection(worldNormal, hitPointWorld, reportedShape, body, -1);
+  }
+  /**
+   * Get the world AABB of the ray.
+   */
+
+
+  getAABB(aabb) {
+    const {
+      lowerBound,
+      upperBound
+    } = aabb;
+    const to = this.to;
+    const from = this.from;
+    lowerBound.x = Math.min(to.x, from.x);
+    lowerBound.y = Math.min(to.y, from.y);
+    lowerBound.z = Math.min(to.z, from.z);
+    upperBound.x = Math.max(to.x, from.x);
+    upperBound.y = Math.max(to.y, from.y);
+    upperBound.z = Math.max(to.z, from.z);
+  }
+
+  _intersectHeightfield(shape, quat, position, body, reportedShape) {
+    shape.data;
+    shape.elementSize; // Convert the ray to local heightfield coordinates
+
+    const localRay = intersectHeightfield_localRay; //new Ray(this.from, this.to);
+
+    localRay.from.copy(this.from);
+    localRay.to.copy(this.to);
+    Transform.pointToLocalFrame(position, quat, localRay.from, localRay.from);
+    Transform.pointToLocalFrame(position, quat, localRay.to, localRay.to);
+    localRay.updateDirection(); // Get the index of the data points to test against
+
+    const index = intersectHeightfield_index;
+    let iMinX;
+    let iMinY;
+    let iMaxX;
+    let iMaxY; // Set to max
+
+    iMinX = iMinY = 0;
+    iMaxX = iMaxY = shape.data.length - 1;
+    const aabb = new AABB();
+    localRay.getAABB(aabb);
+    shape.getIndexOfPosition(aabb.lowerBound.x, aabb.lowerBound.y, index, true);
+    iMinX = Math.max(iMinX, index[0]);
+    iMinY = Math.max(iMinY, index[1]);
+    shape.getIndexOfPosition(aabb.upperBound.x, aabb.upperBound.y, index, true);
+    iMaxX = Math.min(iMaxX, index[0] + 1);
+    iMaxY = Math.min(iMaxY, index[1] + 1);
+
+    for (let i = iMinX; i < iMaxX; i++) {
+      for (let j = iMinY; j < iMaxY; j++) {
+        if (this.result.shouldStop) {
+          return;
+        }
+
+        shape.getAabbAtIndex(i, j, aabb);
+
+        if (!aabb.overlapsRay(localRay)) {
+          continue;
+        } // Lower triangle
+
+
+        shape.getConvexTrianglePillar(i, j, false);
+        Transform.pointToWorldFrame(position, quat, shape.pillarOffset, worldPillarOffset);
+
+        this._intersectConvex(shape.pillarConvex, quat, worldPillarOffset, body, reportedShape, intersectConvexOptions);
+
+        if (this.result.shouldStop) {
+          return;
+        } // Upper triangle
+
+
+        shape.getConvexTrianglePillar(i, j, true);
+        Transform.pointToWorldFrame(position, quat, shape.pillarOffset, worldPillarOffset);
+
+        this._intersectConvex(shape.pillarConvex, quat, worldPillarOffset, body, reportedShape, intersectConvexOptions);
+      }
+    }
+  }
+
+  _intersectSphere(sphere, quat, position, body, reportedShape) {
+    const from = this.from;
+    const to = this.to;
+    const r = sphere.radius;
+    const a = (to.x - from.x) ** 2 + (to.y - from.y) ** 2 + (to.z - from.z) ** 2;
+    const b = 2 * ((to.x - from.x) * (from.x - position.x) + (to.y - from.y) * (from.y - position.y) + (to.z - from.z) * (from.z - position.z));
+    const c = (from.x - position.x) ** 2 + (from.y - position.y) ** 2 + (from.z - position.z) ** 2 - r ** 2;
+    const delta = b ** 2 - 4 * a * c;
+    const intersectionPoint = Ray_intersectSphere_intersectionPoint;
+    const normal = Ray_intersectSphere_normal;
+
+    if (delta < 0) {
+      // No intersection
+      return;
+    } else if (delta === 0) {
+      // single intersection point
+      from.lerp(to, delta, intersectionPoint);
+      intersectionPoint.vsub(position, normal);
+      normal.normalize();
+      this.reportIntersection(normal, intersectionPoint, reportedShape, body, -1);
+    } else {
+      const d1 = (-b - Math.sqrt(delta)) / (2 * a);
+      const d2 = (-b + Math.sqrt(delta)) / (2 * a);
+
+      if (d1 >= 0 && d1 <= 1) {
+        from.lerp(to, d1, intersectionPoint);
+        intersectionPoint.vsub(position, normal);
+        normal.normalize();
+        this.reportIntersection(normal, intersectionPoint, reportedShape, body, -1);
+      }
+
+      if (this.result.shouldStop) {
+        return;
+      }
+
+      if (d2 >= 0 && d2 <= 1) {
+        from.lerp(to, d2, intersectionPoint);
+        intersectionPoint.vsub(position, normal);
+        normal.normalize();
+        this.reportIntersection(normal, intersectionPoint, reportedShape, body, -1);
+      }
+    }
+  }
+
+  _intersectConvex(shape, quat, position, body, reportedShape, options) {
+    intersectConvex_minDistNormal;
+    const normal = intersectConvex_normal;
+    const vector = intersectConvex_vector;
+    intersectConvex_minDistIntersect;
+    const faceList = options && options.faceList || null; // Checking faces
+
+    const faces = shape.faces;
+    const vertices = shape.vertices;
+    const normals = shape.faceNormals;
+    const direction = this.direction;
+    const from = this.from;
+    const to = this.to;
+    const fromToDistance = from.distanceTo(to);
+    const Nfaces = faceList ? faceList.length : faces.length;
+    const result = this.result;
+
+    for (let j = 0; !result.shouldStop && j < Nfaces; j++) {
+      const fi = faceList ? faceList[j] : j;
+      const face = faces[fi];
+      const faceNormal = normals[fi];
+      const q = quat;
+      const x = position; // determine if ray intersects the plane of the face
+      // note: this works regardless of the direction of the face normal
+      // Get plane point in world coordinates...
+
+      vector.copy(vertices[face[0]]);
+      q.vmult(vector, vector);
+      vector.vadd(x, vector); // ...but make it relative to the ray from. We'll fix this later.
+
+      vector.vsub(from, vector); // Get plane normal
+
+      q.vmult(faceNormal, normal); // If this dot product is negative, we have something interesting
+
+      const dot = direction.dot(normal); // Bail out if ray and plane are parallel
+
+      if (Math.abs(dot) < this.precision) {
+        continue;
+      } // calc distance to plane
+
+
+      const scalar = normal.dot(vector) / dot; // if negative distance, then plane is behind ray
+
+      if (scalar < 0) {
+        continue;
+      } // if (dot < 0) {
+      // Intersection point is from + direction * scalar
+
+
+      direction.scale(scalar, intersectPoint);
+      intersectPoint.vadd(from, intersectPoint); // a is the point we compare points b and c with.
+
+      a.copy(vertices[face[0]]);
+      q.vmult(a, a);
+      x.vadd(a, a);
+
+      for (let i = 1; !result.shouldStop && i < face.length - 1; i++) {
+        // Transform 3 vertices to world coords
+        b.copy(vertices[face[i]]);
+        c.copy(vertices[face[i + 1]]);
+        q.vmult(b, b);
+        q.vmult(c, c);
+        x.vadd(b, b);
+        x.vadd(c, c);
+        const distance = intersectPoint.distanceTo(from);
+
+        if (!(Ray.pointInTriangle(intersectPoint, a, b, c) || Ray.pointInTriangle(intersectPoint, b, a, c)) || distance > fromToDistance) {
+          continue;
+        }
+
+        this.reportIntersection(normal, intersectPoint, reportedShape, body, fi);
+      } // }
+
+    }
+  }
+  /**
+   * @todo Optimize by transforming the world to local space first.
+   * @todo Use Octree lookup
+   */
+
+
+  _intersectTrimesh(mesh, quat, position, body, reportedShape, options) {
+    const normal = intersectTrimesh_normal;
+    const triangles = intersectTrimesh_triangles;
+    const treeTransform = intersectTrimesh_treeTransform;
+    const vector = intersectConvex_vector;
+    const localDirection = intersectTrimesh_localDirection;
+    const localFrom = intersectTrimesh_localFrom;
+    const localTo = intersectTrimesh_localTo;
+    const worldIntersectPoint = intersectTrimesh_worldIntersectPoint;
+    const worldNormal = intersectTrimesh_worldNormal; // Checking faces
+
+    const indices = mesh.indices;
+    mesh.vertices; // const normals = mesh.faceNormals
+
+    const from = this.from;
+    const to = this.to;
+    const direction = this.direction;
+    treeTransform.position.copy(position);
+    treeTransform.quaternion.copy(quat); // Transform ray to local space!
+
+    Transform.vectorToLocalFrame(position, quat, direction, localDirection);
+    Transform.pointToLocalFrame(position, quat, from, localFrom);
+    Transform.pointToLocalFrame(position, quat, to, localTo);
+    localTo.x *= mesh.scale.x;
+    localTo.y *= mesh.scale.y;
+    localTo.z *= mesh.scale.z;
+    localFrom.x *= mesh.scale.x;
+    localFrom.y *= mesh.scale.y;
+    localFrom.z *= mesh.scale.z;
+    localTo.vsub(localFrom, localDirection);
+    localDirection.normalize();
+    const fromToDistanceSquared = localFrom.distanceSquared(localTo);
+    mesh.tree.rayQuery(this, treeTransform, triangles);
+
+    for (let i = 0, N = triangles.length; !this.result.shouldStop && i !== N; i++) {
+      const trianglesIndex = triangles[i];
+      mesh.getNormal(trianglesIndex, normal); // determine if ray intersects the plane of the face
+      // note: this works regardless of the direction of the face normal
+      // Get plane point in world coordinates...
+
+      mesh.getVertex(indices[trianglesIndex * 3], a); // ...but make it relative to the ray from. We'll fix this later.
+
+      a.vsub(localFrom, vector); // If this dot product is negative, we have something interesting
+
+      const dot = localDirection.dot(normal); // Bail out if ray and plane are parallel
+      // if (Math.abs( dot ) < this.precision){
+      //     continue;
+      // }
+      // calc distance to plane
+
+      const scalar = normal.dot(vector) / dot; // if negative distance, then plane is behind ray
+
+      if (scalar < 0) {
+        continue;
+      } // Intersection point is from + direction * scalar
+
+
+      localDirection.scale(scalar, intersectPoint);
+      intersectPoint.vadd(localFrom, intersectPoint); // Get triangle vertices
+
+      mesh.getVertex(indices[trianglesIndex * 3 + 1], b);
+      mesh.getVertex(indices[trianglesIndex * 3 + 2], c);
+      const squaredDistance = intersectPoint.distanceSquared(localFrom);
+
+      if (!(Ray.pointInTriangle(intersectPoint, b, a, c) || Ray.pointInTriangle(intersectPoint, a, b, c)) || squaredDistance > fromToDistanceSquared) {
+        continue;
+      } // transform intersectpoint and normal to world
+
+
+      Transform.vectorToWorldFrame(quat, normal, worldNormal);
+      Transform.pointToWorldFrame(position, quat, intersectPoint, worldIntersectPoint);
+      this.reportIntersection(worldNormal, worldIntersectPoint, reportedShape, body, trianglesIndex);
+    }
+
+    triangles.length = 0;
+  }
+  /**
+   * @return True if the intersections should continue
+   */
+
+
+  reportIntersection(normal, hitPointWorld, shape, body, hitFaceIndex) {
+    const from = this.from;
+    const to = this.to;
+    const distance = from.distanceTo(hitPointWorld);
+    const result = this.result; // Skip back faces?
+
+    if (this.skipBackfaces && normal.dot(this.direction) > 0) {
+      return;
+    }
+
+    result.hitFaceIndex = typeof hitFaceIndex !== 'undefined' ? hitFaceIndex : -1;
+
+    switch (this.mode) {
+      case Ray.ALL:
+        this.hasHit = true;
+        result.set(from, to, normal, hitPointWorld, shape, body, distance);
+        result.hasHit = true;
+        this.callback(result);
+        break;
+
+      case Ray.CLOSEST:
+        // Store if closer than current closest
+        if (distance < result.distance || !result.hasHit) {
+          this.hasHit = true;
+          result.hasHit = true;
+          result.set(from, to, normal, hitPointWorld, shape, body, distance);
+        }
+
+        break;
+
+      case Ray.ANY:
+        // Report and stop.
+        this.hasHit = true;
+        result.hasHit = true;
+        result.set(from, to, normal, hitPointWorld, shape, body, distance);
+        result.shouldStop = true;
+        break;
+    }
+  }
+  /**
+   * As per "Barycentric Technique" as named
+   * {@link https://www.blackpawn.com/texts/pointinpoly/default.html here} but without the division
+   */
+
+
+  static pointInTriangle(p, a, b, c) {
+    c.vsub(a, v0);
+    b.vsub(a, v1);
+    p.vsub(a, v2);
+    const dot00 = v0.dot(v0);
+    const dot01 = v0.dot(v1);
+    const dot02 = v0.dot(v2);
+    const dot11 = v1.dot(v1);
+    const dot12 = v1.dot(v2);
+    let u;
+    let v;
+    return (u = dot11 * dot02 - dot01 * dot12) >= 0 && (v = dot00 * dot12 - dot01 * dot02) >= 0 && u + v < dot00 * dot11 - dot01 * dot01;
+  }
+
+}
+Ray.CLOSEST = RAY_MODES.CLOSEST;
+Ray.ANY = RAY_MODES.ANY;
+Ray.ALL = RAY_MODES.ALL;
+const tmpAABB$1 = new AABB();
+const tmpArray = [];
+const v1 = new Vec3();
+const v2 = new Vec3();
+const intersectBody_xi = new Vec3();
+const intersectBody_qi = new Quaternion();
+const intersectPoint = new Vec3();
+const a = new Vec3();
+const b = new Vec3();
+const c = new Vec3();
+new Vec3();
+new RaycastResult();
+const intersectConvexOptions = {
+  faceList: [0]
+};
+const worldPillarOffset = new Vec3();
+const intersectHeightfield_localRay = new Ray();
+const intersectHeightfield_index = [];
+const Ray_intersectSphere_intersectionPoint = new Vec3();
+const Ray_intersectSphere_normal = new Vec3();
+const intersectConvex_normal = new Vec3();
+const intersectConvex_minDistNormal = new Vec3();
+const intersectConvex_minDistIntersect = new Vec3();
+const intersectConvex_vector = new Vec3();
+const intersectTrimesh_normal = new Vec3();
+const intersectTrimesh_localDirection = new Vec3();
+const intersectTrimesh_localFrom = new Vec3();
+const intersectTrimesh_localTo = new Vec3();
+const intersectTrimesh_worldNormal = new Vec3();
+const intersectTrimesh_worldIntersectPoint = new Vec3();
+new AABB();
+const intersectTrimesh_triangles = [];
+const intersectTrimesh_treeTransform = new Transform();
+const v0 = new Vec3();
+const intersect = new Vec3();
+
+function distanceFromIntersection(from, direction, position) {
+  // v0 is vector from from to position
+  position.vsub(from, v0);
+  const dot = v0.dot(direction); // intersect = direction*dot + from
+
+  direction.scale(dot, intersect);
+  intersect.vadd(from, intersect);
+  const distance = position.distanceTo(intersect);
+  return distance;
+}
+
+/**
+ * Sweep and prune broadphase along one axis.
+ */
+class SAPBroadphase extends Broadphase {
+  /**
+   * List of bodies currently in the broadphase.
+   */
+
+  /**
+   * The world to search in.
+   */
+
+  /**
+   * Axis to sort the bodies along.
+   * Set to 0 for x axis, and 1 for y axis.
+   * For best performance, pick the axis where bodies are most distributed.
+   */
+
+  /**
+   * Check if the bounds of two bodies overlap, along the given SAP axis.
+   */
+  static checkBounds(bi, bj, axisIndex) {
+    let biPos;
+    let bjPos;
+
+    if (axisIndex === 0) {
+      biPos = bi.position.x;
+      bjPos = bj.position.x;
+    } else if (axisIndex === 1) {
+      biPos = bi.position.y;
+      bjPos = bj.position.y;
+    } else if (axisIndex === 2) {
+      biPos = bi.position.z;
+      bjPos = bj.position.z;
+    }
+
+    const ri = bi.boundingRadius,
+          rj = bj.boundingRadius,
+          boundA2 = biPos + ri,
+          boundB1 = bjPos - rj;
+    return boundB1 < boundA2;
+  } // Note: these are identical, save for x/y/z lowerbound
+
+  /**
+   * insertionSortX
+   */
+
+
+  static insertionSortX(a) {
+    for (let i = 1, l = a.length; i < l; i++) {
+      const v = a[i];
+      let j;
+
+      for (j = i - 1; j >= 0; j--) {
+        if (a[j].aabb.lowerBound.x <= v.aabb.lowerBound.x) {
+          break;
+        }
+
+        a[j + 1] = a[j];
+      }
+
+      a[j + 1] = v;
+    }
+
+    return a;
+  }
+  /**
+   * insertionSortY
+   */
+
+
+  static insertionSortY(a) {
+    for (let i = 1, l = a.length; i < l; i++) {
+      const v = a[i];
+      let j;
+
+      for (j = i - 1; j >= 0; j--) {
+        if (a[j].aabb.lowerBound.y <= v.aabb.lowerBound.y) {
+          break;
+        }
+
+        a[j + 1] = a[j];
+      }
+
+      a[j + 1] = v;
+    }
+
+    return a;
+  }
+  /**
+   * insertionSortZ
+   */
+
+
+  static insertionSortZ(a) {
+    for (let i = 1, l = a.length; i < l; i++) {
+      const v = a[i];
+      let j;
+
+      for (j = i - 1; j >= 0; j--) {
+        if (a[j].aabb.lowerBound.z <= v.aabb.lowerBound.z) {
+          break;
+        }
+
+        a[j + 1] = a[j];
+      }
+
+      a[j + 1] = v;
+    }
+
+    return a;
+  }
+
+  constructor(world) {
+    super();
+    this.axisList = [];
+    this.world = null;
+    this.axisIndex = 0;
+    const axisList = this.axisList;
+
+    this._addBodyHandler = event => {
+      axisList.push(event.body);
+    };
+
+    this._removeBodyHandler = event => {
+      const idx = axisList.indexOf(event.body);
+
+      if (idx !== -1) {
+        axisList.splice(idx, 1);
+      }
+    };
+
+    if (world) {
+      this.setWorld(world);
+    }
+  }
+  /**
+   * Change the world
+   */
+
+
+  setWorld(world) {
+    // Clear the old axis array
+    this.axisList.length = 0; // Add all bodies from the new world
+
+    for (let i = 0; i < world.bodies.length; i++) {
+      this.axisList.push(world.bodies[i]);
+    } // Remove old handlers, if any
+
+
+    world.removeEventListener('addBody', this._addBodyHandler);
+    world.removeEventListener('removeBody', this._removeBodyHandler); // Add handlers to update the list of bodies.
+
+    world.addEventListener('addBody', this._addBodyHandler);
+    world.addEventListener('removeBody', this._removeBodyHandler);
+    this.world = world;
+    this.dirty = true;
+  }
+  /**
+   * Collect all collision pairs
+   */
+
+
+  collisionPairs(world, p1, p2) {
+    const bodies = this.axisList;
+    const N = bodies.length;
+    const axisIndex = this.axisIndex;
+    let i;
+    let j;
+
+    if (this.dirty) {
+      this.sortList();
+      this.dirty = false;
+    } // Look through the list
+
+
+    for (i = 0; i !== N; i++) {
+      const bi = bodies[i];
+
+      for (j = i + 1; j < N; j++) {
+        const bj = bodies[j];
+
+        if (!this.needBroadphaseCollision(bi, bj)) {
+          continue;
+        }
+
+        if (!SAPBroadphase.checkBounds(bi, bj, axisIndex)) {
+          break;
+        }
+
+        this.intersectionTest(bi, bj, p1, p2);
+      }
+    }
+  }
+
+  sortList() {
+    const axisList = this.axisList;
+    const axisIndex = this.axisIndex;
+    const N = axisList.length; // Update AABBs
+
+    for (let i = 0; i !== N; i++) {
+      const bi = axisList[i];
+
+      if (bi.aabbNeedsUpdate) {
+        bi.updateAABB();
+      }
+    } // Sort the list
+
+
+    if (axisIndex === 0) {
+      SAPBroadphase.insertionSortX(axisList);
+    } else if (axisIndex === 1) {
+      SAPBroadphase.insertionSortY(axisList);
+    } else if (axisIndex === 2) {
+      SAPBroadphase.insertionSortZ(axisList);
+    }
+  }
+  /**
+   * Computes the variance of the body positions and estimates the best axis to use.
+   * Will automatically set property `axisIndex`.
+   */
+
+
+  autoDetectAxis() {
+    let sumX = 0;
+    let sumX2 = 0;
+    let sumY = 0;
+    let sumY2 = 0;
+    let sumZ = 0;
+    let sumZ2 = 0;
+    const bodies = this.axisList;
+    const N = bodies.length;
+    const invN = 1 / N;
+
+    for (let i = 0; i !== N; i++) {
+      const b = bodies[i];
+      const centerX = b.position.x;
+      sumX += centerX;
+      sumX2 += centerX * centerX;
+      const centerY = b.position.y;
+      sumY += centerY;
+      sumY2 += centerY * centerY;
+      const centerZ = b.position.z;
+      sumZ += centerZ;
+      sumZ2 += centerZ * centerZ;
+    }
+
+    const varianceX = sumX2 - sumX * sumX * invN;
+    const varianceY = sumY2 - sumY * sumY * invN;
+    const varianceZ = sumZ2 - sumZ * sumZ * invN;
+
+    if (varianceX > varianceY) {
+      if (varianceX > varianceZ) {
+        this.axisIndex = 0;
+      } else {
+        this.axisIndex = 2;
+      }
+    } else if (varianceY > varianceZ) {
+      this.axisIndex = 1;
+    } else {
+      this.axisIndex = 2;
+    }
+  }
+  /**
+   * Returns all the bodies within an AABB.
+   * @param result An array to store resulting bodies in.
+   */
+
+
+  aabbQuery(world, aabb, result) {
+    if (result === void 0) {
+      result = [];
+    }
+
+    if (this.dirty) {
+      this.sortList();
+      this.dirty = false;
+    }
+
+    const axisIndex = this.axisIndex;
+    let axis = 'x';
+
+    if (axisIndex === 1) {
+      axis = 'y';
+    }
+
+    if (axisIndex === 2) {
+      axis = 'z';
+    }
+
+    const axisList = this.axisList;
+    aabb.lowerBound[axis];
+    aabb.upperBound[axis];
+
+    for (let i = 0; i < axisList.length; i++) {
+      const b = axisList[i];
+
+      if (b.aabbNeedsUpdate) {
+        b.updateAABB();
+      }
+
+      if (b.aabb.overlaps(aabb)) {
+        result.push(b);
+      }
+    }
+
+    return result;
+  }
+
+}
+
+class Utils {
+  /**
+   * Extend an options object with default values.
+   * @param options The options object. May be falsy: in this case, a new object is created and returned.
+   * @param defaults An object containing default values.
+   * @return The modified options object.
+   */
+  static defaults(options, defaults) {
+    if (options === void 0) {
+      options = {};
+    }
+
+    for (let key in defaults) {
+      if (!(key in options)) {
+        options[key] = defaults[key];
+      }
+    }
+
+    return options;
+  }
+
+}
+
+/**
+ * Constraint base class
+ */
+class Constraint {
+  /**
+   * Equations to be solved in this constraint.
+   */
+
+  /**
+   * Body A.
+   */
+
+  /**
+   * Body B.
+   */
+
+  /**
+   * Set to false if you don't want the bodies to collide when they are connected.
+   */
+  constructor(bodyA, bodyB, options) {
+    if (options === void 0) {
+      options = {};
+    }
+
+    options = Utils.defaults(options, {
+      collideConnected: true,
+      wakeUpBodies: true
+    });
+    this.equations = [];
+    this.bodyA = bodyA;
+    this.bodyB = bodyB;
+    this.id = Constraint.idCounter++;
+    this.collideConnected = options.collideConnected;
+
+    if (options.wakeUpBodies) {
+      if (bodyA) {
+        bodyA.wakeUp();
+      }
+
+      if (bodyB) {
+        bodyB.wakeUp();
+      }
+    }
+  }
+  /**
+   * Update all the equations with data.
+   */
+
+
+  update() {
+    throw new Error('method update() not implmemented in this Constraint subclass!');
+  }
+  /**
+   * Enables all equations in the constraint.
+   */
+
+
+  enable() {
+    const eqs = this.equations;
+
+    for (let i = 0; i < eqs.length; i++) {
+      eqs[i].enabled = true;
+    }
+  }
+  /**
+   * Disables all equations in the constraint.
+   */
+
+
+  disable() {
+    const eqs = this.equations;
+
+    for (let i = 0; i < eqs.length; i++) {
+      eqs[i].enabled = false;
+    }
+  }
+
+}
+Constraint.idCounter = 0;
+
+/**
+ * An element containing 6 entries, 3 spatial and 3 rotational degrees of freedom.
+ */
+
+class JacobianElement {
+  /**
+   * spatial
+   */
+
+  /**
+   * rotational
+   */
+  constructor() {
+    this.spatial = new Vec3();
+    this.rotational = new Vec3();
+  }
+  /**
+   * Multiply with other JacobianElement
+   */
+
+
+  multiplyElement(element) {
+    return element.spatial.dot(this.spatial) + element.rotational.dot(this.rotational);
+  }
+  /**
+   * Multiply with two vectors
+   */
+
+
+  multiplyVectors(spatial, rotational) {
+    return spatial.dot(this.spatial) + rotational.dot(this.rotational);
+  }
+
+}
+
+/**
+ * Equation base class.
+ *
+ * `a`, `b` and `eps` are {@link https://www8.cs.umu.se/kurser/5DV058/VT15/lectures/SPOOKlabnotes.pdf SPOOK} parameters that default to `0.0`. See {@link https://github.com/schteppe/cannon.js/issues/238#issuecomment-147172327 this exchange} for more details on Cannon's physics implementation.
+ */
+class Equation {
+  /**
+   * Minimum (read: negative max) force to be applied by the constraint.
+   */
+
+  /**
+   * Maximum (read: positive max) force to be applied by the constraint.
+   */
+
+  /**
+   * SPOOK parameter
+   */
+
+  /**
+   * SPOOK parameter
+   */
+
+  /**
+   * SPOOK parameter
+   */
+
+  /**
+   * A number, proportional to the force added to the bodies.
+   */
+  constructor(bi, bj, minForce, maxForce) {
+    if (minForce === void 0) {
+      minForce = -1e6;
+    }
+
+    if (maxForce === void 0) {
+      maxForce = 1e6;
+    }
+
+    this.id = Equation.idCounter++;
+    this.minForce = minForce;
+    this.maxForce = maxForce;
+    this.bi = bi;
+    this.bj = bj;
+    this.a = 0.0; // SPOOK parameter
+
+    this.b = 0.0; // SPOOK parameter
+
+    this.eps = 0.0; // SPOOK parameter
+
+    this.jacobianElementA = new JacobianElement();
+    this.jacobianElementB = new JacobianElement();
+    this.enabled = true;
+    this.multiplier = 0;
+    this.setSpookParams(1e7, 4, 1 / 60); // Set typical spook params
+  }
+  /**
+   * Recalculates a, b, and eps.
+   *
+   * The Equation constructor sets typical SPOOK parameters as such:
+   * * `stiffness` = 1e7
+   * * `relaxation` = 4
+   * * `timeStep`= 1 / 60, _note the hardcoded refresh rate._
+   */
+
+
+  setSpookParams(stiffness, relaxation, timeStep) {
+    const d = relaxation;
+    const k = stiffness;
+    const h = timeStep;
+    this.a = 4.0 / (h * (1 + 4 * d));
+    this.b = 4.0 * d / (1 + 4 * d);
+    this.eps = 4.0 / (h * h * k * (1 + 4 * d));
+  }
+  /**
+   * Computes the right hand side of the SPOOK equation
+   */
+
+
+  computeB(a, b, h) {
+    const GW = this.computeGW();
+    const Gq = this.computeGq();
+    const GiMf = this.computeGiMf();
+    return -Gq * a - GW * b - GiMf * h;
+  }
+  /**
+   * Computes G*q, where q are the generalized body coordinates
+   */
+
+
+  computeGq() {
+    const GA = this.jacobianElementA;
+    const GB = this.jacobianElementB;
+    const bi = this.bi;
+    const bj = this.bj;
+    const xi = bi.position;
+    const xj = bj.position;
+    return GA.spatial.dot(xi) + GB.spatial.dot(xj);
+  }
+  /**
+   * Computes G*W, where W are the body velocities
+   */
+
+
+  computeGW() {
+    const GA = this.jacobianElementA;
+    const GB = this.jacobianElementB;
+    const bi = this.bi;
+    const bj = this.bj;
+    const vi = bi.velocity;
+    const vj = bj.velocity;
+    const wi = bi.angularVelocity;
+    const wj = bj.angularVelocity;
+    return GA.multiplyVectors(vi, wi) + GB.multiplyVectors(vj, wj);
+  }
+  /**
+   * Computes G*Wlambda, where W are the body velocities
+   */
+
+
+  computeGWlambda() {
+    const GA = this.jacobianElementA;
+    const GB = this.jacobianElementB;
+    const bi = this.bi;
+    const bj = this.bj;
+    const vi = bi.vlambda;
+    const vj = bj.vlambda;
+    const wi = bi.wlambda;
+    const wj = bj.wlambda;
+    return GA.multiplyVectors(vi, wi) + GB.multiplyVectors(vj, wj);
+  }
+  /**
+   * Computes G*inv(M)*f, where M is the mass matrix with diagonal blocks for each body, and f are the forces on the bodies.
+   */
+
+
+  computeGiMf() {
+    const GA = this.jacobianElementA;
+    const GB = this.jacobianElementB;
+    const bi = this.bi;
+    const bj = this.bj;
+    const fi = bi.force;
+    const ti = bi.torque;
+    const fj = bj.force;
+    const tj = bj.torque;
+    const invMassi = bi.invMassSolve;
+    const invMassj = bj.invMassSolve;
+    fi.scale(invMassi, iMfi);
+    fj.scale(invMassj, iMfj);
+    bi.invInertiaWorldSolve.vmult(ti, invIi_vmult_taui);
+    bj.invInertiaWorldSolve.vmult(tj, invIj_vmult_tauj);
+    return GA.multiplyVectors(iMfi, invIi_vmult_taui) + GB.multiplyVectors(iMfj, invIj_vmult_tauj);
+  }
+  /**
+   * Computes G*inv(M)*G'
+   */
+
+
+  computeGiMGt() {
+    const GA = this.jacobianElementA;
+    const GB = this.jacobianElementB;
+    const bi = this.bi;
+    const bj = this.bj;
+    const invMassi = bi.invMassSolve;
+    const invMassj = bj.invMassSolve;
+    const invIi = bi.invInertiaWorldSolve;
+    const invIj = bj.invInertiaWorldSolve;
+    let result = invMassi + invMassj;
+    invIi.vmult(GA.rotational, tmp);
+    result += tmp.dot(GA.rotational);
+    invIj.vmult(GB.rotational, tmp);
+    result += tmp.dot(GB.rotational);
+    return result;
+  }
+  /**
+   * Add constraint velocity to the bodies.
+   */
+
+
+  addToWlambda(deltalambda) {
+    const GA = this.jacobianElementA;
+    const GB = this.jacobianElementB;
+    const bi = this.bi;
+    const bj = this.bj;
+    const temp = addToWlambda_temp; // Add to linear velocity
+    // v_lambda += inv(M) * delta_lamba * G
+
+    bi.vlambda.addScaledVector(bi.invMassSolve * deltalambda, GA.spatial, bi.vlambda);
+    bj.vlambda.addScaledVector(bj.invMassSolve * deltalambda, GB.spatial, bj.vlambda); // Add to angular velocity
+
+    bi.invInertiaWorldSolve.vmult(GA.rotational, temp);
+    bi.wlambda.addScaledVector(deltalambda, temp, bi.wlambda);
+    bj.invInertiaWorldSolve.vmult(GB.rotational, temp);
+    bj.wlambda.addScaledVector(deltalambda, temp, bj.wlambda);
+  }
+  /**
+   * Compute the denominator part of the SPOOK equation: C = G*inv(M)*G' + eps
+   */
+
+
+  computeC() {
+    return this.computeGiMGt() + this.eps;
+  }
+
+}
+Equation.idCounter = 0;
+const iMfi = new Vec3();
+const iMfj = new Vec3();
+const invIi_vmult_taui = new Vec3();
+const invIj_vmult_tauj = new Vec3();
+const tmp = new Vec3();
+const addToWlambda_temp = new Vec3();
+
+/**
+ * Contact/non-penetration constraint equation
+ */
+class ContactEquation extends Equation {
+  /**
+   * "bounciness": u1 = -e*u0
+   */
+
+  /**
+   * World-oriented vector that goes from the center of bi to the contact point.
+   */
+
+  /**
+   * World-oriented vector that starts in body j position and goes to the contact point.
+   */
+
+  /**
+   * Contact normal, pointing out of body i.
+   */
+  constructor(bodyA, bodyB, maxForce) {
+    if (maxForce === void 0) {
+      maxForce = 1e6;
+    }
+
+    super(bodyA, bodyB, 0, maxForce);
+    this.restitution = 0.0;
+    this.ri = new Vec3();
+    this.rj = new Vec3();
+    this.ni = new Vec3();
+  }
+
+  computeB(h) {
+    const a = this.a;
+    const b = this.b;
+    const bi = this.bi;
+    const bj = this.bj;
+    const ri = this.ri;
+    const rj = this.rj;
+    const rixn = ContactEquation_computeB_temp1;
+    const rjxn = ContactEquation_computeB_temp2;
+    const vi = bi.velocity;
+    const wi = bi.angularVelocity;
+    bi.force;
+    bi.torque;
+    const vj = bj.velocity;
+    const wj = bj.angularVelocity;
+    bj.force;
+    bj.torque;
+    const penetrationVec = ContactEquation_computeB_temp3;
+    const GA = this.jacobianElementA;
+    const GB = this.jacobianElementB;
+    const n = this.ni; // Caluclate cross products
+
+    ri.cross(n, rixn);
+    rj.cross(n, rjxn); // g = xj+rj -(xi+ri)
+    // G = [ -ni  -rixn  ni  rjxn ]
+
+    n.negate(GA.spatial);
+    rixn.negate(GA.rotational);
+    GB.spatial.copy(n);
+    GB.rotational.copy(rjxn); // Calculate the penetration vector
+
+    penetrationVec.copy(bj.position);
+    penetrationVec.vadd(rj, penetrationVec);
+    penetrationVec.vsub(bi.position, penetrationVec);
+    penetrationVec.vsub(ri, penetrationVec);
+    const g = n.dot(penetrationVec); // Compute iteration
+
+    const ePlusOne = this.restitution + 1;
+    const GW = ePlusOne * vj.dot(n) - ePlusOne * vi.dot(n) + wj.dot(rjxn) - wi.dot(rixn);
+    const GiMf = this.computeGiMf();
+    const B = -g * a - GW * b - h * GiMf;
+    return B;
+  }
+  /**
+   * Get the current relative velocity in the contact point.
+   */
+
+
+  getImpactVelocityAlongNormal() {
+    const vi = ContactEquation_getImpactVelocityAlongNormal_vi;
+    const vj = ContactEquation_getImpactVelocityAlongNormal_vj;
+    const xi = ContactEquation_getImpactVelocityAlongNormal_xi;
+    const xj = ContactEquation_getImpactVelocityAlongNormal_xj;
+    const relVel = ContactEquation_getImpactVelocityAlongNormal_relVel;
+    this.bi.position.vadd(this.ri, xi);
+    this.bj.position.vadd(this.rj, xj);
+    this.bi.getVelocityAtWorldPoint(xi, vi);
+    this.bj.getVelocityAtWorldPoint(xj, vj);
+    vi.vsub(vj, relVel);
+    return this.ni.dot(relVel);
+  }
+
+}
+const ContactEquation_computeB_temp1 = new Vec3(); // Temp vectors
+
+const ContactEquation_computeB_temp2 = new Vec3();
+const ContactEquation_computeB_temp3 = new Vec3();
+const ContactEquation_getImpactVelocityAlongNormal_vi = new Vec3();
+const ContactEquation_getImpactVelocityAlongNormal_vj = new Vec3();
+const ContactEquation_getImpactVelocityAlongNormal_xi = new Vec3();
+const ContactEquation_getImpactVelocityAlongNormal_xj = new Vec3();
+const ContactEquation_getImpactVelocityAlongNormal_relVel = new Vec3();
+
+/**
+ * Connects two bodies at given offset points.
+ * @example
+ *     const bodyA = new Body({ mass: 1 })
+ *     const bodyB = new Body({ mass: 1 })
+ *     bodyA.position.set(-1, 0, 0)
+ *     bodyB.position.set(1, 0, 0)
+ *     bodyA.addShape(shapeA)
+ *     bodyB.addShape(shapeB)
+ *     world.addBody(bodyA)
+ *     world.addBody(bodyB)
+ *     const localPivotA = new Vec3(1, 0, 0)
+ *     const localPivotB = new Vec3(-1, 0, 0)
+ *     const constraint = new PointToPointConstraint(bodyA, localPivotA, bodyB, localPivotB)
+ *     world.addConstraint(constraint)
+ */
+class PointToPointConstraint extends Constraint {
+  /**
+   * Pivot, defined locally in bodyA.
+   */
+
+  /**
+   * Pivot, defined locally in bodyB.
+   */
+
+  /**
+   * @param pivotA The point relative to the center of mass of bodyA which bodyA is constrained to.
+   * @param bodyB Body that will be constrained in a similar way to the same point as bodyA. We will therefore get a link between bodyA and bodyB. If not specified, bodyA will be constrained to a static point.
+   * @param pivotB The point relative to the center of mass of bodyB which bodyB is constrained to.
+   * @param maxForce The maximum force that should be applied to constrain the bodies.
+   */
+  constructor(bodyA, pivotA, bodyB, pivotB, maxForce) {
+    if (pivotA === void 0) {
+      pivotA = new Vec3();
+    }
+
+    if (pivotB === void 0) {
+      pivotB = new Vec3();
+    }
+
+    if (maxForce === void 0) {
+      maxForce = 1e6;
+    }
+
+    super(bodyA, bodyB);
+    this.pivotA = pivotA.clone();
+    this.pivotB = pivotB.clone();
+    const x = this.equationX = new ContactEquation(bodyA, bodyB);
+    const y = this.equationY = new ContactEquation(bodyA, bodyB);
+    const z = this.equationZ = new ContactEquation(bodyA, bodyB); // Equations to be fed to the solver
+
+    this.equations.push(x, y, z); // Make the equations bidirectional
+
+    x.minForce = y.minForce = z.minForce = -maxForce;
+    x.maxForce = y.maxForce = z.maxForce = maxForce;
+    x.ni.set(1, 0, 0);
+    y.ni.set(0, 1, 0);
+    z.ni.set(0, 0, 1);
+  }
+
+  update() {
+    const bodyA = this.bodyA;
+    const bodyB = this.bodyB;
+    const x = this.equationX;
+    const y = this.equationY;
+    const z = this.equationZ; // Rotate the pivots to world space
+
+    bodyA.quaternion.vmult(this.pivotA, x.ri);
+    bodyB.quaternion.vmult(this.pivotB, x.rj);
+    y.ri.copy(x.ri);
+    y.rj.copy(x.rj);
+    z.ri.copy(x.ri);
+    z.rj.copy(x.rj);
+  }
+
+}
+
+/**
+ * Cone equation. Works to keep the given body world vectors aligned, or tilted within a given angle from each other.
+ */
+class ConeEquation extends Equation {
+  /**
+   * Local axis in A
+   */
+
+  /**
+   * Local axis in B
+   */
+
+  /**
+   * The "cone angle" to keep
+   */
+  constructor(bodyA, bodyB, options) {
+    if (options === void 0) {
+      options = {};
+    }
+
+    const maxForce = typeof options.maxForce !== 'undefined' ? options.maxForce : 1e6;
+    super(bodyA, bodyB, -maxForce, maxForce);
+    this.axisA = options.axisA ? options.axisA.clone() : new Vec3(1, 0, 0);
+    this.axisB = options.axisB ? options.axisB.clone() : new Vec3(0, 1, 0);
+    this.angle = typeof options.angle !== 'undefined' ? options.angle : 0;
+  }
+
+  computeB(h) {
+    const a = this.a;
+    const b = this.b;
+    const ni = this.axisA;
+    const nj = this.axisB;
+    const nixnj = tmpVec1$2;
+    const njxni = tmpVec2$2;
+    const GA = this.jacobianElementA;
+    const GB = this.jacobianElementB; // Caluclate cross products
+
+    ni.cross(nj, nixnj);
+    nj.cross(ni, njxni); // The angle between two vector is:
+    // cos(theta) = a * b / (length(a) * length(b) = { len(a) = len(b) = 1 } = a * b
+    // g = a * b
+    // gdot = (b x a) * wi + (a x b) * wj
+    // G = [0 bxa 0 axb]
+    // W = [vi wi vj wj]
+
+    GA.rotational.copy(njxni);
+    GB.rotational.copy(nixnj);
+    const g = Math.cos(this.angle) - ni.dot(nj);
+    const GW = this.computeGW();
+    const GiMf = this.computeGiMf();
+    const B = -g * a - GW * b - h * GiMf;
+    return B;
+  }
+
+}
+const tmpVec1$2 = new Vec3();
+const tmpVec2$2 = new Vec3();
+
+/**
+ * Rotational constraint. Works to keep the local vectors orthogonal to each other in world space.
+ */
+class RotationalEquation extends Equation {
+  /**
+   * World oriented rotational axis.
+   */
+
+  /**
+   * World oriented rotational axis.
+   */
+
+  /**
+   * maxAngle
+   */
+  constructor(bodyA, bodyB, options) {
+    if (options === void 0) {
+      options = {};
+    }
+
+    const maxForce = typeof options.maxForce !== 'undefined' ? options.maxForce : 1e6;
+    super(bodyA, bodyB, -maxForce, maxForce);
+    this.axisA = options.axisA ? options.axisA.clone() : new Vec3(1, 0, 0);
+    this.axisB = options.axisB ? options.axisB.clone() : new Vec3(0, 1, 0);
+    this.maxAngle = Math.PI / 2;
+  }
+
+  computeB(h) {
+    const a = this.a;
+    const b = this.b;
+    const ni = this.axisA;
+    const nj = this.axisB;
+    const nixnj = tmpVec1$1;
+    const njxni = tmpVec2$1;
+    const GA = this.jacobianElementA;
+    const GB = this.jacobianElementB; // Caluclate cross products
+
+    ni.cross(nj, nixnj);
+    nj.cross(ni, njxni); // g = ni * nj
+    // gdot = (nj x ni) * wi + (ni x nj) * wj
+    // G = [0 njxni 0 nixnj]
+    // W = [vi wi vj wj]
+
+    GA.rotational.copy(njxni);
+    GB.rotational.copy(nixnj);
+    const g = Math.cos(this.maxAngle) - ni.dot(nj);
+    const GW = this.computeGW();
+    const GiMf = this.computeGiMf();
+    const B = -g * a - GW * b - h * GiMf;
+    return B;
+  }
+
+}
+const tmpVec1$1 = new Vec3();
+const tmpVec2$1 = new Vec3();
+
+/**
+ * A Cone Twist constraint, useful for ragdolls.
+ */
+class ConeTwistConstraint extends PointToPointConstraint {
+  /**
+   * The axis direction for the constraint of the body A.
+   */
+
+  /**
+   * The axis direction for the constraint of the body B.
+   */
+
+  /**
+   * The aperture angle of the cone.
+   */
+
+  /**
+   * The twist angle of the joint.
+   */
+  constructor(bodyA, bodyB, options) {
+    if (options === void 0) {
+      options = {};
+    }
+
+    const maxForce = typeof options.maxForce !== 'undefined' ? options.maxForce : 1e6; // Set pivot point in between
+
+    const pivotA = options.pivotA ? options.pivotA.clone() : new Vec3();
+    const pivotB = options.pivotB ? options.pivotB.clone() : new Vec3();
+    super(bodyA, pivotA, bodyB, pivotB, maxForce);
+    this.axisA = options.axisA ? options.axisA.clone() : new Vec3();
+    this.axisB = options.axisB ? options.axisB.clone() : new Vec3();
+    this.collideConnected = !!options.collideConnected;
+    this.angle = typeof options.angle !== 'undefined' ? options.angle : 0;
+    const c = this.coneEquation = new ConeEquation(bodyA, bodyB, options);
+    const t = this.twistEquation = new RotationalEquation(bodyA, bodyB, options);
+    this.twistAngle = typeof options.twistAngle !== 'undefined' ? options.twistAngle : 0; // Make the cone equation push the bodies toward the cone axis, not outward
+
+    c.maxForce = 0;
+    c.minForce = -maxForce; // Make the twist equation add torque toward the initial position
+
+    t.maxForce = 0;
+    t.minForce = -maxForce;
+    this.equations.push(c, t);
+  }
+
+  update() {
+    const bodyA = this.bodyA;
+    const bodyB = this.bodyB;
+    const cone = this.coneEquation;
+    const twist = this.twistEquation;
+    super.update(); // Update the axes to the cone constraint
+
+    bodyA.vectorToWorldFrame(this.axisA, cone.axisA);
+    bodyB.vectorToWorldFrame(this.axisB, cone.axisB); // Update the world axes in the twist constraint
+
+    this.axisA.tangents(twist.axisA, twist.axisA);
+    bodyA.vectorToWorldFrame(twist.axisA, twist.axisA);
+    this.axisB.tangents(twist.axisB, twist.axisB);
+    bodyB.vectorToWorldFrame(twist.axisB, twist.axisB);
+    cone.angle = this.angle;
+    twist.maxAngle = this.twistAngle;
+  }
+
+}
+new Vec3();
+new Vec3();
+
+/**
+ * Constrains two bodies to be at a constant distance from each others center of mass.
+ */
+class DistanceConstraint extends Constraint {
+  /**
+   * The distance to keep. If undefined, it will be set to the current distance between bodyA and bodyB
+   */
+
+  /**
+   * @param distance The distance to keep. If undefined, it will be set to the current distance between bodyA and bodyB.
+   * @param maxForce The maximum force that should be applied to constrain the bodies.
+   */
+  constructor(bodyA, bodyB, distance, maxForce) {
+    if (maxForce === void 0) {
+      maxForce = 1e6;
+    }
+
+    super(bodyA, bodyB);
+
+    if (typeof distance === 'undefined') {
+      distance = bodyA.position.distanceTo(bodyB.position);
+    }
+
+    this.distance = distance;
+    const eq = this.distanceEquation = new ContactEquation(bodyA, bodyB);
+    this.equations.push(eq); // Make it bidirectional
+
+    eq.minForce = -maxForce;
+    eq.maxForce = maxForce;
+  }
+  /**
+   * update
+   */
+
+
+  update() {
+    const bodyA = this.bodyA;
+    const bodyB = this.bodyB;
+    const eq = this.distanceEquation;
+    const halfDist = this.distance * 0.5;
+    const normal = eq.ni;
+    bodyB.position.vsub(bodyA.position, normal);
+    normal.normalize();
+    normal.scale(halfDist, eq.ri);
+    normal.scale(-halfDist, eq.rj);
+  }
+
+}
+
+/**
+ * Lock constraint. Will remove all degrees of freedom between the bodies.
+ */
+class LockConstraint extends PointToPointConstraint {
+  constructor(bodyA, bodyB, options) {
+    if (options === void 0) {
+      options = {};
+    }
+
+    const maxForce = typeof options.maxForce !== 'undefined' ? options.maxForce : 1e6; // Set pivot point in between
+
+    const pivotA = new Vec3();
+    const pivotB = new Vec3();
+    const halfWay = new Vec3();
+    bodyA.position.vadd(bodyB.position, halfWay);
+    halfWay.scale(0.5, halfWay);
+    bodyB.pointToLocalFrame(halfWay, pivotB);
+    bodyA.pointToLocalFrame(halfWay, pivotA); // The point-to-point constraint will keep a point shared between the bodies
+
+    super(bodyA, pivotA, bodyB, pivotB, maxForce); // Store initial rotation of the bodies as unit vectors in the local body spaces
+
+    this.xA = bodyA.vectorToLocalFrame(Vec3.UNIT_X);
+    this.xB = bodyB.vectorToLocalFrame(Vec3.UNIT_X);
+    this.yA = bodyA.vectorToLocalFrame(Vec3.UNIT_Y);
+    this.yB = bodyB.vectorToLocalFrame(Vec3.UNIT_Y);
+    this.zA = bodyA.vectorToLocalFrame(Vec3.UNIT_Z);
+    this.zB = bodyB.vectorToLocalFrame(Vec3.UNIT_Z); // ...and the following rotational equations will keep all rotational DOF's in place
+
+    const r1 = this.rotationalEquation1 = new RotationalEquation(bodyA, bodyB, options);
+    const r2 = this.rotationalEquation2 = new RotationalEquation(bodyA, bodyB, options);
+    const r3 = this.rotationalEquation3 = new RotationalEquation(bodyA, bodyB, options);
+    this.equations.push(r1, r2, r3);
+  }
+  /**
+   * update
+   */
+
+
+  update() {
+    const bodyA = this.bodyA;
+    const bodyB = this.bodyB;
+    this.motorEquation;
+    const r1 = this.rotationalEquation1;
+    const r2 = this.rotationalEquation2;
+    const r3 = this.rotationalEquation3;
+    LockConstraint_update_tmpVec1;
+    LockConstraint_update_tmpVec2;
+    super.update(); // These vector pairs must be orthogonal
+
+    bodyA.vectorToWorldFrame(this.xA, r1.axisA);
+    bodyB.vectorToWorldFrame(this.yB, r1.axisB);
+    bodyA.vectorToWorldFrame(this.yA, r2.axisA);
+    bodyB.vectorToWorldFrame(this.zB, r2.axisB);
+    bodyA.vectorToWorldFrame(this.zA, r3.axisA);
+    bodyB.vectorToWorldFrame(this.xB, r3.axisB);
+  }
+
+}
+const LockConstraint_update_tmpVec1 = new Vec3();
+const LockConstraint_update_tmpVec2 = new Vec3();
+
+/**
+ * Rotational motor constraint. Tries to keep the relative angular velocity of the bodies to a given value.
+ */
+class RotationalMotorEquation extends Equation {
+  /**
+   * World oriented rotational axis.
+   */
+
+  /**
+   * World oriented rotational axis.
+   */
+
+  /**
+   * Motor velocity.
+   */
+  constructor(bodyA, bodyB, maxForce) {
+    if (maxForce === void 0) {
+      maxForce = 1e6;
+    }
+
+    super(bodyA, bodyB, -maxForce, maxForce);
+    this.axisA = new Vec3();
+    this.axisB = new Vec3();
+    this.targetVelocity = 0;
+  }
+
+  computeB(h) {
+    this.a;
+    const b = this.b;
+    this.bi;
+    this.bj;
+    const axisA = this.axisA;
+    const axisB = this.axisB;
+    const GA = this.jacobianElementA;
+    const GB = this.jacobianElementB; // g = 0
+    // gdot = axisA * wi - axisB * wj
+    // gdot = G * W = G * [vi wi vj wj]
+    // =>
+    // G = [0 axisA 0 -axisB]
+
+    GA.rotational.copy(axisA);
+    axisB.negate(GB.rotational);
+    const GW = this.computeGW() - this.targetVelocity;
+    const GiMf = this.computeGiMf();
+    const B = -GW * b - h * GiMf;
+    return B;
+  }
+
+}
+
+/**
+ * Hinge constraint. Think of it as a door hinge. It tries to keep the door in the correct place and with the correct orientation.
+ */
+class HingeConstraint extends PointToPointConstraint {
+  /**
+   * Rotation axis, defined locally in bodyA.
+   */
+
+  /**
+   * Rotation axis, defined locally in bodyB.
+   */
+  constructor(bodyA, bodyB, options) {
+    if (options === void 0) {
+      options = {};
+    }
+
+    const maxForce = typeof options.maxForce !== 'undefined' ? options.maxForce : 1e6;
+    const pivotA = options.pivotA ? options.pivotA.clone() : new Vec3();
+    const pivotB = options.pivotB ? options.pivotB.clone() : new Vec3();
+    super(bodyA, pivotA, bodyB, pivotB, maxForce);
+    const axisA = this.axisA = options.axisA ? options.axisA.clone() : new Vec3(1, 0, 0);
+    axisA.normalize();
+    const axisB = this.axisB = options.axisB ? options.axisB.clone() : new Vec3(1, 0, 0);
+    axisB.normalize();
+    this.collideConnected = !!options.collideConnected;
+    const rotational1 = this.rotationalEquation1 = new RotationalEquation(bodyA, bodyB, options);
+    const rotational2 = this.rotationalEquation2 = new RotationalEquation(bodyA, bodyB, options);
+    const motor = this.motorEquation = new RotationalMotorEquation(bodyA, bodyB, maxForce);
+    motor.enabled = false; // Not enabled by default
+    // Equations to be fed to the solver
+
+    this.equations.push(rotational1, rotational2, motor);
+  }
+  /**
+   * enableMotor
+   */
+
+
+  enableMotor() {
+    this.motorEquation.enabled = true;
+  }
+  /**
+   * disableMotor
+   */
+
+
+  disableMotor() {
+    this.motorEquation.enabled = false;
+  }
+  /**
+   * setMotorSpeed
+   */
+
+
+  setMotorSpeed(speed) {
+    this.motorEquation.targetVelocity = speed;
+  }
+  /**
+   * setMotorMaxForce
+   */
+
+
+  setMotorMaxForce(maxForce) {
+    this.motorEquation.maxForce = maxForce;
+    this.motorEquation.minForce = -maxForce;
+  }
+  /**
+   * update
+   */
+
+
+  update() {
+    const bodyA = this.bodyA;
+    const bodyB = this.bodyB;
+    const motor = this.motorEquation;
+    const r1 = this.rotationalEquation1;
+    const r2 = this.rotationalEquation2;
+    const worldAxisA = HingeConstraint_update_tmpVec1;
+    const worldAxisB = HingeConstraint_update_tmpVec2;
+    const axisA = this.axisA;
+    const axisB = this.axisB;
+    super.update(); // Get world axes
+
+    bodyA.quaternion.vmult(axisA, worldAxisA);
+    bodyB.quaternion.vmult(axisB, worldAxisB);
+    worldAxisA.tangents(r1.axisA, r2.axisA);
+    r1.axisB.copy(worldAxisB);
+    r2.axisB.copy(worldAxisB);
+
+    if (this.motorEquation.enabled) {
+      bodyA.quaternion.vmult(this.axisA, motor.axisA);
+      bodyB.quaternion.vmult(this.axisB, motor.axisB);
+    }
+  }
+
+}
+const HingeConstraint_update_tmpVec1 = new Vec3();
+const HingeConstraint_update_tmpVec2 = new Vec3();
+
+/**
+ * Constrains the slipping in a contact along a tangent
+ */
+class FrictionEquation extends Equation {
+  // Tangent
+
+  /**
+   * @param slipForce should be +-F_friction = +-mu * F_normal = +-mu * m * g
+   */
+  constructor(bodyA, bodyB, slipForce) {
+    super(bodyA, bodyB, -slipForce, slipForce);
+    this.ri = new Vec3();
+    this.rj = new Vec3();
+    this.t = new Vec3();
+  }
+
+  computeB(h) {
+    this.a;
+    const b = this.b;
+    this.bi;
+    this.bj;
+    const ri = this.ri;
+    const rj = this.rj;
+    const rixt = FrictionEquation_computeB_temp1;
+    const rjxt = FrictionEquation_computeB_temp2;
+    const t = this.t; // Caluclate cross products
+
+    ri.cross(t, rixt);
+    rj.cross(t, rjxt); // G = [-t -rixt t rjxt]
+    // And remember, this is a pure velocity constraint, g is always zero!
+
+    const GA = this.jacobianElementA;
+    const GB = this.jacobianElementB;
+    t.negate(GA.spatial);
+    rixt.negate(GA.rotational);
+    GB.spatial.copy(t);
+    GB.rotational.copy(rjxt);
+    const GW = this.computeGW();
+    const GiMf = this.computeGiMf();
+    const B = -GW * b - h * GiMf;
+    return B;
+  }
+
+}
+const FrictionEquation_computeB_temp1 = new Vec3();
+const FrictionEquation_computeB_temp2 = new Vec3();
+
+/**
+ * Defines what happens when two materials meet.
+ * @todo Refactor materials to materialA and materialB
+ */
+class ContactMaterial {
+  /**
+   * Identifier of this material.
+   */
+
+  /**
+   * Participating materials.
+   */
+
+  /**
+   * Friction coefficient.
+   * @default 0.3
+   */
+
+  /**
+   * Restitution coefficient.
+   * @default 0.3
+   */
+
+  /**
+   * Stiffness of the produced contact equations.
+   * @default 1e7
+   */
+
+  /**
+   * Relaxation time of the produced contact equations.
+   * @default 3
+   */
+
+  /**
+   * Stiffness of the produced friction equations.
+   * @default 1e7
+   */
+
+  /**
+   * Relaxation time of the produced friction equations
+   * @default 3
+   */
+  constructor(m1, m2, options) {
+    options = Utils.defaults(options, {
+      friction: 0.3,
+      restitution: 0.3,
+      contactEquationStiffness: 1e7,
+      contactEquationRelaxation: 3,
+      frictionEquationStiffness: 1e7,
+      frictionEquationRelaxation: 3
+    });
+    this.id = ContactMaterial.idCounter++;
+    this.materials = [m1, m2];
+    this.friction = options.friction;
+    this.restitution = options.restitution;
+    this.contactEquationStiffness = options.contactEquationStiffness;
+    this.contactEquationRelaxation = options.contactEquationRelaxation;
+    this.frictionEquationStiffness = options.frictionEquationStiffness;
+    this.frictionEquationRelaxation = options.frictionEquationRelaxation;
+  }
+
+}
+ContactMaterial.idCounter = 0;
+
+/**
+ * Defines a physics material.
+ */
+class Material {
+  /**
+   * Material name.
+   * If options is a string, name will be set to that string.
+   * @todo Deprecate this
+   */
+
+  /** Material id. */
+
+  /**
+   * Friction for this material.
+   * If non-negative, it will be used instead of the friction given by ContactMaterials. If there's no matching ContactMaterial, the value from `defaultContactMaterial` in the World will be used.
+   */
+
+  /**
+   * Restitution for this material.
+   * If non-negative, it will be used instead of the restitution given by ContactMaterials. If there's no matching ContactMaterial, the value from `defaultContactMaterial` in the World will be used.
+   */
+  constructor(options) {
+    if (options === void 0) {
+      options = {};
+    }
+
+    let name = ''; // Backwards compatibility fix
+
+    if (typeof options === 'string') {
+      //console.warn(`Passing a string to MaterialOptions is deprecated, and has no effect`)
+      name = options;
+      options = {};
+    }
+
+    this.name = name;
+    this.id = Material.idCounter++;
+    this.friction = typeof options.friction !== 'undefined' ? options.friction : -1;
+    this.restitution = typeof options.restitution !== 'undefined' ? options.restitution : -1;
+  }
+
+}
+Material.idCounter = 0;
+
+/**
+ * A spring, connecting two bodies.
+ * @example
+ *     const spring = new Spring(boxBody, sphereBody, {
+ *       restLength: 0,
+ *       stiffness: 50,
+ *       damping: 1,
+ *     })
+ *
+ *     // Compute the force after each step
+ *     world.addEventListener('postStep', (event) => {
+ *       spring.applyForce()
+ *     })
+ */
+class Spring {
+  /**
+   * Rest length of the spring. A number > 0.
+   * @default 1
+   */
+
+  /**
+   * Stiffness of the spring. A number >= 0.
+   * @default 100
+   */
+
+  /**
+   * Damping of the spring. A number >= 0.
+   * @default 1
+   */
+
+  /**
+   * First connected body.
+   */
+
+  /**
+   * Second connected body.
+   */
+
+  /**
+   * Anchor for bodyA in local bodyA coordinates.
+   * Where to hook the spring to body A, in local body coordinates.
+   * @default new Vec3()
+   */
+
+  /**
+   * Anchor for bodyB in local bodyB coordinates.
+   * Where to hook the spring to body B, in local body coordinates.
+   * @default new Vec3()
+   */
+  constructor(bodyA, bodyB, options) {
+    if (options === void 0) {
+      options = {};
+    }
+
+    this.restLength = typeof options.restLength === 'number' ? options.restLength : 1;
+    this.stiffness = options.stiffness || 100;
+    this.damping = options.damping || 1;
+    this.bodyA = bodyA;
+    this.bodyB = bodyB;
+    this.localAnchorA = new Vec3();
+    this.localAnchorB = new Vec3();
+
+    if (options.localAnchorA) {
+      this.localAnchorA.copy(options.localAnchorA);
+    }
+
+    if (options.localAnchorB) {
+      this.localAnchorB.copy(options.localAnchorB);
+    }
+
+    if (options.worldAnchorA) {
+      this.setWorldAnchorA(options.worldAnchorA);
+    }
+
+    if (options.worldAnchorB) {
+      this.setWorldAnchorB(options.worldAnchorB);
+    }
+  }
+  /**
+   * Set the anchor point on body A, using world coordinates.
+   */
+
+
+  setWorldAnchorA(worldAnchorA) {
+    this.bodyA.pointToLocalFrame(worldAnchorA, this.localAnchorA);
+  }
+  /**
+   * Set the anchor point on body B, using world coordinates.
+   */
+
+
+  setWorldAnchorB(worldAnchorB) {
+    this.bodyB.pointToLocalFrame(worldAnchorB, this.localAnchorB);
+  }
+  /**
+   * Get the anchor point on body A, in world coordinates.
+   * @param result The vector to store the result in.
+   */
+
+
+  getWorldAnchorA(result) {
+    this.bodyA.pointToWorldFrame(this.localAnchorA, result);
+  }
+  /**
+   * Get the anchor point on body B, in world coordinates.
+   * @param result The vector to store the result in.
+   */
+
+
+  getWorldAnchorB(result) {
+    this.bodyB.pointToWorldFrame(this.localAnchorB, result);
+  }
+  /**
+   * Apply the spring force to the connected bodies.
+   */
+
+
+  applyForce() {
+    const k = this.stiffness;
+    const d = this.damping;
+    const l = this.restLength;
+    const bodyA = this.bodyA;
+    const bodyB = this.bodyB;
+    const r = applyForce_r;
+    const r_unit = applyForce_r_unit;
+    const u = applyForce_u;
+    const f = applyForce_f;
+    const tmp = applyForce_tmp;
+    const worldAnchorA = applyForce_worldAnchorA;
+    const worldAnchorB = applyForce_worldAnchorB;
+    const ri = applyForce_ri;
+    const rj = applyForce_rj;
+    const ri_x_f = applyForce_ri_x_f;
+    const rj_x_f = applyForce_rj_x_f; // Get world anchors
+
+    this.getWorldAnchorA(worldAnchorA);
+    this.getWorldAnchorB(worldAnchorB); // Get offset points
+
+    worldAnchorA.vsub(bodyA.position, ri);
+    worldAnchorB.vsub(bodyB.position, rj); // Compute distance vector between world anchor points
+
+    worldAnchorB.vsub(worldAnchorA, r);
+    const rlen = r.length();
+    r_unit.copy(r);
+    r_unit.normalize(); // Compute relative velocity of the anchor points, u
+
+    bodyB.velocity.vsub(bodyA.velocity, u); // Add rotational velocity
+
+    bodyB.angularVelocity.cross(rj, tmp);
+    u.vadd(tmp, u);
+    bodyA.angularVelocity.cross(ri, tmp);
+    u.vsub(tmp, u); // F = - k * ( x - L ) - D * ( u )
+
+    r_unit.scale(-k * (rlen - l) - d * u.dot(r_unit), f); // Add forces to bodies
+
+    bodyA.force.vsub(f, bodyA.force);
+    bodyB.force.vadd(f, bodyB.force); // Angular force
+
+    ri.cross(f, ri_x_f);
+    rj.cross(f, rj_x_f);
+    bodyA.torque.vsub(ri_x_f, bodyA.torque);
+    bodyB.torque.vadd(rj_x_f, bodyB.torque);
+  }
+
+}
+const applyForce_r = new Vec3();
+const applyForce_r_unit = new Vec3();
+const applyForce_u = new Vec3();
+const applyForce_f = new Vec3();
+const applyForce_worldAnchorA = new Vec3();
+const applyForce_worldAnchorB = new Vec3();
+const applyForce_ri = new Vec3();
+const applyForce_rj = new Vec3();
+const applyForce_ri_x_f = new Vec3();
+const applyForce_rj_x_f = new Vec3();
+const applyForce_tmp = new Vec3();
+
+/**
+ * WheelInfo
+ */
+class WheelInfo {
+  /**
+   * Max travel distance of the suspension, in meters.
+   * @default 1
+   */
+
+  /**
+   * Speed to apply to the wheel rotation when the wheel is sliding.
+   * @default -0.1
+   */
+
+  /**
+   * If the customSlidingRotationalSpeed should be used.
+   * @default false
+   */
+
+  /**
+   * sliding
+   */
+
+  /**
+   * Connection point, defined locally in the chassis body frame.
+   */
+
+  /**
+   * chassisConnectionPointWorld
+   */
+
+  /**
+   * directionLocal
+   */
+
+  /**
+   * directionWorld
+   */
+
+  /**
+   * axleLocal
+   */
+
+  /**
+   * axleWorld
+   */
+
+  /**
+   * suspensionRestLength
+   * @default 1
+   */
+
+  /**
+   * suspensionMaxLength
+   * @default 2
+   */
+
+  /**
+   * radius
+   * @default 1
+   */
+
+  /**
+   * suspensionStiffness
+   * @default 100
+   */
+
+  /**
+   * dampingCompression
+   * @default 10
+   */
+
+  /**
+   * dampingRelaxation
+   * @default 10
+   */
+
+  /**
+   * frictionSlip
+   * @default 10.5
+   */
+
+  /** forwardAcceleration */
+
+  /** sideAcceleration */
+
+  /**
+   * steering
+   * @default 0
+   */
+
+  /**
+   * Rotation value, in radians.
+   * @default 0
+   */
+
+  /**
+   * deltaRotation
+   * @default 0
+   */
+
+  /**
+   * rollInfluence
+   * @default 0.01
+   */
+
+  /**
+   * maxSuspensionForce
+   */
+
+  /**
+   * engineForce
+   */
+
+  /**
+   * brake
+   */
+
+  /**
+   * isFrontWheel
+   * @default true
+   */
+
+  /**
+   * clippedInvContactDotSuspension
+   * @default 1
+   */
+
+  /**
+   * suspensionRelativeVelocity
+   * @default 0
+   */
+
+  /**
+   * suspensionForce
+   * @default 0
+   */
+
+  /**
+   * slipInfo
+   */
+
+  /**
+   * skidInfo
+   * @default 0
+   */
+
+  /**
+   * suspensionLength
+   * @default 0
+   */
+
+  /**
+   * sideImpulse
+   */
+
+  /**
+   * forwardImpulse
+   */
+
+  /**
+   * The result from raycasting.
+   */
+
+  /**
+   * Wheel world transform.
+   */
+
+  /**
+   * isInContact
+   */
+  constructor(options) {
+    if (options === void 0) {
+      options = {};
+    }
+
+    options = Utils.defaults(options, {
+      chassisConnectionPointLocal: new Vec3(),
+      chassisConnectionPointWorld: new Vec3(),
+      directionLocal: new Vec3(),
+      directionWorld: new Vec3(),
+      axleLocal: new Vec3(),
+      axleWorld: new Vec3(),
+      suspensionRestLength: 1,
+      suspensionMaxLength: 2,
+      radius: 1,
+      suspensionStiffness: 100,
+      dampingCompression: 10,
+      dampingRelaxation: 10,
+      frictionSlip: 10.5,
+      forwardAcceleration: 1,
+      sideAcceleration: 1,
+      steering: 0,
+      rotation: 0,
+      deltaRotation: 0,
+      rollInfluence: 0.01,
+      maxSuspensionForce: Number.MAX_VALUE,
+      isFrontWheel: true,
+      clippedInvContactDotSuspension: 1,
+      suspensionRelativeVelocity: 0,
+      suspensionForce: 0,
+      slipInfo: 0,
+      skidInfo: 0,
+      suspensionLength: 0,
+      maxSuspensionTravel: 1,
+      useCustomSlidingRotationalSpeed: false,
+      customSlidingRotationalSpeed: -0.1
+    });
+    this.maxSuspensionTravel = options.maxSuspensionTravel;
+    this.customSlidingRotationalSpeed = options.customSlidingRotationalSpeed;
+    this.useCustomSlidingRotationalSpeed = options.useCustomSlidingRotationalSpeed;
+    this.sliding = false;
+    this.chassisConnectionPointLocal = options.chassisConnectionPointLocal.clone();
+    this.chassisConnectionPointWorld = options.chassisConnectionPointWorld.clone();
+    this.directionLocal = options.directionLocal.clone();
+    this.directionWorld = options.directionWorld.clone();
+    this.axleLocal = options.axleLocal.clone();
+    this.axleWorld = options.axleWorld.clone();
+    this.suspensionRestLength = options.suspensionRestLength;
+    this.suspensionMaxLength = options.suspensionMaxLength;
+    this.radius = options.radius;
+    this.suspensionStiffness = options.suspensionStiffness;
+    this.dampingCompression = options.dampingCompression;
+    this.dampingRelaxation = options.dampingRelaxation;
+    this.frictionSlip = options.frictionSlip;
+    this.forwardAcceleration = options.forwardAcceleration;
+    this.sideAcceleration = options.sideAcceleration;
+    this.steering = 0;
+    this.rotation = 0;
+    this.deltaRotation = 0;
+    this.rollInfluence = options.rollInfluence;
+    this.maxSuspensionForce = options.maxSuspensionForce;
+    this.engineForce = 0;
+    this.brake = 0;
+    this.isFrontWheel = options.isFrontWheel;
+    this.clippedInvContactDotSuspension = 1;
+    this.suspensionRelativeVelocity = 0;
+    this.suspensionForce = 0;
+    this.slipInfo = 0;
+    this.skidInfo = 0;
+    this.suspensionLength = 0;
+    this.sideImpulse = 0;
+    this.forwardImpulse = 0;
+    this.raycastResult = new RaycastResult();
+    this.worldTransform = new Transform();
+    this.isInContact = false;
+  }
+
+  updateWheel(chassis) {
+    const raycastResult = this.raycastResult;
+
+    if (this.isInContact) {
+      const project = raycastResult.hitNormalWorld.dot(raycastResult.directionWorld);
+      raycastResult.hitPointWorld.vsub(chassis.position, relpos);
+      chassis.getVelocityAtWorldPoint(relpos, chassis_velocity_at_contactPoint);
+      const projVel = raycastResult.hitNormalWorld.dot(chassis_velocity_at_contactPoint);
+
+      if (project >= -0.1) {
+        this.suspensionRelativeVelocity = 0.0;
+        this.clippedInvContactDotSuspension = 1.0 / 0.1;
+      } else {
+        const inv = -1 / project;
+        this.suspensionRelativeVelocity = projVel * inv;
+        this.clippedInvContactDotSuspension = inv;
+      }
+    } else {
+      // Not in contact : position wheel in a nice (rest length) position
+      raycastResult.suspensionLength = this.suspensionRestLength;
+      this.suspensionRelativeVelocity = 0.0;
+      raycastResult.directionWorld.scale(-1, raycastResult.hitNormalWorld);
+      this.clippedInvContactDotSuspension = 1.0;
+    }
+  }
+
+}
+const chassis_velocity_at_contactPoint = new Vec3();
+const relpos = new Vec3();
+
+/**
+ * Vehicle helper class that casts rays from the wheel positions towards the ground and applies forces.
+ */
+class RaycastVehicle {
+  /** The car chassis body. */
+
+  /** The wheels. */
+
+  /** Will be set to true if the car is sliding. */
+
+  /** Index of the right axis. x=0, y=1, z=2 */
+
+  /** Index of the forward axis. x=0, y=1, z=2 */
+
+  /** Index of the up axis. x=0, y=1, z=2 */
+
+  /** The constraints. */
+
+  /** Optional pre-step callback. */
+
+  /** Number of wheels on the ground. */
+  constructor(options) {
+    this.chassisBody = options.chassisBody;
+    this.wheelInfos = [];
+    this.sliding = false;
+    this.world = null;
+    this.indexRightAxis = typeof options.indexRightAxis !== 'undefined' ? options.indexRightAxis : 2;
+    this.indexForwardAxis = typeof options.indexForwardAxis !== 'undefined' ? options.indexForwardAxis : 0;
+    this.indexUpAxis = typeof options.indexUpAxis !== 'undefined' ? options.indexUpAxis : 1;
+    this.constraints = [];
+
+    this.preStepCallback = () => {};
+
+    this.currentVehicleSpeedKmHour = 0;
+    this.numWheelsOnGround = 0;
+  }
+  /**
+   * Add a wheel. For information about the options, see `WheelInfo`.
+   */
+
+
+  addWheel(options) {
+    if (options === void 0) {
+      options = {};
+    }
+
+    const info = new WheelInfo(options);
+    const index = this.wheelInfos.length;
+    this.wheelInfos.push(info);
+    return index;
+  }
+  /**
+   * Set the steering value of a wheel.
+   */
+
+
+  setSteeringValue(value, wheelIndex) {
+    const wheel = this.wheelInfos[wheelIndex];
+    wheel.steering = value;
+  }
+  /**
+   * Set the wheel force to apply on one of the wheels each time step
+   */
+
+
+  applyEngineForce(value, wheelIndex) {
+    this.wheelInfos[wheelIndex].engineForce = value;
+  }
+  /**
+   * Set the braking force of a wheel
+   */
+
+
+  setBrake(brake, wheelIndex) {
+    this.wheelInfos[wheelIndex].brake = brake;
+  }
+  /**
+   * Add the vehicle including its constraints to the world.
+   */
+
+
+  addToWorld(world) {
+    world.addBody(this.chassisBody);
+    const that = this;
+
+    this.preStepCallback = () => {
+      that.updateVehicle(world.dt);
+    };
+
+    world.addEventListener('preStep', this.preStepCallback);
+    this.world = world;
+  }
+  /**
+   * Get one of the wheel axles, world-oriented.
+   */
+
+
+  getVehicleAxisWorld(axisIndex, result) {
+    result.set(axisIndex === 0 ? 1 : 0, axisIndex === 1 ? 1 : 0, axisIndex === 2 ? 1 : 0);
+    this.chassisBody.vectorToWorldFrame(result, result);
+  }
+
+  updateVehicle(timeStep) {
+    const wheelInfos = this.wheelInfos;
+    const numWheels = wheelInfos.length;
+    const chassisBody = this.chassisBody;
+
+    for (let i = 0; i < numWheels; i++) {
+      this.updateWheelTransform(i);
+    }
+
+    this.currentVehicleSpeedKmHour = 3.6 * chassisBody.velocity.length();
+    const forwardWorld = new Vec3();
+    this.getVehicleAxisWorld(this.indexForwardAxis, forwardWorld);
+
+    if (forwardWorld.dot(chassisBody.velocity) < 0) {
+      this.currentVehicleSpeedKmHour *= -1;
+    } // simulate suspension
+
+
+    for (let i = 0; i < numWheels; i++) {
+      this.castRay(wheelInfos[i]);
+    }
+
+    this.updateSuspension(timeStep);
+    const impulse = new Vec3();
+    const relpos = new Vec3();
+
+    for (let i = 0; i < numWheels; i++) {
+      //apply suspension force
+      const wheel = wheelInfos[i];
+      let suspensionForce = wheel.suspensionForce;
+
+      if (suspensionForce > wheel.maxSuspensionForce) {
+        suspensionForce = wheel.maxSuspensionForce;
+      }
+
+      wheel.raycastResult.hitNormalWorld.scale(suspensionForce * timeStep, impulse);
+      wheel.raycastResult.hitPointWorld.vsub(chassisBody.position, relpos);
+      chassisBody.applyImpulse(impulse, relpos);
+    }
+
+    this.updateFriction(timeStep);
+    const hitNormalWorldScaledWithProj = new Vec3();
+    const fwd = new Vec3();
+    const vel = new Vec3();
+
+    for (let i = 0; i < numWheels; i++) {
+      const wheel = wheelInfos[i]; //const relpos = new Vec3();
+      //wheel.chassisConnectionPointWorld.vsub(chassisBody.position, relpos);
+
+      chassisBody.getVelocityAtWorldPoint(wheel.chassisConnectionPointWorld, vel); // Hack to get the rotation in the correct direction
+
+      let m = 1;
+
+      switch (this.indexUpAxis) {
+        case 1:
+          m = -1;
+          break;
+      }
+
+      if (wheel.isInContact) {
+        this.getVehicleAxisWorld(this.indexForwardAxis, fwd);
+        const proj = fwd.dot(wheel.raycastResult.hitNormalWorld);
+        wheel.raycastResult.hitNormalWorld.scale(proj, hitNormalWorldScaledWithProj);
+        fwd.vsub(hitNormalWorldScaledWithProj, fwd);
+        const proj2 = fwd.dot(vel);
+        wheel.deltaRotation = m * proj2 * timeStep / wheel.radius;
+      }
+
+      if ((wheel.sliding || !wheel.isInContact) && wheel.engineForce !== 0 && wheel.useCustomSlidingRotationalSpeed) {
+        // Apply custom rotation when accelerating and sliding
+        wheel.deltaRotation = (wheel.engineForce > 0 ? 1 : -1) * wheel.customSlidingRotationalSpeed * timeStep;
+      } // Lock wheels
+
+
+      if (Math.abs(wheel.brake) > Math.abs(wheel.engineForce)) {
+        wheel.deltaRotation = 0;
+      }
+
+      wheel.rotation += wheel.deltaRotation; // Use the old value
+
+      wheel.deltaRotation *= 0.99; // damping of rotation when not in contact
+    }
+  }
+
+  updateSuspension(deltaTime) {
+    const chassisBody = this.chassisBody;
+    const chassisMass = chassisBody.mass;
+    const wheelInfos = this.wheelInfos;
+    const numWheels = wheelInfos.length;
+
+    for (let w_it = 0; w_it < numWheels; w_it++) {
+      const wheel = wheelInfos[w_it];
+
+      if (wheel.isInContact) {
+        let force; // Spring
+
+        const susp_length = wheel.suspensionRestLength;
+        const current_length = wheel.suspensionLength;
+        const length_diff = susp_length - current_length;
+        force = wheel.suspensionStiffness * length_diff * wheel.clippedInvContactDotSuspension; // Damper
+
+        const projected_rel_vel = wheel.suspensionRelativeVelocity;
+        let susp_damping;
+
+        if (projected_rel_vel < 0) {
+          susp_damping = wheel.dampingCompression;
+        } else {
+          susp_damping = wheel.dampingRelaxation;
+        }
+
+        force -= susp_damping * projected_rel_vel;
+        wheel.suspensionForce = force * chassisMass;
+
+        if (wheel.suspensionForce < 0) {
+          wheel.suspensionForce = 0;
+        }
+      } else {
+        wheel.suspensionForce = 0;
+      }
+    }
+  }
+  /**
+   * Remove the vehicle including its constraints from the world.
+   */
+
+
+  removeFromWorld(world) {
+    this.constraints;
+    world.removeBody(this.chassisBody);
+    world.removeEventListener('preStep', this.preStepCallback);
+    this.world = null;
+  }
+
+  castRay(wheel) {
+    const rayvector = castRay_rayvector;
+    const target = castRay_target;
+    this.updateWheelTransformWorld(wheel);
+    const chassisBody = this.chassisBody;
+    let depth = -1;
+    const raylen = wheel.suspensionRestLength + wheel.radius;
+    wheel.directionWorld.scale(raylen, rayvector);
+    const source = wheel.chassisConnectionPointWorld;
+    source.vadd(rayvector, target);
+    const raycastResult = wheel.raycastResult;
+    raycastResult.reset(); // Turn off ray collision with the chassis temporarily
+
+    const oldState = chassisBody.collisionResponse;
+    chassisBody.collisionResponse = false; // Cast ray against world
+
+    this.world.rayTest(source, target, raycastResult);
+    chassisBody.collisionResponse = oldState;
+    const object = raycastResult.body;
+    wheel.raycastResult.groundObject = 0;
+
+    if (object) {
+      depth = raycastResult.distance;
+      wheel.raycastResult.hitNormalWorld = raycastResult.hitNormalWorld;
+      wheel.isInContact = true;
+      const hitDistance = raycastResult.distance;
+      wheel.suspensionLength = hitDistance - wheel.radius; // clamp on max suspension travel
+
+      const minSuspensionLength = wheel.suspensionRestLength - wheel.maxSuspensionTravel;
+      const maxSuspensionLength = wheel.suspensionRestLength + wheel.maxSuspensionTravel;
+
+      if (wheel.suspensionLength < minSuspensionLength) {
+        wheel.suspensionLength = minSuspensionLength;
+      }
+
+      if (wheel.suspensionLength > maxSuspensionLength) {
+        wheel.suspensionLength = maxSuspensionLength;
+        wheel.raycastResult.reset();
+      }
+
+      const denominator = wheel.raycastResult.hitNormalWorld.dot(wheel.directionWorld);
+      const chassis_velocity_at_contactPoint = new Vec3();
+      chassisBody.getVelocityAtWorldPoint(wheel.raycastResult.hitPointWorld, chassis_velocity_at_contactPoint);
+      const projVel = wheel.raycastResult.hitNormalWorld.dot(chassis_velocity_at_contactPoint);
+
+      if (denominator >= -0.1) {
+        wheel.suspensionRelativeVelocity = 0;
+        wheel.clippedInvContactDotSuspension = 1 / 0.1;
+      } else {
+        const inv = -1 / denominator;
+        wheel.suspensionRelativeVelocity = projVel * inv;
+        wheel.clippedInvContactDotSuspension = inv;
+      }
+    } else {
+      //put wheel info as in rest position
+      wheel.suspensionLength = wheel.suspensionRestLength + 0 * wheel.maxSuspensionTravel;
+      wheel.suspensionRelativeVelocity = 0.0;
+      wheel.directionWorld.scale(-1, wheel.raycastResult.hitNormalWorld);
+      wheel.clippedInvContactDotSuspension = 1.0;
+    }
+
+    return depth;
+  }
+
+  updateWheelTransformWorld(wheel) {
+    wheel.isInContact = false;
+    const chassisBody = this.chassisBody;
+    chassisBody.pointToWorldFrame(wheel.chassisConnectionPointLocal, wheel.chassisConnectionPointWorld);
+    chassisBody.vectorToWorldFrame(wheel.directionLocal, wheel.directionWorld);
+    chassisBody.vectorToWorldFrame(wheel.axleLocal, wheel.axleWorld);
+  }
+  /**
+   * Update one of the wheel transform.
+   * Note when rendering wheels: during each step, wheel transforms are updated BEFORE the chassis; ie. their position becomes invalid after the step. Thus when you render wheels, you must update wheel transforms before rendering them. See raycastVehicle demo for an example.
+   * @param wheelIndex The wheel index to update.
+   */
+
+
+  updateWheelTransform(wheelIndex) {
+    const up = tmpVec4;
+    const right = tmpVec5;
+    const fwd = tmpVec6;
+    const wheel = this.wheelInfos[wheelIndex];
+    this.updateWheelTransformWorld(wheel);
+    wheel.directionLocal.scale(-1, up);
+    right.copy(wheel.axleLocal);
+    up.cross(right, fwd);
+    fwd.normalize();
+    right.normalize(); // Rotate around steering over the wheelAxle
+
+    const steering = wheel.steering;
+    const steeringOrn = new Quaternion();
+    steeringOrn.setFromAxisAngle(up, steering);
+    const rotatingOrn = new Quaternion();
+    rotatingOrn.setFromAxisAngle(right, wheel.rotation); // World rotation of the wheel
+
+    const q = wheel.worldTransform.quaternion;
+    this.chassisBody.quaternion.mult(steeringOrn, q);
+    q.mult(rotatingOrn, q);
+    q.normalize(); // world position of the wheel
+
+    const p = wheel.worldTransform.position;
+    p.copy(wheel.directionWorld);
+    p.scale(wheel.suspensionLength, p);
+    p.vadd(wheel.chassisConnectionPointWorld, p);
+  }
+  /**
+   * Get the world transform of one of the wheels
+   */
+
+
+  getWheelTransformWorld(wheelIndex) {
+    return this.wheelInfos[wheelIndex].worldTransform;
+  }
+
+  updateFriction(timeStep) {
+    const surfNormalWS_scaled_proj = updateFriction_surfNormalWS_scaled_proj; //calculate the impulse, so that the wheels don't move sidewards
+
+    const wheelInfos = this.wheelInfos;
+    const numWheels = wheelInfos.length;
+    const chassisBody = this.chassisBody;
+    const forwardWS = updateFriction_forwardWS;
+    const axle = updateFriction_axle;
+    this.numWheelsOnGround = 0;
+
+    for (let i = 0; i < numWheels; i++) {
+      const wheel = wheelInfos[i];
+      const groundObject = wheel.raycastResult.body;
+
+      if (groundObject) {
+        this.numWheelsOnGround++;
+      }
+
+      wheel.sideImpulse = 0;
+      wheel.forwardImpulse = 0;
+
+      if (!forwardWS[i]) {
+        forwardWS[i] = new Vec3();
+      }
+
+      if (!axle[i]) {
+        axle[i] = new Vec3();
+      }
+    }
+
+    for (let i = 0; i < numWheels; i++) {
+      const wheel = wheelInfos[i];
+      const groundObject = wheel.raycastResult.body;
+
+      if (groundObject) {
+        const axlei = axle[i];
+        const wheelTrans = this.getWheelTransformWorld(i); // Get world axle
+
+        wheelTrans.vectorToWorldFrame(directions[this.indexRightAxis], axlei);
+        const surfNormalWS = wheel.raycastResult.hitNormalWorld;
+        const proj = axlei.dot(surfNormalWS);
+        surfNormalWS.scale(proj, surfNormalWS_scaled_proj);
+        axlei.vsub(surfNormalWS_scaled_proj, axlei);
+        axlei.normalize();
+        surfNormalWS.cross(axlei, forwardWS[i]);
+        forwardWS[i].normalize();
+        wheel.sideImpulse = resolveSingleBilateral(chassisBody, wheel.raycastResult.hitPointWorld, groundObject, wheel.raycastResult.hitPointWorld, axlei);
+        wheel.sideImpulse *= sideFrictionStiffness2;
+      }
+    }
+
+    const sideFactor = 1;
+    const fwdFactor = 0.5;
+    this.sliding = false;
+
+    for (let i = 0; i < numWheels; i++) {
+      const wheel = wheelInfos[i];
+      const groundObject = wheel.raycastResult.body;
+      let rollingFriction = 0;
+      wheel.slipInfo = 1;
+
+      if (groundObject) {
+        const defaultRollingFrictionImpulse = 0;
+        const maxImpulse = wheel.brake ? wheel.brake : defaultRollingFrictionImpulse; // btWheelContactPoint contactPt(chassisBody,groundObject,wheelInfraycastInfo.hitPointWorld,forwardWS[wheel],maxImpulse);
+        // rollingFriction = calcRollingFriction(contactPt);
+
+        rollingFriction = calcRollingFriction(chassisBody, groundObject, wheel.raycastResult.hitPointWorld, forwardWS[i], maxImpulse);
+        rollingFriction += wheel.engineForce * timeStep; // rollingFriction = 0;
+
+        const factor = maxImpulse / rollingFriction;
+        wheel.slipInfo *= factor;
+      } //switch between active rolling (throttle), braking and non-active rolling friction (nthrottle/break)
+
+
+      wheel.forwardImpulse = 0;
+      wheel.skidInfo = 1;
+
+      if (groundObject) {
+        wheel.skidInfo = 1;
+        const maximp = wheel.suspensionForce * timeStep * wheel.frictionSlip;
+        const maximpSide = maximp;
+        const maximpSquared = maximp * maximpSide;
+        wheel.forwardImpulse = rollingFriction; //wheelInfo.engineForce* timeStep;
+
+        const x = wheel.forwardImpulse * fwdFactor / wheel.forwardAcceleration;
+        const y = wheel.sideImpulse * sideFactor / wheel.sideAcceleration;
+        const impulseSquared = x * x + y * y;
+        wheel.sliding = false;
+
+        if (impulseSquared > maximpSquared) {
+          this.sliding = true;
+          wheel.sliding = true;
+          const factor = maximp / Math.sqrt(impulseSquared);
+          wheel.skidInfo *= factor;
+        }
+      }
+    }
+
+    if (this.sliding) {
+      for (let i = 0; i < numWheels; i++) {
+        const wheel = wheelInfos[i];
+
+        if (wheel.sideImpulse !== 0) {
+          if (wheel.skidInfo < 1) {
+            wheel.forwardImpulse *= wheel.skidInfo;
+            wheel.sideImpulse *= wheel.skidInfo;
+          }
+        }
+      }
+    } // apply the impulses
+
+
+    for (let i = 0; i < numWheels; i++) {
+      const wheel = wheelInfos[i];
+      const rel_pos = new Vec3();
+      wheel.raycastResult.hitPointWorld.vsub(chassisBody.position, rel_pos); // cannons applyimpulse is using world coord for the position
+      //rel_pos.copy(wheel.raycastResult.hitPointWorld);
+
+      if (wheel.forwardImpulse !== 0) {
+        const impulse = new Vec3();
+        forwardWS[i].scale(wheel.forwardImpulse, impulse);
+        chassisBody.applyImpulse(impulse, rel_pos);
+      }
+
+      if (wheel.sideImpulse !== 0) {
+        const groundObject = wheel.raycastResult.body;
+        const rel_pos2 = new Vec3();
+        wheel.raycastResult.hitPointWorld.vsub(groundObject.position, rel_pos2); //rel_pos2.copy(wheel.raycastResult.hitPointWorld);
+
+        const sideImp = new Vec3();
+        axle[i].scale(wheel.sideImpulse, sideImp); // Scale the relative position in the up direction with rollInfluence.
+        // If rollInfluence is 1, the impulse will be applied on the hitPoint (easy to roll over), if it is zero it will be applied in the same plane as the center of mass (not easy to roll over).
+
+        chassisBody.vectorToLocalFrame(rel_pos, rel_pos);
+        rel_pos['xyz'[this.indexUpAxis]] *= wheel.rollInfluence;
+        chassisBody.vectorToWorldFrame(rel_pos, rel_pos);
+        chassisBody.applyImpulse(sideImp, rel_pos); //apply friction impulse on the ground
+
+        sideImp.scale(-1, sideImp);
+        groundObject.applyImpulse(sideImp, rel_pos2);
+      }
+    }
+  }
+
+}
+new Vec3();
+new Vec3();
+new Vec3();
+const tmpVec4 = new Vec3();
+const tmpVec5 = new Vec3();
+const tmpVec6 = new Vec3();
+new Ray();
+new Vec3();
+const castRay_rayvector = new Vec3();
+const castRay_target = new Vec3();
+const directions = [new Vec3(1, 0, 0), new Vec3(0, 1, 0), new Vec3(0, 0, 1)];
+const updateFriction_surfNormalWS_scaled_proj = new Vec3();
+const updateFriction_axle = [];
+const updateFriction_forwardWS = [];
+const sideFrictionStiffness2 = 1;
+const calcRollingFriction_vel1 = new Vec3();
+const calcRollingFriction_vel2 = new Vec3();
+const calcRollingFriction_vel = new Vec3();
+
+function calcRollingFriction(body0, body1, frictionPosWorld, frictionDirectionWorld, maxImpulse) {
+  let j1 = 0;
+  const contactPosWorld = frictionPosWorld; // const rel_pos1 = new Vec3();
+  // const rel_pos2 = new Vec3();
+
+  const vel1 = calcRollingFriction_vel1;
+  const vel2 = calcRollingFriction_vel2;
+  const vel = calcRollingFriction_vel; // contactPosWorld.vsub(body0.position, rel_pos1);
+  // contactPosWorld.vsub(body1.position, rel_pos2);
+
+  body0.getVelocityAtWorldPoint(contactPosWorld, vel1);
+  body1.getVelocityAtWorldPoint(contactPosWorld, vel2);
+  vel1.vsub(vel2, vel);
+  const vrel = frictionDirectionWorld.dot(vel);
+  const denom0 = computeImpulseDenominator(body0, frictionPosWorld, frictionDirectionWorld);
+  const denom1 = computeImpulseDenominator(body1, frictionPosWorld, frictionDirectionWorld);
+  const relaxation = 1;
+  const jacDiagABInv = relaxation / (denom0 + denom1); // calculate j that moves us to zero relative velocity
+
+  j1 = -vrel * jacDiagABInv;
+
+  if (maxImpulse < j1) {
+    j1 = maxImpulse;
+  }
+
+  if (j1 < -maxImpulse) {
+    j1 = -maxImpulse;
+  }
+
+  return j1;
+}
+
+const computeImpulseDenominator_r0 = new Vec3();
+const computeImpulseDenominator_c0 = new Vec3();
+const computeImpulseDenominator_vec = new Vec3();
+const computeImpulseDenominator_m = new Vec3();
+
+function computeImpulseDenominator(body, pos, normal) {
+  const r0 = computeImpulseDenominator_r0;
+  const c0 = computeImpulseDenominator_c0;
+  const vec = computeImpulseDenominator_vec;
+  const m = computeImpulseDenominator_m;
+  pos.vsub(body.position, r0);
+  r0.cross(normal, c0);
+  body.invInertiaWorld.vmult(c0, m);
+  m.cross(r0, vec);
+  return body.invMass + normal.dot(vec);
+}
+
+const resolveSingleBilateral_vel1 = new Vec3();
+const resolveSingleBilateral_vel2 = new Vec3();
+const resolveSingleBilateral_vel = new Vec3(); // bilateral constraint between two dynamic objects
+
+function resolveSingleBilateral(body1, pos1, body2, pos2, normal) {
+  const normalLenSqr = normal.lengthSquared();
+
+  if (normalLenSqr > 1.1) {
+    return 0; // no impulse
+  } // const rel_pos1 = new Vec3();
+  // const rel_pos2 = new Vec3();
+  // pos1.vsub(body1.position, rel_pos1);
+  // pos2.vsub(body2.position, rel_pos2);
+
+
+  const vel1 = resolveSingleBilateral_vel1;
+  const vel2 = resolveSingleBilateral_vel2;
+  const vel = resolveSingleBilateral_vel;
+  body1.getVelocityAtWorldPoint(pos1, vel1);
+  body2.getVelocityAtWorldPoint(pos2, vel2);
+  vel1.vsub(vel2, vel);
+  const rel_vel = normal.dot(vel);
+  const contactDamping = 0.2;
+  const massTerm = 1 / (body1.invMass + body2.invMass);
+  const impulse = -contactDamping * rel_vel * massTerm;
+  return impulse;
+}
+
+/**
+ * Spherical shape
+ * @example
+ *     const radius = 1
+ *     const sphereShape = new CANNON.Sphere(radius)
+ *     const sphereBody = new CANNON.Body({ mass: 1, shape: sphereShape })
+ *     world.addBody(sphereBody)
+ */
+class Sphere extends Shape {
+  /**
+   * The radius of the sphere.
+   */
+
+  /**
+   *
+   * @param radius The radius of the sphere, a non-negative number.
+   */
+  constructor(radius) {
+    super({
+      type: Shape.types.SPHERE
+    });
+    this.radius = radius !== undefined ? radius : 1.0;
+
+    if (this.radius < 0) {
+      throw new Error('The sphere radius cannot be negative.');
+    }
+
+    this.updateBoundingSphereRadius();
+  }
+  /** calculateLocalInertia */
+
+
+  calculateLocalInertia(mass, target) {
+    if (target === void 0) {
+      target = new Vec3();
+    }
+
+    const I = 2.0 * mass * this.radius * this.radius / 5.0;
+    target.x = I;
+    target.y = I;
+    target.z = I;
+    return target;
+  }
+  /** volume */
+
+
+  volume() {
+    return 4.0 * Math.PI * Math.pow(this.radius, 3) / 3.0;
+  }
+
+  updateBoundingSphereRadius() {
+    this.boundingSphereRadius = this.radius;
+  }
+
+  calculateWorldAABB(pos, quat, min, max) {
+    const r = this.radius;
+    const axes = ['x', 'y', 'z'];
+
+    for (let i = 0; i < axes.length; i++) {
+      const ax = axes[i];
+      min[ax] = pos[ax] - r;
+      max[ax] = pos[ax] + r;
+    }
+  }
+
+}
+
+/**
+ * Simple vehicle helper class with spherical rigid body wheels.
+ */
+class RigidVehicle {
+  /**
+   * The bodies of the wheels.
+   */
+
+  /**
+   * The chassis body.
+   */
+
+  /**
+   * The constraints.
+   */
+
+  /**
+   * The wheel axes.
+   */
+
+  /**
+   * The wheel forces.
+   */
+  constructor(options) {
+    if (options === void 0) {
+      options = {};
+    }
+
+    this.wheelBodies = [];
+    this.coordinateSystem = typeof options.coordinateSystem !== 'undefined' ? options.coordinateSystem.clone() : new Vec3(1, 2, 3);
+
+    if (options.chassisBody) {
+      this.chassisBody = options.chassisBody;
+    } else {
+      // No chassis body given. Create it!
+      this.chassisBody = new Body({
+        mass: 1,
+        shape: new Box(new Vec3(5, 0.5, 2))
+      });
+    }
+
+    this.constraints = [];
+    this.wheelAxes = [];
+    this.wheelForces = [];
+  }
+  /**
+   * Add a wheel
+   */
+
+
+  addWheel(options) {
+    if (options === void 0) {
+      options = {};
+    }
+
+    let wheelBody;
+
+    if (options.body) {
+      wheelBody = options.body;
+    } else {
+      // No wheel body given. Create it!
+      wheelBody = new Body({
+        mass: 1,
+        shape: new Sphere(1.2)
+      });
+    }
+
+    this.wheelBodies.push(wheelBody);
+    this.wheelForces.push(0); // Position constrain wheels
+
+    const position = typeof options.position !== 'undefined' ? options.position.clone() : new Vec3(); // Set position locally to the chassis
+
+    const worldPosition = new Vec3();
+    this.chassisBody.pointToWorldFrame(position, worldPosition);
+    wheelBody.position.set(worldPosition.x, worldPosition.y, worldPosition.z); // Constrain wheel
+
+    const axis = typeof options.axis !== 'undefined' ? options.axis.clone() : new Vec3(0, 0, 1);
+    this.wheelAxes.push(axis);
+    const hingeConstraint = new HingeConstraint(this.chassisBody, wheelBody, {
+      pivotA: position,
+      axisA: axis,
+      pivotB: Vec3.ZERO,
+      axisB: axis,
+      collideConnected: false
+    });
+    this.constraints.push(hingeConstraint);
+    return this.wheelBodies.length - 1;
+  }
+  /**
+   * Set the steering value of a wheel.
+   * @todo check coordinateSystem
+   */
+
+
+  setSteeringValue(value, wheelIndex) {
+    // Set angle of the hinge axis
+    const axis = this.wheelAxes[wheelIndex];
+    const c = Math.cos(value);
+    const s = Math.sin(value);
+    const x = axis.x;
+    const z = axis.z;
+    this.constraints[wheelIndex].axisA.set(-c * x + s * z, 0, s * x + c * z);
+  }
+  /**
+   * Set the target rotational speed of the hinge constraint.
+   */
+
+
+  setMotorSpeed(value, wheelIndex) {
+    const hingeConstraint = this.constraints[wheelIndex];
+    hingeConstraint.enableMotor();
+    hingeConstraint.motorTargetVelocity = value;
+  }
+  /**
+   * Set the target rotational speed of the hinge constraint.
+   */
+
+
+  disableMotor(wheelIndex) {
+    const hingeConstraint = this.constraints[wheelIndex];
+    hingeConstraint.disableMotor();
+  }
+  /**
+   * Set the wheel force to apply on one of the wheels each time step
+   */
+
+
+  setWheelForce(value, wheelIndex) {
+    this.wheelForces[wheelIndex] = value;
+  }
+  /**
+   * Apply a torque on one of the wheels.
+   */
+
+
+  applyWheelForce(value, wheelIndex) {
+    const axis = this.wheelAxes[wheelIndex];
+    const wheelBody = this.wheelBodies[wheelIndex];
+    const bodyTorque = wheelBody.torque;
+    axis.scale(value, torque);
+    wheelBody.vectorToWorldFrame(torque, torque);
+    bodyTorque.vadd(torque, bodyTorque);
+  }
+  /**
+   * Add the vehicle including its constraints to the world.
+   */
+
+
+  addToWorld(world) {
+    const constraints = this.constraints;
+    const bodies = this.wheelBodies.concat([this.chassisBody]);
+
+    for (let i = 0; i < bodies.length; i++) {
+      world.addBody(bodies[i]);
+    }
+
+    for (let i = 0; i < constraints.length; i++) {
+      world.addConstraint(constraints[i]);
+    }
+
+    world.addEventListener('preStep', this._update.bind(this));
+  }
+
+  _update() {
+    const wheelForces = this.wheelForces;
+
+    for (let i = 0; i < wheelForces.length; i++) {
+      this.applyWheelForce(wheelForces[i], i);
+    }
+  }
+  /**
+   * Remove the vehicle including its constraints from the world.
+   */
+
+
+  removeFromWorld(world) {
+    const constraints = this.constraints;
+    const bodies = this.wheelBodies.concat([this.chassisBody]);
+
+    for (let i = 0; i < bodies.length; i++) {
+      world.removeBody(bodies[i]);
+    }
+
+    for (let i = 0; i < constraints.length; i++) {
+      world.removeConstraint(constraints[i]);
+    }
+  }
+  /**
+   * Get current rotational velocity of a wheel
+   */
+
+
+  getWheelSpeed(wheelIndex) {
+    const axis = this.wheelAxes[wheelIndex];
+    const wheelBody = this.wheelBodies[wheelIndex];
+    const w = wheelBody.angularVelocity;
+    this.chassisBody.vectorToWorldFrame(axis, worldAxis);
+    return w.dot(worldAxis);
+  }
+
+}
+const torque = new Vec3();
+const worldAxis = new Vec3();
+
+/**
+ * Smoothed-particle hydrodynamics system
+ * @todo Make parameters customizable in the constructor
+ */
+class SPHSystem {
+  /**
+   * The particles array.
+   */
+
+  /**
+   * Density of the system (kg/m3).
+   * @default 1
+   */
+
+  /**
+   * Distance below which two particles are considered to be neighbors.
+   * It should be adjusted so there are about 15-20 neighbor particles within this radius.
+   * @default 1
+   */
+
+  /**
+   * @default 1
+   */
+
+  /**
+   * Viscosity of the system.
+   * @default 0.01
+   */
+
+  /**
+   * @default 0.000001
+   */
+  constructor() {
+    this.particles = [];
+    this.density = 1;
+    this.smoothingRadius = 1;
+    this.speedOfSound = 1;
+    this.viscosity = 0.01;
+    this.eps = 0.000001; // Stuff Computed per particle
+
+    this.pressures = [];
+    this.densities = [];
+    this.neighbors = [];
+  }
+  /**
+   * Add a particle to the system.
+   */
+
+
+  add(particle) {
+    this.particles.push(particle);
+
+    if (this.neighbors.length < this.particles.length) {
+      this.neighbors.push([]);
+    }
+  }
+  /**
+   * Remove a particle from the system.
+   */
+
+
+  remove(particle) {
+    const idx = this.particles.indexOf(particle);
+
+    if (idx !== -1) {
+      this.particles.splice(idx, 1);
+
+      if (this.neighbors.length > this.particles.length) {
+        this.neighbors.pop();
+      }
+    }
+  }
+  /**
+   * Get neighbors within smoothing volume, save in the array neighbors
+   */
+
+
+  getNeighbors(particle, neighbors) {
+    const N = this.particles.length;
+    const id = particle.id;
+    const R2 = this.smoothingRadius * this.smoothingRadius;
+    const dist = SPHSystem_getNeighbors_dist;
+
+    for (let i = 0; i !== N; i++) {
+      const p = this.particles[i];
+      p.position.vsub(particle.position, dist);
+
+      if (id !== p.id && dist.lengthSquared() < R2) {
+        neighbors.push(p);
+      }
+    }
+  }
+
+  update() {
+    const N = this.particles.length;
+    const dist = SPHSystem_update_dist;
+    const cs = this.speedOfSound;
+    const eps = this.eps;
+
+    for (let i = 0; i !== N; i++) {
+      const p = this.particles[i]; // Current particle
+
+      const neighbors = this.neighbors[i]; // Get neighbors
+
+      neighbors.length = 0;
+      this.getNeighbors(p, neighbors);
+      neighbors.push(this.particles[i]); // Add current too
+
+      const numNeighbors = neighbors.length; // Accumulate density for the particle
+
+      let sum = 0.0;
+
+      for (let j = 0; j !== numNeighbors; j++) {
+        //printf("Current particle has position %f %f %f\n",objects[id].pos.x(),objects[id].pos.y(),objects[id].pos.z());
+        p.position.vsub(neighbors[j].position, dist);
+        const len = dist.length();
+        const weight = this.w(len);
+        sum += neighbors[j].mass * weight;
+      } // Save
+
+
+      this.densities[i] = sum;
+      this.pressures[i] = cs * cs * (this.densities[i] - this.density);
+    } // Add forces
+    // Sum to these accelerations
+
+
+    const a_pressure = SPHSystem_update_a_pressure;
+    const a_visc = SPHSystem_update_a_visc;
+    const gradW = SPHSystem_update_gradW;
+    const r_vec = SPHSystem_update_r_vec;
+    const u = SPHSystem_update_u;
+
+    for (let i = 0; i !== N; i++) {
+      const particle = this.particles[i];
+      a_pressure.set(0, 0, 0);
+      a_visc.set(0, 0, 0); // Init vars
+
+      let Pij;
+      let nabla;
+
+      const neighbors = this.neighbors[i];
+      const numNeighbors = neighbors.length; //printf("Neighbors: ");
+
+      for (let j = 0; j !== numNeighbors; j++) {
+        const neighbor = neighbors[j]; //printf("%d ",nj);
+        // Get r once for all..
+
+        particle.position.vsub(neighbor.position, r_vec);
+        const r = r_vec.length(); // Pressure contribution
+
+        Pij = -neighbor.mass * (this.pressures[i] / (this.densities[i] * this.densities[i] + eps) + this.pressures[j] / (this.densities[j] * this.densities[j] + eps));
+        this.gradw(r_vec, gradW); // Add to pressure acceleration
+
+        gradW.scale(Pij, gradW);
+        a_pressure.vadd(gradW, a_pressure); // Viscosity contribution
+
+        neighbor.velocity.vsub(particle.velocity, u);
+        u.scale(1.0 / (0.0001 + this.densities[i] * this.densities[j]) * this.viscosity * neighbor.mass, u);
+        nabla = this.nablaw(r);
+        u.scale(nabla, u); // Add to viscosity acceleration
+
+        a_visc.vadd(u, a_visc);
+      } // Calculate force
+
+
+      a_visc.scale(particle.mass, a_visc);
+      a_pressure.scale(particle.mass, a_pressure); // Add force to particles
+
+      particle.force.vadd(a_visc, particle.force);
+      particle.force.vadd(a_pressure, particle.force);
+    }
+  } // Calculate the weight using the W(r) weightfunction
+
+
+  w(r) {
+    // 315
+    const h = this.smoothingRadius;
+    return 315.0 / (64.0 * Math.PI * h ** 9) * (h * h - r * r) ** 3;
+  } // calculate gradient of the weight function
+
+
+  gradw(rVec, resultVec) {
+    const r = rVec.length();
+    const h = this.smoothingRadius;
+    rVec.scale(945.0 / (32.0 * Math.PI * h ** 9) * (h * h - r * r) ** 2, resultVec);
+  } // Calculate nabla(W)
+
+
+  nablaw(r) {
+    const h = this.smoothingRadius;
+    const nabla = 945.0 / (32.0 * Math.PI * h ** 9) * (h * h - r * r) * (7 * r * r - 3 * h * h);
+    return nabla;
+  }
+
+}
+const SPHSystem_getNeighbors_dist = new Vec3(); // Temp vectors for calculation
+
+const SPHSystem_update_dist = new Vec3(); // Relative velocity
+
+const SPHSystem_update_a_pressure = new Vec3();
+const SPHSystem_update_a_visc = new Vec3();
+const SPHSystem_update_gradW = new Vec3();
+const SPHSystem_update_r_vec = new Vec3();
+const SPHSystem_update_u = new Vec3();
+
+/**
+ * Cylinder class.
+ * @example
+ *     const radiusTop = 0.5
+ *     const radiusBottom = 0.5
+ *     const height = 2
+ *     const numSegments = 12
+ *     const cylinderShape = new CANNON.Cylinder(radiusTop, radiusBottom, height, numSegments)
+ *     const cylinderBody = new CANNON.Body({ mass: 1, shape: cylinderShape })
+ *     world.addBody(cylinderBody)
+ */
+
+class Cylinder extends ConvexPolyhedron {
+  /** The radius of the top of the Cylinder. */
+
+  /** The radius of the bottom of the Cylinder. */
+
+  /** The height of the Cylinder. */
+
+  /** The number of segments to build the cylinder out of. */
+
+  /**
+   * @param radiusTop The radius of the top of the Cylinder.
+   * @param radiusBottom The radius of the bottom of the Cylinder.
+   * @param height The height of the Cylinder.
+   * @param numSegments The number of segments to build the cylinder out of.
+   */
+  constructor(radiusTop, radiusBottom, height, numSegments) {
+    if (radiusTop === void 0) {
+      radiusTop = 1;
+    }
+
+    if (radiusBottom === void 0) {
+      radiusBottom = 1;
+    }
+
+    if (height === void 0) {
+      height = 1;
+    }
+
+    if (numSegments === void 0) {
+      numSegments = 8;
+    }
+
+    if (radiusTop < 0) {
+      throw new Error('The cylinder radiusTop cannot be negative.');
+    }
+
+    if (radiusBottom < 0) {
+      throw new Error('The cylinder radiusBottom cannot be negative.');
+    }
+
+    const N = numSegments;
+    const vertices = [];
+    const axes = [];
+    const faces = [];
+    const bottomface = [];
+    const topface = [];
+    const cos = Math.cos;
+    const sin = Math.sin; // First bottom point
+
+    vertices.push(new Vec3(-radiusBottom * sin(0), -height * 0.5, radiusBottom * cos(0)));
+    bottomface.push(0); // First top point
+
+    vertices.push(new Vec3(-radiusTop * sin(0), height * 0.5, radiusTop * cos(0)));
+    topface.push(1);
+
+    for (let i = 0; i < N; i++) {
+      const theta = 2 * Math.PI / N * (i + 1);
+      const thetaN = 2 * Math.PI / N * (i + 0.5);
+
+      if (i < N - 1) {
+        // Bottom
+        vertices.push(new Vec3(-radiusBottom * sin(theta), -height * 0.5, radiusBottom * cos(theta)));
+        bottomface.push(2 * i + 2); // Top
+
+        vertices.push(new Vec3(-radiusTop * sin(theta), height * 0.5, radiusTop * cos(theta)));
+        topface.push(2 * i + 3); // Face
+
+        faces.push([2 * i, 2 * i + 1, 2 * i + 3, 2 * i + 2]);
+      } else {
+        faces.push([2 * i, 2 * i + 1, 1, 0]); // Connect
+      } // Axis: we can cut off half of them if we have even number of segments
+
+
+      if (N % 2 === 1 || i < N / 2) {
+        axes.push(new Vec3(-sin(thetaN), 0, cos(thetaN)));
+      }
+    }
+
+    faces.push(bottomface);
+    axes.push(new Vec3(0, 1, 0)); // Reorder top face
+
+    const temp = [];
+
+    for (let i = 0; i < topface.length; i++) {
+      temp.push(topface[topface.length - i - 1]);
+    }
+
+    faces.push(temp);
+    super({
+      vertices,
+      faces,
+      axes
+    });
+    this.type = Shape.types.CYLINDER;
+    this.radiusTop = radiusTop;
+    this.radiusBottom = radiusBottom;
+    this.height = height;
+    this.numSegments = numSegments;
+  }
+
+}
+
+/**
+ * Particle shape.
+ * @example
+ *     const particleShape = new CANNON.Particle()
+ *     const particleBody = new CANNON.Body({ mass: 1, shape: particleShape })
+ *     world.addBody(particleBody)
+ */
+class Particle extends Shape {
+  constructor() {
+    super({
+      type: Shape.types.PARTICLE
+    });
+  }
+  /**
+   * calculateLocalInertia
+   */
+
+
+  calculateLocalInertia(mass, target) {
+    if (target === void 0) {
+      target = new Vec3();
+    }
+
+    target.set(0, 0, 0);
+    return target;
+  }
+
+  volume() {
+    return 0;
+  }
+
+  updateBoundingSphereRadius() {
+    this.boundingSphereRadius = 0;
+  }
+
+  calculateWorldAABB(pos, quat, min, max) {
+    // Get each axis max
+    min.copy(pos);
+    max.copy(pos);
+  }
+
+}
+
+/**
+ * A plane, facing in the Z direction. The plane has its surface at z=0 and everything below z=0 is assumed to be solid plane. To make the plane face in some other direction than z, you must put it inside a Body and rotate that body. See the demos.
+ * @example
+ *     const planeShape = new CANNON.Plane()
+ *     const planeBody = new CANNON.Body({ mass: 0, shape:  planeShape })
+ *     planeBody.quaternion.setFromEuler(-Math.PI / 2, 0, 0) // make it face up
+ *     world.addBody(planeBody)
+ */
+class Plane extends Shape {
+  /** worldNormal */
+
+  /** worldNormalNeedsUpdate */
+  constructor() {
+    super({
+      type: Shape.types.PLANE
+    }); // World oriented normal
+
+    this.worldNormal = new Vec3();
+    this.worldNormalNeedsUpdate = true;
+    this.boundingSphereRadius = Number.MAX_VALUE;
+  }
+  /** computeWorldNormal */
+
+
+  computeWorldNormal(quat) {
+    const n = this.worldNormal;
+    n.set(0, 0, 1);
+    quat.vmult(n, n);
+    this.worldNormalNeedsUpdate = false;
+  }
+
+  calculateLocalInertia(mass, target) {
+    if (target === void 0) {
+      target = new Vec3();
+    }
+
+    return target;
+  }
+
+  volume() {
+    return (// The plane is infinite...
+      Number.MAX_VALUE
+    );
+  }
+
+  calculateWorldAABB(pos, quat, min, max) {
+    // The plane AABB is infinite, except if the normal is pointing along any axis
+    tempNormal.set(0, 0, 1); // Default plane normal is z
+
+    quat.vmult(tempNormal, tempNormal);
+    const maxVal = Number.MAX_VALUE;
+    min.set(-maxVal, -maxVal, -maxVal);
+    max.set(maxVal, maxVal, maxVal);
+
+    if (tempNormal.x === 1) {
+      max.x = pos.x;
+    } else if (tempNormal.x === -1) {
+      min.x = pos.x;
+    }
+
+    if (tempNormal.y === 1) {
+      max.y = pos.y;
+    } else if (tempNormal.y === -1) {
+      min.y = pos.y;
+    }
+
+    if (tempNormal.z === 1) {
+      max.z = pos.z;
+    } else if (tempNormal.z === -1) {
+      min.z = pos.z;
+    }
+  }
+
+  updateBoundingSphereRadius() {
+    this.boundingSphereRadius = Number.MAX_VALUE;
+  }
+
+}
+const tempNormal = new Vec3();
+
+/**
+ * Heightfield shape class. Height data is given as an array. These data points are spread out evenly with a given distance.
+ * @todo Should be possible to use along all axes, not just y
+ * @todo should be possible to scale along all axes
+ * @todo Refactor elementSize to elementSizeX and elementSizeY
+ *
+ * @example
+ *     // Generate some height data (y-values).
+ *     const data = []
+ *     for (let i = 0; i < 1000; i++) {
+ *         const y = 0.5 * Math.cos(0.2 * i)
+ *         data.push(y)
+ *     }
+ *
+ *     // Create the heightfield shape
+ *     const heightfieldShape = new CANNON.Heightfield(data, {
+ *         elementSize: 1 // Distance between the data points in X and Y directions
+ *     })
+ *     const heightfieldBody = new CANNON.Body({ shape: heightfieldShape })
+ *     world.addBody(heightfieldBody)
+ */
+class Heightfield extends Shape {
+  /**
+   * An array of numbers, or height values, that are spread out along the x axis.
+   */
+
+  /**
+   * Max value of the data points in the data array.
+   */
+
+  /**
+   * Minimum value of the data points in the data array.
+   */
+
+  /**
+   * World spacing between the data points in X and Y direction.
+   * @todo elementSizeX and Y
+   * @default 1
+   */
+
+  /**
+   * @default true
+   */
+
+  /**
+   * @param data An array of numbers, or height values, that are spread out along the x axis.
+   */
+  constructor(data, options) {
+    if (options === void 0) {
+      options = {};
+    }
+
+    options = Utils.defaults(options, {
+      maxValue: null,
+      minValue: null,
+      elementSize: 1
+    });
+    super({
+      type: Shape.types.HEIGHTFIELD
+    });
+    this.data = data;
+    this.maxValue = options.maxValue;
+    this.minValue = options.minValue;
+    this.elementSize = options.elementSize;
+
+    if (options.minValue === null) {
+      this.updateMinValue();
+    }
+
+    if (options.maxValue === null) {
+      this.updateMaxValue();
+    }
+
+    this.cacheEnabled = true;
+    this.pillarConvex = new ConvexPolyhedron();
+    this.pillarOffset = new Vec3();
+    this.updateBoundingSphereRadius(); // "i_j_isUpper" => { convex: ..., offset: ... }
+    // for example:
+    // _cachedPillars["0_2_1"]
+
+    this._cachedPillars = {};
+  }
+  /**
+   * Call whenever you change the data array.
+   */
+
+
+  update() {
+    this._cachedPillars = {};
+  }
+  /**
+   * Update the `minValue` property
+   */
+
+
+  updateMinValue() {
+    const data = this.data;
+    let minValue = data[0][0];
+
+    for (let i = 0; i !== data.length; i++) {
+      for (let j = 0; j !== data[i].length; j++) {
+        const v = data[i][j];
+
+        if (v < minValue) {
+          minValue = v;
+        }
+      }
+    }
+
+    this.minValue = minValue;
+  }
+  /**
+   * Update the `maxValue` property
+   */
+
+
+  updateMaxValue() {
+    const data = this.data;
+    let maxValue = data[0][0];
+
+    for (let i = 0; i !== data.length; i++) {
+      for (let j = 0; j !== data[i].length; j++) {
+        const v = data[i][j];
+
+        if (v > maxValue) {
+          maxValue = v;
+        }
+      }
+    }
+
+    this.maxValue = maxValue;
+  }
+  /**
+   * Set the height value at an index. Don't forget to update maxValue and minValue after you're done.
+   */
+
+
+  setHeightValueAtIndex(xi, yi, value) {
+    const data = this.data;
+    data[xi][yi] = value; // Invalidate cache
+
+    this.clearCachedConvexTrianglePillar(xi, yi, false);
+
+    if (xi > 0) {
+      this.clearCachedConvexTrianglePillar(xi - 1, yi, true);
+      this.clearCachedConvexTrianglePillar(xi - 1, yi, false);
+    }
+
+    if (yi > 0) {
+      this.clearCachedConvexTrianglePillar(xi, yi - 1, true);
+      this.clearCachedConvexTrianglePillar(xi, yi - 1, false);
+    }
+
+    if (yi > 0 && xi > 0) {
+      this.clearCachedConvexTrianglePillar(xi - 1, yi - 1, true);
+    }
+  }
+  /**
+   * Get max/min in a rectangle in the matrix data
+   * @param result An array to store the results in.
+   * @return The result array, if it was passed in. Minimum will be at position 0 and max at 1.
+   */
+
+
+  getRectMinMax(iMinX, iMinY, iMaxX, iMaxY, result) {
+    if (result === void 0) {
+      result = [];
+    }
+
+    // Get max and min of the data
+    const data = this.data; // Set first value
+
+    let max = this.minValue;
+
+    for (let i = iMinX; i <= iMaxX; i++) {
+      for (let j = iMinY; j <= iMaxY; j++) {
+        const height = data[i][j];
+
+        if (height > max) {
+          max = height;
+        }
+      }
+    }
+
+    result[0] = this.minValue;
+    result[1] = max;
+  }
+  /**
+   * Get the index of a local position on the heightfield. The indexes indicate the rectangles, so if your terrain is made of N x N height data points, you will have rectangle indexes ranging from 0 to N-1.
+   * @param result Two-element array
+   * @param clamp If the position should be clamped to the heightfield edge.
+   */
+
+
+  getIndexOfPosition(x, y, result, clamp) {
+    // Get the index of the data points to test against
+    const w = this.elementSize;
+    const data = this.data;
+    let xi = Math.floor(x / w);
+    let yi = Math.floor(y / w);
+    result[0] = xi;
+    result[1] = yi;
+
+    if (clamp) {
+      // Clamp index to edges
+      if (xi < 0) {
+        xi = 0;
+      }
+
+      if (yi < 0) {
+        yi = 0;
+      }
+
+      if (xi >= data.length - 1) {
+        xi = data.length - 1;
+      }
+
+      if (yi >= data[0].length - 1) {
+        yi = data[0].length - 1;
+      }
+    } // Bail out if we are out of the terrain
+
+
+    if (xi < 0 || yi < 0 || xi >= data.length - 1 || yi >= data[0].length - 1) {
+      return false;
+    }
+
+    return true;
+  }
+
+  getTriangleAt(x, y, edgeClamp, a, b, c) {
+    const idx = getHeightAt_idx;
+    this.getIndexOfPosition(x, y, idx, edgeClamp);
+    let xi = idx[0];
+    let yi = idx[1];
+    const data = this.data;
+
+    if (edgeClamp) {
+      xi = Math.min(data.length - 2, Math.max(0, xi));
+      yi = Math.min(data[0].length - 2, Math.max(0, yi));
+    }
+
+    const elementSize = this.elementSize;
+    const lowerDist2 = (x / elementSize - xi) ** 2 + (y / elementSize - yi) ** 2;
+    const upperDist2 = (x / elementSize - (xi + 1)) ** 2 + (y / elementSize - (yi + 1)) ** 2;
+    const upper = lowerDist2 > upperDist2;
+    this.getTriangle(xi, yi, upper, a, b, c);
+    return upper;
+  }
+
+  getNormalAt(x, y, edgeClamp, result) {
+    const a = getNormalAt_a;
+    const b = getNormalAt_b;
+    const c = getNormalAt_c;
+    const e0 = getNormalAt_e0;
+    const e1 = getNormalAt_e1;
+    this.getTriangleAt(x, y, edgeClamp, a, b, c);
+    b.vsub(a, e0);
+    c.vsub(a, e1);
+    e0.cross(e1, result);
+    result.normalize();
+  }
+  /**
+   * Get an AABB of a square in the heightfield
+   * @param xi
+   * @param yi
+   * @param result
+   */
+
+
+  getAabbAtIndex(xi, yi, _ref) {
+    let {
+      lowerBound,
+      upperBound
+    } = _ref;
+    const data = this.data;
+    const elementSize = this.elementSize;
+    lowerBound.set(xi * elementSize, yi * elementSize, data[xi][yi]);
+    upperBound.set((xi + 1) * elementSize, (yi + 1) * elementSize, data[xi + 1][yi + 1]);
+  }
+  /**
+   * Get the height in the heightfield at a given position
+   */
+
+
+  getHeightAt(x, y, edgeClamp) {
+    const data = this.data;
+    const a = getHeightAt_a;
+    const b = getHeightAt_b;
+    const c = getHeightAt_c;
+    const idx = getHeightAt_idx;
+    this.getIndexOfPosition(x, y, idx, edgeClamp);
+    let xi = idx[0];
+    let yi = idx[1];
+
+    if (edgeClamp) {
+      xi = Math.min(data.length - 2, Math.max(0, xi));
+      yi = Math.min(data[0].length - 2, Math.max(0, yi));
+    }
+
+    const upper = this.getTriangleAt(x, y, edgeClamp, a, b, c);
+    barycentricWeights(x, y, a.x, a.y, b.x, b.y, c.x, c.y, getHeightAt_weights);
+    const w = getHeightAt_weights;
+
+    if (upper) {
+      // Top triangle verts
+      return data[xi + 1][yi + 1] * w.x + data[xi][yi + 1] * w.y + data[xi + 1][yi] * w.z;
+    } else {
+      // Top triangle verts
+      return data[xi][yi] * w.x + data[xi + 1][yi] * w.y + data[xi][yi + 1] * w.z;
+    }
+  }
+
+  getCacheConvexTrianglePillarKey(xi, yi, getUpperTriangle) {
+    return `${xi}_${yi}_${getUpperTriangle ? 1 : 0}`;
+  }
+
+  getCachedConvexTrianglePillar(xi, yi, getUpperTriangle) {
+    return this._cachedPillars[this.getCacheConvexTrianglePillarKey(xi, yi, getUpperTriangle)];
+  }
+
+  setCachedConvexTrianglePillar(xi, yi, getUpperTriangle, convex, offset) {
+    this._cachedPillars[this.getCacheConvexTrianglePillarKey(xi, yi, getUpperTriangle)] = {
+      convex,
+      offset
+    };
+  }
+
+  clearCachedConvexTrianglePillar(xi, yi, getUpperTriangle) {
+    delete this._cachedPillars[this.getCacheConvexTrianglePillarKey(xi, yi, getUpperTriangle)];
+  }
+  /**
+   * Get a triangle from the heightfield
+   */
+
+
+  getTriangle(xi, yi, upper, a, b, c) {
+    const data = this.data;
+    const elementSize = this.elementSize;
+
+    if (upper) {
+      // Top triangle verts
+      a.set((xi + 1) * elementSize, (yi + 1) * elementSize, data[xi + 1][yi + 1]);
+      b.set(xi * elementSize, (yi + 1) * elementSize, data[xi][yi + 1]);
+      c.set((xi + 1) * elementSize, yi * elementSize, data[xi + 1][yi]);
+    } else {
+      // Top triangle verts
+      a.set(xi * elementSize, yi * elementSize, data[xi][yi]);
+      b.set((xi + 1) * elementSize, yi * elementSize, data[xi + 1][yi]);
+      c.set(xi * elementSize, (yi + 1) * elementSize, data[xi][yi + 1]);
+    }
+  }
+  /**
+   * Get a triangle in the terrain in the form of a triangular convex shape.
+   */
+
+
+  getConvexTrianglePillar(xi, yi, getUpperTriangle) {
+    let result = this.pillarConvex;
+    let offsetResult = this.pillarOffset;
+
+    if (this.cacheEnabled) {
+      const data = this.getCachedConvexTrianglePillar(xi, yi, getUpperTriangle);
+
+      if (data) {
+        this.pillarConvex = data.convex;
+        this.pillarOffset = data.offset;
+        return;
+      }
+
+      result = new ConvexPolyhedron();
+      offsetResult = new Vec3();
+      this.pillarConvex = result;
+      this.pillarOffset = offsetResult;
+    }
+
+    const data = this.data;
+    const elementSize = this.elementSize;
+    const faces = result.faces; // Reuse verts if possible
+
+    result.vertices.length = 6;
+
+    for (let i = 0; i < 6; i++) {
+      if (!result.vertices[i]) {
+        result.vertices[i] = new Vec3();
+      }
+    } // Reuse faces if possible
+
+
+    faces.length = 5;
+
+    for (let i = 0; i < 5; i++) {
+      if (!faces[i]) {
+        faces[i] = [];
+      }
+    }
+
+    const verts = result.vertices;
+    const h = (Math.min(data[xi][yi], data[xi + 1][yi], data[xi][yi + 1], data[xi + 1][yi + 1]) - this.minValue) / 2 + this.minValue;
+
+    if (!getUpperTriangle) {
+      // Center of the triangle pillar - all polygons are given relative to this one
+      offsetResult.set((xi + 0.25) * elementSize, // sort of center of a triangle
+      (yi + 0.25) * elementSize, h // vertical center
+      ); // Top triangle verts
+
+      verts[0].set(-0.25 * elementSize, -0.25 * elementSize, data[xi][yi] - h);
+      verts[1].set(0.75 * elementSize, -0.25 * elementSize, data[xi + 1][yi] - h);
+      verts[2].set(-0.25 * elementSize, 0.75 * elementSize, data[xi][yi + 1] - h); // bottom triangle verts
+
+      verts[3].set(-0.25 * elementSize, -0.25 * elementSize, -Math.abs(h) - 1);
+      verts[4].set(0.75 * elementSize, -0.25 * elementSize, -Math.abs(h) - 1);
+      verts[5].set(-0.25 * elementSize, 0.75 * elementSize, -Math.abs(h) - 1); // top triangle
+
+      faces[0][0] = 0;
+      faces[0][1] = 1;
+      faces[0][2] = 2; // bottom triangle
+
+      faces[1][0] = 5;
+      faces[1][1] = 4;
+      faces[1][2] = 3; // -x facing quad
+
+      faces[2][0] = 0;
+      faces[2][1] = 2;
+      faces[2][2] = 5;
+      faces[2][3] = 3; // -y facing quad
+
+      faces[3][0] = 1;
+      faces[3][1] = 0;
+      faces[3][2] = 3;
+      faces[3][3] = 4; // +xy facing quad
+
+      faces[4][0] = 4;
+      faces[4][1] = 5;
+      faces[4][2] = 2;
+      faces[4][3] = 1;
+    } else {
+      // Center of the triangle pillar - all polygons are given relative to this one
+      offsetResult.set((xi + 0.75) * elementSize, // sort of center of a triangle
+      (yi + 0.75) * elementSize, h // vertical center
+      ); // Top triangle verts
+
+      verts[0].set(0.25 * elementSize, 0.25 * elementSize, data[xi + 1][yi + 1] - h);
+      verts[1].set(-0.75 * elementSize, 0.25 * elementSize, data[xi][yi + 1] - h);
+      verts[2].set(0.25 * elementSize, -0.75 * elementSize, data[xi + 1][yi] - h); // bottom triangle verts
+
+      verts[3].set(0.25 * elementSize, 0.25 * elementSize, -Math.abs(h) - 1);
+      verts[4].set(-0.75 * elementSize, 0.25 * elementSize, -Math.abs(h) - 1);
+      verts[5].set(0.25 * elementSize, -0.75 * elementSize, -Math.abs(h) - 1); // Top triangle
+
+      faces[0][0] = 0;
+      faces[0][1] = 1;
+      faces[0][2] = 2; // bottom triangle
+
+      faces[1][0] = 5;
+      faces[1][1] = 4;
+      faces[1][2] = 3; // +x facing quad
+
+      faces[2][0] = 2;
+      faces[2][1] = 5;
+      faces[2][2] = 3;
+      faces[2][3] = 0; // +y facing quad
+
+      faces[3][0] = 3;
+      faces[3][1] = 4;
+      faces[3][2] = 1;
+      faces[3][3] = 0; // -xy facing quad
+
+      faces[4][0] = 1;
+      faces[4][1] = 4;
+      faces[4][2] = 5;
+      faces[4][3] = 2;
+    }
+
+    result.computeNormals();
+    result.computeEdges();
+    result.updateBoundingSphereRadius();
+    this.setCachedConvexTrianglePillar(xi, yi, getUpperTriangle, result, offsetResult);
+  }
+
+  calculateLocalInertia(mass, target) {
+    if (target === void 0) {
+      target = new Vec3();
+    }
+
+    target.set(0, 0, 0);
+    return target;
+  }
+
+  volume() {
+    return (// The terrain is infinite
+      Number.MAX_VALUE
+    );
+  }
+
+  calculateWorldAABB(pos, quat, min, max) {
+    /** @TODO do it properly */
+    min.set(-Number.MAX_VALUE, -Number.MAX_VALUE, -Number.MAX_VALUE);
+    max.set(Number.MAX_VALUE, Number.MAX_VALUE, Number.MAX_VALUE);
+  }
+
+  updateBoundingSphereRadius() {
+    // Use the bounding box of the min/max values
+    const data = this.data;
+    const s = this.elementSize;
+    this.boundingSphereRadius = new Vec3(data.length * s, data[0].length * s, Math.max(Math.abs(this.maxValue), Math.abs(this.minValue))).length();
+  }
+  /**
+   * Sets the height values from an image. Currently only supported in browser.
+   */
+
+
+  setHeightsFromImage(image, scale) {
+    const {
+      x,
+      z,
+      y
+    } = scale;
+    const canvas = document.createElement('canvas');
+    canvas.width = image.width;
+    canvas.height = image.height;
+    const context = canvas.getContext('2d');
+    context.drawImage(image, 0, 0);
+    const imageData = context.getImageData(0, 0, image.width, image.height);
+    const matrix = this.data;
+    matrix.length = 0;
+    this.elementSize = Math.abs(x) / imageData.width;
+
+    for (let i = 0; i < imageData.height; i++) {
+      const row = [];
+
+      for (let j = 0; j < imageData.width; j++) {
+        const a = imageData.data[(i * imageData.height + j) * 4];
+        const b = imageData.data[(i * imageData.height + j) * 4 + 1];
+        const c = imageData.data[(i * imageData.height + j) * 4 + 2];
+        const height = (a + b + c) / 4 / 255 * z;
+
+        if (x < 0) {
+          row.push(height);
+        } else {
+          row.unshift(height);
+        }
+      }
+
+      if (y < 0) {
+        matrix.unshift(row);
+      } else {
+        matrix.push(row);
+      }
+    }
+
+    this.updateMaxValue();
+    this.updateMinValue();
+    this.update();
+  }
+
+}
+const getHeightAt_idx = [];
+const getHeightAt_weights = new Vec3();
+const getHeightAt_a = new Vec3();
+const getHeightAt_b = new Vec3();
+const getHeightAt_c = new Vec3();
+const getNormalAt_a = new Vec3();
+const getNormalAt_b = new Vec3();
+const getNormalAt_c = new Vec3();
+const getNormalAt_e0 = new Vec3();
+const getNormalAt_e1 = new Vec3(); // from https://en.wikipedia.org/wiki/Barycentric_coordinate_system
+
+function barycentricWeights(x, y, ax, ay, bx, by, cx, cy, result) {
+  result.x = ((by - cy) * (x - cx) + (cx - bx) * (y - cy)) / ((by - cy) * (ax - cx) + (cx - bx) * (ay - cy));
+  result.y = ((cy - ay) * (x - cx) + (ax - cx) * (y - cy)) / ((by - cy) * (ax - cx) + (cx - bx) * (ay - cy));
+  result.z = 1 - result.x - result.y;
+}
+
+/**
+ * OctreeNode
+ */
+class OctreeNode {
+  /** The root node */
+
+  /** Boundary of this node */
+
+  /** Contained data at the current node level */
+
+  /** Children to this node */
+  constructor(options) {
+    if (options === void 0) {
+      options = {};
+    }
+
+    this.root = options.root || null;
+    this.aabb = options.aabb ? options.aabb.clone() : new AABB();
+    this.data = [];
+    this.children = [];
+  }
+  /**
+   * reset
+   */
+
+
+  reset() {
+    this.children.length = this.data.length = 0;
+  }
+  /**
+   * Insert data into this node
+   * @return True if successful, otherwise false
+   */
+
+
+  insert(aabb, elementData, level) {
+    if (level === void 0) {
+      level = 0;
+    }
+
+    const nodeData = this.data; // Ignore objects that do not belong in this node
+
+    if (!this.aabb.contains(aabb)) {
+      return false; // object cannot be added
+    }
+
+    const children = this.children;
+    const maxDepth = this.maxDepth || this.root.maxDepth;
+
+    if (level < maxDepth) {
+      // Subdivide if there are no children yet
+      let subdivided = false;
+
+      if (!children.length) {
+        this.subdivide();
+        subdivided = true;
+      } // add to whichever node will accept it
+
+
+      for (let i = 0; i !== 8; i++) {
+        if (children[i].insert(aabb, elementData, level + 1)) {
+          return true;
+        }
+      }
+
+      if (subdivided) {
+        // No children accepted! Might as well just remove em since they contain none
+        children.length = 0;
+      }
+    } // Too deep, or children didnt want it. add it in current node
+
+
+    nodeData.push(elementData);
+    return true;
+  }
+  /**
+   * Create 8 equally sized children nodes and put them in the `children` array.
+   */
+
+
+  subdivide() {
+    const aabb = this.aabb;
+    const l = aabb.lowerBound;
+    const u = aabb.upperBound;
+    const children = this.children;
+    children.push(new OctreeNode({
+      aabb: new AABB({
+        lowerBound: new Vec3(0, 0, 0)
+      })
+    }), new OctreeNode({
+      aabb: new AABB({
+        lowerBound: new Vec3(1, 0, 0)
+      })
+    }), new OctreeNode({
+      aabb: new AABB({
+        lowerBound: new Vec3(1, 1, 0)
+      })
+    }), new OctreeNode({
+      aabb: new AABB({
+        lowerBound: new Vec3(1, 1, 1)
+      })
+    }), new OctreeNode({
+      aabb: new AABB({
+        lowerBound: new Vec3(0, 1, 1)
+      })
+    }), new OctreeNode({
+      aabb: new AABB({
+        lowerBound: new Vec3(0, 0, 1)
+      })
+    }), new OctreeNode({
+      aabb: new AABB({
+        lowerBound: new Vec3(1, 0, 1)
+      })
+    }), new OctreeNode({
+      aabb: new AABB({
+        lowerBound: new Vec3(0, 1, 0)
+      })
+    }));
+    u.vsub(l, halfDiagonal);
+    halfDiagonal.scale(0.5, halfDiagonal);
+    const root = this.root || this;
+
+    for (let i = 0; i !== 8; i++) {
+      const child = children[i]; // Set current node as root
+
+      child.root = root; // Compute bounds
+
+      const lowerBound = child.aabb.lowerBound;
+      lowerBound.x *= halfDiagonal.x;
+      lowerBound.y *= halfDiagonal.y;
+      lowerBound.z *= halfDiagonal.z;
+      lowerBound.vadd(l, lowerBound); // Upper bound is always lower bound + halfDiagonal
+
+      lowerBound.vadd(halfDiagonal, child.aabb.upperBound);
+    }
+  }
+  /**
+   * Get all data, potentially within an AABB
+   * @return The "result" object
+   */
+
+
+  aabbQuery(aabb, result) {
+    this.data; // abort if the range does not intersect this node
+    // if (!this.aabb.overlaps(aabb)){
+    //     return result;
+    // }
+    // Add objects at this level
+    // Array.prototype.push.apply(result, nodeData);
+    // Add child data
+    // @todo unwrap recursion into a queue / loop, that's faster in JS
+
+    this.children; // for (let i = 0, N = this.children.length; i !== N; i++) {
+    //     children[i].aabbQuery(aabb, result);
+    // }
+
+    const queue = [this];
+
+    while (queue.length) {
+      const node = queue.pop();
+
+      if (node.aabb.overlaps(aabb)) {
+        Array.prototype.push.apply(result, node.data);
+      }
+
+      Array.prototype.push.apply(queue, node.children);
+    }
+
+    return result;
+  }
+  /**
+   * Get all data, potentially intersected by a ray.
+   * @return The "result" object
+   */
+
+
+  rayQuery(ray, treeTransform, result) {
+    // Use aabb query for now.
+
+    /** @todo implement real ray query which needs less lookups */
+    ray.getAABB(tmpAABB);
+    tmpAABB.toLocalFrame(treeTransform, tmpAABB);
+    this.aabbQuery(tmpAABB, result);
+    return result;
+  }
+  /**
+   * removeEmptyNodes
+   */
+
+
+  removeEmptyNodes() {
+    for (let i = this.children.length - 1; i >= 0; i--) {
+      this.children[i].removeEmptyNodes();
+
+      if (!this.children[i].children.length && !this.children[i].data.length) {
+        this.children.splice(i, 1);
+      }
+    }
+  }
+
+}
+/**
+ * Octree
+ */
+
+
+class Octree extends OctreeNode {
+  /**
+   * Maximum subdivision depth
+   * @default 8
+   */
+
+  /**
+   * @param aabb The total AABB of the tree
+   */
+  constructor(aabb, options) {
+    if (options === void 0) {
+      options = {};
+    }
+
+    super({
+      root: null,
+      aabb
+    });
+    this.maxDepth = typeof options.maxDepth !== 'undefined' ? options.maxDepth : 8;
+  }
+
+}
+const halfDiagonal = new Vec3();
+const tmpAABB = new AABB();
+
+/**
+ * Trimesh.
+ * @example
+ *     // How to make a mesh with a single triangle
+ *     const vertices = [
+ *         0, 0, 0, // vertex 0
+ *         1, 0, 0, // vertex 1
+ *         0, 1, 0  // vertex 2
+ *     ]
+ *     const indices = [
+ *         0, 1, 2  // triangle 0
+ *     ]
+ *     const trimeshShape = new CANNON.Trimesh(vertices, indices)
+ */
+class Trimesh extends Shape {
+  /**
+   * vertices
+   */
+
+  /**
+   * Array of integers, indicating which vertices each triangle consists of. The length of this array is thus 3 times the number of triangles.
+   */
+
+  /**
+   * The normals data.
+   */
+
+  /**
+   * The local AABB of the mesh.
+   */
+
+  /**
+   * References to vertex pairs, making up all unique edges in the trimesh.
+   */
+
+  /**
+   * Local scaling of the mesh. Use .setScale() to set it.
+   */
+
+  /**
+   * The indexed triangles. Use .updateTree() to update it.
+   */
+  constructor(vertices, indices) {
+    super({
+      type: Shape.types.TRIMESH
+    });
+    this.vertices = new Float32Array(vertices);
+    this.indices = new Int16Array(indices);
+    this.normals = new Float32Array(indices.length);
+    this.aabb = new AABB();
+    this.edges = null;
+    this.scale = new Vec3(1, 1, 1);
+    this.tree = new Octree();
+    this.updateEdges();
+    this.updateNormals();
+    this.updateAABB();
+    this.updateBoundingSphereRadius();
+    this.updateTree();
+  }
+  /**
+   * updateTree
+   */
+
+
+  updateTree() {
+    const tree = this.tree;
+    tree.reset();
+    tree.aabb.copy(this.aabb);
+    const scale = this.scale; // The local mesh AABB is scaled, but the octree AABB should be unscaled
+
+    tree.aabb.lowerBound.x *= 1 / scale.x;
+    tree.aabb.lowerBound.y *= 1 / scale.y;
+    tree.aabb.lowerBound.z *= 1 / scale.z;
+    tree.aabb.upperBound.x *= 1 / scale.x;
+    tree.aabb.upperBound.y *= 1 / scale.y;
+    tree.aabb.upperBound.z *= 1 / scale.z; // Insert all triangles
+
+    const triangleAABB = new AABB();
+    const a = new Vec3();
+    const b = new Vec3();
+    const c = new Vec3();
+    const points = [a, b, c];
+
+    for (let i = 0; i < this.indices.length / 3; i++) {
+      //this.getTriangleVertices(i, a, b, c);
+      // Get unscaled triangle verts
+      const i3 = i * 3;
+
+      this._getUnscaledVertex(this.indices[i3], a);
+
+      this._getUnscaledVertex(this.indices[i3 + 1], b);
+
+      this._getUnscaledVertex(this.indices[i3 + 2], c);
+
+      triangleAABB.setFromPoints(points);
+      tree.insert(triangleAABB, i);
+    }
+
+    tree.removeEmptyNodes();
+  }
+  /**
+   * Get triangles in a local AABB from the trimesh.
+   * @param result An array of integers, referencing the queried triangles.
+   */
+
+
+  getTrianglesInAABB(aabb, result) {
+    unscaledAABB.copy(aabb); // Scale it to local
+
+    const scale = this.scale;
+    const isx = scale.x;
+    const isy = scale.y;
+    const isz = scale.z;
+    const l = unscaledAABB.lowerBound;
+    const u = unscaledAABB.upperBound;
+    l.x /= isx;
+    l.y /= isy;
+    l.z /= isz;
+    u.x /= isx;
+    u.y /= isy;
+    u.z /= isz;
+    return this.tree.aabbQuery(unscaledAABB, result);
+  }
+  /**
+   * setScale
+   */
+
+
+  setScale(scale) {
+    const wasUniform = this.scale.x === this.scale.y && this.scale.y === this.scale.z;
+    const isUniform = scale.x === scale.y && scale.y === scale.z;
+
+    if (!(wasUniform && isUniform)) {
+      // Non-uniform scaling. Need to update normals.
+      this.updateNormals();
+    }
+
+    this.scale.copy(scale);
+    this.updateAABB();
+    this.updateBoundingSphereRadius();
+  }
+  /**
+   * Compute the normals of the faces. Will save in the `.normals` array.
+   */
+
+
+  updateNormals() {
+    const n = computeNormals_n; // Generate normals
+
+    const normals = this.normals;
+
+    for (let i = 0; i < this.indices.length / 3; i++) {
+      const i3 = i * 3;
+      const a = this.indices[i3];
+      const b = this.indices[i3 + 1];
+      const c = this.indices[i3 + 2];
+      this.getVertex(a, va);
+      this.getVertex(b, vb);
+      this.getVertex(c, vc);
+      Trimesh.computeNormal(vb, va, vc, n);
+      normals[i3] = n.x;
+      normals[i3 + 1] = n.y;
+      normals[i3 + 2] = n.z;
+    }
+  }
+  /**
+   * Update the `.edges` property
+   */
+
+
+  updateEdges() {
+    const edges = {};
+
+    const add = (a, b) => {
+      const key = a < b ? `${a}_${b}` : `${b}_${a}`;
+      edges[key] = true;
+    };
+
+    for (let i = 0; i < this.indices.length / 3; i++) {
+      const i3 = i * 3;
+      const a = this.indices[i3];
+      const b = this.indices[i3 + 1];
+      const c = this.indices[i3 + 2];
+      add(a, b);
+      add(b, c);
+      add(c, a);
+    }
+
+    const keys = Object.keys(edges);
+    this.edges = new Int16Array(keys.length * 2);
+
+    for (let i = 0; i < keys.length; i++) {
+      const indices = keys[i].split('_');
+      this.edges[2 * i] = parseInt(indices[0], 10);
+      this.edges[2 * i + 1] = parseInt(indices[1], 10);
+    }
+  }
+  /**
+   * Get an edge vertex
+   * @param firstOrSecond 0 or 1, depending on which one of the vertices you need.
+   * @param vertexStore Where to store the result
+   */
+
+
+  getEdgeVertex(edgeIndex, firstOrSecond, vertexStore) {
+    const vertexIndex = this.edges[edgeIndex * 2 + (firstOrSecond ? 1 : 0)];
+    this.getVertex(vertexIndex, vertexStore);
+  }
+  /**
+   * Get a vector along an edge.
+   */
+
+
+  getEdgeVector(edgeIndex, vectorStore) {
+    const va = getEdgeVector_va;
+    const vb = getEdgeVector_vb;
+    this.getEdgeVertex(edgeIndex, 0, va);
+    this.getEdgeVertex(edgeIndex, 1, vb);
+    vb.vsub(va, vectorStore);
+  }
+  /**
+   * Get face normal given 3 vertices
+   */
+
+
+  static computeNormal(va, vb, vc, target) {
+    vb.vsub(va, ab);
+    vc.vsub(vb, cb);
+    cb.cross(ab, target);
+
+    if (!target.isZero()) {
+      target.normalize();
+    }
+  }
+  /**
+   * Get vertex i.
+   * @return The "out" vector object
+   */
+
+
+  getVertex(i, out) {
+    const scale = this.scale;
+
+    this._getUnscaledVertex(i, out);
+
+    out.x *= scale.x;
+    out.y *= scale.y;
+    out.z *= scale.z;
+    return out;
+  }
+  /**
+   * Get raw vertex i
+   * @return The "out" vector object
+   */
+
+
+  _getUnscaledVertex(i, out) {
+    const i3 = i * 3;
+    const vertices = this.vertices;
+    return out.set(vertices[i3], vertices[i3 + 1], vertices[i3 + 2]);
+  }
+  /**
+   * Get a vertex from the trimesh,transformed by the given position and quaternion.
+   * @return The "out" vector object
+   */
+
+
+  getWorldVertex(i, pos, quat, out) {
+    this.getVertex(i, out);
+    Transform.pointToWorldFrame(pos, quat, out, out);
+    return out;
+  }
+  /**
+   * Get the three vertices for triangle i.
+   */
+
+
+  getTriangleVertices(i, a, b, c) {
+    const i3 = i * 3;
+    this.getVertex(this.indices[i3], a);
+    this.getVertex(this.indices[i3 + 1], b);
+    this.getVertex(this.indices[i3 + 2], c);
+  }
+  /**
+   * Compute the normal of triangle i.
+   * @return The "target" vector object
+   */
+
+
+  getNormal(i, target) {
+    const i3 = i * 3;
+    return target.set(this.normals[i3], this.normals[i3 + 1], this.normals[i3 + 2]);
+  }
+  /**
+   * @return The "target" vector object
+   */
+
+
+  calculateLocalInertia(mass, target) {
+    // Approximate with box inertia
+    // Exact inertia calculation is overkill, but see http://geometrictools.com/Documentation/PolyhedralMassProperties.pdf for the correct way to do it
+    this.computeLocalAABB(cli_aabb);
+    const x = cli_aabb.upperBound.x - cli_aabb.lowerBound.x;
+    const y = cli_aabb.upperBound.y - cli_aabb.lowerBound.y;
+    const z = cli_aabb.upperBound.z - cli_aabb.lowerBound.z;
+    return target.set(1.0 / 12.0 * mass * (2 * y * 2 * y + 2 * z * 2 * z), 1.0 / 12.0 * mass * (2 * x * 2 * x + 2 * z * 2 * z), 1.0 / 12.0 * mass * (2 * y * 2 * y + 2 * x * 2 * x));
+  }
+  /**
+   * Compute the local AABB for the trimesh
+   */
+
+
+  computeLocalAABB(aabb) {
+    const l = aabb.lowerBound;
+    const u = aabb.upperBound;
+    const n = this.vertices.length;
+    this.vertices;
+    const v = computeLocalAABB_worldVert;
+    this.getVertex(0, v);
+    l.copy(v);
+    u.copy(v);
+
+    for (let i = 0; i !== n; i++) {
+      this.getVertex(i, v);
+
+      if (v.x < l.x) {
+        l.x = v.x;
+      } else if (v.x > u.x) {
+        u.x = v.x;
+      }
+
+      if (v.y < l.y) {
+        l.y = v.y;
+      } else if (v.y > u.y) {
+        u.y = v.y;
+      }
+
+      if (v.z < l.z) {
+        l.z = v.z;
+      } else if (v.z > u.z) {
+        u.z = v.z;
+      }
+    }
+  }
+  /**
+   * Update the `.aabb` property
+   */
+
+
+  updateAABB() {
+    this.computeLocalAABB(this.aabb);
+  }
+  /**
+   * Will update the `.boundingSphereRadius` property
+   */
+
+
+  updateBoundingSphereRadius() {
+    // Assume points are distributed with local (0,0,0) as center
+    let max2 = 0;
+    const vertices = this.vertices;
+    const v = new Vec3();
+
+    for (let i = 0, N = vertices.length / 3; i !== N; i++) {
+      this.getVertex(i, v);
+      const norm2 = v.lengthSquared();
+
+      if (norm2 > max2) {
+        max2 = norm2;
+      }
+    }
+
+    this.boundingSphereRadius = Math.sqrt(max2);
+  }
+  /**
+   * calculateWorldAABB
+   */
+
+
+  calculateWorldAABB(pos, quat, min, max) {
+    /*
+        const n = this.vertices.length / 3,
+            verts = this.vertices;
+        const minx,miny,minz,maxx,maxy,maxz;
+         const v = tempWorldVertex;
+        for(let i=0; i<n; i++){
+            this.getVertex(i, v);
+            quat.vmult(v, v);
+            pos.vadd(v, v);
+            if (v.x < minx || minx===undefined){
+                minx = v.x;
+            } else if(v.x > maxx || maxx===undefined){
+                maxx = v.x;
+            }
+             if (v.y < miny || miny===undefined){
+                miny = v.y;
+            } else if(v.y > maxy || maxy===undefined){
+                maxy = v.y;
+            }
+             if (v.z < minz || minz===undefined){
+                minz = v.z;
+            } else if(v.z > maxz || maxz===undefined){
+                maxz = v.z;
+            }
+        }
+        min.set(minx,miny,minz);
+        max.set(maxx,maxy,maxz);
+        */
+    // Faster approximation using local AABB
+    const frame = calculateWorldAABB_frame;
+    const result = calculateWorldAABB_aabb;
+    frame.position = pos;
+    frame.quaternion = quat;
+    this.aabb.toWorldFrame(frame, result);
+    min.copy(result.lowerBound);
+    max.copy(result.upperBound);
+  }
+  /**
+   * Get approximate volume
+   */
+
+
+  volume() {
+    return 4.0 * Math.PI * this.boundingSphereRadius / 3.0;
+  }
+  /**
+   * Create a Trimesh instance, shaped as a torus.
+   */
+
+
+  static createTorus(radius, tube, radialSegments, tubularSegments, arc) {
+    if (radius === void 0) {
+      radius = 1;
+    }
+
+    if (tube === void 0) {
+      tube = 0.5;
+    }
+
+    if (radialSegments === void 0) {
+      radialSegments = 8;
+    }
+
+    if (tubularSegments === void 0) {
+      tubularSegments = 6;
+    }
+
+    if (arc === void 0) {
+      arc = Math.PI * 2;
+    }
+
+    const vertices = [];
+    const indices = [];
+
+    for (let j = 0; j <= radialSegments; j++) {
+      for (let i = 0; i <= tubularSegments; i++) {
+        const u = i / tubularSegments * arc;
+        const v = j / radialSegments * Math.PI * 2;
+        const x = (radius + tube * Math.cos(v)) * Math.cos(u);
+        const y = (radius + tube * Math.cos(v)) * Math.sin(u);
+        const z = tube * Math.sin(v);
+        vertices.push(x, y, z);
+      }
+    }
+
+    for (let j = 1; j <= radialSegments; j++) {
+      for (let i = 1; i <= tubularSegments; i++) {
+        const a = (tubularSegments + 1) * j + i - 1;
+        const b = (tubularSegments + 1) * (j - 1) + i - 1;
+        const c = (tubularSegments + 1) * (j - 1) + i;
+        const d = (tubularSegments + 1) * j + i;
+        indices.push(a, b, d);
+        indices.push(b, c, d);
+      }
+    }
+
+    return new Trimesh(vertices, indices);
+  }
+
+}
+const computeNormals_n = new Vec3();
+const unscaledAABB = new AABB();
+const getEdgeVector_va = new Vec3();
+const getEdgeVector_vb = new Vec3();
+const cb = new Vec3();
+const ab = new Vec3();
+const va = new Vec3();
+const vb = new Vec3();
+const vc = new Vec3();
+const cli_aabb = new AABB();
+const computeLocalAABB_worldVert = new Vec3();
+const calculateWorldAABB_frame = new Transform();
+const calculateWorldAABB_aabb = new AABB();
+
+/**
+ * Constraint equation solver base class.
+ */
+class Solver {
+  /**
+   * All equations to be solved
+   */
+
+  /**
+   * @todo remove useless constructor
+   */
+  constructor() {
+    this.equations = [];
+  }
+  /**
+   * Should be implemented in subclasses!
+   * @todo use abstract
+   * @return number of iterations performed
+   */
+
+
+  solve(dt, world) {
+    return (// Should return the number of iterations done!
+      0
+    );
+  }
+  /**
+   * Add an equation
+   */
+
+
+  addEquation(eq) {
+    if (eq.enabled && !eq.bi.isTrigger && !eq.bj.isTrigger) {
+      this.equations.push(eq);
+    }
+  }
+  /**
+   * Remove an equation
+   */
+
+
+  removeEquation(eq) {
+    const eqs = this.equations;
+    const i = eqs.indexOf(eq);
+
+    if (i !== -1) {
+      eqs.splice(i, 1);
+    }
+  }
+  /**
+   * Add all equations
+   */
+
+
+  removeAllEquations() {
+    this.equations.length = 0;
+  }
+
+}
+
+/**
+ * Constraint equation Gauss-Seidel solver.
+ * @todo The spook parameters should be specified for each constraint, not globally.
+ * @see https://www8.cs.umu.se/kurser/5DV058/VT09/lectures/spooknotes.pdf
+ */
+class GSSolver extends Solver {
+  /**
+   * The number of solver iterations determines quality of the constraints in the world.
+   * The more iterations, the more correct simulation. More iterations need more computations though. If you have a large gravity force in your world, you will need more iterations.
+   */
+
+  /**
+   * When tolerance is reached, the system is assumed to be converged.
+   */
+
+  /**
+   * @todo remove useless constructor
+   */
+  constructor() {
+    super();
+    this.iterations = 10;
+    this.tolerance = 1e-7;
+  }
+  /**
+   * Solve
+   * @return number of iterations performed
+   */
+
+
+  solve(dt, world) {
+    let iter = 0;
+    const maxIter = this.iterations;
+    const tolSquared = this.tolerance * this.tolerance;
+    const equations = this.equations;
+    const Neq = equations.length;
+    const bodies = world.bodies;
+    const Nbodies = bodies.length;
+    const h = dt;
+    let B;
+    let invC;
+    let deltalambda;
+    let deltalambdaTot;
+    let GWlambda;
+    let lambdaj; // Update solve mass
+
+    if (Neq !== 0) {
+      for (let i = 0; i !== Nbodies; i++) {
+        bodies[i].updateSolveMassProperties();
+      }
+    } // Things that do not change during iteration can be computed once
+
+
+    const invCs = GSSolver_solve_invCs;
+    const Bs = GSSolver_solve_Bs;
+    const lambda = GSSolver_solve_lambda;
+    invCs.length = Neq;
+    Bs.length = Neq;
+    lambda.length = Neq;
+
+    for (let i = 0; i !== Neq; i++) {
+      const c = equations[i];
+      lambda[i] = 0.0;
+      Bs[i] = c.computeB(h);
+      invCs[i] = 1.0 / c.computeC();
+    }
+
+    if (Neq !== 0) {
+      // Reset vlambda
+      for (let i = 0; i !== Nbodies; i++) {
+        const b = bodies[i];
+        const vlambda = b.vlambda;
+        const wlambda = b.wlambda;
+        vlambda.set(0, 0, 0);
+        wlambda.set(0, 0, 0);
+      } // Iterate over equations
+
+
+      for (iter = 0; iter !== maxIter; iter++) {
+        // Accumulate the total error for each iteration.
+        deltalambdaTot = 0.0;
+
+        for (let j = 0; j !== Neq; j++) {
+          const c = equations[j]; // Compute iteration
+
+          B = Bs[j];
+          invC = invCs[j];
+          lambdaj = lambda[j];
+          GWlambda = c.computeGWlambda();
+          deltalambda = invC * (B - GWlambda - c.eps * lambdaj); // Clamp if we are not within the min/max interval
+
+          if (lambdaj + deltalambda < c.minForce) {
+            deltalambda = c.minForce - lambdaj;
+          } else if (lambdaj + deltalambda > c.maxForce) {
+            deltalambda = c.maxForce - lambdaj;
+          }
+
+          lambda[j] += deltalambda;
+          deltalambdaTot += deltalambda > 0.0 ? deltalambda : -deltalambda; // abs(deltalambda)
+
+          c.addToWlambda(deltalambda);
+        } // If the total error is small enough - stop iterate
+
+
+        if (deltalambdaTot * deltalambdaTot < tolSquared) {
+          break;
+        }
+      } // Add result to velocity
+
+
+      for (let i = 0; i !== Nbodies; i++) {
+        const b = bodies[i];
+        const v = b.velocity;
+        const w = b.angularVelocity;
+        b.vlambda.vmul(b.linearFactor, b.vlambda);
+        v.vadd(b.vlambda, v);
+        b.wlambda.vmul(b.angularFactor, b.wlambda);
+        w.vadd(b.wlambda, w);
+      } // Set the `.multiplier` property of each equation
+
+
+      let l = equations.length;
+      const invDt = 1 / h;
+
+      while (l--) {
+        equations[l].multiplier = lambda[l] * invDt;
+      }
+    }
+
+    return iter;
+  }
+
+} // Just temporary number holders that we want to reuse each iteration.
+
+const GSSolver_solve_lambda = [];
+const GSSolver_solve_invCs = [];
+const GSSolver_solve_Bs = [];
+
+/**
+ * Splits the equations into islands and solves them independently. Can improve performance.
+ */
+class SplitSolver extends Solver {
+  /**
+   * The number of solver iterations determines quality of the constraints in the world. The more iterations, the more correct simulation. More iterations need more computations though. If you have a large gravity force in your world, you will need more iterations.
+   */
+
+  /**
+   * When tolerance is reached, the system is assumed to be converged.
+   */
+
+  /** subsolver */
+  constructor(subsolver) {
+    super();
+    this.iterations = 10;
+    this.tolerance = 1e-7;
+    this.subsolver = subsolver;
+    this.nodes = [];
+    this.nodePool = []; // Create needed nodes, reuse if possible
+
+    while (this.nodePool.length < 128) {
+      this.nodePool.push(this.createNode());
+    }
+  }
+  /**
+   * createNode
+   */
+
+
+  createNode() {
+    return {
+      body: null,
+      children: [],
+      eqs: [],
+      visited: false
+    };
+  }
+  /**
+   * Solve the subsystems
+   * @return number of iterations performed
+   */
+
+
+  solve(dt, world) {
+    const nodes = SplitSolver_solve_nodes;
+    const nodePool = this.nodePool;
+    const bodies = world.bodies;
+    const equations = this.equations;
+    const Neq = equations.length;
+    const Nbodies = bodies.length;
+    const subsolver = this.subsolver; // Create needed nodes, reuse if possible
+
+    while (nodePool.length < Nbodies) {
+      nodePool.push(this.createNode());
+    }
+
+    nodes.length = Nbodies;
+
+    for (let i = 0; i < Nbodies; i++) {
+      nodes[i] = nodePool[i];
+    } // Reset node values
+
+
+    for (let i = 0; i !== Nbodies; i++) {
+      const node = nodes[i];
+      node.body = bodies[i];
+      node.children.length = 0;
+      node.eqs.length = 0;
+      node.visited = false;
+    }
+
+    for (let k = 0; k !== Neq; k++) {
+      const eq = equations[k];
+      const i = bodies.indexOf(eq.bi);
+      const j = bodies.indexOf(eq.bj);
+      const ni = nodes[i];
+      const nj = nodes[j];
+      ni.children.push(nj);
+      ni.eqs.push(eq);
+      nj.children.push(ni);
+      nj.eqs.push(eq);
+    }
+
+    let child;
+    let n = 0;
+    let eqs = SplitSolver_solve_eqs;
+    subsolver.tolerance = this.tolerance;
+    subsolver.iterations = this.iterations;
+    const dummyWorld = SplitSolver_solve_dummyWorld;
+
+    while (child = getUnvisitedNode(nodes)) {
+      eqs.length = 0;
+      dummyWorld.bodies.length = 0;
+      bfs(child, visitFunc, dummyWorld.bodies, eqs);
+      const Neqs = eqs.length;
+      eqs = eqs.sort(sortById);
+
+      for (let i = 0; i !== Neqs; i++) {
+        subsolver.addEquation(eqs[i]);
+      }
+
+      subsolver.solve(dt, dummyWorld);
+      subsolver.removeAllEquations();
+      n++;
+    }
+
+    return n;
+  }
+
+} // Returns the number of subsystems
+
+const SplitSolver_solve_nodes = []; // All allocated node objects
+
+const SplitSolver_solve_eqs = []; // Temp array
+
+const SplitSolver_solve_dummyWorld = {
+  bodies: []
+}; // Temp object
+
+const STATIC = Body.STATIC;
+
+function getUnvisitedNode(nodes) {
+  const Nnodes = nodes.length;
+
+  for (let i = 0; i !== Nnodes; i++) {
+    const node = nodes[i];
+
+    if (!node.visited && !(node.body.type & STATIC)) {
+      return node;
+    }
+  }
+
+  return false;
+}
+
+const queue = [];
+
+function bfs(root, visitFunc, bds, eqs) {
+  queue.push(root);
+  root.visited = true;
+  visitFunc(root, bds, eqs);
+
+  while (queue.length) {
+    const node = queue.pop(); // Loop over unvisited child nodes
+
+    let child;
+
+    while (child = getUnvisitedNode(node.children)) {
+      child.visited = true;
+      visitFunc(child, bds, eqs);
+      queue.push(child);
+    }
+  }
+}
+
+function visitFunc(node, bds, eqs) {
+  bds.push(node.body);
+  const Neqs = node.eqs.length;
+
+  for (let i = 0; i !== Neqs; i++) {
+    const eq = node.eqs[i];
+
+    if (!eqs.includes(eq)) {
+      eqs.push(eq);
+    }
+  }
+}
+
+function sortById(a, b) {
+  return b.id - a.id;
+}
+
+/**
+ * For pooling objects that can be reused.
+ */
+class Pool {
+  constructor() {
+    this.objects = [];
+    this.type = Object;
+  }
+
+  /**
+   * Release an object after use
+   */
+  release() {
+    const Nargs = arguments.length;
+
+    for (let i = 0; i !== Nargs; i++) {
+      this.objects.push(i < 0 || arguments.length <= i ? undefined : arguments[i]);
+    }
+
+    return this;
+  }
+  /**
+   * Get an object
+   */
+
+
+  get() {
+    if (this.objects.length === 0) {
+      return this.constructObject();
+    } else {
+      return this.objects.pop();
+    }
+  }
+  /**
+   * Construct an object. Should be implemented in each subclass.
+   */
+
+
+  constructObject() {
+    throw new Error('constructObject() not implemented in this Pool subclass yet!');
+  }
+  /**
+   * @return Self, for chaining
+   */
+
+
+  resize(size) {
+    const objects = this.objects;
+
+    while (objects.length > size) {
+      objects.pop();
+    }
+
+    while (objects.length < size) {
+      objects.push(this.constructObject());
+    }
+
+    return this;
+  }
+
+}
+
+/**
+ * Vec3Pool
+ */
+
+class Vec3Pool extends Pool {
+  constructor() {
+    super(...arguments);
+    this.type = Vec3;
+  }
+
+  /**
+   * Construct a vector
+   */
+  constructObject() {
+    return new Vec3();
+  }
+
+}
+
+// Naming rule: based of the order in SHAPE_TYPES,
+// the first part of the method is formed by the
+// shape type that comes before, in the second part
+// there is the shape type that comes after in the SHAPE_TYPES list
+const COLLISION_TYPES = {
+  sphereSphere: Shape.types.SPHERE,
+  spherePlane: Shape.types.SPHERE | Shape.types.PLANE,
+  boxBox: Shape.types.BOX | Shape.types.BOX,
+  sphereBox: Shape.types.SPHERE | Shape.types.BOX,
+  planeBox: Shape.types.PLANE | Shape.types.BOX,
+  convexConvex: Shape.types.CONVEXPOLYHEDRON,
+  sphereConvex: Shape.types.SPHERE | Shape.types.CONVEXPOLYHEDRON,
+  planeConvex: Shape.types.PLANE | Shape.types.CONVEXPOLYHEDRON,
+  boxConvex: Shape.types.BOX | Shape.types.CONVEXPOLYHEDRON,
+  sphereHeightfield: Shape.types.SPHERE | Shape.types.HEIGHTFIELD,
+  boxHeightfield: Shape.types.BOX | Shape.types.HEIGHTFIELD,
+  convexHeightfield: Shape.types.CONVEXPOLYHEDRON | Shape.types.HEIGHTFIELD,
+  sphereParticle: Shape.types.PARTICLE | Shape.types.SPHERE,
+  planeParticle: Shape.types.PLANE | Shape.types.PARTICLE,
+  boxParticle: Shape.types.BOX | Shape.types.PARTICLE,
+  convexParticle: Shape.types.PARTICLE | Shape.types.CONVEXPOLYHEDRON,
+  cylinderCylinder: Shape.types.CYLINDER,
+  sphereCylinder: Shape.types.SPHERE | Shape.types.CYLINDER,
+  planeCylinder: Shape.types.PLANE | Shape.types.CYLINDER,
+  boxCylinder: Shape.types.BOX | Shape.types.CYLINDER,
+  convexCylinder: Shape.types.CONVEXPOLYHEDRON | Shape.types.CYLINDER,
+  heightfieldCylinder: Shape.types.HEIGHTFIELD | Shape.types.CYLINDER,
+  particleCylinder: Shape.types.PARTICLE | Shape.types.CYLINDER,
+  sphereTrimesh: Shape.types.SPHERE | Shape.types.TRIMESH,
+  planeTrimesh: Shape.types.PLANE | Shape.types.TRIMESH
+};
+
+/**
+ * Helper class for the World. Generates ContactEquations.
+ * @todo Sphere-ConvexPolyhedron contacts
+ * @todo Contact reduction
+ * @todo should move methods to prototype
+ */
+class Narrowphase {
+  /**
+   * Internal storage of pooled contact points.
+   */
+
+  /**
+   * Pooled vectors.
+   */
+  get [COLLISION_TYPES.sphereSphere]() {
+    return this.sphereSphere;
+  }
+
+  get [COLLISION_TYPES.spherePlane]() {
+    return this.spherePlane;
+  }
+
+  get [COLLISION_TYPES.boxBox]() {
+    return this.boxBox;
+  }
+
+  get [COLLISION_TYPES.sphereBox]() {
+    return this.sphereBox;
+  }
+
+  get [COLLISION_TYPES.planeBox]() {
+    return this.planeBox;
+  }
+
+  get [COLLISION_TYPES.convexConvex]() {
+    return this.convexConvex;
+  }
+
+  get [COLLISION_TYPES.sphereConvex]() {
+    return this.sphereConvex;
+  }
+
+  get [COLLISION_TYPES.planeConvex]() {
+    return this.planeConvex;
+  }
+
+  get [COLLISION_TYPES.boxConvex]() {
+    return this.boxConvex;
+  }
+
+  get [COLLISION_TYPES.sphereHeightfield]() {
+    return this.sphereHeightfield;
+  }
+
+  get [COLLISION_TYPES.boxHeightfield]() {
+    return this.boxHeightfield;
+  }
+
+  get [COLLISION_TYPES.convexHeightfield]() {
+    return this.convexHeightfield;
+  }
+
+  get [COLLISION_TYPES.sphereParticle]() {
+    return this.sphereParticle;
+  }
+
+  get [COLLISION_TYPES.planeParticle]() {
+    return this.planeParticle;
+  }
+
+  get [COLLISION_TYPES.boxParticle]() {
+    return this.boxParticle;
+  }
+
+  get [COLLISION_TYPES.convexParticle]() {
+    return this.convexParticle;
+  }
+
+  get [COLLISION_TYPES.cylinderCylinder]() {
+    return this.convexConvex;
+  }
+
+  get [COLLISION_TYPES.sphereCylinder]() {
+    return this.sphereConvex;
+  }
+
+  get [COLLISION_TYPES.planeCylinder]() {
+    return this.planeConvex;
+  }
+
+  get [COLLISION_TYPES.boxCylinder]() {
+    return this.boxConvex;
+  }
+
+  get [COLLISION_TYPES.convexCylinder]() {
+    return this.convexConvex;
+  }
+
+  get [COLLISION_TYPES.heightfieldCylinder]() {
+    return this.heightfieldCylinder;
+  }
+
+  get [COLLISION_TYPES.particleCylinder]() {
+    return this.particleCylinder;
+  }
+
+  get [COLLISION_TYPES.sphereTrimesh]() {
+    return this.sphereTrimesh;
+  }
+
+  get [COLLISION_TYPES.planeTrimesh]() {
+    return this.planeTrimesh;
+  } // get [COLLISION_TYPES.convexTrimesh]() {
+  //   return this.convexTrimesh
+  // }
+
+
+  constructor(world) {
+    this.contactPointPool = [];
+    this.frictionEquationPool = [];
+    this.result = [];
+    this.frictionResult = [];
+    this.v3pool = new Vec3Pool();
+    this.world = world;
+    this.currentContactMaterial = world.defaultContactMaterial;
+    this.enableFrictionReduction = false;
+  }
+  /**
+   * Make a contact object, by using the internal pool or creating a new one.
+   */
+
+
+  createContactEquation(bi, bj, si, sj, overrideShapeA, overrideShapeB) {
+    let c;
+
+    if (this.contactPointPool.length) {
+      c = this.contactPointPool.pop();
+      c.bi = bi;
+      c.bj = bj;
+    } else {
+      c = new ContactEquation(bi, bj);
+    }
+
+    c.enabled = bi.collisionResponse && bj.collisionResponse && si.collisionResponse && sj.collisionResponse;
+    const cm = this.currentContactMaterial;
+    c.restitution = cm.restitution;
+    c.setSpookParams(cm.contactEquationStiffness, cm.contactEquationRelaxation, this.world.dt);
+    const matA = si.material || bi.material;
+    const matB = sj.material || bj.material;
+
+    if (matA && matB && matA.restitution >= 0 && matB.restitution >= 0) {
+      c.restitution = matA.restitution * matB.restitution;
+    }
+
+    c.si = overrideShapeA || si;
+    c.sj = overrideShapeB || sj;
+    return c;
+  }
+
+  createFrictionEquationsFromContact(contactEquation, outArray) {
+    const bodyA = contactEquation.bi;
+    const bodyB = contactEquation.bj;
+    const shapeA = contactEquation.si;
+    const shapeB = contactEquation.sj;
+    const world = this.world;
+    const cm = this.currentContactMaterial; // If friction or restitution were specified in the material, use them
+
+    let friction = cm.friction;
+    const matA = shapeA.material || bodyA.material;
+    const matB = shapeB.material || bodyB.material;
+
+    if (matA && matB && matA.friction >= 0 && matB.friction >= 0) {
+      friction = matA.friction * matB.friction;
+    }
+
+    if (friction > 0) {
+      // Create 2 tangent equations
+      // Users may provide a force different from global gravity to use when computing contact friction.
+      const mug = friction * (world.frictionGravity || world.gravity).length();
+      let reducedMass = bodyA.invMass + bodyB.invMass;
+
+      if (reducedMass > 0) {
+        reducedMass = 1 / reducedMass;
+      }
+
+      const pool = this.frictionEquationPool;
+      const c1 = pool.length ? pool.pop() : new FrictionEquation(bodyA, bodyB, mug * reducedMass);
+      const c2 = pool.length ? pool.pop() : new FrictionEquation(bodyA, bodyB, mug * reducedMass);
+      c1.bi = c2.bi = bodyA;
+      c1.bj = c2.bj = bodyB;
+      c1.minForce = c2.minForce = -mug * reducedMass;
+      c1.maxForce = c2.maxForce = mug * reducedMass; // Copy over the relative vectors
+
+      c1.ri.copy(contactEquation.ri);
+      c1.rj.copy(contactEquation.rj);
+      c2.ri.copy(contactEquation.ri);
+      c2.rj.copy(contactEquation.rj); // Construct tangents
+
+      contactEquation.ni.tangents(c1.t, c2.t); // Set spook params
+
+      c1.setSpookParams(cm.frictionEquationStiffness, cm.frictionEquationRelaxation, world.dt);
+      c2.setSpookParams(cm.frictionEquationStiffness, cm.frictionEquationRelaxation, world.dt);
+      c1.enabled = c2.enabled = contactEquation.enabled;
+      outArray.push(c1, c2);
+      return true;
+    }
+
+    return false;
+  }
+  /**
+   * Take the average N latest contact point on the plane.
+   */
+
+
+  createFrictionFromAverage(numContacts) {
+    // The last contactEquation
+    let c = this.result[this.result.length - 1]; // Create the result: two "average" friction equations
+
+    if (!this.createFrictionEquationsFromContact(c, this.frictionResult) || numContacts === 1) {
+      return;
+    }
+
+    const f1 = this.frictionResult[this.frictionResult.length - 2];
+    const f2 = this.frictionResult[this.frictionResult.length - 1];
+    averageNormal.setZero();
+    averageContactPointA.setZero();
+    averageContactPointB.setZero();
+    const bodyA = c.bi;
+    c.bj;
+
+    for (let i = 0; i !== numContacts; i++) {
+      c = this.result[this.result.length - 1 - i];
+
+      if (c.bi !== bodyA) {
+        averageNormal.vadd(c.ni, averageNormal);
+        averageContactPointA.vadd(c.ri, averageContactPointA);
+        averageContactPointB.vadd(c.rj, averageContactPointB);
+      } else {
+        averageNormal.vsub(c.ni, averageNormal);
+        averageContactPointA.vadd(c.rj, averageContactPointA);
+        averageContactPointB.vadd(c.ri, averageContactPointB);
+      }
+    }
+
+    const invNumContacts = 1 / numContacts;
+    averageContactPointA.scale(invNumContacts, f1.ri);
+    averageContactPointB.scale(invNumContacts, f1.rj);
+    f2.ri.copy(f1.ri); // Should be the same
+
+    f2.rj.copy(f1.rj);
+    averageNormal.normalize();
+    averageNormal.tangents(f1.t, f2.t); // return eq;
+  }
+  /**
+   * Generate all contacts between a list of body pairs
+   * @param p1 Array of body indices
+   * @param p2 Array of body indices
+   * @param result Array to store generated contacts
+   * @param oldcontacts Optional. Array of reusable contact objects
+   */
+
+
+  getContacts(p1, p2, world, result, oldcontacts, frictionResult, frictionPool) {
+    // Save old contact objects
+    this.contactPointPool = oldcontacts;
+    this.frictionEquationPool = frictionPool;
+    this.result = result;
+    this.frictionResult = frictionResult;
+    const qi = tmpQuat1;
+    const qj = tmpQuat2;
+    const xi = tmpVec1;
+    const xj = tmpVec2;
+
+    for (let k = 0, N = p1.length; k !== N; k++) {
+      // Get current collision bodies
+      const bi = p1[k];
+      const bj = p2[k]; // Get contact material
+
+      let bodyContactMaterial = null;
+
+      if (bi.material && bj.material) {
+        bodyContactMaterial = world.getContactMaterial(bi.material, bj.material) || null;
+      }
+
+      const justTest = bi.type & Body.KINEMATIC && bj.type & Body.STATIC || bi.type & Body.STATIC && bj.type & Body.KINEMATIC || bi.type & Body.KINEMATIC && bj.type & Body.KINEMATIC;
+
+      for (let i = 0; i < bi.shapes.length; i++) {
+        bi.quaternion.mult(bi.shapeOrientations[i], qi);
+        bi.quaternion.vmult(bi.shapeOffsets[i], xi);
+        xi.vadd(bi.position, xi);
+        const si = bi.shapes[i];
+
+        for (let j = 0; j < bj.shapes.length; j++) {
+          // Compute world transform of shapes
+          bj.quaternion.mult(bj.shapeOrientations[j], qj);
+          bj.quaternion.vmult(bj.shapeOffsets[j], xj);
+          xj.vadd(bj.position, xj);
+          const sj = bj.shapes[j];
+
+          if (!(si.collisionFilterMask & sj.collisionFilterGroup && sj.collisionFilterMask & si.collisionFilterGroup)) {
+            continue;
+          }
+
+          if (xi.distanceTo(xj) > si.boundingSphereRadius + sj.boundingSphereRadius) {
+            continue;
+          } // Get collision material
+
+
+          let shapeContactMaterial = null;
+
+          if (si.material && sj.material) {
+            shapeContactMaterial = world.getContactMaterial(si.material, sj.material) || null;
+          }
+
+          this.currentContactMaterial = shapeContactMaterial || bodyContactMaterial || world.defaultContactMaterial; // Get contacts
+
+          const resolverIndex = si.type | sj.type;
+          const resolver = this[resolverIndex];
+
+          if (resolver) {
+            let retval = false; // TO DO: investigate why sphereParticle and convexParticle
+            // resolvers expect si and sj shapes to be in reverse order
+            // (i.e. larger integer value type first instead of smaller first)
+
+            if (si.type < sj.type) {
+              retval = resolver.call(this, si, sj, xi, xj, qi, qj, bi, bj, si, sj, justTest);
+            } else {
+              retval = resolver.call(this, sj, si, xj, xi, qj, qi, bj, bi, si, sj, justTest);
+            }
+
+            if (retval && justTest) {
+              // Register overlap
+              world.shapeOverlapKeeper.set(si.id, sj.id);
+              world.bodyOverlapKeeper.set(bi.id, bj.id);
+            }
+          }
+        }
+      }
+    }
+  }
+
+  sphereSphere(si, sj, xi, xj, qi, qj, bi, bj, rsi, rsj, justTest) {
+    if (justTest) {
+      return xi.distanceSquared(xj) < (si.radius + sj.radius) ** 2;
+    } // We will have only one contact in this case
+
+
+    const contactEq = this.createContactEquation(bi, bj, si, sj, rsi, rsj); // Contact normal
+
+    xj.vsub(xi, contactEq.ni);
+    contactEq.ni.normalize(); // Contact point locations
+
+    contactEq.ri.copy(contactEq.ni);
+    contactEq.rj.copy(contactEq.ni);
+    contactEq.ri.scale(si.radius, contactEq.ri);
+    contactEq.rj.scale(-sj.radius, contactEq.rj);
+    contactEq.ri.vadd(xi, contactEq.ri);
+    contactEq.ri.vsub(bi.position, contactEq.ri);
+    contactEq.rj.vadd(xj, contactEq.rj);
+    contactEq.rj.vsub(bj.position, contactEq.rj);
+    this.result.push(contactEq);
+    this.createFrictionEquationsFromContact(contactEq, this.frictionResult);
+  }
+
+  spherePlane(si, sj, xi, xj, qi, qj, bi, bj, rsi, rsj, justTest) {
+    // We will have one contact in this case
+    const r = this.createContactEquation(bi, bj, si, sj, rsi, rsj); // Contact normal
+
+    r.ni.set(0, 0, 1);
+    qj.vmult(r.ni, r.ni);
+    r.ni.negate(r.ni); // body i is the sphere, flip normal
+
+    r.ni.normalize(); // Needed?
+    // Vector from sphere center to contact point
+
+    r.ni.scale(si.radius, r.ri); // Project down sphere on plane
+
+    xi.vsub(xj, point_on_plane_to_sphere);
+    r.ni.scale(r.ni.dot(point_on_plane_to_sphere), plane_to_sphere_ortho);
+    point_on_plane_to_sphere.vsub(plane_to_sphere_ortho, r.rj); // The sphere position projected to plane
+
+    if (-point_on_plane_to_sphere.dot(r.ni) <= si.radius) {
+      if (justTest) {
+        return true;
+      } // Make it relative to the body
+
+
+      const ri = r.ri;
+      const rj = r.rj;
+      ri.vadd(xi, ri);
+      ri.vsub(bi.position, ri);
+      rj.vadd(xj, rj);
+      rj.vsub(bj.position, rj);
+      this.result.push(r);
+      this.createFrictionEquationsFromContact(r, this.frictionResult);
+    }
+  }
+
+  boxBox(si, sj, xi, xj, qi, qj, bi, bj, rsi, rsj, justTest) {
+    si.convexPolyhedronRepresentation.material = si.material;
+    sj.convexPolyhedronRepresentation.material = sj.material;
+    si.convexPolyhedronRepresentation.collisionResponse = si.collisionResponse;
+    sj.convexPolyhedronRepresentation.collisionResponse = sj.collisionResponse;
+    return this.convexConvex(si.convexPolyhedronRepresentation, sj.convexPolyhedronRepresentation, xi, xj, qi, qj, bi, bj, si, sj, justTest);
+  }
+
+  sphereBox(si, sj, xi, xj, qi, qj, bi, bj, rsi, rsj, justTest) {
+    const v3pool = this.v3pool; // we refer to the box as body j
+
+    const sides = sphereBox_sides;
+    xi.vsub(xj, box_to_sphere);
+    sj.getSideNormals(sides, qj);
+    const R = si.radius;
+
+    let found = false; // Store the resulting side penetration info
+
+    const side_ns = sphereBox_side_ns;
+    const side_ns1 = sphereBox_side_ns1;
+    const side_ns2 = sphereBox_side_ns2;
+    let side_h = null;
+    let side_penetrations = 0;
+    let side_dot1 = 0;
+    let side_dot2 = 0;
+    let side_distance = null;
+
+    for (let idx = 0, nsides = sides.length; idx !== nsides && found === false; idx++) {
+      // Get the plane side normal (ns)
+      const ns = sphereBox_ns;
+      ns.copy(sides[idx]);
+      const h = ns.length();
+      ns.normalize(); // The normal/distance dot product tells which side of the plane we are
+
+      const dot = box_to_sphere.dot(ns);
+
+      if (dot < h + R && dot > 0) {
+        // Intersects plane. Now check the other two dimensions
+        const ns1 = sphereBox_ns1;
+        const ns2 = sphereBox_ns2;
+        ns1.copy(sides[(idx + 1) % 3]);
+        ns2.copy(sides[(idx + 2) % 3]);
+        const h1 = ns1.length();
+        const h2 = ns2.length();
+        ns1.normalize();
+        ns2.normalize();
+        const dot1 = box_to_sphere.dot(ns1);
+        const dot2 = box_to_sphere.dot(ns2);
+
+        if (dot1 < h1 && dot1 > -h1 && dot2 < h2 && dot2 > -h2) {
+          const dist = Math.abs(dot - h - R);
+
+          if (side_distance === null || dist < side_distance) {
+            side_distance = dist;
+            side_dot1 = dot1;
+            side_dot2 = dot2;
+            side_h = h;
+            side_ns.copy(ns);
+            side_ns1.copy(ns1);
+            side_ns2.copy(ns2);
+            side_penetrations++;
+
+            if (justTest) {
+              return true;
+            }
+          }
+        }
+      }
+    }
+
+    if (side_penetrations) {
+      found = true;
+      const r = this.createContactEquation(bi, bj, si, sj, rsi, rsj);
+      side_ns.scale(-R, r.ri); // Sphere r
+
+      r.ni.copy(side_ns);
+      r.ni.negate(r.ni); // Normal should be out of sphere
+
+      side_ns.scale(side_h, side_ns);
+      side_ns1.scale(side_dot1, side_ns1);
+      side_ns.vadd(side_ns1, side_ns);
+      side_ns2.scale(side_dot2, side_ns2);
+      side_ns.vadd(side_ns2, r.rj); // Make relative to bodies
+
+      r.ri.vadd(xi, r.ri);
+      r.ri.vsub(bi.position, r.ri);
+      r.rj.vadd(xj, r.rj);
+      r.rj.vsub(bj.position, r.rj);
+      this.result.push(r);
+      this.createFrictionEquationsFromContact(r, this.frictionResult);
+    } // Check corners
+
+
+    let rj = v3pool.get();
+    const sphere_to_corner = sphereBox_sphere_to_corner;
+
+    for (let j = 0; j !== 2 && !found; j++) {
+      for (let k = 0; k !== 2 && !found; k++) {
+        for (let l = 0; l !== 2 && !found; l++) {
+          rj.set(0, 0, 0);
+
+          if (j) {
+            rj.vadd(sides[0], rj);
+          } else {
+            rj.vsub(sides[0], rj);
+          }
+
+          if (k) {
+            rj.vadd(sides[1], rj);
+          } else {
+            rj.vsub(sides[1], rj);
+          }
+
+          if (l) {
+            rj.vadd(sides[2], rj);
+          } else {
+            rj.vsub(sides[2], rj);
+          } // World position of corner
+
+
+          xj.vadd(rj, sphere_to_corner);
+          sphere_to_corner.vsub(xi, sphere_to_corner);
+
+          if (sphere_to_corner.lengthSquared() < R * R) {
+            if (justTest) {
+              return true;
+            }
+
+            found = true;
+            const r = this.createContactEquation(bi, bj, si, sj, rsi, rsj);
+            r.ri.copy(sphere_to_corner);
+            r.ri.normalize();
+            r.ni.copy(r.ri);
+            r.ri.scale(R, r.ri);
+            r.rj.copy(rj); // Make relative to bodies
+
+            r.ri.vadd(xi, r.ri);
+            r.ri.vsub(bi.position, r.ri);
+            r.rj.vadd(xj, r.rj);
+            r.rj.vsub(bj.position, r.rj);
+            this.result.push(r);
+            this.createFrictionEquationsFromContact(r, this.frictionResult);
+          }
+        }
+      }
+    }
+
+    v3pool.release(rj);
+    rj = null; // Check edges
+
+    const edgeTangent = v3pool.get();
+    const edgeCenter = v3pool.get();
+    const r = v3pool.get(); // r = edge center to sphere center
+
+    const orthogonal = v3pool.get();
+    const dist = v3pool.get();
+    const Nsides = sides.length;
+
+    for (let j = 0; j !== Nsides && !found; j++) {
+      for (let k = 0; k !== Nsides && !found; k++) {
+        if (j % 3 !== k % 3) {
+          // Get edge tangent
+          sides[k].cross(sides[j], edgeTangent);
+          edgeTangent.normalize();
+          sides[j].vadd(sides[k], edgeCenter);
+          r.copy(xi);
+          r.vsub(edgeCenter, r);
+          r.vsub(xj, r);
+          const orthonorm = r.dot(edgeTangent); // distance from edge center to sphere center in the tangent direction
+
+          edgeTangent.scale(orthonorm, orthogonal); // Vector from edge center to sphere center in the tangent direction
+          // Find the third side orthogonal to this one
+
+          let l = 0;
+
+          while (l === j % 3 || l === k % 3) {
+            l++;
+          } // vec from edge center to sphere projected to the plane orthogonal to the edge tangent
+
+
+          dist.copy(xi);
+          dist.vsub(orthogonal, dist);
+          dist.vsub(edgeCenter, dist);
+          dist.vsub(xj, dist); // Distances in tangent direction and distance in the plane orthogonal to it
+
+          const tdist = Math.abs(orthonorm);
+          const ndist = dist.length();
+
+          if (tdist < sides[l].length() && ndist < R) {
+            if (justTest) {
+              return true;
+            }
+
+            found = true;
+            const res = this.createContactEquation(bi, bj, si, sj, rsi, rsj);
+            edgeCenter.vadd(orthogonal, res.rj); // box rj
+
+            res.rj.copy(res.rj);
+            dist.negate(res.ni);
+            res.ni.normalize();
+            res.ri.copy(res.rj);
+            res.ri.vadd(xj, res.ri);
+            res.ri.vsub(xi, res.ri);
+            res.ri.normalize();
+            res.ri.scale(R, res.ri); // Make relative to bodies
+
+            res.ri.vadd(xi, res.ri);
+            res.ri.vsub(bi.position, res.ri);
+            res.rj.vadd(xj, res.rj);
+            res.rj.vsub(bj.position, res.rj);
+            this.result.push(res);
+            this.createFrictionEquationsFromContact(res, this.frictionResult);
+          }
+        }
+      }
+    }
+
+    v3pool.release(edgeTangent, edgeCenter, r, orthogonal, dist);
+  }
+
+  planeBox(si, sj, xi, xj, qi, qj, bi, bj, rsi, rsj, justTest) {
+    sj.convexPolyhedronRepresentation.material = sj.material;
+    sj.convexPolyhedronRepresentation.collisionResponse = sj.collisionResponse;
+    sj.convexPolyhedronRepresentation.id = sj.id;
+    return this.planeConvex(si, sj.convexPolyhedronRepresentation, xi, xj, qi, qj, bi, bj, si, sj, justTest);
+  }
+
+  convexConvex(si, sj, xi, xj, qi, qj, bi, bj, rsi, rsj, justTest, faceListA, faceListB) {
+    const sepAxis = convexConvex_sepAxis;
+
+    if (xi.distanceTo(xj) > si.boundingSphereRadius + sj.boundingSphereRadius) {
+      return;
+    }
+
+    if (si.findSeparatingAxis(sj, xi, qi, xj, qj, sepAxis, faceListA, faceListB)) {
+      const res = [];
+      const q = convexConvex_q;
+      si.clipAgainstHull(xi, qi, sj, xj, qj, sepAxis, -100, 100, res);
+      let numContacts = 0;
+
+      for (let j = 0; j !== res.length; j++) {
+        if (justTest) {
+          return true;
+        }
+
+        const r = this.createContactEquation(bi, bj, si, sj, rsi, rsj);
+        const ri = r.ri;
+        const rj = r.rj;
+        sepAxis.negate(r.ni);
+        res[j].normal.negate(q);
+        q.scale(res[j].depth, q);
+        res[j].point.vadd(q, ri);
+        rj.copy(res[j].point); // Contact points are in world coordinates. Transform back to relative
+
+        ri.vsub(xi, ri);
+        rj.vsub(xj, rj); // Make relative to bodies
+
+        ri.vadd(xi, ri);
+        ri.vsub(bi.position, ri);
+        rj.vadd(xj, rj);
+        rj.vsub(bj.position, rj);
+        this.result.push(r);
+        numContacts++;
+
+        if (!this.enableFrictionReduction) {
+          this.createFrictionEquationsFromContact(r, this.frictionResult);
+        }
+      }
+
+      if (this.enableFrictionReduction && numContacts) {
+        this.createFrictionFromAverage(numContacts);
+      }
+    }
+  }
+
+  sphereConvex(si, sj, xi, xj, qi, qj, bi, bj, rsi, rsj, justTest) {
+    const v3pool = this.v3pool;
+    xi.vsub(xj, convex_to_sphere);
+    const normals = sj.faceNormals;
+    const faces = sj.faces;
+    const verts = sj.vertices;
+    const R = si.radius;
+    //     return;
+    // }
+
+    let found = false; // Check corners
+
+    for (let i = 0; i !== verts.length; i++) {
+      const v = verts[i]; // World position of corner
+
+      const worldCorner = sphereConvex_worldCorner;
+      qj.vmult(v, worldCorner);
+      xj.vadd(worldCorner, worldCorner);
+      const sphere_to_corner = sphereConvex_sphereToCorner;
+      worldCorner.vsub(xi, sphere_to_corner);
+
+      if (sphere_to_corner.lengthSquared() < R * R) {
+        if (justTest) {
+          return true;
+        }
+
+        found = true;
+        const r = this.createContactEquation(bi, bj, si, sj, rsi, rsj);
+        r.ri.copy(sphere_to_corner);
+        r.ri.normalize();
+        r.ni.copy(r.ri);
+        r.ri.scale(R, r.ri);
+        worldCorner.vsub(xj, r.rj); // Should be relative to the body.
+
+        r.ri.vadd(xi, r.ri);
+        r.ri.vsub(bi.position, r.ri); // Should be relative to the body.
+
+        r.rj.vadd(xj, r.rj);
+        r.rj.vsub(bj.position, r.rj);
+        this.result.push(r);
+        this.createFrictionEquationsFromContact(r, this.frictionResult);
+        return;
+      }
+    } // Check side (plane) intersections
+
+
+    for (let i = 0, nfaces = faces.length; i !== nfaces && found === false; i++) {
+      const normal = normals[i];
+      const face = faces[i]; // Get world-transformed normal of the face
+
+      const worldNormal = sphereConvex_worldNormal;
+      qj.vmult(normal, worldNormal); // Get a world vertex from the face
+
+      const worldPoint = sphereConvex_worldPoint;
+      qj.vmult(verts[face[0]], worldPoint);
+      worldPoint.vadd(xj, worldPoint); // Get a point on the sphere, closest to the face normal
+
+      const worldSpherePointClosestToPlane = sphereConvex_worldSpherePointClosestToPlane;
+      worldNormal.scale(-R, worldSpherePointClosestToPlane);
+      xi.vadd(worldSpherePointClosestToPlane, worldSpherePointClosestToPlane); // Vector from a face point to the closest point on the sphere
+
+      const penetrationVec = sphereConvex_penetrationVec;
+      worldSpherePointClosestToPlane.vsub(worldPoint, penetrationVec); // The penetration. Negative value means overlap.
+
+      const penetration = penetrationVec.dot(worldNormal);
+      const worldPointToSphere = sphereConvex_sphereToWorldPoint;
+      xi.vsub(worldPoint, worldPointToSphere);
+
+      if (penetration < 0 && worldPointToSphere.dot(worldNormal) > 0) {
+        // Intersects plane. Now check if the sphere is inside the face polygon
+        const faceVerts = []; // Face vertices, in world coords
+
+        for (let j = 0, Nverts = face.length; j !== Nverts; j++) {
+          const worldVertex = v3pool.get();
+          qj.vmult(verts[face[j]], worldVertex);
+          xj.vadd(worldVertex, worldVertex);
+          faceVerts.push(worldVertex);
+        }
+
+        if (pointInPolygon(faceVerts, worldNormal, xi)) {
+          // Is the sphere center in the face polygon?
+          if (justTest) {
+            return true;
+          }
+
+          found = true;
+          const r = this.createContactEquation(bi, bj, si, sj, rsi, rsj);
+          worldNormal.scale(-R, r.ri); // Contact offset, from sphere center to contact
+
+          worldNormal.negate(r.ni); // Normal pointing out of sphere
+
+          const penetrationVec2 = v3pool.get();
+          worldNormal.scale(-penetration, penetrationVec2);
+          const penetrationSpherePoint = v3pool.get();
+          worldNormal.scale(-R, penetrationSpherePoint); //xi.vsub(xj).vadd(penetrationSpherePoint).vadd(penetrationVec2 , r.rj);
+
+          xi.vsub(xj, r.rj);
+          r.rj.vadd(penetrationSpherePoint, r.rj);
+          r.rj.vadd(penetrationVec2, r.rj); // Should be relative to the body.
+
+          r.rj.vadd(xj, r.rj);
+          r.rj.vsub(bj.position, r.rj); // Should be relative to the body.
+
+          r.ri.vadd(xi, r.ri);
+          r.ri.vsub(bi.position, r.ri);
+          v3pool.release(penetrationVec2);
+          v3pool.release(penetrationSpherePoint);
+          this.result.push(r);
+          this.createFrictionEquationsFromContact(r, this.frictionResult); // Release world vertices
+
+          for (let j = 0, Nfaceverts = faceVerts.length; j !== Nfaceverts; j++) {
+            v3pool.release(faceVerts[j]);
+          }
+
+          return; // We only expect *one* face contact
+        } else {
+          // Edge?
+          for (let j = 0; j !== face.length; j++) {
+            // Get two world transformed vertices
+            const v1 = v3pool.get();
+            const v2 = v3pool.get();
+            qj.vmult(verts[face[(j + 1) % face.length]], v1);
+            qj.vmult(verts[face[(j + 2) % face.length]], v2);
+            xj.vadd(v1, v1);
+            xj.vadd(v2, v2); // Construct edge vector
+
+            const edge = sphereConvex_edge;
+            v2.vsub(v1, edge); // Construct the same vector, but normalized
+
+            const edgeUnit = sphereConvex_edgeUnit;
+            edge.unit(edgeUnit); // p is xi projected onto the edge
+
+            const p = v3pool.get();
+            const v1_to_xi = v3pool.get();
+            xi.vsub(v1, v1_to_xi);
+            const dot = v1_to_xi.dot(edgeUnit);
+            edgeUnit.scale(dot, p);
+            p.vadd(v1, p); // Compute a vector from p to the center of the sphere
+
+            const xi_to_p = v3pool.get();
+            p.vsub(xi, xi_to_p); // Collision if the edge-sphere distance is less than the radius
+            // AND if p is in between v1 and v2
+
+            if (dot > 0 && dot * dot < edge.lengthSquared() && xi_to_p.lengthSquared() < R * R) {
+              // Collision if the edge-sphere distance is less than the radius
+              // Edge contact!
+              if (justTest) {
+                return true;
+              }
+
+              const r = this.createContactEquation(bi, bj, si, sj, rsi, rsj);
+              p.vsub(xj, r.rj);
+              p.vsub(xi, r.ni);
+              r.ni.normalize();
+              r.ni.scale(R, r.ri); // Should be relative to the body.
+
+              r.rj.vadd(xj, r.rj);
+              r.rj.vsub(bj.position, r.rj); // Should be relative to the body.
+
+              r.ri.vadd(xi, r.ri);
+              r.ri.vsub(bi.position, r.ri);
+              this.result.push(r);
+              this.createFrictionEquationsFromContact(r, this.frictionResult); // Release world vertices
+
+              for (let j = 0, Nfaceverts = faceVerts.length; j !== Nfaceverts; j++) {
+                v3pool.release(faceVerts[j]);
+              }
+
+              v3pool.release(v1);
+              v3pool.release(v2);
+              v3pool.release(p);
+              v3pool.release(xi_to_p);
+              v3pool.release(v1_to_xi);
+              return;
+            }
+
+            v3pool.release(v1);
+            v3pool.release(v2);
+            v3pool.release(p);
+            v3pool.release(xi_to_p);
+            v3pool.release(v1_to_xi);
+          }
+        } // Release world vertices
+
+
+        for (let j = 0, Nfaceverts = faceVerts.length; j !== Nfaceverts; j++) {
+          v3pool.release(faceVerts[j]);
+        }
+      }
+    }
+  }
+
+  planeConvex(planeShape, convexShape, planePosition, convexPosition, planeQuat, convexQuat, planeBody, convexBody, si, sj, justTest) {
+    // Simply return the points behind the plane.
+    const worldVertex = planeConvex_v;
+    const worldNormal = planeConvex_normal;
+    worldNormal.set(0, 0, 1);
+    planeQuat.vmult(worldNormal, worldNormal); // Turn normal according to plane orientation
+
+    let numContacts = 0;
+    const relpos = planeConvex_relpos;
+
+    for (let i = 0; i !== convexShape.vertices.length; i++) {
+      // Get world convex vertex
+      worldVertex.copy(convexShape.vertices[i]);
+      convexQuat.vmult(worldVertex, worldVertex);
+      convexPosition.vadd(worldVertex, worldVertex);
+      worldVertex.vsub(planePosition, relpos);
+      const dot = worldNormal.dot(relpos);
+
+      if (dot <= 0.0) {
+        if (justTest) {
+          return true;
+        }
+
+        const r = this.createContactEquation(planeBody, convexBody, planeShape, convexShape, si, sj); // Get vertex position projected on plane
+
+        const projected = planeConvex_projected;
+        worldNormal.scale(worldNormal.dot(relpos), projected);
+        worldVertex.vsub(projected, projected);
+        projected.vsub(planePosition, r.ri); // From plane to vertex projected on plane
+
+        r.ni.copy(worldNormal); // Contact normal is the plane normal out from plane
+        // rj is now just the vector from the convex center to the vertex
+
+        worldVertex.vsub(convexPosition, r.rj); // Make it relative to the body
+
+        r.ri.vadd(planePosition, r.ri);
+        r.ri.vsub(planeBody.position, r.ri);
+        r.rj.vadd(convexPosition, r.rj);
+        r.rj.vsub(convexBody.position, r.rj);
+        this.result.push(r);
+        numContacts++;
+
+        if (!this.enableFrictionReduction) {
+          this.createFrictionEquationsFromContact(r, this.frictionResult);
+        }
+      }
+    }
+
+    if (this.enableFrictionReduction && numContacts) {
+      this.createFrictionFromAverage(numContacts);
+    }
+  }
+
+  boxConvex(si, sj, xi, xj, qi, qj, bi, bj, rsi, rsj, justTest) {
+    si.convexPolyhedronRepresentation.material = si.material;
+    si.convexPolyhedronRepresentation.collisionResponse = si.collisionResponse;
+    return this.convexConvex(si.convexPolyhedronRepresentation, sj, xi, xj, qi, qj, bi, bj, si, sj, justTest);
+  }
+
+  sphereHeightfield(sphereShape, hfShape, spherePos, hfPos, sphereQuat, hfQuat, sphereBody, hfBody, rsi, rsj, justTest) {
+    const data = hfShape.data;
+    const radius = sphereShape.radius;
+    const w = hfShape.elementSize;
+    const worldPillarOffset = sphereHeightfield_tmp2; // Get sphere position to heightfield local!
+
+    const localSpherePos = sphereHeightfield_tmp1;
+    Transform.pointToLocalFrame(hfPos, hfQuat, spherePos, localSpherePos); // Get the index of the data points to test against
+
+    let iMinX = Math.floor((localSpherePos.x - radius) / w) - 1;
+    let iMaxX = Math.ceil((localSpherePos.x + radius) / w) + 1;
+    let iMinY = Math.floor((localSpherePos.y - radius) / w) - 1;
+    let iMaxY = Math.ceil((localSpherePos.y + radius) / w) + 1; // Bail out if we are out of the terrain
+
+    if (iMaxX < 0 || iMaxY < 0 || iMinX > data.length || iMinY > data[0].length) {
+      return;
+    } // Clamp index to edges
+
+
+    if (iMinX < 0) {
+      iMinX = 0;
+    }
+
+    if (iMaxX < 0) {
+      iMaxX = 0;
+    }
+
+    if (iMinY < 0) {
+      iMinY = 0;
+    }
+
+    if (iMaxY < 0) {
+      iMaxY = 0;
+    }
+
+    if (iMinX >= data.length) {
+      iMinX = data.length - 1;
+    }
+
+    if (iMaxX >= data.length) {
+      iMaxX = data.length - 1;
+    }
+
+    if (iMaxY >= data[0].length) {
+      iMaxY = data[0].length - 1;
+    }
+
+    if (iMinY >= data[0].length) {
+      iMinY = data[0].length - 1;
+    }
+
+    const minMax = [];
+    hfShape.getRectMinMax(iMinX, iMinY, iMaxX, iMaxY, minMax);
+    const min = minMax[0];
+    const max = minMax[1]; // Bail out if we can't touch the bounding height box
+
+    if (localSpherePos.z - radius > max || localSpherePos.z + radius < min) {
+      return;
+    }
+
+    const result = this.result;
+
+    for (let i = iMinX; i < iMaxX; i++) {
+      for (let j = iMinY; j < iMaxY; j++) {
+        const numContactsBefore = result.length;
+        let intersecting = false; // Lower triangle
+
+        hfShape.getConvexTrianglePillar(i, j, false);
+        Transform.pointToWorldFrame(hfPos, hfQuat, hfShape.pillarOffset, worldPillarOffset);
+
+        if (spherePos.distanceTo(worldPillarOffset) < hfShape.pillarConvex.boundingSphereRadius + sphereShape.boundingSphereRadius) {
+          intersecting = this.sphereConvex(sphereShape, hfShape.pillarConvex, spherePos, worldPillarOffset, sphereQuat, hfQuat, sphereBody, hfBody, sphereShape, hfShape, justTest);
+        }
+
+        if (justTest && intersecting) {
+          return true;
+        } // Upper triangle
+
+
+        hfShape.getConvexTrianglePillar(i, j, true);
+        Transform.pointToWorldFrame(hfPos, hfQuat, hfShape.pillarOffset, worldPillarOffset);
+
+        if (spherePos.distanceTo(worldPillarOffset) < hfShape.pillarConvex.boundingSphereRadius + sphereShape.boundingSphereRadius) {
+          intersecting = this.sphereConvex(sphereShape, hfShape.pillarConvex, spherePos, worldPillarOffset, sphereQuat, hfQuat, sphereBody, hfBody, sphereShape, hfShape, justTest);
+        }
+
+        if (justTest && intersecting) {
+          return true;
+        }
+
+        const numContacts = result.length - numContactsBefore;
+
+        if (numContacts > 2) {
+          return;
+        }
+        /*
+          // Skip all but 1
+          for (let k = 0; k < numContacts - 1; k++) {
+              result.pop();
+          }
+        */
+
+      }
+    }
+  }
+
+  boxHeightfield(si, sj, xi, xj, qi, qj, bi, bj, rsi, rsj, justTest) {
+    si.convexPolyhedronRepresentation.material = si.material;
+    si.convexPolyhedronRepresentation.collisionResponse = si.collisionResponse;
+    return this.convexHeightfield(si.convexPolyhedronRepresentation, sj, xi, xj, qi, qj, bi, bj, si, sj, justTest);
+  }
+
+  convexHeightfield(convexShape, hfShape, convexPos, hfPos, convexQuat, hfQuat, convexBody, hfBody, rsi, rsj, justTest) {
+    const data = hfShape.data;
+    const w = hfShape.elementSize;
+    const radius = convexShape.boundingSphereRadius;
+    const worldPillarOffset = convexHeightfield_tmp2;
+    const faceList = convexHeightfield_faceList; // Get sphere position to heightfield local!
+
+    const localConvexPos = convexHeightfield_tmp1;
+    Transform.pointToLocalFrame(hfPos, hfQuat, convexPos, localConvexPos); // Get the index of the data points to test against
+
+    let iMinX = Math.floor((localConvexPos.x - radius) / w) - 1;
+    let iMaxX = Math.ceil((localConvexPos.x + radius) / w) + 1;
+    let iMinY = Math.floor((localConvexPos.y - radius) / w) - 1;
+    let iMaxY = Math.ceil((localConvexPos.y + radius) / w) + 1; // Bail out if we are out of the terrain
+
+    if (iMaxX < 0 || iMaxY < 0 || iMinX > data.length || iMinY > data[0].length) {
+      return;
+    } // Clamp index to edges
+
+
+    if (iMinX < 0) {
+      iMinX = 0;
+    }
+
+    if (iMaxX < 0) {
+      iMaxX = 0;
+    }
+
+    if (iMinY < 0) {
+      iMinY = 0;
+    }
+
+    if (iMaxY < 0) {
+      iMaxY = 0;
+    }
+
+    if (iMinX >= data.length) {
+      iMinX = data.length - 1;
+    }
+
+    if (iMaxX >= data.length) {
+      iMaxX = data.length - 1;
+    }
+
+    if (iMaxY >= data[0].length) {
+      iMaxY = data[0].length - 1;
+    }
+
+    if (iMinY >= data[0].length) {
+      iMinY = data[0].length - 1;
+    }
+
+    const minMax = [];
+    hfShape.getRectMinMax(iMinX, iMinY, iMaxX, iMaxY, minMax);
+    const min = minMax[0];
+    const max = minMax[1]; // Bail out if we're cant touch the bounding height box
+
+    if (localConvexPos.z - radius > max || localConvexPos.z + radius < min) {
+      return;
+    }
+
+    for (let i = iMinX; i < iMaxX; i++) {
+      for (let j = iMinY; j < iMaxY; j++) {
+        let intersecting = false; // Lower triangle
+
+        hfShape.getConvexTrianglePillar(i, j, false);
+        Transform.pointToWorldFrame(hfPos, hfQuat, hfShape.pillarOffset, worldPillarOffset);
+
+        if (convexPos.distanceTo(worldPillarOffset) < hfShape.pillarConvex.boundingSphereRadius + convexShape.boundingSphereRadius) {
+          intersecting = this.convexConvex(convexShape, hfShape.pillarConvex, convexPos, worldPillarOffset, convexQuat, hfQuat, convexBody, hfBody, null, null, justTest, faceList, null);
+        }
+
+        if (justTest && intersecting) {
+          return true;
+        } // Upper triangle
+
+
+        hfShape.getConvexTrianglePillar(i, j, true);
+        Transform.pointToWorldFrame(hfPos, hfQuat, hfShape.pillarOffset, worldPillarOffset);
+
+        if (convexPos.distanceTo(worldPillarOffset) < hfShape.pillarConvex.boundingSphereRadius + convexShape.boundingSphereRadius) {
+          intersecting = this.convexConvex(convexShape, hfShape.pillarConvex, convexPos, worldPillarOffset, convexQuat, hfQuat, convexBody, hfBody, null, null, justTest, faceList, null);
+        }
+
+        if (justTest && intersecting) {
+          return true;
+        }
+      }
+    }
+  }
+
+  sphereParticle(sj, si, xj, xi, qj, qi, bj, bi, rsi, rsj, justTest) {
+    // The normal is the unit vector from sphere center to particle center
+    const normal = particleSphere_normal;
+    normal.set(0, 0, 1);
+    xi.vsub(xj, normal);
+    const lengthSquared = normal.lengthSquared();
+
+    if (lengthSquared <= sj.radius * sj.radius) {
+      if (justTest) {
+        return true;
+      }
+
+      const r = this.createContactEquation(bi, bj, si, sj, rsi, rsj);
+      normal.normalize();
+      r.rj.copy(normal);
+      r.rj.scale(sj.radius, r.rj);
+      r.ni.copy(normal); // Contact normal
+
+      r.ni.negate(r.ni);
+      r.ri.set(0, 0, 0); // Center of particle
+
+      this.result.push(r);
+      this.createFrictionEquationsFromContact(r, this.frictionResult);
+    }
+  }
+
+  planeParticle(sj, si, xj, xi, qj, qi, bj, bi, rsi, rsj, justTest) {
+    const normal = particlePlane_normal;
+    normal.set(0, 0, 1);
+    bj.quaternion.vmult(normal, normal); // Turn normal according to plane orientation
+
+    const relpos = particlePlane_relpos;
+    xi.vsub(bj.position, relpos);
+    const dot = normal.dot(relpos);
+
+    if (dot <= 0.0) {
+      if (justTest) {
+        return true;
+      }
+
+      const r = this.createContactEquation(bi, bj, si, sj, rsi, rsj);
+      r.ni.copy(normal); // Contact normal is the plane normal
+
+      r.ni.negate(r.ni);
+      r.ri.set(0, 0, 0); // Center of particle
+      // Get particle position projected on plane
+
+      const projected = particlePlane_projected;
+      normal.scale(normal.dot(xi), projected);
+      xi.vsub(projected, projected); //projected.vadd(bj.position,projected);
+      // rj is now the projected world position minus plane position
+
+      r.rj.copy(projected);
+      this.result.push(r);
+      this.createFrictionEquationsFromContact(r, this.frictionResult);
+    }
+  }
+
+  boxParticle(si, sj, xi, xj, qi, qj, bi, bj, rsi, rsj, justTest) {
+    si.convexPolyhedronRepresentation.material = si.material;
+    si.convexPolyhedronRepresentation.collisionResponse = si.collisionResponse;
+    return this.convexParticle(si.convexPolyhedronRepresentation, sj, xi, xj, qi, qj, bi, bj, si, sj, justTest);
+  }
+
+  convexParticle(sj, si, xj, xi, qj, qi, bj, bi, rsi, rsj, justTest) {
+    let penetratedFaceIndex = -1;
+    const penetratedFaceNormal = convexParticle_penetratedFaceNormal;
+    const worldPenetrationVec = convexParticle_worldPenetrationVec;
+    let minPenetration = null;
+
+    const local = convexParticle_local;
+    local.copy(xi);
+    local.vsub(xj, local); // Convert position to relative the convex origin
+
+    qj.conjugate(cqj);
+    cqj.vmult(local, local);
+
+    if (sj.pointIsInside(local)) {
+      if (sj.worldVerticesNeedsUpdate) {
+        sj.computeWorldVertices(xj, qj);
+      }
+
+      if (sj.worldFaceNormalsNeedsUpdate) {
+        sj.computeWorldFaceNormals(qj);
+      } // For each world polygon in the polyhedra
+
+
+      for (let i = 0, nfaces = sj.faces.length; i !== nfaces; i++) {
+        // Construct world face vertices
+        const verts = [sj.worldVertices[sj.faces[i][0]]];
+        const normal = sj.worldFaceNormals[i]; // Check how much the particle penetrates the polygon plane.
+
+        xi.vsub(verts[0], convexParticle_vertexToParticle);
+        const penetration = -normal.dot(convexParticle_vertexToParticle);
+
+        if (minPenetration === null || Math.abs(penetration) < Math.abs(minPenetration)) {
+          if (justTest) {
+            return true;
+          }
+
+          minPenetration = penetration;
+          penetratedFaceIndex = i;
+          penetratedFaceNormal.copy(normal);
+        }
+      }
+
+      if (penetratedFaceIndex !== -1) {
+        // Setup contact
+        const r = this.createContactEquation(bi, bj, si, sj, rsi, rsj);
+        penetratedFaceNormal.scale(minPenetration, worldPenetrationVec); // rj is the particle position projected to the face
+
+        worldPenetrationVec.vadd(xi, worldPenetrationVec);
+        worldPenetrationVec.vsub(xj, worldPenetrationVec);
+        r.rj.copy(worldPenetrationVec); //const projectedToFace = xi.vsub(xj).vadd(worldPenetrationVec);
+        //projectedToFace.copy(r.rj);
+        //qj.vmult(r.rj,r.rj);
+
+        penetratedFaceNormal.negate(r.ni); // Contact normal
+
+        r.ri.set(0, 0, 0); // Center of particle
+
+        const ri = r.ri;
+        const rj = r.rj; // Make relative to bodies
+
+        ri.vadd(xi, ri);
+        ri.vsub(bi.position, ri);
+        rj.vadd(xj, rj);
+        rj.vsub(bj.position, rj);
+        this.result.push(r);
+        this.createFrictionEquationsFromContact(r, this.frictionResult);
+      } else {
+        console.warn('Point found inside convex, but did not find penetrating face!');
+      }
+    }
+  }
+
+  heightfieldCylinder(hfShape, convexShape, hfPos, convexPos, hfQuat, convexQuat, hfBody, convexBody, rsi, rsj, justTest) {
+    return this.convexHeightfield(convexShape, hfShape, convexPos, hfPos, convexQuat, hfQuat, convexBody, hfBody, rsi, rsj, justTest);
+  }
+
+  particleCylinder(si, sj, xi, xj, qi, qj, bi, bj, rsi, rsj, justTest) {
+    return this.convexParticle(sj, si, xj, xi, qj, qi, bj, bi, rsi, rsj, justTest);
+  }
+
+  sphereTrimesh(sphereShape, trimeshShape, spherePos, trimeshPos, sphereQuat, trimeshQuat, sphereBody, trimeshBody, rsi, rsj, justTest) {
+    const edgeVertexA = sphereTrimesh_edgeVertexA;
+    const edgeVertexB = sphereTrimesh_edgeVertexB;
+    const edgeVector = sphereTrimesh_edgeVector;
+    const edgeVectorUnit = sphereTrimesh_edgeVectorUnit;
+    const localSpherePos = sphereTrimesh_localSpherePos;
+    const tmp = sphereTrimesh_tmp;
+    const localSphereAABB = sphereTrimesh_localSphereAABB;
+    const v2 = sphereTrimesh_v2;
+    const relpos = sphereTrimesh_relpos;
+    const triangles = sphereTrimesh_triangles; // Convert sphere position to local in the trimesh
+
+    Transform.pointToLocalFrame(trimeshPos, trimeshQuat, spherePos, localSpherePos); // Get the aabb of the sphere locally in the trimesh
+
+    const sphereRadius = sphereShape.radius;
+    localSphereAABB.lowerBound.set(localSpherePos.x - sphereRadius, localSpherePos.y - sphereRadius, localSpherePos.z - sphereRadius);
+    localSphereAABB.upperBound.set(localSpherePos.x + sphereRadius, localSpherePos.y + sphereRadius, localSpherePos.z + sphereRadius);
+    trimeshShape.getTrianglesInAABB(localSphereAABB, triangles); //for (let i = 0; i < trimeshShape.indices.length / 3; i++) triangles.push(i); // All
+    // Vertices
+
+    const v = sphereTrimesh_v;
+    const radiusSquared = sphereShape.radius * sphereShape.radius;
+
+    for (let i = 0; i < triangles.length; i++) {
+      for (let j = 0; j < 3; j++) {
+        trimeshShape.getVertex(trimeshShape.indices[triangles[i] * 3 + j], v); // Check vertex overlap in sphere
+
+        v.vsub(localSpherePos, relpos);
+
+        if (relpos.lengthSquared() <= radiusSquared) {
+          // Safe up
+          v2.copy(v);
+          Transform.pointToWorldFrame(trimeshPos, trimeshQuat, v2, v);
+          v.vsub(spherePos, relpos);
+
+          if (justTest) {
+            return true;
+          }
+
+          let r = this.createContactEquation(sphereBody, trimeshBody, sphereShape, trimeshShape, rsi, rsj);
+          r.ni.copy(relpos);
+          r.ni.normalize(); // ri is the vector from sphere center to the sphere surface
+
+          r.ri.copy(r.ni);
+          r.ri.scale(sphereShape.radius, r.ri);
+          r.ri.vadd(spherePos, r.ri);
+          r.ri.vsub(sphereBody.position, r.ri);
+          r.rj.copy(v);
+          r.rj.vsub(trimeshBody.position, r.rj); // Store result
+
+          this.result.push(r);
+          this.createFrictionEquationsFromContact(r, this.frictionResult);
+        }
+      }
+    } // Check all edges
+
+
+    for (let i = 0; i < triangles.length; i++) {
+      for (let j = 0; j < 3; j++) {
+        trimeshShape.getVertex(trimeshShape.indices[triangles[i] * 3 + j], edgeVertexA);
+        trimeshShape.getVertex(trimeshShape.indices[triangles[i] * 3 + (j + 1) % 3], edgeVertexB);
+        edgeVertexB.vsub(edgeVertexA, edgeVector); // Project sphere position to the edge
+
+        localSpherePos.vsub(edgeVertexB, tmp);
+        const positionAlongEdgeB = tmp.dot(edgeVector);
+        localSpherePos.vsub(edgeVertexA, tmp);
+        let positionAlongEdgeA = tmp.dot(edgeVector);
+
+        if (positionAlongEdgeA > 0 && positionAlongEdgeB < 0) {
+          // Now check the orthogonal distance from edge to sphere center
+          localSpherePos.vsub(edgeVertexA, tmp);
+          edgeVectorUnit.copy(edgeVector);
+          edgeVectorUnit.normalize();
+          positionAlongEdgeA = tmp.dot(edgeVectorUnit);
+          edgeVectorUnit.scale(positionAlongEdgeA, tmp);
+          tmp.vadd(edgeVertexA, tmp); // tmp is now the sphere center position projected to the edge, defined locally in the trimesh frame
+
+          const dist = tmp.distanceTo(localSpherePos);
+
+          if (dist < sphereShape.radius) {
+            if (justTest) {
+              return true;
+            }
+
+            const r = this.createContactEquation(sphereBody, trimeshBody, sphereShape, trimeshShape, rsi, rsj);
+            tmp.vsub(localSpherePos, r.ni);
+            r.ni.normalize();
+            r.ni.scale(sphereShape.radius, r.ri);
+            r.ri.vadd(spherePos, r.ri);
+            r.ri.vsub(sphereBody.position, r.ri);
+            Transform.pointToWorldFrame(trimeshPos, trimeshQuat, tmp, tmp);
+            tmp.vsub(trimeshBody.position, r.rj);
+            Transform.vectorToWorldFrame(trimeshQuat, r.ni, r.ni);
+            Transform.vectorToWorldFrame(trimeshQuat, r.ri, r.ri);
+            this.result.push(r);
+            this.createFrictionEquationsFromContact(r, this.frictionResult);
+          }
+        }
+      }
+    } // Triangle faces
+
+
+    const va = sphereTrimesh_va;
+    const vb = sphereTrimesh_vb;
+    const vc = sphereTrimesh_vc;
+    const normal = sphereTrimesh_normal;
+
+    for (let i = 0, N = triangles.length; i !== N; i++) {
+      trimeshShape.getTriangleVertices(triangles[i], va, vb, vc);
+      trimeshShape.getNormal(triangles[i], normal);
+      localSpherePos.vsub(va, tmp);
+      let dist = tmp.dot(normal);
+      normal.scale(dist, tmp);
+      localSpherePos.vsub(tmp, tmp); // tmp is now the sphere position projected to the triangle plane
+
+      dist = tmp.distanceTo(localSpherePos);
+
+      if (Ray.pointInTriangle(tmp, va, vb, vc) && dist < sphereShape.radius) {
+        if (justTest) {
+          return true;
+        }
+
+        let r = this.createContactEquation(sphereBody, trimeshBody, sphereShape, trimeshShape, rsi, rsj);
+        tmp.vsub(localSpherePos, r.ni);
+        r.ni.normalize();
+        r.ni.scale(sphereShape.radius, r.ri);
+        r.ri.vadd(spherePos, r.ri);
+        r.ri.vsub(sphereBody.position, r.ri);
+        Transform.pointToWorldFrame(trimeshPos, trimeshQuat, tmp, tmp);
+        tmp.vsub(trimeshBody.position, r.rj);
+        Transform.vectorToWorldFrame(trimeshQuat, r.ni, r.ni);
+        Transform.vectorToWorldFrame(trimeshQuat, r.ri, r.ri);
+        this.result.push(r);
+        this.createFrictionEquationsFromContact(r, this.frictionResult);
+      }
+    }
+
+    triangles.length = 0;
+  }
+
+  planeTrimesh(planeShape, trimeshShape, planePos, trimeshPos, planeQuat, trimeshQuat, planeBody, trimeshBody, rsi, rsj, justTest) {
+    // Make contacts!
+    const v = new Vec3();
+    const normal = planeTrimesh_normal;
+    normal.set(0, 0, 1);
+    planeQuat.vmult(normal, normal); // Turn normal according to plane
+
+    for (let i = 0; i < trimeshShape.vertices.length / 3; i++) {
+      // Get world vertex from trimesh
+      trimeshShape.getVertex(i, v); // Safe up
+
+      const v2 = new Vec3();
+      v2.copy(v);
+      Transform.pointToWorldFrame(trimeshPos, trimeshQuat, v2, v); // Check plane side
+
+      const relpos = planeTrimesh_relpos;
+      v.vsub(planePos, relpos);
+      const dot = normal.dot(relpos);
+
+      if (dot <= 0.0) {
+        if (justTest) {
+          return true;
+        }
+
+        const r = this.createContactEquation(planeBody, trimeshBody, planeShape, trimeshShape, rsi, rsj);
+        r.ni.copy(normal); // Contact normal is the plane normal
+        // Get vertex position projected on plane
+
+        const projected = planeTrimesh_projected;
+        normal.scale(relpos.dot(normal), projected);
+        v.vsub(projected, projected); // ri is the projected world position minus plane position
+
+        r.ri.copy(projected);
+        r.ri.vsub(planeBody.position, r.ri);
+        r.rj.copy(v);
+        r.rj.vsub(trimeshBody.position, r.rj); // Store result
+
+        this.result.push(r);
+        this.createFrictionEquationsFromContact(r, this.frictionResult);
+      }
+    }
+  } // convexTrimesh(
+  //   si: ConvexPolyhedron, sj: Trimesh, xi: Vec3, xj: Vec3, qi: Quaternion, qj: Quaternion,
+  //   bi: Body, bj: Body, rsi?: Shape | null, rsj?: Shape | null,
+  //   faceListA?: number[] | null, faceListB?: number[] | null,
+  // ) {
+  //   const sepAxis = convexConvex_sepAxis;
+  //   if(xi.distanceTo(xj) > si.boundingSphereRadius + sj.boundingSphereRadius){
+  //       return;
+  //   }
+  //   // Construct a temp hull for each triangle
+  //   const hullB = new ConvexPolyhedron();
+  //   hullB.faces = [[0,1,2]];
+  //   const va = new Vec3();
+  //   const vb = new Vec3();
+  //   const vc = new Vec3();
+  //   hullB.vertices = [
+  //       va,
+  //       vb,
+  //       vc
+  //   ];
+  //   for (let i = 0; i < sj.indices.length / 3; i++) {
+  //       const triangleNormal = new Vec3();
+  //       sj.getNormal(i, triangleNormal);
+  //       hullB.faceNormals = [triangleNormal];
+  //       sj.getTriangleVertices(i, va, vb, vc);
+  //       let d = si.testSepAxis(triangleNormal, hullB, xi, qi, xj, qj);
+  //       if(!d){
+  //           triangleNormal.scale(-1, triangleNormal);
+  //           d = si.testSepAxis(triangleNormal, hullB, xi, qi, xj, qj);
+  //           if(!d){
+  //               continue;
+  //           }
+  //       }
+  //       const res: ConvexPolyhedronContactPoint[] = [];
+  //       const q = convexConvex_q;
+  //       si.clipAgainstHull(xi,qi,hullB,xj,qj,triangleNormal,-100,100,res);
+  //       for(let j = 0; j !== res.length; j++){
+  //           const r = this.createContactEquation(bi,bj,si,sj,rsi,rsj),
+  //               ri = r.ri,
+  //               rj = r.rj;
+  //           r.ni.copy(triangleNormal);
+  //           r.ni.negate(r.ni);
+  //           res[j].normal.negate(q);
+  //           q.mult(res[j].depth, q);
+  //           res[j].point.vadd(q, ri);
+  //           rj.copy(res[j].point);
+  //           // Contact points are in world coordinates. Transform back to relative
+  //           ri.vsub(xi,ri);
+  //           rj.vsub(xj,rj);
+  //           // Make relative to bodies
+  //           ri.vadd(xi, ri);
+  //           ri.vsub(bi.position, ri);
+  //           rj.vadd(xj, rj);
+  //           rj.vsub(bj.position, rj);
+  //           result.push(r);
+  //       }
+  //   }
+  // }
+
+
+}
+const averageNormal = new Vec3();
+const averageContactPointA = new Vec3();
+const averageContactPointB = new Vec3();
+const tmpVec1 = new Vec3();
+const tmpVec2 = new Vec3();
+const tmpQuat1 = new Quaternion();
+const tmpQuat2 = new Quaternion();
+
+const planeTrimesh_normal = new Vec3();
+const planeTrimesh_relpos = new Vec3();
+const planeTrimesh_projected = new Vec3();
+const sphereTrimesh_normal = new Vec3();
+const sphereTrimesh_relpos = new Vec3();
+new Vec3();
+const sphereTrimesh_v = new Vec3();
+const sphereTrimesh_v2 = new Vec3();
+const sphereTrimesh_edgeVertexA = new Vec3();
+const sphereTrimesh_edgeVertexB = new Vec3();
+const sphereTrimesh_edgeVector = new Vec3();
+const sphereTrimesh_edgeVectorUnit = new Vec3();
+const sphereTrimesh_localSpherePos = new Vec3();
+const sphereTrimesh_tmp = new Vec3();
+const sphereTrimesh_va = new Vec3();
+const sphereTrimesh_vb = new Vec3();
+const sphereTrimesh_vc = new Vec3();
+const sphereTrimesh_localSphereAABB = new AABB();
+const sphereTrimesh_triangles = [];
+const point_on_plane_to_sphere = new Vec3();
+const plane_to_sphere_ortho = new Vec3(); // See http://bulletphysics.com/Bullet/BulletFull/SphereTriangleDetector_8cpp_source.html
+
+const pointInPolygon_edge = new Vec3();
+const pointInPolygon_edge_x_normal = new Vec3();
+const pointInPolygon_vtp = new Vec3();
+
+function pointInPolygon(verts, normal, p) {
+  let positiveResult = null;
+  const N = verts.length;
+
+  for (let i = 0; i !== N; i++) {
+    const v = verts[i]; // Get edge to the next vertex
+
+    const edge = pointInPolygon_edge;
+    verts[(i + 1) % N].vsub(v, edge); // Get cross product between polygon normal and the edge
+
+    const edge_x_normal = pointInPolygon_edge_x_normal; //const edge_x_normal = new Vec3();
+
+    edge.cross(normal, edge_x_normal); // Get vector between point and current vertex
+
+    const vertex_to_p = pointInPolygon_vtp;
+    p.vsub(v, vertex_to_p); // This dot product determines which side of the edge the point is
+
+    const r = edge_x_normal.dot(vertex_to_p); // If all such dot products have same sign, we are inside the polygon.
+
+    if (positiveResult === null || r > 0 && positiveResult === true || r <= 0 && positiveResult === false) {
+      if (positiveResult === null) {
+        positiveResult = r > 0;
+      }
+
+      continue;
+    } else {
+      return false; // Encountered some other sign. Exit.
+    }
+  } // If we got here, all dot products were of the same sign.
+
+
+  return true;
+}
+
+const box_to_sphere = new Vec3();
+const sphereBox_ns = new Vec3();
+const sphereBox_ns1 = new Vec3();
+const sphereBox_ns2 = new Vec3();
+const sphereBox_sides = [new Vec3(), new Vec3(), new Vec3(), new Vec3(), new Vec3(), new Vec3()];
+const sphereBox_sphere_to_corner = new Vec3();
+const sphereBox_side_ns = new Vec3();
+const sphereBox_side_ns1 = new Vec3();
+const sphereBox_side_ns2 = new Vec3();
+const convex_to_sphere = new Vec3();
+const sphereConvex_edge = new Vec3();
+const sphereConvex_edgeUnit = new Vec3();
+const sphereConvex_sphereToCorner = new Vec3();
+const sphereConvex_worldCorner = new Vec3();
+const sphereConvex_worldNormal = new Vec3();
+const sphereConvex_worldPoint = new Vec3();
+const sphereConvex_worldSpherePointClosestToPlane = new Vec3();
+const sphereConvex_penetrationVec = new Vec3();
+const sphereConvex_sphereToWorldPoint = new Vec3();
+new Vec3();
+new Vec3();
+const planeConvex_v = new Vec3();
+const planeConvex_normal = new Vec3();
+const planeConvex_relpos = new Vec3();
+const planeConvex_projected = new Vec3();
+const convexConvex_sepAxis = new Vec3();
+const convexConvex_q = new Vec3();
+const particlePlane_normal = new Vec3();
+const particlePlane_relpos = new Vec3();
+const particlePlane_projected = new Vec3();
+const particleSphere_normal = new Vec3(); // WIP
+
+const cqj = new Quaternion();
+const convexParticle_local = new Vec3();
+new Vec3();
+const convexParticle_penetratedFaceNormal = new Vec3();
+const convexParticle_vertexToParticle = new Vec3();
+const convexParticle_worldPenetrationVec = new Vec3();
+const convexHeightfield_tmp1 = new Vec3();
+const convexHeightfield_tmp2 = new Vec3();
+const convexHeightfield_faceList = [0];
+const sphereHeightfield_tmp1 = new Vec3();
+const sphereHeightfield_tmp2 = new Vec3();
+
+class OverlapKeeper {
+  /**
+   * @todo Remove useless constructor
+   */
+  constructor() {
+    this.current = [];
+    this.previous = [];
+  }
+  /**
+   * getKey
+   */
+
+
+  getKey(i, j) {
+    if (j < i) {
+      const temp = j;
+      j = i;
+      i = temp;
+    }
+
+    return i << 16 | j;
+  }
+  /**
+   * set
+   */
+
+
+  set(i, j) {
+    // Insertion sort. This way the diff will have linear complexity.
+    const key = this.getKey(i, j);
+    const current = this.current;
+    let index = 0;
+
+    while (key > current[index]) {
+      index++;
+    }
+
+    if (key === current[index]) {
+      return; // Pair was already added
+    }
+
+    for (let j = current.length - 1; j >= index; j--) {
+      current[j + 1] = current[j];
+    }
+
+    current[index] = key;
+  }
+  /**
+   * tick
+   */
+
+
+  tick() {
+    const tmp = this.current;
+    this.current = this.previous;
+    this.previous = tmp;
+    this.current.length = 0;
+  }
+  /**
+   * getDiff
+   */
+
+
+  getDiff(additions, removals) {
+    const a = this.current;
+    const b = this.previous;
+    const al = a.length;
+    const bl = b.length;
+    let j = 0;
+
+    for (let i = 0; i < al; i++) {
+      let found = false;
+      const keyA = a[i];
+
+      while (keyA > b[j]) {
+        j++;
+      }
+
+      found = keyA === b[j];
+
+      if (!found) {
+        unpackAndPush(additions, keyA);
+      }
+    }
+
+    j = 0;
+
+    for (let i = 0; i < bl; i++) {
+      let found = false;
+      const keyB = b[i];
+
+      while (keyB > a[j]) {
+        j++;
+      }
+
+      found = a[j] === keyB;
+
+      if (!found) {
+        unpackAndPush(removals, keyB);
+      }
+    }
+  }
+
+}
+
+function unpackAndPush(array, key) {
+  array.push((key & 0xffff0000) >> 16, key & 0x0000ffff);
+}
+
+const getKey = (i, j) => i < j ? `${i}-${j}` : `${j}-${i}`;
+/**
+ * TupleDictionary
+ */
+
+
+class TupleDictionary {
+  constructor() {
+    this.data = {
+      keys: []
+    };
+  }
+
+  /** get */
+  get(i, j) {
+    const key = getKey(i, j);
+    return this.data[key];
+  }
+  /** set */
+
+
+  set(i, j, value) {
+    const key = getKey(i, j); // Check if key already exists
+
+    if (!this.get(i, j)) {
+      this.data.keys.push(key);
+    }
+
+    this.data[key] = value;
+  }
+  /** delete */
+
+
+  delete(i, j) {
+    const key = getKey(i, j);
+    const index = this.data.keys.indexOf(key);
+
+    if (index !== -1) {
+      this.data.keys.splice(index, 1);
+    }
+
+    delete this.data[key];
+  }
+  /** reset */
+
+
+  reset() {
+    const data = this.data;
+    const keys = data.keys;
+
+    while (keys.length > 0) {
+      const key = keys.pop();
+      delete data[key];
+    }
+  }
+
+}
+
+/**
+ * The physics world
+ */
+class World extends EventTarget {
+  /**
+   * Currently / last used timestep. Is set to -1 if not available. This value is updated before each internal step, which means that it is "fresh" inside event callbacks.
+   */
+
+  /**
+   * Makes bodies go to sleep when they've been inactive.
+   * @default false
+   */
+
+  /**
+   * All the current contacts (instances of ContactEquation) in the world.
+   */
+
+  /**
+   * How often to normalize quaternions. Set to 0 for every step, 1 for every second etc.. A larger value increases performance. If bodies tend to explode, set to a smaller value (zero to be sure nothing can go wrong).
+   * @default 0
+   */
+
+  /**
+   * Set to true to use fast quaternion normalization. It is often enough accurate to use.
+   * If bodies tend to explode, set to false.
+   * @default false
+   */
+
+  /**
+   * The wall-clock time since simulation start.
+   */
+
+  /**
+   * Number of timesteps taken since start.
+   */
+
+  /**
+   * Default and last timestep sizes.
+   */
+
+  /**
+   * The gravity of the world.
+   */
+
+  /**
+   * Gravity to use when approximating the friction max force (mu*mass*gravity).
+   * If undefined, global gravity will be used.
+   * Use to enable friction in a World with a null gravity vector (no gravity).
+   */
+
+  /**
+   * The broadphase algorithm to use.
+   * @default NaiveBroadphase
+   */
+
+  /**
+   * All bodies in this world
+   */
+
+  /**
+   * True if any bodies are not sleeping, false if every body is sleeping.
+   */
+
+  /**
+   * The solver algorithm to use.
+   * @default GSSolver
+   */
+
+  /**
+   * collisionMatrix
+   */
+
+  /**
+   * CollisionMatrix from the previous step.
+   */
+
+  /**
+   * All added contactmaterials.
+   */
+
+  /**
+   * Used to look up a ContactMaterial given two instances of Material.
+   */
+
+  /**
+   * The default material of the bodies.
+   */
+
+  /**
+   * This contact material is used if no suitable contactmaterial is found for a contact.
+   */
+
+  /**
+   * Time accumulator for interpolation.
+   * @see https://gafferongames.com/game-physics/fix-your-timestep/
+   */
+
+  /**
+   * Dispatched after a body has been added to the world.
+   */
+
+  /**
+   * Dispatched after a body has been removed from the world.
+   */
+  constructor(options) {
+    if (options === void 0) {
+      options = {};
+    }
+
+    super();
+    this.dt = -1;
+    this.allowSleep = !!options.allowSleep;
+    this.contacts = [];
+    this.frictionEquations = [];
+    this.quatNormalizeSkip = options.quatNormalizeSkip !== undefined ? options.quatNormalizeSkip : 0;
+    this.quatNormalizeFast = options.quatNormalizeFast !== undefined ? options.quatNormalizeFast : false;
+    this.time = 0.0;
+    this.stepnumber = 0;
+    this.default_dt = 1 / 60;
+    this.nextId = 0;
+    this.gravity = new Vec3();
+
+    if (options.gravity) {
+      this.gravity.copy(options.gravity);
+    }
+
+    if (options.frictionGravity) {
+      this.frictionGravity = new Vec3();
+      this.frictionGravity.copy(options.frictionGravity);
+    }
+
+    this.broadphase = options.broadphase !== undefined ? options.broadphase : new NaiveBroadphase();
+    this.bodies = [];
+    this.hasActiveBodies = false;
+    this.solver = options.solver !== undefined ? options.solver : new GSSolver();
+    this.constraints = [];
+    this.narrowphase = new Narrowphase(this);
+    this.collisionMatrix = new ArrayCollisionMatrix();
+    this.collisionMatrixPrevious = new ArrayCollisionMatrix();
+    this.bodyOverlapKeeper = new OverlapKeeper();
+    this.shapeOverlapKeeper = new OverlapKeeper();
+    this.contactmaterials = [];
+    this.contactMaterialTable = new TupleDictionary();
+    this.defaultMaterial = new Material('default');
+    this.defaultContactMaterial = new ContactMaterial(this.defaultMaterial, this.defaultMaterial, {
+      friction: 0.3,
+      restitution: 0.0
+    });
+    this.doProfiling = false;
+    this.profile = {
+      solve: 0,
+      makeContactConstraints: 0,
+      broadphase: 0,
+      integrate: 0,
+      narrowphase: 0
+    };
+    this.accumulator = 0;
+    this.subsystems = [];
+    this.addBodyEvent = {
+      type: 'addBody',
+      body: null
+    };
+    this.removeBodyEvent = {
+      type: 'removeBody',
+      body: null
+    };
+    this.idToBodyMap = {};
+    this.broadphase.setWorld(this);
+  }
+  /**
+   * Get the contact material between materials m1 and m2
+   * @return The contact material if it was found.
+   */
+
+
+  getContactMaterial(m1, m2) {
+    return this.contactMaterialTable.get(m1.id, m2.id);
+  }
+  /**
+   * Store old collision state info
+   */
+
+
+  collisionMatrixTick() {
+    const temp = this.collisionMatrixPrevious;
+    this.collisionMatrixPrevious = this.collisionMatrix;
+    this.collisionMatrix = temp;
+    this.collisionMatrix.reset();
+    this.bodyOverlapKeeper.tick();
+    this.shapeOverlapKeeper.tick();
+  }
+  /**
+   * Add a constraint to the simulation.
+   */
+
+
+  addConstraint(c) {
+    this.constraints.push(c);
+  }
+  /**
+   * Removes a constraint
+   */
+
+
+  removeConstraint(c) {
+    const idx = this.constraints.indexOf(c);
+
+    if (idx !== -1) {
+      this.constraints.splice(idx, 1);
+    }
+  }
+  /**
+   * Raycast test
+   * @deprecated Use .raycastAll, .raycastClosest or .raycastAny instead.
+   */
+
+
+  rayTest(from, to, result) {
+    if (result instanceof RaycastResult) {
+      // Do raycastClosest
+      this.raycastClosest(from, to, {
+        skipBackfaces: true
+      }, result);
+    } else {
+      // Do raycastAll
+      this.raycastAll(from, to, {
+        skipBackfaces: true
+      }, result);
+    }
+  }
+  /**
+   * Ray cast against all bodies. The provided callback will be executed for each hit with a RaycastResult as single argument.
+   * @return True if any body was hit.
+   */
+
+
+  raycastAll(from, to, options, callback) {
+    if (options === void 0) {
+      options = {};
+    }
+
+    options.mode = Ray.ALL;
+    options.from = from;
+    options.to = to;
+    options.callback = callback;
+    return tmpRay.intersectWorld(this, options);
+  }
+  /**
+   * Ray cast, and stop at the first result. Note that the order is random - but the method is fast.
+   * @return True if any body was hit.
+   */
+
+
+  raycastAny(from, to, options, result) {
+    if (options === void 0) {
+      options = {};
+    }
+
+    options.mode = Ray.ANY;
+    options.from = from;
+    options.to = to;
+    options.result = result;
+    return tmpRay.intersectWorld(this, options);
+  }
+  /**
+   * Ray cast, and return information of the closest hit.
+   * @return True if any body was hit.
+   */
+
+
+  raycastClosest(from, to, options, result) {
+    if (options === void 0) {
+      options = {};
+    }
+
+    options.mode = Ray.CLOSEST;
+    options.from = from;
+    options.to = to;
+    options.result = result;
+    return tmpRay.intersectWorld(this, options);
+  }
+  /**
+   * Add a rigid body to the simulation.
+   * @todo If the simulation has not yet started, why recrete and copy arrays for each body? Accumulate in dynamic arrays in this case.
+   * @todo Adding an array of bodies should be possible. This would save some loops too
+   */
+
+
+  addBody(body) {
+    if (this.bodies.includes(body)) {
+      return;
+    }
+
+    body.index = this.bodies.length;
+    this.bodies.push(body);
+    body.world = this;
+    body.initPosition.copy(body.position);
+    body.initVelocity.copy(body.velocity);
+    body.timeLastSleepy = this.time;
+
+    if (body instanceof Body) {
+      body.initAngularVelocity.copy(body.angularVelocity);
+      body.initQuaternion.copy(body.quaternion);
+    }
+
+    this.collisionMatrix.setNumObjects(this.bodies.length);
+    this.addBodyEvent.body = body;
+    this.idToBodyMap[body.id] = body;
+    this.dispatchEvent(this.addBodyEvent);
+  }
+  /**
+   * Remove a rigid body from the simulation.
+   */
+
+
+  removeBody(body) {
+    body.world = null;
+    const n = this.bodies.length - 1;
+    const bodies = this.bodies;
+    const idx = bodies.indexOf(body);
+
+    if (idx !== -1) {
+      bodies.splice(idx, 1); // Todo: should use a garbage free method
+      // Recompute index
+
+      for (let i = 0; i !== bodies.length; i++) {
+        bodies[i].index = i;
+      }
+
+      this.collisionMatrix.setNumObjects(n);
+      this.removeBodyEvent.body = body;
+      delete this.idToBodyMap[body.id];
+      this.dispatchEvent(this.removeBodyEvent);
+    }
+  }
+
+  getBodyById(id) {
+    return this.idToBodyMap[id];
+  }
+  /**
+   * @todo Make a faster map
+   */
+
+
+  getShapeById(id) {
+    const bodies = this.bodies;
+
+    for (let i = 0; i < bodies.length; i++) {
+      const shapes = bodies[i].shapes;
+
+      for (let j = 0; j < shapes.length; j++) {
+        const shape = shapes[j];
+
+        if (shape.id === id) {
+          return shape;
+        }
+      }
+    }
+
+    return null;
+  }
+  /**
+   * Adds a contact material to the World
+   */
+
+
+  addContactMaterial(cmat) {
+    // Add contact material
+    this.contactmaterials.push(cmat); // Add current contact material to the material table
+
+    this.contactMaterialTable.set(cmat.materials[0].id, cmat.materials[1].id, cmat);
+  }
+  /**
+   * Removes a contact material from the World.
+   */
+
+
+  removeContactMaterial(cmat) {
+    const idx = this.contactmaterials.indexOf(cmat);
+
+    if (idx === -1) {
+      return;
+    }
+
+    this.contactmaterials.splice(idx, 1);
+    this.contactMaterialTable.delete(cmat.materials[0].id, cmat.materials[1].id);
+  }
+  /**
+   * Step the simulation forward keeping track of last called time
+   * to be able to step the world at a fixed rate, independently of framerate.
+   *
+   * @param dt The fixed time step size to use (default: 1 / 60).
+   * @param maxSubSteps Maximum number of fixed steps to take per function call (default: 10).
+   * @see https://gafferongames.com/post/fix_your_timestep/
+   * @example
+   *     // Run the simulation independently of framerate every 1 / 60 ms
+   *     world.fixedStep()
+   */
+
+
+  fixedStep(dt, maxSubSteps) {
+    if (dt === void 0) {
+      dt = 1 / 60;
+    }
+
+    if (maxSubSteps === void 0) {
+      maxSubSteps = 10;
+    }
+
+    const time = performance.now() / 1000; // seconds
+
+    if (!this.lastCallTime) {
+      this.step(dt, undefined, maxSubSteps);
+    } else {
+      const timeSinceLastCalled = time - this.lastCallTime;
+      this.step(dt, timeSinceLastCalled, maxSubSteps);
+    }
+
+    this.lastCallTime = time;
+  }
+  /**
+   * Step the physics world forward in time.
+   *
+   * There are two modes. The simple mode is fixed timestepping without interpolation. In this case you only use the first argument. The second case uses interpolation. In that you also provide the time since the function was last used, as well as the maximum fixed timesteps to take.
+   *
+   * @param dt The fixed time step size to use.
+   * @param timeSinceLastCalled The time elapsed since the function was last called.
+   * @param maxSubSteps Maximum number of fixed steps to take per function call (default: 10).
+   * @see https://web.archive.org/web/20180426154531/http://bulletphysics.org/mediawiki-1.5.8/index.php/Stepping_The_World#What_do_the_parameters_to_btDynamicsWorld::stepSimulation_mean.3F
+   * @example
+   *     // fixed timestepping without interpolation
+   *     world.step(1 / 60)
+   */
+
+
+  step(dt, timeSinceLastCalled, maxSubSteps) {
+    if (maxSubSteps === void 0) {
+      maxSubSteps = 10;
+    }
+
+    if (timeSinceLastCalled === undefined) {
+      // Fixed, simple stepping
+      this.internalStep(dt); // Increment time
+
+      this.time += dt;
+    } else {
+      this.accumulator += timeSinceLastCalled;
+      const t0 = performance.now();
+      let substeps = 0;
+
+      while (this.accumulator >= dt && substeps < maxSubSteps) {
+        // Do fixed steps to catch up
+        this.internalStep(dt);
+        this.accumulator -= dt;
+        substeps++;
+
+        if (performance.now() - t0 > dt * 1000) {
+          // The framerate is not interactive anymore.
+          // We are below the target framerate.
+          // Better bail out.
+          break;
+        }
+      } // Remove the excess accumulator, since we may not
+      // have had enough substeps available to catch up
+
+
+      this.accumulator = this.accumulator % dt;
+      const t = this.accumulator / dt;
+
+      for (let j = 0; j !== this.bodies.length; j++) {
+        const b = this.bodies[j];
+        b.previousPosition.lerp(b.position, t, b.interpolatedPosition);
+        b.previousQuaternion.slerp(b.quaternion, t, b.interpolatedQuaternion);
+        b.previousQuaternion.normalize();
+      }
+
+      this.time += timeSinceLastCalled;
+    }
+  }
+
+  internalStep(dt) {
+    this.dt = dt;
+    const contacts = this.contacts;
+    const p1 = World_step_p1;
+    const p2 = World_step_p2;
+    const N = this.bodies.length;
+    const bodies = this.bodies;
+    const solver = this.solver;
+    const gravity = this.gravity;
+    const doProfiling = this.doProfiling;
+    const profile = this.profile;
+    const DYNAMIC = Body.DYNAMIC;
+    let profilingStart = -Infinity;
+    const constraints = this.constraints;
+    const frictionEquationPool = World_step_frictionEquationPool;
+    gravity.length();
+    const gx = gravity.x;
+    const gy = gravity.y;
+    const gz = gravity.z;
+    let i = 0;
+
+    if (doProfiling) {
+      profilingStart = performance.now();
+    } // Add gravity to all objects
+
+
+    for (i = 0; i !== N; i++) {
+      const bi = bodies[i];
+
+      if (bi.type === DYNAMIC) {
+        // Only for dynamic bodies
+        const f = bi.force;
+        const m = bi.mass;
+        f.x += m * gx;
+        f.y += m * gy;
+        f.z += m * gz;
+      }
+    } // Update subsystems
+
+
+    for (let i = 0, Nsubsystems = this.subsystems.length; i !== Nsubsystems; i++) {
+      this.subsystems[i].update();
+    } // Collision detection
+
+
+    if (doProfiling) {
+      profilingStart = performance.now();
+    }
+
+    p1.length = 0; // Clean up pair arrays from last step
+
+    p2.length = 0;
+    this.broadphase.collisionPairs(this, p1, p2);
+
+    if (doProfiling) {
+      profile.broadphase = performance.now() - profilingStart;
+    } // Remove constrained pairs with collideConnected == false
+
+
+    let Nconstraints = constraints.length;
+
+    for (i = 0; i !== Nconstraints; i++) {
+      const c = constraints[i];
+
+      if (!c.collideConnected) {
+        for (let j = p1.length - 1; j >= 0; j -= 1) {
+          if (c.bodyA === p1[j] && c.bodyB === p2[j] || c.bodyB === p1[j] && c.bodyA === p2[j]) {
+            p1.splice(j, 1);
+            p2.splice(j, 1);
+          }
+        }
+      }
+    }
+
+    this.collisionMatrixTick(); // Generate contacts
+
+    if (doProfiling) {
+      profilingStart = performance.now();
+    }
+
+    const oldcontacts = World_step_oldContacts;
+    const NoldContacts = contacts.length;
+
+    for (i = 0; i !== NoldContacts; i++) {
+      oldcontacts.push(contacts[i]);
+    }
+
+    contacts.length = 0; // Transfer FrictionEquation from current list to the pool for reuse
+
+    const NoldFrictionEquations = this.frictionEquations.length;
+
+    for (i = 0; i !== NoldFrictionEquations; i++) {
+      frictionEquationPool.push(this.frictionEquations[i]);
+    }
+
+    this.frictionEquations.length = 0;
+    this.narrowphase.getContacts(p1, p2, this, contacts, oldcontacts, // To be reused
+    this.frictionEquations, frictionEquationPool);
+
+    if (doProfiling) {
+      profile.narrowphase = performance.now() - profilingStart;
+    } // Loop over all collisions
+
+
+    if (doProfiling) {
+      profilingStart = performance.now();
+    } // Add all friction eqs
+
+
+    for (i = 0; i < this.frictionEquations.length; i++) {
+      solver.addEquation(this.frictionEquations[i]);
+    }
+
+    const ncontacts = contacts.length;
+
+    for (let k = 0; k !== ncontacts; k++) {
+      // Current contact
+      const c = contacts[k]; // Get current collision indeces
+
+      const bi = c.bi;
+      const bj = c.bj;
+      const si = c.si;
+      const sj = c.sj; // Get collision properties
+
+      let cm;
+
+      if (bi.material && bj.material) {
+        cm = this.getContactMaterial(bi.material, bj.material) || this.defaultContactMaterial;
+      } else {
+        cm = this.defaultContactMaterial;
+      } // c.enabled = bi.collisionResponse && bj.collisionResponse && si.collisionResponse && sj.collisionResponse;
+
+
+      cm.friction; // c.restitution = cm.restitution;
+      // If friction or restitution were specified in the material, use them
+
+      if (bi.material && bj.material) {
+        if (bi.material.friction >= 0 && bj.material.friction >= 0) {
+          bi.material.friction * bj.material.friction;
+        }
+
+        if (bi.material.restitution >= 0 && bj.material.restitution >= 0) {
+          c.restitution = bi.material.restitution * bj.material.restitution;
+        }
+      } // c.setSpookParams(
+      //           cm.contactEquationStiffness,
+      //           cm.contactEquationRelaxation,
+      //           dt
+      //       );
+
+
+      solver.addEquation(c); // // Add friction constraint equation
+      // if(mu > 0){
+      // 	// Create 2 tangent equations
+      // 	const mug = mu * gnorm;
+      // 	const reducedMass = (bi.invMass + bj.invMass);
+      // 	if(reducedMass > 0){
+      // 		reducedMass = 1/reducedMass;
+      // 	}
+      // 	const pool = frictionEquationPool;
+      // 	const c1 = pool.length ? pool.pop() : new FrictionEquation(bi,bj,mug*reducedMass);
+      // 	const c2 = pool.length ? pool.pop() : new FrictionEquation(bi,bj,mug*reducedMass);
+      // 	this.frictionEquations.push(c1, c2);
+      // 	c1.bi = c2.bi = bi;
+      // 	c1.bj = c2.bj = bj;
+      // 	c1.minForce = c2.minForce = -mug*reducedMass;
+      // 	c1.maxForce = c2.maxForce = mug*reducedMass;
+      // 	// Copy over the relative vectors
+      // 	c1.ri.copy(c.ri);
+      // 	c1.rj.copy(c.rj);
+      // 	c2.ri.copy(c.ri);
+      // 	c2.rj.copy(c.rj);
+      // 	// Construct tangents
+      // 	c.ni.tangents(c1.t, c2.t);
+      //           // Set spook params
+      //           c1.setSpookParams(cm.frictionEquationStiffness, cm.frictionEquationRelaxation, dt);
+      //           c2.setSpookParams(cm.frictionEquationStiffness, cm.frictionEquationRelaxation, dt);
+      //           c1.enabled = c2.enabled = c.enabled;
+      // 	// Add equations to solver
+      // 	solver.addEquation(c1);
+      // 	solver.addEquation(c2);
+      // }
+
+      if (bi.allowSleep && bi.type === Body.DYNAMIC && bi.sleepState === Body.SLEEPING && bj.sleepState === Body.AWAKE && bj.type !== Body.STATIC) {
+        const speedSquaredB = bj.velocity.lengthSquared() + bj.angularVelocity.lengthSquared();
+        const speedLimitSquaredB = bj.sleepSpeedLimit ** 2;
+
+        if (speedSquaredB >= speedLimitSquaredB * 2) {
+          bi.wakeUpAfterNarrowphase = true;
+        }
+      }
+
+      if (bj.allowSleep && bj.type === Body.DYNAMIC && bj.sleepState === Body.SLEEPING && bi.sleepState === Body.AWAKE && bi.type !== Body.STATIC) {
+        const speedSquaredA = bi.velocity.lengthSquared() + bi.angularVelocity.lengthSquared();
+        const speedLimitSquaredA = bi.sleepSpeedLimit ** 2;
+
+        if (speedSquaredA >= speedLimitSquaredA * 2) {
+          bj.wakeUpAfterNarrowphase = true;
+        }
+      } // Now we know that i and j are in contact. Set collision matrix state
+
+
+      this.collisionMatrix.set(bi, bj, true);
+
+      if (!this.collisionMatrixPrevious.get(bi, bj)) {
+        // First contact!
+        // We reuse the collideEvent object, otherwise we will end up creating new objects for each new contact, even if there's no event listener attached.
+        World_step_collideEvent.body = bj;
+        World_step_collideEvent.contact = c;
+        bi.dispatchEvent(World_step_collideEvent);
+        World_step_collideEvent.body = bi;
+        bj.dispatchEvent(World_step_collideEvent);
+      }
+
+      this.bodyOverlapKeeper.set(bi.id, bj.id);
+      this.shapeOverlapKeeper.set(si.id, sj.id);
+    }
+
+    this.emitContactEvents();
+
+    if (doProfiling) {
+      profile.makeContactConstraints = performance.now() - profilingStart;
+      profilingStart = performance.now();
+    } // Wake up bodies
+
+
+    for (i = 0; i !== N; i++) {
+      const bi = bodies[i];
+
+      if (bi.wakeUpAfterNarrowphase) {
+        bi.wakeUp();
+        bi.wakeUpAfterNarrowphase = false;
+      }
+    } // Add user-added constraints
+
+
+    Nconstraints = constraints.length;
+
+    for (i = 0; i !== Nconstraints; i++) {
+      const c = constraints[i];
+      c.update();
+
+      for (let j = 0, Neq = c.equations.length; j !== Neq; j++) {
+        const eq = c.equations[j];
+        solver.addEquation(eq);
+      }
+    } // Solve the constrained system
+
+
+    solver.solve(dt, this);
+
+    if (doProfiling) {
+      profile.solve = performance.now() - profilingStart;
+    } // Remove all contacts from solver
+
+
+    solver.removeAllEquations(); // Apply damping, see http://code.google.com/p/bullet/issues/detail?id=74 for details
+
+    const pow = Math.pow;
+
+    for (i = 0; i !== N; i++) {
+      const bi = bodies[i];
+
+      if (bi.type & DYNAMIC) {
+        // Only for dynamic bodies
+        const ld = pow(1.0 - bi.linearDamping, dt);
+        const v = bi.velocity;
+        v.scale(ld, v);
+        const av = bi.angularVelocity;
+
+        if (av) {
+          const ad = pow(1.0 - bi.angularDamping, dt);
+          av.scale(ad, av);
+        }
+      }
+    }
+
+    this.dispatchEvent(World_step_preStepEvent); // Leap frog
+    // vnew = v + h*f/m
+    // xnew = x + h*vnew
+
+    if (doProfiling) {
+      profilingStart = performance.now();
+    }
+
+    const stepnumber = this.stepnumber;
+    const quatNormalize = stepnumber % (this.quatNormalizeSkip + 1) === 0;
+    const quatNormalizeFast = this.quatNormalizeFast;
+
+    for (i = 0; i !== N; i++) {
+      bodies[i].integrate(dt, quatNormalize, quatNormalizeFast);
+    }
+
+    this.clearForces();
+    this.broadphase.dirty = true;
+
+    if (doProfiling) {
+      profile.integrate = performance.now() - profilingStart;
+    } // Update step number
+
+
+    this.stepnumber += 1;
+    this.dispatchEvent(World_step_postStepEvent); // Sleeping update
+
+    let hasActiveBodies = true;
+
+    if (this.allowSleep) {
+      hasActiveBodies = false;
+
+      for (i = 0; i !== N; i++) {
+        const bi = bodies[i];
+        bi.sleepTick(this.time);
+
+        if (bi.sleepState !== Body.SLEEPING) {
+          hasActiveBodies = true;
+        }
+      }
+    }
+
+    this.hasActiveBodies = hasActiveBodies;
+  }
+
+  emitContactEvents() {
+    const hasBeginContact = this.hasAnyEventListener('beginContact');
+    const hasEndContact = this.hasAnyEventListener('endContact');
+
+    if (hasBeginContact || hasEndContact) {
+      this.bodyOverlapKeeper.getDiff(additions, removals);
+    }
+
+    if (hasBeginContact) {
+      for (let i = 0, l = additions.length; i < l; i += 2) {
+        beginContactEvent.bodyA = this.getBodyById(additions[i]);
+        beginContactEvent.bodyB = this.getBodyById(additions[i + 1]);
+        this.dispatchEvent(beginContactEvent);
+      }
+
+      beginContactEvent.bodyA = beginContactEvent.bodyB = null;
+    }
+
+    if (hasEndContact) {
+      for (let i = 0, l = removals.length; i < l; i += 2) {
+        endContactEvent.bodyA = this.getBodyById(removals[i]);
+        endContactEvent.bodyB = this.getBodyById(removals[i + 1]);
+        this.dispatchEvent(endContactEvent);
+      }
+
+      endContactEvent.bodyA = endContactEvent.bodyB = null;
+    }
+
+    additions.length = removals.length = 0;
+    const hasBeginShapeContact = this.hasAnyEventListener('beginShapeContact');
+    const hasEndShapeContact = this.hasAnyEventListener('endShapeContact');
+
+    if (hasBeginShapeContact || hasEndShapeContact) {
+      this.shapeOverlapKeeper.getDiff(additions, removals);
+    }
+
+    if (hasBeginShapeContact) {
+      for (let i = 0, l = additions.length; i < l; i += 2) {
+        const shapeA = this.getShapeById(additions[i]);
+        const shapeB = this.getShapeById(additions[i + 1]);
+        beginShapeContactEvent.shapeA = shapeA;
+        beginShapeContactEvent.shapeB = shapeB;
+        if (shapeA) beginShapeContactEvent.bodyA = shapeA.body;
+        if (shapeB) beginShapeContactEvent.bodyB = shapeB.body;
+        this.dispatchEvent(beginShapeContactEvent);
+      }
+
+      beginShapeContactEvent.bodyA = beginShapeContactEvent.bodyB = beginShapeContactEvent.shapeA = beginShapeContactEvent.shapeB = null;
+    }
+
+    if (hasEndShapeContact) {
+      for (let i = 0, l = removals.length; i < l; i += 2) {
+        const shapeA = this.getShapeById(removals[i]);
+        const shapeB = this.getShapeById(removals[i + 1]);
+        endShapeContactEvent.shapeA = shapeA;
+        endShapeContactEvent.shapeB = shapeB;
+        if (shapeA) endShapeContactEvent.bodyA = shapeA.body;
+        if (shapeB) endShapeContactEvent.bodyB = shapeB.body;
+        this.dispatchEvent(endShapeContactEvent);
+      }
+
+      endShapeContactEvent.bodyA = endShapeContactEvent.bodyB = endShapeContactEvent.shapeA = endShapeContactEvent.shapeB = null;
+    }
+  }
+  /**
+   * Sets all body forces in the world to zero.
+   */
+
+
+  clearForces() {
+    const bodies = this.bodies;
+    const N = bodies.length;
+
+    for (let i = 0; i !== N; i++) {
+      const b = bodies[i];
+      b.force;
+      b.torque;
+      b.force.set(0, 0, 0);
+      b.torque.set(0, 0, 0);
+    }
+  }
+
+} // Temp stuff
+
+new AABB();
+const tmpRay = new Ray(); // performance.now() fallback on Date.now()
+
+const performance = require('perf_hooks') && require('perf_hooks').performance || {};
+
+if (!performance.now) {
+  let nowOffset = Date.now();
+
+  if (performance.timing && performance.timing.navigationStart) {
+    nowOffset = performance.timing.navigationStart;
+  }
+
+  performance.now = () => Date.now() - nowOffset;
+}
+
+new Vec3(); // Dispatched after the world has stepped forward in time.
+// Reusable event objects to save memory.
+
+const World_step_postStepEvent = {
+  type: 'postStep'
+}; // Dispatched before the world steps forward in time.
+
+const World_step_preStepEvent = {
+  type: 'preStep'
+};
+const World_step_collideEvent = {
+  type: Body.COLLIDE_EVENT_NAME,
+  body: null,
+  contact: null
+}; // Pools for unused objects
+
+const World_step_oldContacts = [];
+const World_step_frictionEquationPool = []; // Reusable arrays for collision pairs
+
+const World_step_p1 = [];
+const World_step_p2 = []; // Stuff for emitContactEvents
+
+const additions = [];
+const removals = [];
+const beginContactEvent = {
+  type: 'beginContact',
+  bodyA: null,
+  bodyB: null
+};
+const endContactEvent = {
+  type: 'endContact',
+  bodyA: null,
+  bodyB: null
+};
+const beginShapeContactEvent = {
+  type: 'beginShapeContact',
+  bodyA: null,
+  bodyB: null,
+  shapeA: null,
+  shapeB: null
+};
+const endShapeContactEvent = {
+  type: 'endShapeContact',
+  bodyA: null,
+  bodyB: null,
+  shapeA: null,
+  shapeB: null
+};
+
+exports.AABB = AABB;
+exports.ArrayCollisionMatrix = ArrayCollisionMatrix;
+exports.BODY_SLEEP_STATES = BODY_SLEEP_STATES;
+exports.BODY_TYPES = BODY_TYPES;
+exports.Body = Body;
+exports.Box = Box;
+exports.Broadphase = Broadphase;
+exports.COLLISION_TYPES = COLLISION_TYPES;
+exports.ConeTwistConstraint = ConeTwistConstraint;
+exports.Constraint = Constraint;
+exports.ContactEquation = ContactEquation;
+exports.ContactMaterial = ContactMaterial;
+exports.ConvexPolyhedron = ConvexPolyhedron;
+exports.Cylinder = Cylinder;
+exports.DistanceConstraint = DistanceConstraint;
+exports.Equation = Equation;
+exports.EventTarget = EventTarget;
+exports.FrictionEquation = FrictionEquation;
+exports.GSSolver = GSSolver;
+exports.GridBroadphase = GridBroadphase;
+exports.Heightfield = Heightfield;
+exports.HingeConstraint = HingeConstraint;
+exports.JacobianElement = JacobianElement;
+exports.LockConstraint = LockConstraint;
+exports.Mat3 = Mat3;
+exports.Material = Material;
+exports.NaiveBroadphase = NaiveBroadphase;
+exports.Narrowphase = Narrowphase;
+exports.ObjectCollisionMatrix = ObjectCollisionMatrix;
+exports.Particle = Particle;
+exports.Plane = Plane;
+exports.PointToPointConstraint = PointToPointConstraint;
+exports.Pool = Pool;
+exports.Quaternion = Quaternion;
+exports.RAY_MODES = RAY_MODES;
+exports.Ray = Ray;
+exports.RaycastResult = RaycastResult;
+exports.RaycastVehicle = RaycastVehicle;
+exports.RigidVehicle = RigidVehicle;
+exports.RotationalEquation = RotationalEquation;
+exports.RotationalMotorEquation = RotationalMotorEquation;
+exports.SAPBroadphase = SAPBroadphase;
+exports.SHAPE_TYPES = SHAPE_TYPES;
+exports.SPHSystem = SPHSystem;
+exports.Shape = Shape;
+exports.Solver = Solver;
+exports.Sphere = Sphere;
+exports.SplitSolver = SplitSolver;
+exports.Spring = Spring;
+exports.Transform = Transform;
+exports.Trimesh = Trimesh;
+exports.Vec3 = Vec3;
+exports.Vec3Pool = Vec3Pool;
+exports.WheelInfo = WheelInfo;
+exports.World = World;
+
+return exports})({},()=>({performance:globalThis.performance}));
+const floatKey=new URLSearchParams(location.search).get('wmLeft')
+function panelRail(node,side,send){
+ let bar=document.createElement('div');bar.className='panelRail'
+ bar.innerHTML='<strong title="按住拖动，放开定位">⠿　拖动</strong><button>−</button><button>100%</button><button>＋</button><button>归位</button>'
+ node.before(bar)
+ let [handle,less,percent,more,home]=bar.children
+ let store='wm/panel/zoom/'+side,zoom=100
+ try{zoom=Number(localStorage.getItem(store))||100}catch{}
+ function scale(n){zoom=Math.max(75,Math.min(125,n));node.style.zoom=zoom+'%';percent.textContent=zoom+'%';try{localStorage.setItem(store,zoom)}catch{}}
+ scale(zoom);less.onclick=()=>scale(zoom-5);more.onclick=()=>scale(zoom+5);percent.onclick=()=>scale(100)
+ home.onclick=()=>{scale(100);send({home:true})}
+ let anchor
+ handle.onpointerdown=e=>{
+ if(e.button)return
+ anchor=[e.screenX,e.screenY]
+ if(e.isTrusted)handle.setPointerCapture(e.pointerId)
+ }
+ function delta(e){return {dx:Math.round(e.screenX-anchor[0]),dy:Math.round(e.screenY-anchor[1])}}
+ handle.onpointermove=e=>{
+ if(!anchor)return
+ let {dx,dy}=delta(e);handle.textContent=(dx>=0?'+':'')+dx+' , '+dy
+ }
+ handle.onpointerup=e=>{
+ if(!anchor)return
+ let d=delta(e);anchor=null;handle.textContent='⠿　拖动'
+ if(Math.abs(d.dx)+Math.abs(d.dy)>4)send(d)
+ }
+ handle.onpointercancel=handle.onlostpointercapture=()=>{anchor=null;handle.textContent='⠿　拖动'}
+ return bar
+}
+// Keep the action iframe as the single authoritative controller. Float only public controls.
+function detachedLeft(){
+ document.body.replaceChildren();document.body.className='panelBody'
+ let root=document.createElement('article');root.id='squad';root.className='dockLeft split';document.body.append(root)
+ let ch=new BroadcastChannel('wm-float-'+floatKey),post=data=>ch.postMessage(data)
+ panelRail(root,'left',d=>post({move:d}))
+ let down=false,pending=null
+ function show(data){
+ if(down){pending=data;return}
+ let scroll=[...root.querySelectorAll('.camp,.tickets')].map(el=>[el.scrollTop,el.scrollLeft])
+ let fragment=document.createRange().createContextualFragment(data.html)
+ root.replaceChildren(fragment)
+ root.querySelectorAll('.camp,.tickets').forEach((el,i)=>{if(scroll[i]){el.scrollTop=scroll[i][0];el.scrollLeft=scroll[i][1]}})
+ root.querySelectorAll('[data-command]').forEach(el=>{
+ el.onclick=e=>{e.preventDefault();post({command:el.dataset.command})}
+ })
+ root.querySelectorAll('.unit').forEach(el=>el.onmouseenter=()=>post({hover:el.dataset.id}))
+ let zone=root.querySelector('.columns')
+ if(zone)bindDrag(zone,'.head','.unit',(a,b)=>post({drag:[a.dataset.id,b.dataset.id]}))
+ }
+ root.addEventListener('pointerdown',()=>down=true,true)
+ for(let name of ['pointerup','pointercancel','blur'])window.addEventListener(name,()=>setTimeout(()=>{down=false;if(pending){let p=pending;pending=null;show(p)}},75))
+ ch.onmessage=({data})=>{if(data.html)show(data)}
+ root.addEventListener('hoverdrop',e=>post({aim:e.detail}));post({ready:true})
+}
+function floatingController(obr,root,mainSize,rightMove){
+ document.body.classList.add('panelBody')
+ let float=false,bc=null,frame=0,commands=new Map(),ids=new WeakMap(),serial=0
+ let where={x:20,y:56},key='cn.westmarch.left.'+crypto.randomUUID()
+ let rail=panelRail(root,'left',d=>move(d))
+ let pin=document.createElement('button');pin.className='returnPin';pin.textContent='↤ 调度台归位';pin.hidden=true;root.before(pin)
+ let sheet=root.querySelector('#sheet')
+ function mirror(){
+ frame=0;if(!float||!bc)return
+ let snap=document.createElement('div');commands.clear()
+ for(let source of root.children){
+ if(!source.matches('.bar:not(#match),.dispatch,.columns,.roleDesk'))continue
+ let clone=source.cloneNode(true),els=clone.querySelectorAll('button,input')
+ source.querySelectorAll('button,input').forEach((real,j)=>{
+ let n=els[j]
+ if(!ids.has(real))ids.set(real,++serial)
+ let code=ids.get(real);commands.set(code,real);n.dataset.command=code
+ if(real.type==='checkbox')n.toggleAttribute('checked',real.checked)
+ })
+ snap.append(clone)
+ }
+ bc.postMessage({html:snap.innerHTML})
+ }
+ function update(){if(float&&!frame)frame=requestAnimationFrame(mirror)}
+ new MutationObserver(update).observe(root,{childList:true,subtree:true,characterData:true,attributes:true,attributeFilter:['hidden','disabled','class']})
+ root.addEventListener('change',update)
+ async function fit(){
+ let compact=float&&!sheet.open
+ pin.hidden=!compact;root.classList.toggle('parked',compact);rail.hidden=float||root.hidden
+ if(!root.hidden){
+ let size=mainSize()
+ await Promise.all([obr.action.setWidth(compact?146:size.width),obr.action.setHeight(compact?44:size.height)]).catch(()=>{})
+ }
+ }
+ new MutationObserver(fit).observe(sheet,{attributes:true,attributeFilter:['open']})
+ async function restore(){
+ let had=!!bc;bc?.close();bc=null;float=false
+ await fit();if(had)await obr.popover.close(key).catch(()=>{})
+ }
+ pin.onclick=restore
+ async function move(d){
+ if(d.home)return restore()
+ let size=mainSize()
+ if(!size.w||!root.classList.contains('split')){rail.querySelector('strong').textContent='先开双侧';return}
+ where.x=Math.min(size.w-size.width-12,Math.max(12,(float?where.x:20)+d.dx))
+ where.y=Math.min(size.h-245,Math.max(12,(float?where.y:56)+d.dy))
+ if(bc){bc.close();await obr.popover.close(key).catch(()=>{})}
+ let token=crypto.randomUUID(),local=new BroadcastChannel('wm-float-'+token),ready=false
+ bc=local
+ local.onmessage=({data})=>{
+ if(bc!==local)return
+ if(data.ready){ready=true;float=true;fit();update()}
+ if(data.move)move(data.move)
+ if(data.command){commands.get(+data.command)?.click();update()}
+ let row=id=>[...root.querySelectorAll('.unit')].find(n=>n.dataset.id===id)
+ if(data.hover)row(data.hover)?.onmouseenter?.()
+ if(data.aim)root.dispatchEvent(new CustomEvent('hoverdrop',{detail:data.aim}))
+ if(data.drag)root.dispatchEvent(new CustomEvent('floatdrop',{detail:data.drag}))
+ }
+ try{
+ await obr.popover.open({id:key,url:'/index.html?wmLeft='+token,width:size.width,height:Math.min(size.height,size.h-where.y-12),anchorReference:'POSITION',anchorPosition:{left:where.x,top:where.y},transformOrigin:{horizontal:'LEFT',vertical:'TOP'},disableClickAway:true})
+ setTimeout(()=>{if(bc===local&&!ready)restore()},3500)
+ }catch{restore()}
+ }
+ window.addEventListener('pagehide',restore)
+ return {restore,fit}
+}
+
+// Public adjudication. No inferred damage, HP or automatic phase triggers.
+function unitCondition(u){
+ return [u.phase&&'阶段 '+u.phase,u.condition,u.down?'已击倒':''].filter(Boolean).join(' · ')
+}
+function outcomeText(hit){
+ return hit?[hit.damage!==''?'受伤 '+hit.damage:'',hit.down?'击倒':'未击倒'].filter(Boolean).join(' · '):''
+}
+function outcomeDesk(box,send){
+ const panel=document.createElement('details')
+ panel.open=true
+ panel.className='ruling'
+ panel.innerHTML=`<summary>战况　/　主持人裁定</summary>
+ <div class="boothRow"><select aria-label="指定棋子" class="subject"></select><button data-op="takeUnit">取选中</button></div>
+ <div class="boothRow"><input class="phase" maxlength="22" placeholder="阶段" aria-label="当前阶段"><input class="condition" maxlength="56" placeholder="状态，如虚弱、燃烧" aria-label="当前状态"></div>
+ <div class="boothRow"><label><input type="checkbox" class="down"> 当前倒地</label><button data-op="status">更新棋子</button></div>
+ <div class="boothRow"><select class="pairLog" aria-label="本轮交锋"></select><button data-op="replay">地图回放</button></div>
+ <div class="rollRead"></div>
+ <div class="boothRow"><input class="damage" inputmode="decimal" maxlength="12" placeholder="所受伤害" aria-label="本次所受伤害"><label><input type="checkbox" class="knock"> 此次击倒</label><button data-op="damage">记入战报</button></div>
+ <small class="rulingTip"></small>`
+ box.querySelector('.onAir').after(panel)
+ const q=s=>panel.querySelector(s),who=q('.subject'),pair=q('.pairLog')
+ let model,unitKey='',hitKey='',owner='',latest=''
+ function list(select,rows){
+ const old=select.value,signature=JSON.stringify(rows)
+ if(select._signature===signature)return
+ select.replaceChildren(...rows.map(([id,text])=>new Option(text,id)))
+ if(rows.some(([id])=>id===old))select.value=old
+ select._signature=signature
+ }
+ function refresh(){
+ const u=model.units.find(x=>x.id===who.value)
+ const key=JSON.stringify([u?.id,u?.phase,u?.condition,u?.down])
+ if(unitKey!==key){
+ unitKey=key;q('.phase').value=u?.phase||'';q('.condition').value=u?.condition||'';q('.down').checked=!!u?.down
+ }
+ const rows=model.logs.filter(x=>x.ids.includes(who.value)).reverse()
+ list(pair,rows.map(x=>[x.key,x.label]))
+ const l=rows.find(x=>x.key===pair.value),hit=l?.hits?.[l.ids.indexOf(who.value)]
+ const sig=JSON.stringify([l?.key,who.value,hit])
+ if(hitKey!==sig){hitKey=sig;q('.damage').value=hit?.damage??'';q('.knock').checked=!!hit?.down}
+ q('.rollRead').textContent=l?.summary||'暂无该棋子的正式交锋'
+ q('.rulingTip').textContent=model.block||'向全桌公开。此次击倒会同步勾选当前倒地，起身请单独更新棋子。'
+ for(let op of ['damage','status','replay'])q('[data-op='+op+']').disabled=model.busy||!u||(op==='replay'?model.playing||!l:!!model.block||op==='damage'&&!l)
+ }
+ who.onchange=pair.onchange=refresh
+ return {
+ update(view,prefix){
+ model=view
+ if(owner!==prefix){owner=prefix;unitKey=hitKey='';who._signature=pair._signature=null}
+ list(who,view.units.map(u=>[u.id,u.label]))
+ let recent=view.logs.at(-1)
+ if(recent&&recent.key!==latest){
+ latest=recent.key;pair._signature=null;pair.replaceChildren()
+ if(!recent.ids.includes(who.value))who.value=recent.ids[1]
+ }
+ if(!unitKey&&view.pick&&!recent)who.value=view.units.some(u=>u.id===view.pick)?view.pick:who.value
+ refresh()
+ },
+ act(op){
+ if(op==='takeUnit'){
+ if([...who.options].some(o=>o.value===model.pick)){who.value=model.pick;refresh()}
+ else q('.rulingTip').textContent='请先在地图上选中已编队棋子'
+ return
+ }
+ send(op,{subject:who.value,record:pair.value,phase:q('.phase').value.trim(),condition:q('.condition').value.trim(),down:q('.down').checked,damage:q('.damage').value.trim(),knock:q('.knock').checked})
+ }
+ }
+}
+
+// Local inspector view. The room controller validates and executes every command.
+function makeBooth(node,send){
+ const box=document.createElement('div')
+ box.className='booth';box.hidden=true
+ node.querySelector('.personal').before(box)
+ box.innerHTML=`<div class="boothBar"><b>常态调试</b><span class="liveName"></span><button data-op="layout">布局</button></div>
+ <div class="layoutOpts" hidden><div>骰池 <select class="poolMode"><option value="mini">简报</option><option value="full">完整</option><option value="off">收起</option></select></div><div class="choices"></div></div>
+ <div class="onAir" role="status"></div>
+ <details open><summary>舞台　/　手动</summary>
+ <div class="boothRow"><select class="weather"></select><button data-op="scene">布景</button><button data-op="clear">清景</button></div>
+ <div class="faders"></div>
+ <div class="boothRow"><select class="actor"></select><button data-op="follow">取选中</button></div>
+ <div class="boothRow"><input class="caption" maxlength="44" placeholder="全桌字幕，可留空"><button data-op="intro">登场</button></div>
+ <div class="fxKeys"></div></details>
+ <details open><summary>留声机　/　环境声</summary>
+ <div class="boothRow"><select class="songs"></select><button data-op="song">播放</button><button data-op="pause">暂停</button><button data-op="stop">停止</button></div>
+ <div class="boothRow"><select class="ambience"></select><button data-op="bed">换环境声</button><button data-op="mix">音量 / 曲库</button></div></details>
+ <details open><summary>预设　/　场次</summary>
+ <div class="boothRow"><select class="slots"></select><button data-op="next">下一场</button><button class="goCue" data-op="fire">开演</button></div>
+ <div class="cueInfo"></div><div class="boothRow">另存开场效果<select class="opening"><option value="">无特效</option></select></div><div class="boothRow"><button data-op="store">存为新场次</button><button data-op="edit">编辑场次</button><button data-op="end">收场</button></div></details>
+ <details open class="review"><summary>对拼干涉　/　试验</summary><button data-op="arm">下一组复核</button><div class="reviewDice"></div></details>`
+ const ruling=outcomeDesk(box,sendOp)
+ const q=s=>box.querySelector(s),groups=[...box.querySelectorAll('details:not(.ruling)'),box.querySelector('.ruling')]
+ let view,owner='',layout={},rev='',locked=false
+ const prefs=()=>{try{localStorage.setItem('wm:booth/'+owner,JSON.stringify(layout))}catch{}}
+ function paintLayout(){
+ node.dataset.pool=layout.pool||'mini'
+ q('.poolMode').value=node.dataset.pool
+ for(let [k,sel] of Object.entries({mine:'.personal',inspect:'.inspect',reports:'.reports'})){
+ let el=node.querySelector(sel);el.hidden=!(layout[k]??(k!=='mine'))
+ if(k==='reports')el.previousElementSibling.querySelector('b').hidden=el.hidden
+ }
+ groups.forEach((g,i)=>{g.hidden=layout['hide'+i]===true;g.open=!layout['fold'+i]})
+ }
+ function setup(){
+ try{layout=JSON.parse(localStorage.getItem('wm:booth/'+owner)||'{}')||{}}catch{layout={}}
+ q('.choices').replaceChildren()
+ for(let [k,text] of [['mine','我的能力'],['inspect','选中单位'],['reports','战报'],['hide0','舞台'],['hide1','音乐'],['hide2','预设'],['hide3','干涉'],['hide4','战况']]){
+ let wrap=document.createElement('label'),check=document.createElement('input')
+ check.type='checkbox';check.checked=k.startsWith('hide')?!layout[k]:layout[k]??(k!=='mine')
+ check.onchange=()=>{layout[k]=k.startsWith('hide')?!check.checked:check.checked;paintLayout();prefs()}
+ wrap.append(check,text);q('.choices').append(wrap)
+ }
+ paintLayout()
+ }
+ groups.forEach((g,i)=>g.ontoggle=()=>{if(!owner)return;layout['fold'+i]=!g.open;prefs()})
+ function mode(value){layout.pool=value;paintLayout();prefs();node.querySelector('.fold').textContent=({full:'骰池 · 完整',mini:'骰池 · 简报',off:'骰池 · 收起'})[value]}
+ q('.poolMode').onchange=e=>mode(e.target.value)
+ function options(sel,entries){
+ let sig=JSON.stringify(entries)
+ if(sel._sig===sig)return
+ let prev=sel.value;sel.replaceChildren()
+ entries.forEach(([id,name])=>sel.add(new Option(name,id)))
+ if(entries.some(([id])=>String(id)===prev))sel.value=prev
+ sel._sig=sig
+ }
+ options(q('.weather'),Object.keys(villagePresets).map(v=>[v,v]))
+ options(q('.ambience'),soundscapes.map((s,k)=>[k,'环境 · '+s]))
+ function faders(layers){sliders.forEach((r,i)=>{r.value=layers[i];r.oninput()})}
+ const sliders=['雾','干花','余火','血色'].map(name=>{
+ let label=document.createElement('label'),r=document.createElement('input'),n=document.createElement('output')
+ r.type='range';r.min=0;r.max=100;r.oninput=()=>n.textContent=r.value
+ label.append(name,r,n);q('.faders').append(label);return r
+ })
+ q('.weather').onchange=()=>faders(villagePresets[q('.weather').value])
+ q('.weather').onchange()
+ for(let fx of ['雷霆','余音','墨迹','烛火','蝶翼']){
+ q('.opening').add(new Option(fx,fx));let b=document.createElement('button');b.textContent=fx;b.dataset.op='fx';b.dataset.fx=fx;q('.fxKeys').append(b)
+ }
+ function describe(){
+ let p=view?.slots[q('.slots').selectedIndex]
+ q('.cueInfo').textContent=p?p.detail:''
+ }
+ q('.slots').onchange=describe
+ function sendOp(op,extra={}){
+ box.dataset.sent=crypto.randomUUID();send({type:'booth',request:box.dataset.sent,op,...extra,effect:q('.opening').value,slot:q('.slots').value,actor:q('.actor').value,caption:q('.caption').value,preset:q('.weather').value,layers:sliders.map(r=>+r.value),song:q('.songs').value,bed:+q('.ambience').value})
+ }
+ box.onclick=e=>{
+ let b=e.target.closest('button[data-op]');if(!b||!view)return
+ let op=b.dataset.op
+ if(b.closest('.ruling'))return ruling.act(op)
+ if(op==='layout'){q('.layoutOpts').hidden=!q('.layoutOpts').hidden;return}
+ if(op==='follow'){q('.actor').value=view.pick||'';return}
+ if(op==='next'){let s=q('.slots');s.selectedIndex=(s.selectedIndex+1)%s.length;describe();return}
+ if(locked&&!['arm','break','confirm','undo'].includes(op)){q('.onAir').textContent='上一条演出尚未完成，请稍候重试';return}
+ sendOp(op,{fx:b.dataset.fx,die:b.dataset.die,nonce:view.review?.nonce})
+ }
+ function apply(data){
+ box.hidden=!data.host
+ if(!data.host){
+ if(owner){view=null;node.querySelector('.fold').textContent='收起骰盘';owner='';delete node.dataset.pool;for(let s of ['.personal','.inspect','.reports'])node.querySelector(s).hidden=false;node.querySelector('.reports').previousElementSibling.querySelector('b').hidden=false}
+ return
+ }
+ if(!data.booth)return
+ view=data.booth
+ if(owner!==(data.prefix||'dm')){owner=data.prefix||'dm';setup();mode(layout.pool||'mini')}
+ locked=view.busy;for(let btn of box.querySelectorAll('button[data-op]'))btn.disabled=locked&&!['layout','next','follow','arm','break','confirm','undo'].includes(btn.dataset.op);box.dataset.reply=view.reply||''
+ ruling.update(view.ruling,data.prefix)
+ q('.onAir').textContent=view.message||'手动调节与场次预设独立于战斗编排'
+ q('.liveName').textContent=view.label
+ q('[data-op=pause]').textContent=view.paused?'继续':'暂停'
+ options(q('.actor'),[['','无指定人物'],...data.choices.map(([id,name])=>[id,name])])
+ options(q('.songs'),view.songs)
+ let appended=q('.slots').length>0&&q('.slots').length<view.slots.length
+ options(q('.slots'),view.slots.map((v,i)=>[v.key,(i+1)+'　'+v.name]))
+ if(appended)q('.slots').selectedIndex=view.slots.length-1
+ describe()
+ q('[data-op=arm]').textContent=view.arm?'已预约 · 点击取消':'下一组复核'
+ q('[data-op=arm]').classList.toggle('goCue',view.arm)
+ let snap=JSON.stringify(view.review)
+ if(snap!==rev){
+ rev=snap;let el=q('.reviewDice'),d=view.review;el.replaceChildren()
+ if(!d)return
+ let g=q('.review');g.open=true;g.hidden=false;requestAnimationFrame(()=>g.scrollIntoView({block:'nearest'}))
+ for(let [i,pool] of d.pools.entries()){
+ let row=document.createElement('div');row.className='boothRow';row.textContent=d.names[i]
+ pool.forEach((n,j)=>{let b=document.createElement('button');b.className='checkDie';b.dataset.op='break';b.dataset.die=i*3+j;b.textContent=n;b.classList.toggle('broken',d.broken[i]===j);row.append(b)})
+ el.append(row)
+ }
+ let tip=document.createElement('small');tip.textContent='点骰标记破坏。每方保留至少两颗，确认才结算。'
+ el.append(tip)
+ for(let [op,label] of [['undo','恢复原骰'],['confirm','确认结算']]){let b=document.createElement('button');b.textContent=label;b.dataset.op=op;el.append(b)}
+ }
+ }
+ return {apply,cycle(){if(!view||box.hidden)return false;mode(({full:'mini',mini:'off',off:'full'})[layout.pool||'mini']);return true}}
+}
+function reviewedRoll(pools,mods,broken=[-1,-1]){
+ let e=resolve({ids:[0,3],pools,mods})
+ if(!Array.isArray(broken)||broken.length!==2||broken.some(k=>!Number.isInteger(k)||k< -1||k>2))throw Error('破坏标记无效')
+ e.broken=broken.slice()
+ for(let i of [0,1]){
+ e.keep[i]=e.keep[i].filter(j=>j!==broken[i])
+ if(e.keep[i].length<2)e.keep[i]=[0,1,2].filter(j=>j!==broken[i]).sort((a,b)=>pools[i][b]-pools[i][a])
+ e.tot[i]=mods[i]+e.keep[i].reduce((sum,k)=>sum+pools[i][k],0)
+ }
+ e.win=e.tot[0]===e.tot[1]?-1:+(e.tot[0]<e.tot[1])
+ return e
+}
+
+const dockToken=new URLSearchParams(location.search).get('wmDock')
+function makeInspector(node,send){
+ node.className='inspector'
+ node.innerHTML=`<div class="dockTitle"><b>乘客档案　/　随身簿</b><button class="fold">收起骰盘</button></div>
+ <section class="personal"><div class="dockTitle"><b>我的能力</b><select aria-label="我的角色"></select><button class="editMe">编辑</button></div><pre></pre></section>
+ <section class="inspect"><div class="dockTitle"><b>选中单位</b><strong></strong></div><pre></pre></section>
+ <div class="rollbox"><div class="dockTitle"><b>交锋记录</b><span></span></div><div class="felt"><canvas width="900" height="920"></canvas></div></div>
+ <div class="dockTitle"><b>本轮战报</b><button class="closeDock">合并面板</button></div><div class="reports"></div>`
+ const get=s=>node.querySelector(s),sel=get('select'),surface=get('canvas'),paper=surface.getContext('2d'),strip=document.createElement('canvas')
+ strip.width=1800;strip.height=460
+ const desk=makeBooth(node,send)
+ let choices=[],prefix='',selected='',snapshot='',rid='',turn=0,stored=''
+ function personal(){
+ let memo=''
+ try{if(prefix)memo=localStorage.getItem(prefix+sel.value)||''}catch{}
+ let shared=choices.find(x=>x[0]===sel.value)?.[2]
+ get('.personal pre').textContent=[shared,memo&&shared?'我的记录 · '+memo:memo].filter(Boolean).join('\n')||'暂无记录 · 选定自己的角色后编辑，仅保存在本机'
+ }
+ sel.onchange=()=>{try{if(prefix)localStorage.setItem(prefix+'@mine',sel.value)}catch{};personal()}
+ get('.editMe').onclick=()=>send({type:'edit',id:sel.value})
+ get('.closeDock').onclick=()=>send({type:'close'})
+ get('.fold').onclick=()=>{if(desk.cycle())return;get('.rollbox').hidden=!get('.rollbox').hidden;get('.fold').textContent=get('.rollbox').hidden?'展开骰盘':'收起骰盘'}
+ function drawRoll(event){
+ const serial=++turn
+ function tick(){
+ if(serial!==turn)return
+ let age=Math.max(0,Date.now()-event.start)
+ paintTray(strip.getContext('2d'),event,age)
+ paper.clearRect(0,0,900,920)
+ for(let i=0;i<2;i++){
+ paper.drawImage(strip,i?936:0,0,864,460,18,i*460,864,460)
+ }
+ paper.fillStyle='#987445';paper.fillRect(20,459,860,2)
+ if(age<2200)requestAnimationFrame(tick)
+ }
+ tick()
+ }
+ return data=>{
+ desk.apply(data)
+ get('.dockTitle b').textContent=data.host?'主持人　/　演出席':'乘客档案　/　随身簿';choices=data.choices;prefix=data.prefix
+ let mark=JSON.stringify([data.choices,prefix])
+ let pick=sel.value
+ try{pick=prefix&&localStorage.getItem(prefix+'@mine')||pick}catch{}
+ if(mark!==snapshot||pick!==sel.value&&[...sel.options].some(o=>o.value===pick)){
+ snapshot=mark
+ try{selected=prefix&&localStorage.getItem(prefix+'@mine')}catch{}
+ sel.replaceChildren(new Option('个人记录','self'))
+ for(let [id,name] of data.choices)sel.add(new Option(name,id))
+ if(data.choices.some(([id])=>id===selected))sel.value=selected
+ }
+ personal()
+ get('.inspect strong').textContent=data.name||'未选中'
+ get('.inspect pre').textContent=data.detail||'点左侧头像，或在原地图上选择一个棋子'
+ let log=JSON.stringify(data.log)
+ if(stored!==log){
+ stored=log;get('.reports').replaceChildren()
+ for(let s of data.log.slice().reverse()){let row=document.createElement('p');row.textContent=s;get('.reports').append(row)}
+ if(!data.log.length)get('.reports').textContent='结算后在这里查看双方原骰、加值和胜负'
+ }
+ get('.rollbox span').textContent=data.match||(node.dataset.pool==='mini'&&data.log.at(-1))||'等待拼点'
+ if(data.roll&&rid!==data.roll.key){rid=data.roll.key;drawRoll(data.roll)}
+ if(!data.roll){turn++;rid='';paper.clearRect(0,0,900,920);paper.fillStyle='#c9ab84';paper.font='36px serif';paper.textAlign='center';paper.fillText('投骰后显示双方骰池',450,460)}
+ }
+}
+function rightWindow(){
+ document.querySelector('main').hidden=true
+ document.body.classList.add('dockOnly')
+ let el=document.createElement('aside');document.body.append(el)
+ let bc=new BroadcastChannel('wm-table-'+dockToken)
+ panelRail(el,'right',move=>bc.postMessage({type:'move',move}))
+ let receive=makeInspector(el,x=>bc.postMessage(x))
+ bc.onmessage=({data})=>{if(data.type==='view')receive(data)}
+ bc.postMessage({type:'ready'})
+ window.addEventListener('pagehide',()=>bc.postMessage({type:'bye',generation:Number(new URLSearchParams(location.search).get('gen'))}))
+}
+function splitView(obr,root,edit,command){
+ let token=crypto.randomUUID(),bc=typeof BroadcastChannel==='function'?new BroadcastChannel('wm-table-'+token):null
+ const id='cn.westmarch.tray.'+token
+ let size={width:480,height:680},leftPanel,offset={x:0,y:0},generation=0
+ let opened=false,connected=false,view=null,active=true,roll=null,auto=true
+ let inline=document.createElement('aside');root.append(inline)
+ let button=document.createElement('button');button.textContent='双侧';root.querySelector('.bar').append(button)
+ function onmsg(data){
+ if(data.type==='booth'&&active)return command(data)
+ if(data.type==='move'){
+ let m=data.move
+ offset=m.home?{x:0,y:0}:{x:offset.x+m.dx,y:offset.y+m.dy}
+ relocate();return
+ }
+ if(data.type==='ready'){connected=true;sync()}
+ if(data.type==='bye'&&data.generation===generation){opened=connected=false;sync();leftPanel?.restore()}
+ if(data.type==='close')switchMode(false)
+ if(data.type==='edit'&&active)edit(data.id)
+ }
+ if(bc)bc.onmessage=({data})=>onmsg(data)
+ let receive=makeInspector(inline,onmsg)
+ function sync(){
+ let split=active&&connected&&opened
+ root.classList.toggle('split',split)
+ inline.hidden=split
+ button.textContent=split?'合并':'双侧'
+ if(!view)return
+ let payload={...view,type:'view',roll}
+ if(split)bc.postMessage(payload)
+ else receive(payload)
+ }
+ async function switchMode(on){
+ if(!obr)return
+ auto=on
+ if(!on){
+ await leftPanel?.restore()
+ if(opened)await obr.popover.close(id).catch(()=>{})
+ opened=connected=false;sync();return
+ }
+ try{
+ let [w,h]=await Promise.all([obr.viewport.getWidth(),obr.viewport.getHeight()])
+ if(!Number.isFinite(w)||!Number.isFinite(h)||!active)return
+ let width=Math.min(504,Math.max(330,Math.floor((w-390)*.31))),height=Math.min(1140,Math.max(380,h-124))
+ size={width,height,w,h};await leftPanel.fit()
+ if(!bc||w<1070||opened||!active){sync();return}
+ await place()
+ }catch(e){opened=connected=false;sync();button.title='无法打开右栏，点击重试'}
+ }
+ async function place(){
+ let {width,height,w,h}=size
+ let top=Math.max(12,Math.min(h-245,62+offset.y)),right=Math.max(width+12,Math.min(w-12,w-70+offset.x))
+ offset={x:right-w+70,y:top-62}
+ opened=true
+ let rev=++generation
+ await obr.popover.open({id,url:'/index.html?wmDock='+token+'&gen='+rev,width,height:Math.min(height,h-top-12),anchorReference:'POSITION',anchorPosition:{left:right,top},transformOrigin:{horizontal:'RIGHT',vertical:'TOP'},disableClickAway:true})
+ sync()
+ setTimeout(()=>{if(rev===generation&&opened&&!connected){obr.popover.close(id).catch(()=>{});opened=false;sync();leftPanel.restore()}},4000)
+ }
+ async function relocate(){
+ generation++;connected=false
+ await obr.popover.close(id).catch(()=>{})
+ try{await place()}catch{opened=false;sync();leftPanel.restore()}
+ }
+ button.onclick=()=>switchMode(!opened)
+ if(!obr){button.hidden=true;root.classList.add('solo');inline.querySelector('.closeDock').hidden=true}
+ else{
+ root.classList.add('dockLeft');leftPanel=floatingController(obr,root,()=>size)
+ const adjust=()=>{active=!root.hidden;document.body.classList.toggle('panelBody',active);sync()
+ if(!active){let restore=auto;switchMode(false);auto=restore;obr.action.setWidth(1050).catch(()=>{});obr.action.setHeight(680).catch(()=>{})}
+ else switchMode(true)}
+ new MutationObserver(adjust).observe(root,{attributes:true,attributeFilter:['hidden']})
+ if(obr.action.onOpenChange)obr.action.onOpenChange(v=>{if(!v){let restore=auto;switchMode(false);auto=restore}else if(!root.hidden&&auto)switchMode(true)})
+ window.addEventListener('pagehide',()=>{if(opened)obr.popover.close(id).catch(()=>{})})
+ switchMode(true)
+ }
+ return {set(data){view=data;sync()},roll(e,elapsed=0){roll=e?{broken:e.broken,labels:e.labels,ids:e.ids,mods:e.mods,pools:e.pools,keep:e.keep,tot:e.tot,win:e.win,key:crypto.randomUUID(),start:Date.now()-elapsed}:null;sync()}}
+}
+
+function bindDrag(zone,selector,target,onDrop){
+ let drag=null,over=null,frame=0,block=false
+ function hit(){
+ if(!drag?.ghost)return
+ let n=document.elementFromPoint(drag.x,drag.y)?.closest(target)
+ if(n&&!zone.contains(n))n=null
+ if(n!==over){over?.classList.remove('drop');n?.classList.add('drop');over=n;if(n?.dataset.id)zone.closest('#squad')?.dispatchEvent(new CustomEvent('hoverdrop',{detail:[drag.from.dataset.id,n.dataset.id]}))}
+ let box=n?.closest('.camp,.roster')||n
+ if(box){let r=box.getBoundingClientRect(),delta=drag.y<r.top+24?-7:drag.y>r.bottom-24?7:0
+ if(delta)box.scrollTop+=delta}
+ frame=requestAnimationFrame(hit)
+ }
+ function stop(e,commit){
+ if(!drag||e&&e.pointerId!==drag.pointer)return
+ let from=drag.from,to=over
+ if(drag.ghost){block=true;setTimeout(()=>block=false,60);drag.ghost.remove();drag.pen?.remove()}
+ drag=null;cancelAnimationFrame(frame);over?.classList.remove('drop');over=null
+ if(commit&&to&&from!==to)onDrop(from,to)
+ }
+ zone.addEventListener('click',e=>{if(block){e.preventDefault();e.stopImmediatePropagation()}},true)
+ zone.addEventListener('dragstart',e=>e.preventDefault())
+ zone.addEventListener('pointerdown',e=>{
+ let from=e.target.closest(selector)
+ if(!from||e.button!==0||drag)return
+ drag={from,pointer:e.pointerId,x0:e.clientX,y0:e.clientY}
+ })
+ zone.addEventListener('pointermove',e=>{
+ if(!drag||drag.pointer!==e.pointerId)return
+ drag.x=e.clientX;drag.y=e.clientY
+ if(!drag.ghost&&Math.hypot(e.clientX-drag.x0,e.clientY-drag.y0)>6){
+ if(e.isTrusted)zone.setPointerCapture(e.pointerId)
+ let pen=document.createElementNS('http://www.w3.org/2000/svg','svg')
+ pen.style.cssText='position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:9998;filter:drop-shadow(1px 1px 1px black)'
+ pen.innerHTML='<path fill="none" stroke="#ffce72" stroke-width="2.4" stroke-linecap="round"/><path fill="#ffce72"/>'
+ zone.append(pen);drag.pen=pen
+ let ghost=document.createElement('div');ghost.className='carry'
+ ghost.textContent=drag.from.dataset.caption||drag.from.innerText.split('\n')[0]
+ zone.append(ghost);drag.ghost=ghost
+ }
+ if(drag.ghost){
+ let {x0:a,y0:b,x,y,pen}=drag,dx=x-a,dy=y-b,r=Math.hypot(dx,dy)||1
+ let k=Math.min(36,r*.19),p=(a+x)/2-dy*k/r,q=(b+y)/2+dx*k/r
+ pen.firstChild.setAttribute('d', 'M'+a+' '+b+' Q'+p+' '+q+' '+x+' '+y+' M'+(a+2)+' '+b+' Q'+(p+4)+' '+(q+1)+' '+x+' '+y)
+ pen.lastChild.setAttribute('d','M0 0 L-21 -7 L-13 0 L-17 6 Z')
+ pen.lastChild.setAttribute('transform','translate('+x+' '+y+') rotate('+Math.atan2(y-q,x-p)*180/Math.PI+')')
+ drag.ghost.style.transform='translate('+(drag.x+12)+'px,'+(drag.y+10)+'px)';cancelAnimationFrame(frame);hit()}
+ })
+ zone.addEventListener('pointerup',e=>stop(e,true))
+ zone.addEventListener('pointercancel',e=>stop(e,false))
+ zone.addEventListener('lostpointercapture',e=>stop(e,false))
+ zone.addEventListener('pointerleave',e=>{if(!drag?.ghost)stop(e,false)})
+ zone.addEventListener('keydown',e=>{if(e.key==='Escape')stop(null,false)})
+}
+
+
+// Standalone GLB reader for the optional Owlbear Dice 2.0 rounded tool mesh.
+const roundedMesh=(()=>{
+ const model=document.querySelector('#rounded-d6')
+ if(!model)return null
+ const bytes=Uint8Array.from(atob(model.textContent.trim()),x=>x.charCodeAt(0))
+ const offset=new DataView(bytes.buffer).getUint32(12,true)+28
+ const coords=new Float32Array(bytes.buffer,offset,193*3)
+ const unique=new Map()
+ for(let j=0;j<coords.length;j+=3){
+ let v=Array.from(coords.subarray(j,j+3),x=>62.5*x)
+ unique.set(v.join(),v)
+ }
+ return [...unique.values()]
+})()
+function roundedHull(axes,i){
+ const [u,v,w]=axes
+ let pts=roundedMesh.map(([x,y,z])=>[x*u[0]+y*v[0]+z*w[0],x*u[1]+y*v[1]+z*w[1]]).sort((a,b)=>a[0]-b[0]||a[1]-b[1])
+ function half(){
+ let h=[]
+ for(let p of pts){
+ while(h.length>=2){
+ let a=h.at(-2),b=h.at(-1)
+ if((b[0]-a[0])*(p[1]-a[1])>(b[1]-a[1])*(p[0]-a[0]))break
+ h.pop()
+ }
+ h.push(p)
+ }
+ h.pop();return h
+ }
+ let left=half();pts.reverse()
+ g.beginPath();for(let p of left.concat(half()))g.lineTo(...p);g.closePath()
+ let shine=g.createLinearGradient(-40,-46,33,53)
+ ;[i?'#ffe1bc':'#d8f1ff','#fff3c3',i?'#a63e20':'#52687b',i?'#4d1420':'#101728','#ffe3ab',i?'#75251e':'#384d62'].forEach((col,k)=>shine.addColorStop([0,.09,.21,.73,.88,1][k],col))
+ g.fillStyle=shine;g.fill();g.clip()
+}
+
+// Seeded 3D box trajectories. The numbering is fixed once for the entire throw.
+let lastThrow
+function simulate(e,trial){
+ const key=e.pools.flat().join('')
+ if(!trial&&lastThrow?.key===key)return lastThrow.frames
+ const {World,Body,Box,Vec3:V}=Rigid
+ let seed=trial||castSeeds[Number(key)%castSeeds.length],rand=()=>((seed=Math.imul(1664525,seed)+1013904223>>>0)/4294967296)
+ let world=new World({gravity:new V(0,0,-39),allowSleep:true})
+ world.solver.iterations=12
+ Object.assign(world.defaultContactMaterial,{friction:.19,restitution:.29,contactEquationRelaxation:4})
+ function add(x,y,z,a,b,c,mass=0){
+ let body=new Body({mass,shape:new Box(new V(a,b,c)),position:new V(x,y,z),angularDamping:.41,linearDamping:.18,sleepSpeedLimit:.19,sleepTimeLimit:.1})
+ world.addBody(body);return body
+ }
+ add(0,0,-1,10,6,1)
+ for(let x of [-7.1,0,7.1])add(x,0,3,.15,4,4)
+ for(let y of [-1.69,1.69])add(0,y,3,9,.15,4)
+ let dice=e.pools.flat().map((n,j)=>{
+ let d=j<3?1:-1,k=j%3,b=add(-d*(6.12-k*1.59),(k-1)*.51,1.16+rand()*.7,.5,.5,.5,1)
+ b.quaternion.setFromEuler(rand()*3,rand()*3,rand()*3)
+ b.velocity.set(d*(8+rand()*5),rand()*8-4,1+rand()*3)
+ b.angularVelocity.set(rand()*28-14,d*(10+rand()*15),rand()*24-12)
+ return b
+ })
+ let frames=[],basis=[new V(1,0,0),new V(0,1,0),new V(0,0,1)]
+ for(let j=0;j<178;j++){
+ world.step(1/120)
+ frames.push(dice.map((b,t)=>({x:450+b.position.x*59,y:95+b.position.y*59,z:(b.position.z-.5)*59,i:+(t>=3),k:t%3,n:Number(key[t]),axes:basis.map(v=>b.quaternion.vmult(v).toArray())})))
+ if(j>108&&dice.every(b=>b.sleepState===Body.SLEEPING))break
+ }
+ // Pick the upward normal and the most readable quarter-turn around it.
+ frames.at(-1).forEach(({axes},j)=>{
+ let h=axes.reduce((m,v,l)=>Math.abs(v[2])>Math.abs(axes[m][2])?l:m,0),s=Math.sign(axes[h][2])
+ let a=(h+1)%3,b=(h+2)%3
+ if(Math.abs(axes[b][0])>Math.abs(axes[a][0]))[a,b]=[b,a]
+ let sign=Math.sign(axes[a][0]),other=sign*s*(a===(h+1)%3?1:-1)
+ for(let f of frames){
+ let p=f[j],v=p.axes
+ p.axes=[v[a].map(x=>x*sign),v[b].map(x=>x*other),v[h].map(x=>x*s)]
+ }
+ })
+ lastThrow={key,frames};return frames
+}
+function jewel(p){
+ const [u,v,h]=p.axes,neg=v=>v.map(x=>-x),n=p.n
+ const sides=[1,2,3].filter(a=>a!==Math.min(n,7-n))
+ let scale=59+Math.max(0,p.z)*.05
+ g.save();g.scale(scale/100,scale/100)
+ if(roundedMesh)roundedHull(p.axes,p.i)
+ for(let [a,b,z,num] of [[u,v,h,n],[neg(u),v,neg(h),7-n],[neg(h),v,u,sides[0]],[h,v,neg(u),7-sides[0]],[u,neg(h),v,sides[1]],[u,h,neg(v),7-sides[1]]]){
+ if(z[2]<.002)continue
+ g.save();g.transform(a[0],a[1],b[0],b[1],49*z[0],49*z[1])
+ if(roundedMesh)g.scale(.88,.88)
+ g.fillStyle='#211722';g.fillRect(-50,-50,100,100);mineral(num,p.i)
+ let light=.82*z[2]-.34*z[0]-.46*z[1]
+ g.fillStyle='rgba(10,4,21,'+Math.max(0,.57-.67*light)+')';g.fillRect(-50,-50,100,100)
+ let flash=Math.max(0,light-.86)*2
+ if(flash){g.fillStyle='rgba(255,238,202,'+flash+')';g.fillRect(-49,-49,98,98)}
+ g.restore()
+ }
+ g.restore()
+}
+
+
+
+
+
+const castSeeds=[6,24,25,26,32,34,37,42,97,103,113,117,122,123,129,144,146,155,161,168,170,177,181,187,202,212,214,217,220,227,232,242,271,282,283,288,289,308,322,323,324,330,333,338,344,348,352,365,366,369,370,373,375,383,396,398,408,414,416,425,429,438,446,466]
+
+// Felt tray. Fixed-step contact simulation; the supplied rolls remain authoritative.
+const surfaces=new Map()
+function mineral(n,i){
+ let key=i*10+n
+ if(!surfaces.has(key)){
+ let tile=document.createElement('canvas');tile.width=tile.height=200
+ let ctx=tile.getContext('2d'),seed=key*61+17,rnd=()=>((seed=Math.imul(1664525,seed)+1013904223>>>0)/4294967296)
+ ctx.beginPath();ctx.roundRect(1,1,198,198,19);ctx.clip()
+ let f=ctx.createLinearGradient(15,0,148,208)
+ ;[i?'#ffb179':'#a4d4df',i?'#a53021':'#30536a',i?'#350e1a':'#0e152e',i?'#ab5c46':'#528596'].forEach((v,k)=>f.addColorStop([0,.2,.84,1][k],v))
+ ctx.fillStyle=f;ctx.fillRect(0,0,200,200)
+ for(let k=0;k<680;k++){ctx.fillStyle=rnd()>.5?'#fff4db':'#150e18';ctx.globalAlpha=rnd()**3*.77;let w=.7+rnd()**4*4;ctx.fillRect(rnd()*200,rnd()*200,w,w*.68)}
+ ctx.globalAlpha=1
+ for(let j=0;j<14;j++){
+ let x=rnd()*260-50,y=rnd()*150
+ ctx.beginPath();ctx.moveTo(x,y-80)
+ for(let l=0;l<40;l++){x+=rnd()*18-7;y+=rnd()*9;ctx.lineTo(x,y-80)}
+ ctx.strokeStyle=j%3?'#fff8db30':'#08072046';ctx.lineWidth=.6+rnd()*2.5;ctx.stroke()
+ }
+ ctx.strokeStyle='#ffdf9b';ctx.lineWidth=5;ctx.strokeRect(6,6,188,188)
+ for(let k=0;k<4;k++){ctx.translate(200,0);ctx.rotate(Math.PI/2);ctx.beginPath();ctx.moveTo(11,54);ctx.lineTo(15,15);ctx.lineTo(54,11);ctx.lineTo(28,21);ctx.lineTo(21,28);ctx.closePath();ctx.fillStyle='#ffda94';ctx.fill()}
+ ctx.beginPath();ctx.roundRect(1,1,198,198,14);ctx.lineWidth=4;ctx.strokeStyle='#211920';ctx.stroke()
+ ctx.beginPath();ctx.roundRect(7,7,186,186,15);ctx.strokeStyle='#ffffff68';ctx.lineWidth=2.5;ctx.stroke()
+ ctx.textAlign='center';ctx.textBaseline='middle';ctx.font='bold 135px Georgia';ctx.shadowColor='#0b0914';ctx.shadowBlur=5;ctx.shadowOffsetY=4;ctx.strokeStyle='#210f12';ctx.lineWidth=7;ctx.strokeText(n,100,105);ctx.fillStyle='#fff4d1';ctx.fillText(n,100,105)
+ if(n===6)ctx.fillRect(80,166,40,5)
+ let shine=ctx.createLinearGradient(0,0,65,185)
+ ;['#fff9e36b','#ffffff03','#ffffff00','#0c070c60'].forEach((c,j)=>shine.addColorStop([0,.17,.8,1][j],c))
+ ctx.shadowBlur=0;ctx.shadowOffsetY=0;ctx.fillStyle=shine;ctx.fillRect(0,0,200,200)
+ for(let j=0;j<36;j++){let x=rnd()*200,y=rnd()*200;ctx.fillStyle='#fff1d696';ctx.fillRect(x,y,4,1);ctx.fillRect(x+1,y-1,1,4)}
+ surfaces.set(key,tile)
+ }
+ g.drawImage(surfaces.get(key),-50,-50,100,100)
+}
+let trayMaterial=false
+function trayRoll(){
+ return resolve({ids:[0,3],pools:[0,1].map(()=>Array.from({length:3},()=>{let n;do{n=crypto.getRandomValues(new Uint8Array(1))[0]}while(n>=252);return n%6+1})),mods:[0,0]})
+}
+function runTray(ctx,e,check=()=>true,elapsed=0){
+ return new Promise((ok,fail)=>{
+ let start=performance.now()-elapsed
+ function tick(now){
+ try{if(!check())return ok(false)
+ let age=Math.max(0,now-start);paintTray(ctx,e,age)
+ if(age<2190)requestAnimationFrame(tick);else ok(true)
+ }catch(err){fail(err)}
+ }
+ requestAnimationFrame(tick)
+ })
+}
+
+function paintTray(ctx,e,age){
+ let old=g;g=ctx;trayMaterial=true
+ try{
+ ctx.setTransform(ctx.canvas.width/900,0,0,ctx.canvas.height/230,0,0)
+ ctx.clearRect(0,0,900,230)
+ if(!e){text('选择头像，再点对方棋子指定目标',450,110,23,'#c3b199');return}
+ const frames=e.motion??=simulate(e),step=frames[Math.min(frames.length-1,Math.floor(age*.178))]
+ const impact=age-1430,hit=impact>=0,pull=1-(1-clamp((age-1020)/175))**3
+ for(let i of [0,1]){
+ let center=i?684:216,color=i?'#ff8962':'#ffd276',loss=e.win===1-i
+ g.save();g.translate(center,0);g.beginPath();g.rect(-216,0,432,230);g.clip()
+ let wash=g.createRadialGradient(0,95,10,0,95,255)
+ wash.addColorStop(0,i?'#48242a':'#233445');wash.addColorStop(1,'#0b0a10');g.fillStyle=wash;g.fillRect(-216,0,432,230)
+ g.globalAlpha=.18
+ for(let k=0;k<8;k++)ring(0,105,68+k*k*3,color)
+ for(let j=-215;j<240;j+=11)line(j,0,j-30,46,color,.6)
+ g.globalAlpha=1
+ if(hit&&impact<150&&e.win>=0)g.translate(Math.sin(impact*.23)*(1-impact/150)*(loss?6:2),0)
+ for(let p of step.slice(i*3,i*3+3).sort((a,b)=>a.z-b.z)){
+ let kept=e.keep[i].includes(p.k),x=(p.x-center)*(.95-.95*pull)+pull*(p.k-1)*102,y=102+(23+(p.y-95)*.85)*(1-pull)
+ g.save();g.translate(x,y)
+ if(e.broken?.[i]===p.k&&age>=1100){
+ let pen=g;pen.scale(.65,.65);shatter(0,0,p.n,i,clamp((age-1100)/300))
+ pen.fillStyle='#ff9676';pen.font='bold 38px Georgia';pen.textAlign='center';pen.fillText('×'+p.n,0,10);pen.restore();continue
+ }
+ if(hit&&loss){g.scale(.65,.65);shatter(0,0,p.n,i,clamp(impact/325));g.restore();continue}
+ g.save();g.translate(5+p.z*.06,10);g.scale(1,.72);glow(0,0,54+p.z*.1,p.z>12?'#0000008c':'#000000fa');g.restore()
+ g.translate(0,-p.z*.09*(1-pull))
+ if(age>=1160){
+ if(!kept)g.globalAlpha=.38
+ else{g.shadowColor=color;g.shadowBlur=13;g.strokeStyle=color;g.lineWidth=2;g.strokeRect(-32,-32,64,64);g.shadowBlur=0}
+ }
+ if(pull===1)mineralAtRest(p)
+ else jewel({...p,axes:p.axes.map((v,j)=>v.map((n,k)=>n*(1-pull)+(j===k?pull:0)))})
+ g.restore()
+ }
+ g.fillStyle='#100e17ea';g.fillRect(-216,0,432,39);if(age>=1120)g.fillRect(-216,160,432,70)
+ line(-216,39,216,39,color,1);if(age>=1120)line(-216,161,216,161,color,1)
+ g.textAlign='left';g.textBaseline='middle';g.fillStyle=color;g.font='bold 21px Georgia,SimSun,serif'
+ g.fillText((i?'乙  /  ':'甲  /  ')+(e.labels?.[i]||['甲方','乙方'][i]),-200,21,277)
+ if(hit){
+ let tag=e.win<0?'平 局':loss?'败 北':'胜 出'
+ g.fillStyle=loss?'#9c3027':e.win<0?'#716a65':'#ffd17a'
+ g.beginPath();g.moveTo(98,39);g.lineTo(122,0);g.lineTo(216,0);g.lineTo(216,39);g.fill()
+ text(tag,164,20,22,loss||e.win<0?'#ffefe3':'#20141a')
+ if(loss&&impact>105){
+ text('拼 点 失 败',0,90,31,'#ff947b')
+ text('原骰   '+e.pools[i].join('   ·   '),0,128,19,'#f6cbb5')
+ }
+ }
+ if(age<1160)text('投   掷   中',0,213,16,color)
+ else{
+ let [a,b]=e.keep[i].map(k=>e.pools[i][k])
+ text(a+' + '+b+(age>=1290?'  '+sign(e.mods[i])+'  =':''),-72,196,26,'#f5e9d5')
+ if(age>=1290){line(44,172,33,220,color,2);g.font='bold 52px Georgia';g.fillStyle=color;g.textAlign="center";g.fillText(e.tot[i],119,194)}
+ }
+ if(hit&&impact<330&&e.win>=0){
+ let t=impact/330
+ g.globalAlpha=(1-t)**3;g.fillStyle=loss?'#ff805d':'#ffdc84';g.fillRect(-216,0,432,230)
+ g.globalAlpha=1-t
+ for(let j=0;j<33;j++){
+ let a=j*2.4,r=(12+17*(j%10))*Math.sqrt(t)
+ line(r*Math.cos(a),103+r*Math.sin(a)*.56,(r+26)*Math.cos(a),103+(r+26)*Math.sin(a)*.56,j%2?'#fff1c8':color,j%4+1)
+ }
+ line(-230,160+t*35,230,20+t*35,'#fff4c7',10*(1-t))
+ }
+ g.restore()
+ }
+ text(hit?(['>','<'][e.win]||'='):'VS',450,114,22,gold)
+ }finally{g=old;trayMaterial=false}
+}
+function mineralAtRest(p){if(roundedMesh)jewel({...p,z:0,axes:[[1,0,0],[0,1,0],[0,0,1]]});else{g.scale(.59,.59);mineral(p.n,p.i)}}
+
+
+
+// Passenger insignia and chapter ambience. Presentation only.
+function banner(c,x,y,i,color,age,loss,art){
+ let hit=age-1430,impact=loss&&hit>=0&&hit<390?Math.sin(hit/390*Math.PI)*(1-hit/440):0
+ c.save();c.translate(x,y);c.rotate((i?1:-1)*impact*.23)
+ let open=1-(1-clamp(age/280))**3
+ c.scale(.9+.1*open,.9+.1*open)
+ const shape=(pts,fill,stroke,width=1)=>{
+ c.beginPath();for(let p of pts)c.lineTo(...p);c.closePath();c.fillStyle=fill;c.fill()
+ c.strokeStyle=stroke;c.lineWidth=width;c.stroke()
+ }
+ c.shadowColor='#080307';c.shadowBlur=5
+ let cloth=i?'#6a211b':'#263442'
+ if(loss&&hit>=0)cloth='#34272a'
+ let tip=33+open*38
+ shape([[-24,21],[24,21],[20,tip-14],[0,tip],[-20,tip-14]],cloth,color,1.5)
+ shape([[-15,32],[15,32],[13,tip-16],[0,tip-7],[-13,tip-16]],cloth,color,.7)
+ for(let d of [-1,1]){
+ c.save();c.scale(d,1)
+ shape([[28,-18],[51,-31],[44,-13],[34,-4]],cloth,color)
+ shape([[32,-5],[49,-13],[41,1],[33,9]],cloth,color)
+ shape([[34,8],[45,4],[37,18],[32,19]],cloth,color)
+ c.restore()
+ }
+ c.shadowBlur=0
+ for(let r of [32,36]){
+ c.beginPath();c.arc(0,0,r,0,Math.PI*2);c.lineWidth=r===32?3:1;c.strokeStyle=r===32?'#151418':color;c.stroke()
+ }
+ c.strokeStyle=color;c.lineWidth=2
+ for(let j=0;j<20;j++){
+ let a=j*Math.PI/10
+ c.beginPath();c.moveTo(34*Math.cos(a),34*Math.sin(a));c.lineTo(37*Math.cos(a),37*Math.sin(a));c.stroke()
+ }
+ shape([[-8,-35],[0,-46],[8,-35],[0,-29]],cloth,color)
+ if(open>.72){
+ c.fillStyle=color;c.font='bold 14px Georgia,SimSun';c.textAlign='center';c.textBaseline='middle'
+ c.fillText(({雷霆:'ϟ',余音:'◎',墨迹:'◆',烛火:'✦',蝶翼:'⋈'})[art?.motif]|| (i?'Ⅱ':'Ⅰ'),0,47)
+ }
+ c.restore()
+}
+function atmosphere(c,w,h,t,theme){
+ c.save()
+ let tint=theme==='婚礼'?'#73350e':theme==='聚巢'?'#08060c':theme==='余烬'?'#42140e':'#080815'
+ let fade=Math.min(1,t/210,Math.max(0,(2220-t)/260))
+ c.globalAlpha=fade
+ let vignette=c.createRadialGradient(w*.5,h*.46,h*.19,w*.5,h*.5,Math.hypot(w,h)*.55)
+ vignette.addColorStop(0,tint+'00');vignette.addColorStop(1,tint+'b0')
+ c.fillStyle=vignette;c.fillRect(0,0,w,h)
+ if(theme&&theme!=='常夜'){
+ for(let j=1;j<=52;j++){
+ let k=theme==='聚巢',ash=theme==='余烬',v=j%7+2
+ let x=(j*237.17+t*.018*v+13*Math.sin(j+t/650))%(w+44)-22,y=((j*113+(ash?-1:1)*v*.021*t+5000)%(h+36))-18
+ c.save();c.translate(x,y);c.rotate(j+t*.0017)
+ c.globalAlpha=fade*(k?.83:.22+.47*(j%5)/5)
+ c.fillStyle=k?'#050407':ash?'#ff9642':j%2?'#ffedcf':'#fffaf3'
+ c.beginPath();c.ellipse(0,0,v*.72,v*(ash?.12:.35),0,0,7);c.fill()
+ if(k){c.beginPath();c.arc(v*.84,0,v*.25,0,7);c.fill()}
+ c.restore()
+ }
+ }
+ c.restore()
+}
+function traceArt(c,p,q,art,t,color){
+ let type=art?.motif
+ if(!type||type==='素描'||t<250||t>=1780)return
+ let dx=q.x-p.x,dy=q.y-p.y,len=Math.hypot(dx,dy)||1,ux=dx/len,uy=dy/len
+ let phase=Math.floor(t/55),power=t>1430?1-(t-1430)/350:clamp((t-250)/330)
+ c.save();c.translate(p.x,p.y);c.globalAlpha=power*.85
+ if(type==='余音'){
+ for(let k=0;k<3;k++){
+ let f=(t/920+k/3)%1
+ c.globalAlpha=power*(1-f)*.72;c.strokeStyle='#a6efff';c.lineWidth=2
+ c.beginPath();c.arc(0,0,36+f*62,0,7);c.stroke()
+ }
+ }else if(type==='雷霆'){
+ c.shadowColor='#74cdff';c.shadowBlur=9;c.strokeStyle='#d9f7ff';c.lineWidth=1.8
+ c.beginPath();for(let j=0;j<=18;j++){
+ let f=j/18,k=Math.sin(f*3.14)*Math.sin(phase*15+j*27)*11
+ let d=34+(len-68)*f*(t>1430?1:.46)
+ c.lineTo(ux*d-uy*k,uy*d+ux*k)
+ }c.stroke()
+ }else for(let j=0;j<24;j++){
+ let f=(j*.23+t/960)%1,a=j*2.4,r=37+35*f
+ c.save();c.translate(Math.cos(a)*r,Math.sin(a)*r-(type==='烛火'?f*35:0));c.rotate(a+f*3)
+ c.fillStyle=type==='墨迹'?'#080910':type==='蝶翼'?'#ffefcf':'#ffad48'
+ c.globalAlpha=power*(1-f);c.beginPath();c.ellipse(0,0,6,2.4,0,0,7);c.fill()
+ if(type==='蝶翼'){c.beginPath();c.ellipse(4,3,6,2,.85,0,7);c.fill()}
+ c.restore()
+ }
+ c.restore()
+}
+
+// Stage directions inspired by 病村. No gameplay modifiers or plot triggers.
+const villagePresets={
+ '村口 · 暮霭':[52,22,10,0],
+ '干花笔记':[24,76,22,0],
+ '五界分株礼':[40,27,55,70],
+ '血盲':[50,0,4,92],
+ '祭典之后':[18,52,72,9]
+}
+function weatherSpec(v){
+ if(!v||!Array.isArray(v.layers))return null
+ return {preset:Object.hasOwn(villagePresets,v.preset)?v.preset:'村口 · 暮霭',layers:[0,1,2,3].map(i=>Math.min(100,Math.max(0,Number(v.layers[i])||0))),speed:Math.min(2,Math.max(.25,Number(v.speed)||1))}
+}
+function paintVillage(c,w,h,spec,now){
+ let [fog,petal,fire,blood]=spec.layers,t=now*.001*spec.speed
+ const hash=j=>{let n=Math.sin(j*74.121)*9533;return n-Math.floor(n)}
+ c.save()
+ if(fog){
+ c.globalAlpha=fog*.006
+ let wash=c.createLinearGradient(0,0,0,h)
+ wash.addColorStop(0,'#41555399');wash.addColorStop(.58,'#65817b11');wash.addColorStop(1,'#a6ae96c9')
+ c.fillStyle=wash;c.fillRect(0,0,w,h)
+ for(let i=0;i<11;i++){
+ let x=(hash(i+3)*(w+700)+t*(9+hash(i)*12))%(w+700)-350,y=h*(.68+.28*hash(91+i)) + Math.sin(i+t*.37)*20
+ c.save();c.translate(x,y);c.scale(1,.22+hash(i)*.16)
+ let f=c.createRadialGradient(0,0,1,0,0,365)
+ f.addColorStop(0,'#b8c8b6c2');f.addColorStop(1,'#adbda600')
+ c.fillStyle=f;c.fillRect(-365,-365,730,730);c.restore()
+ }
+ }
+ if(blood){
+ let pulse=.84+.12*Math.sin(t*2.2)+.035*Math.sin(t*5)
+ c.globalAlpha=blood*.009*pulse
+ c.save();c.scale(w,h)
+ let tone=c.createRadialGradient(.5,.47,.21,.5,.47,.67)
+ tone.addColorStop(0,'#4b091000');tone.addColorStop(.65,'#5b0d18a6');tone.addColorStop(1,'#240408f0')
+ c.fillStyle=tone;c.fillRect(0,0,1,1);c.restore()
+ for(let j=0;j<5;j++){
+ c.save();c.translate((.5+.45*Math.cos(j*1.256-1.57))*w,(.5+.44*Math.sin(j*1.256-1.57))*h)
+ c.strokeStyle='#ef9d6480';c.lineWidth=1.2
+ for(let k=0;k<7;k++){
+ c.rotate(2.6928);c.beginPath();c.moveTo(0,0);c.bezierCurveTo(-14,-12,12,-23,0,-42*pulse);c.bezierCurveTo(20,-10,-5,-4,0,0);c.stroke()
+ }
+ c.restore()
+ }
+ }
+ for(let j=0;j<Math.floor(fire*.92);j++){
+ let f=(t*(.04+.08*hash(j+53))+hash(j+6))%1,x=w*hash(j+22)+Math.sin(t*.91+j+f*7)*25,y=h*(1-f*.91)
+ c.globalAlpha=Math.sin(f*Math.PI)*(.57+.38*Math.sin(j+3*t))
+ c.beginPath();c.arc(x,y,.7+hash(j)*1.5,0,7);c.fillStyle='#ffd082';c.fill()
+ c.beginPath();c.arc(x,y,4,0,7);c.fillStyle='#ffa44230';c.fill()
+ }
+ for(let j=0;j<Math.ceil(petal*.69);j++){
+ let f=(t*(.026+.041*hash(j+16))+hash(j+2))%1
+ let x=((hash(j+4)*(w+160)+90+t*16)%(w+160))-80+24*Math.sin(t*.68+j*7),y=f*(h+60)-30
+ c.save();c.translate(x,y);c.rotate(j+t*.56+Math.sin(t*.6+j));c.scale(.35+hash(j+5),.28+.66*Math.abs(Math.cos(j+t*.95)))
+ c.globalAlpha=.86*Math.sin(f*Math.PI)
+ c.beginPath();c.moveTo(-9,0);c.quadraticCurveTo(-5,-7,7,-1);c.quadraticCurveTo(8,8,-9,0)
+ c.fillStyle=['#b9945f','#f1c395','#934538','#ece0b5'][j%4];c.fill()
+ c.beginPath();c.moveTo(-10,0);c.lineTo(4,0);c.strokeStyle='#5c3827';c.stroke();c.restore()
+ }
+ c.restore()
+}
+function villageDesk(area,host,value,commit,personal){
+ let card=document.createElement('section');card.className='weatherDesk'
+ card.innerHTML='<header>病村　/　持续舞台</header><canvas width="680" height="176"></canvas><div class="weatherChoices"></div><div class="sliders"></div><div class="weatherBtns"></div>'
+ area.append(card)
+ let sky=card.querySelector('canvas'),pen=sky.getContext('2d'),btns=card.querySelector('.weatherBtns')
+ let data=weatherSpec(value)||{preset:'村口 · 暮霭',layers:[...villagePresets['村口 · 暮霭']],speed:1}
+ function action(parent,text,cb){let b=document.createElement('button');b.textContent=text;b.onclick=cb;parent.append(b);return b}
+ let ranges=['湿雾','干花','余火','血色','流速'].map((title,i)=>{
+ let row=document.createElement('label'),r=document.createElement('input'),v=document.createElement('output')
+ r.type='range';r.min=i===4?25:0;r.max=i===4?200:100
+ r.oninput=()=>{if(i===4)data.speed=r.value/100;else data.layers[i]=+r.value;v.textContent=r.value+'%'}
+ row.append(title,r,v);card.querySelector('.sliders').append(row);return r
+ })
+ function refresh(){
+ ranges.forEach((r,i)=>{r.value=i===4?data.speed*100:data.layers[i];r.oninput()})
+ for(let b of card.querySelectorAll('.weatherChoices button'))b.classList.toggle('chosen',b.textContent===data.preset)
+ }
+ for(let [name,layers] of Object.entries(villagePresets))action(card.querySelector('.weatherChoices'),name,()=>{data.preset=name;data.layers=[...layers];refresh()})
+ refresh()
+ if(host){
+ action(btns,'开启 / 更新',()=>commit(weatherSpec(data)))
+ action(btns,'关闭持续动效',()=>commit(null))
+ }
+ action(btns,'本机隐藏 / 恢复',personal)
+ let last=0
+ function frame(t){
+ if(!card.isConnected||!card.closest('dialog')?.open)return
+ if(t-last>44){pen.clearRect(0,0,680,176);paintVillage(pen,680,176,data,t);last=t}
+ requestAnimationFrame(frame)
+ }
+ requestAnimationFrame(frame)
+}
+
+
+// Transparent Owlbear modal. Only the current pair is sent to this local window.
+const stageToken=new URLSearchParams(location.search).get('wmStage')
+function mapStage(obr,token,enabled,warn){
+ const key=crypto.randomUUID(),id='cn.westmarch.stage.'+key
+ let bc=typeof BroadcastChannel==='function'?new BroadcastChannel(id):null
+ let spotTimer,weather=null,opened=false,ready=false,active=null,op=Promise.resolve(),timer,checking=false
+ if(bc)bc.onmessage=({data})=>{
+ if(data==='ready'){ready=true;bc.postMessage({sky:weather});send()}
+ if(data==='gone'){opened=ready=false}
+ }
+ function send(){if(ready&&active?.points)bc.postMessage({...active,arrows:enabled()})}
+ async function sample(){
+ if(checking||!active)return
+ if(!active.preview&&Date.now()-active.start>3200){stop();return}
+ let now=active
+ checking=true
+ try{
+ let items=now.ids.map(token)
+ if(items.some(x=>!x)){stop();return}
+ let points=await Promise.all(items.map(x=>obr.viewport.transformPoint(x.position)))
+ if(now!==active||points.some(p=>!Number.isFinite(p?.x)||!Number.isFinite(p?.y)))return
+ if(now.preview&&active.points&&points.every((p,i)=>p.x===active.points[i].x&&p.y===active.points[i].y))return
+ active.points=points;send()
+ }catch{}finally{checking=false}
+ }
+ async function open(){
+ if(!obr||!bc||opened)return
+ op=op.then(async()=>{
+ if(opened)return
+ await obr.modal.open({id,url:'/index.html?wmStage='+key,fullScreen:true,hidePaper:true,hideBackdrop:true,disablePointerEvents:true})
+ opened=true
+ }).catch(()=>warn('地图演出未打开，仍可在右栏查看'))
+ await op
+ }
+ function play(cast){
+ if(!obr||!bc)return
+ clearInterval(timer)
+ active={...cast,event:crypto.randomUUID()}
+ open();sample();timer=setInterval(sample,cast.preview?105:55)
+ }
+ function stop(close=true){
+ clearInterval(timer);active=null;bc?.postMessage(null)
+ if(close&&!weather&&obr)op=op.then(async()=>{if(!opened)return;opened=ready=false;await obr.modal.close(id)}).catch(()=>{})
+ }
+ function climate(v){
+ clearInterval(spotTimer)
+ weather=v
+ if(v?.show?.actor&&Date.now()-v.show.start<7500){
+ const updateSpot=async()=>{
+ if(weather!==v||Date.now()-v.show.start>7500){clearInterval(spotTimer);return}
+ let item=token(v.show.actor)
+ if(!item)return
+ try{let point=await obr.viewport.transformPoint(item.position);if(weather===v)bc?.postMessage({spot:point})}catch{}
+ }
+ spotTimer=setInterval(updateSpot,110)
+ }
+ if(!v&&!active)stop()
+ else open()
+ bc?.postMessage({sky:v})
+ }
+ window.addEventListener('pagehide',()=>{weather=null;stop()})
+ return {open,play,stop,climate}
+}
+function stageWindow(){
+ document.body.replaceChildren()
+ let canvas=document.createElement('canvas'),ctx=canvas.getContext('2d')
+ document.body.append(canvas)
+ canvas.style='position:fixed;inset:0;width:100%;height:100%;pointer-events:none'
+ let channel=new BroadcastChannel('cn.westmarch.stage.'+stageToken)
+ let state=null,raf=0,sky=null,last=0,intro=null,spot=null
+ function tick(){
+ raf=0
+ let age=state?Math.max(0,Date.now()-state.start):3000
+ if((age>=2500||state?.preview)&&sky&&performance.now()-last<39){raf=requestAnimationFrame(tick);return}
+ last=performance.now()
+ let ratio=Math.min(devicePixelRatio,1.5)
+ if(canvas.width!==Math.round(innerWidth*ratio)||canvas.height!==Math.round(innerHeight*ratio)){
+ canvas.width=Math.round(innerWidth*ratio);canvas.height=Math.round(innerHeight*ratio)
+ }
+ ctx.setTransform(ratio,0,0,ratio,0,0);ctx.clearRect(0,0,innerWidth,innerHeight)
+ if(sky)paintVillage(ctx,innerWidth,innerHeight,sky,Date.now()%3600000)
+ if(intro)stageTitle(ctx,innerWidth,innerHeight,intro,spot)
+ if(age>=2500&&!sky&&!state?.preview)return
+ if(state?.preview||age<2500)drawEncounter(ctx,state,state.preview?Math.min(age,420):age,innerWidth,innerHeight)
+ if(state?.preview&&age>400&&!sky)return
+ raf=requestAnimationFrame(tick)
+ }
+ channel.onmessage=({data})=>{
+ if(data?.spot){spot=data.spot;return}
+ if(data&&'sky' in data){intro=data.sky?.show;spot=null;sky=weatherSpec(data.sky);if(!raf)tick();return}
+ if(!data){state=null;if(!raf)tick();return}
+ if(state?.event!==data.event)state={...data,roll:data.preview?{win:-1}:reviewedRoll(data.pools,data.mods,data.broken)}
+ else Object.assign(state,data)
+ if(!raf&&(state.preview||Date.now()-data.start<2500))tick()
+ }
+ channel.postMessage('ready')
+ window.onpagehide=()=>channel.postMessage('gone')
+}
+function drawEncounter(c,s,t,w,h){
+ if(!s.preview)atmosphere(c,w,h,t,s.theme)
+ const r=s.roll,colors=['#ffd26e','#ff7452'],[a,b]=s.points
+ const dx=b.x-a.x,dy=b.y-a.y,len=Math.hypot(dx,dy)||1,nx=dx/len,ny=dy/len
+ const bend=Math.min(100,len*.19)*(nx>=0?1:-1)
+ const at=u=>[a.x+u*dx+ny*4*bend*u*(1-u),a.y+u*dy-nx*4*bend*u*(1-u)]
+ const hit=t-1430,shock=clamp((hit-62)/320),won=r.win
+ s.points.forEach((p,i)=>traceArt(c,p,s.points[1-i],s.arts?.[i],t,colors[i]))
+ function path(points,color,width,fill=false){
+ c.beginPath();points.forEach(([x,y],j)=>j?c.lineTo(x,y):c.moveTo(x,y))
+ c.lineJoin='round';c.lineCap='round';c.lineWidth=width;c.strokeStyle=color;c.stroke()
+ if(fill){c.fillStyle=color;c.fill()}
+ }
+ function label(str,x,y,size,col,max=270){
+ c.font='bold '+size+'px Georgia,SimSun,serif';c.textAlign='center';c.textBaseline='middle'
+ c.fillStyle=col;c.fillText(str,x,y,max)
+ }
+ if(s.arrows&&len>14&&hit<0){
+ let trim=Math.min(.21,35/len)
+ for(let i of [0,1]){
+ if(s.dir===(i?'a':'b'))continue
+ let u=i?1-trim:trim,v=s.dir==='both'?(i?.525:.475):1-u
+ v=u+(v-u)*(1-(1-clamp(t/270))**3)
+ if(Math.abs(v-u)<.01)continue
+ let pts=Array.from({length:49},(_,j)=>{
+ let f=j/48,[x,y]=at(u+(v-u)*f),z=Math.sin(23*f)*Math.sin(f*Math.PI)*1.1
+ return [x+ny*z,y-nx*z]
+ })
+ let [x,y]=pts.at(-1),[p,q]=pts.at(-3),ang=Math.atan2(y-q,x-p)
+ let tip=Math.min(16,len*.18),wing=j=>[x-tip*Math.cos(ang+j*.46),y-tip*Math.sin(ang+j*.46)]
+ let head=[wing(1),[x,y],wing(-1),[x-9*Math.cos(ang),y-9*Math.sin(ang)],wing(1)]
+ for(let shadow of [true,false]){
+ let col=shadow?'#21151b':colors[i]
+ path(pts,col,shadow?6:2.7);path(head,col,shadow?4:1,true)
+ }
+ }
+ }
+ if(s.preview)return
+ let [mx,my]=at(.5)
+ if(len<175){mx=Math.max(65,Math.min(w-65,mx+(Math.abs(nx)<.65?105:0)));my=Math.max(24,Math.min(h-24,my+(Math.abs(nx)<.65?0:my>h/2?-85:85)))}
+ if(hit>=0&&hit<250&&won>=0){
+ let k=hit/250,start=s.points[won],end=s.points[1-won],v=1-(1-clamp(k*2.7))**3
+ c.save();c.globalAlpha=(1-k)**1.6
+ for(let j=-2;j<=2;j++){
+ let off=j*5
+ path([[start.x+off*ny,start.y-off*nx],[start.x+(end.x-start.x)*v+ny*off*.25,start.y+(end.y-start.y)*v-nx*off*.25]],j?colors[won]:'#fff9d4',j?2:6)
+ }
+ c.restore()
+ }
+ if(hit>=0&&hit<350&&won>=0){
+ c.save();c.translate(mx,my);c.globalAlpha=1-shock
+ let d=1-(1-shock)**3
+ for(let j=0;j<38;j++){
+ let angle=j*2.4,l=24+(j*47%135)*d,x=Math.cos(angle)*l,y=Math.sin(angle)*l*.7
+ path([[x*.24,y*.24],[x,y]],j%3?colors[won]:'#fff9da',1+j%4)
+ }
+ path([[-160*d,48*d],[160*d,-48*d]],'#fff4cd',11*(1-shock));c.restore()
+ }
+ const scale=Math.min(1,Math.max(.54,(w-16)/515),h/340)
+ const half=120*scale,vertical=Math.abs(dy)>Math.abs(dx)
+ let cards=s.points.map(({x,y},i)=>{
+ let dir=(i?1:-1)*(vertical?(dy>=0?1:-1):(dx>=0?1:-1))
+ let X=x+(vertical?0:dir*(half+54)),Y=y+(vertical?dir*(dir===1?155:114):0)
+ if(!vertical&&(X<half+5||X>w-half-5)){X=x;Y=y+(y>h/2?-108:153)}
+ if(vertical&&(Y<60||Y>h-60)){Y=y;X=x+(x>w/2?-1:1)*(half+39)}
+ return [Math.min(w-half-5,Math.max(half+5,X)),Math.min(h-59,Math.max(85,Y))]
+ })
+ if(Math.abs(cards[0][0]-cards[1][0])<half*2+6&&Math.abs(cards[0][1]-cards[1][1])<112){
+ let middle=Math.min(h-153,Math.max(153,(a.y+b.y)/2)),top=dy>=0?0:1
+ cards[top][1]=middle-94;cards[1-top][1]=middle+94
+ }
+ let old=g;g=c;trayMaterial=true
+ try{
+ for(let i of [0,1]){
+ let {x,y}=s.points[i],color=colors[i],lose=won===1-i
+ let [X,Y]=cards[i],kick=hit>=0&&hit<155?Math.sin(hit*.19)*(1-hit/155)*(lose?7:2):0
+ let art=s.arts?.[i]
+ banner(c,x,y,i,color,t,lose,art)
+ c.save();c.translate(x,y)
+ c.shadowColor='#110c09';c.shadowBlur=4;c.strokeStyle=color;c.lineWidth=3
+ c.beginPath();c.arc(0,0,34+Math.max(0,1-t/330)*14,0,Math.PI*2);c.stroke()
+ c.restore()
+ c.save();c.translate(X+kick,Y);c.scale(scale,scale)
+ c.shadowColor='#080509';c.shadowBlur=9
+ let border=[[-119,-47],[-108,-56],[119,-56],[119,45],[108,55],[-119,55],[-119,-47]]
+ let panel=c.createLinearGradient(-115,-54,104,60)
+ panel.addColorStop(0,i?'#401e1b':'#1b2b37');panel.addColorStop(.61,'#161416');panel.addColorStop(1,'#0c0b10')
+ path(border,color,2.5,true);c.shadowBlur=0
+ c.fillStyle=panel;c.fill()
+ c.strokeStyle=color;c.lineWidth=.8;c.setLineDash([2,4]);c.strokeRect(-114,-51,228,101);c.setLineDash([])
+ if(art?.label&&art.label!=='交锋'){
+ path([[-105,-57],[-91,-80],[86,-80],[103,-57]],'#181316',1,true)
+ path([[-105,-57],[-91,-80],[86,-80],[103,-57]],color,1)
+ label(art.label,0,-68,14,color,174)
+ }
+ if(t>=1430){
+ c.fillStyle=lose?'#7f291e':won<0?'#584b45':color;c.fillRect(51,-54,64,28)
+ }
+ path([[-117,-24],[117,-24]],color,1)
+ label(s.labels[i],-34,-40,16,color,151)
+ let tag=hit>=0?(won<0?'平局':lose?'败北':'胜出'):i?'乙方':'甲方'
+ label(tag,83,-40,16,hit>=0&&won===i?'#191315':'#fff1c8')
+ if(t<1492||!lose){
+ let frames=r.motion??=simulate(r),frame=frames[Math.min(frames.length-1,Math.floor(t*.178))]
+ for(let p of frame.slice(i*3,i*3+3).sort((a,b)=>a.z-b.z)){
+ let f=clamp((t-1000)/185),px=(p.x-(i?684:216))*.31*(1-f)+(p.k-1)*45*f
+ c.save();c.translate(-38+px,3+(p.y-95)*.18*(1-f)-p.z*.05*(1-f));c.scale(.56,.56)
+ if(r.broken?.[i]===p.k&&t>=1100){
+ let pen=c;pen.scale(.65,.65);shatter(0,0,p.n,i,clamp((t-1100)/300))
+ pen.fillStyle='#ff9676';pen.font='bold 38px Georgia';pen.textAlign='center';pen.fillText('×'+p.n,0,10);pen.restore();continue
+ }
+ if(t>=1160&&!r.keep[i].includes(p.k))c.globalAlpha=.35
+ if(t>=1160&&r.keep[i].includes(p.k)){c.shadowColor=color;c.shadowBlur=8;c.strokeStyle=color;c.lineWidth=3;c.strokeRect(-32,-32,64,64)}
+ if(f===1)mineralAtRest(p);else jewel(p)
+ c.restore()
+ }
+ }else{
+ for(let j=0;j<3;j++){c.save();c.translate(-83+j*45,3);c.scale(.48,.48);shatter(0,0,r.pools[i][j],i,shock);c.restore()}
+ if(hit>115)label('原骰  '+r.pools[i].map((v,j)=>r.broken?.[i]===j?'×'+v:v).join(' · '),-38,3,17,'#ffb49e')
+ }
+ label(t<1290?'·':r.tot[i],77,8,43,color,74)
+ label(t<1120?(art?.kind||'交 锋'):equation(r,i,t<1290?730:1600),-27,39,17,'#fff0d3',173)
+ if(hit>=0&&hit<240&&won>=0){c.globalAlpha=(1-hit/240)**3;path([[-122,39],[120,-24]],'#fff1b5',12*(1-hit/240))}
+ c.restore()
+ }
+ }finally{g=old;trayMaterial=false}
+ if(t>=1200){
+ if(t<1430&&len>=175)my+=my>h/2?-33:33
+ c.save();c.translate(mx,my);c.scale(scale,scale)
+ path([[-62,0],[-47,-19],[47,-19],[62,0],[47,19],[-47,19],[-62,0]],'#efbb70',2,true)
+ path([[-60,0],[-46,-17],[46,-17],[60,0],[46,17],[-46,17],[-60,0]],'#15121a',1,true)
+ let first=(vertical?dy:dx)>=0?0:1
+ if(t<1430)label('VS',0,1,20,'#ffe4a5')
+ else{
+ label(r.tot[first],-31,0,20,colors[first],34)
+ label(won<0?'=':won===first?'>':'<',0,1,19,'#fff')
+ label(r.tot[1-first],31,0,20,colors[1-first],34)
+ }
+ c.restore()
+ }
+ // Keep the score legible between the two control panels even at the map edge.
+ if(t>=1430&&!s.preview&&h>300){
+ c.save();c.translate(w/2,h-114);let z=Math.min(1,(w-24)/462);c.scale(z,z)
+ c.globalAlpha=clamp((t-1430)/85)
+ path([[-226,0],[-207,-30],[207,-30],[226,0],[207,30],[-207,30],[-226,0]],'#c79c60',1.5,true)
+ path([[-223,0],[-205,-28],[205,-28],[223,0],[205,28],[-205,28],[-223,0]],'#161115',1,true)
+ for(let i of [0,1]){
+ let x=i?122:-122
+ label(s.labels[i]+' · '+(won<0?'平局':won===i?'胜出':'失败'),x,-10,16,colors[i],155)
+ label(s.hits?.[i]?outcomeText(s.hits[i]):equation(r,i,2000),x,12,15,'#fff0d3',155)
+ }
+ label(r.tot[0]+(won<0?' = ':won===0?' > ':' < ')+r.tot[1],0,1,21,'#ffdfa1',88)
+ c.restore()
+ }
+}
+function stageDemo(){
+ document.querySelector('main').hidden=true
+ const canvas=document.createElement('canvas'),ctx=canvas.getContext('2d')
+ canvas.style='position:fixed;inset:0;width:100%;height:100%;background:center/cover url(station.png);cursor:pointer'
+ document.body.append(canvas)
+ let time=performance.now(),rolls=[trayRoll(),trayRoll(),trayRoll()],freeze=new URLSearchParams(location.search).get('frame')
+ canvas.onclick=()=>{time=performance.now();rolls=rolls.map(trayRoll);freeze=null}
+ function frame(){
+ let w=innerWidth,h=innerHeight,d=devicePixelRatio
+ if(canvas.width!==Math.round(w*d)||canvas.height!==Math.round(h*d)){canvas.width=Math.round(w*d);canvas.height=Math.round(h*d)}
+ ctx.setTransform(d,0,0,d,0,0);ctx.clearRect(0,0,w,h)
+ ctx.fillStyle='#0e09163d';ctx.fillRect(0,0,w,h)
+ let elapsed=freeze===null?(performance.now()-time)%7900:Number(freeze),j=Math.min(2,Math.floor(elapsed/2400))
+ let pos=[[.34,.39],[.36,.68],[.49,.77],[.66,.56],[.6,.28],[.53,.46]].map(([x,y])=>({x:x*w,y:y*h}))
+ for(let [i,p] of pos.entries()){
+ ctx.save();ctx.globalAlpha=[j,j+3].includes(i)?1:.55;ctx.beginPath();ctx.arc(p.x,p.y,30,0,Math.PI*2);ctx.lineWidth=5;ctx.strokeStyle='#1a1010';ctx.stroke();ctx.clip();portrait(ctx,i,p.x-30,p.y-30,60);ctx.restore()
+ }
+ let ids=[j,j+3]
+ drawEncounter(ctx,{theme:['婚礼','聚巢','余烬'][j],arts:[[{label:'持握雷霆',motif:'雷霆'},{label:'拦截',motif:'墨迹'}],[{label:'余音',motif:'余音'},{label:'交锋',motif:'蝶翼'}],[{label:'临时仪轨',motif:'烛火'},{label:'交锋',motif:'素描'}]][j],points:ids.map(i=>pos[i]),labels:ids.map(i=>people[i].name),arrows:true,dir:['both','a','b'][j],roll:rolls[j]},elapsed-2400*j,w,h)
+ ctx.textAlign='center';ctx.fillStyle='#171111ed';ctx.fillRect(w/2-145,h-53,290,36)
+ ctx.fillStyle='#ffe7b3';ctx.font='16px SimSun';ctx.fillText('地图演示　0'+(j+1)+' / 03　·　点击重新投掷',w/2,h-30)
+ requestAnimationFrame(frame)
+ }
+ frame()
+}
+if(window.parent===window&&new URLSearchParams(location.search).has('stage'))stageDemo()
+
+// The standalone team view reuses the same cast payload as an Owlbear client.
+function rehearsalStage(token,enabled){
+ let surface,frame,overlay,panel,skyCanvas,skyFrame,sky
+ function climate(value){
+ sky=value;cancelAnimationFrame(skyFrame);skyCanvas?.remove();if(!value)return
+ skyCanvas=document.createElement('canvas');skyCanvas.className='deskSky';document.body.append(skyCanvas)
+ let pen=skyCanvas.getContext('2d'),last=0
+ function draw(t){if(t-last>39){last=t;if(skyCanvas.width!==innerWidth||skyCanvas.height!==innerHeight){skyCanvas.width=innerWidth;skyCanvas.height=innerHeight}pen.clearRect(0,0,innerWidth,innerHeight);paintVillage(pen,innerWidth,innerHeight,value,t);if(value.show)stageTitle(pen,innerWidth,innerHeight,value.show)}skyFrame=requestAnimationFrame(draw)}
+ skyFrame=requestAnimationFrame(draw)
+ }
+ function stop(){
+ cancelAnimationFrame(frame);overlay?.remove();overlay=null
+ }
+ function play(data){
+ stop()
+ overlay=document.createElement('section');overlay.className='rehearsal'
+ surface=document.createElement('canvas')
+ panel=document.createElement('div')
+ for(let id of ['hold','skipFilm']){
+ let button=document.createElement('button')
+ button.textContent=document.getElementById(id).textContent
+ button.onclick=()=>{let source=document.getElementById(id);source.click();button.textContent=source.textContent}
+ panel.append(button)
+ }
+ overlay.append(surface,panel);document.body.append(overlay)
+ const ctx=surface.getContext('2d'),roll=reviewedRoll(data.pools,data.mods,data.broken)
+ function draw(){
+ let w=innerWidth,h=innerHeight,d=Math.min(devicePixelRatio,2)
+ if(surface.width!==Math.round(w*d)||surface.height!==Math.round(h*d)){surface.width=Math.round(w*d);surface.height=Math.round(h*d)}
+ ctx.setTransform(d,0,0,d,0,0);ctx.clearRect(0,0,w,h)
+ const age=Date.now()-data.start,small=w<820
+ let points=[{x:w*(small?.46:.34),y:h*(small?.32:.44)},{x:w*(small?.54:.66),y:h*(small?.69:.56)}]
+ points.forEach(({x,y},i)=>{
+ ctx.save();ctx.beginPath();ctx.arc(x,y,31,0,2*Math.PI);ctx.clip();portrait(ctx,token(data.ids[i]).index,x-31,y-31,62);ctx.restore()
+ })
+ drawEncounter(ctx,{...data,points,arrows:enabled(),roll},age,w,h)
+ frame=requestAnimationFrame(draw)
+ }
+ draw()
+ }
+ return {open:async()=>{},play,stop,climate}
+}
+
+function villagePreview(){
+ document.querySelector('main').hidden=true
+ const film=document.createElement('canvas'),c=film.getContext('2d')
+ film.style='position:fixed;inset:0;width:100%;height:100%;background:center/cover url(station.png)'
+ let bar=document.createElement('div')
+ bar.className='skyTools'
+ document.body.append(film,bar)
+ let sky,roll,start=0,preview=true,last=0
+ function btn(name,cb){let b=document.createElement('button');b.textContent=name;b.onclick=cb;bar.append(b);return b}
+ let badge=document.createElement('b');badge.textContent='病 村　/　舞台';bar.append(badge)
+ for(let [name,layers] of Object.entries(villagePresets)){
+ let b=btn(name,()=>{
+ sky={preset:name,layers,speed:1}
+ for(let n of bar.querySelectorAll('button'))n.classList.toggle('skyOn',b===n)
+ })
+ if(!sky)b.click()
+ }
+ btn('停景',()=>{sky=null;bar.querySelector('.skyOn')?.classList.remove('skyOn')})
+ btn('切换指向',()=>{preview=!preview})
+ btn('拼点',()=>{start=performance.now();roll=trayRoll()})
+ function tick(t){
+ requestAnimationFrame(tick)
+ if(!roll&&t-last<35)return
+ last=t
+ let w=innerWidth,h=innerHeight,d=Math.min(devicePixelRatio,1.5)
+ if(film.width!==Math.round(w*d)||film.height!==Math.round(h*d)){film.width=Math.round(w*d);film.height=Math.round(h*d)}
+ c.setTransform(d,0,0,d,0,0);c.clearRect(0,0,w,h)
+ let points=[{x:w*.34,y:h*.42},{x:w*.66,y:h*.57}]
+ for(let [i,p] of points.entries()){
+ c.save();c.beginPath();c.arc(p.x,p.y,30,0,7);c.strokeStyle=i?'#e6784f':'#ffd383';c.lineWidth=3;c.stroke();c.clip();portrait(c,i*3,p.x-30,p.y-30,60);c.restore()
+ }
+ if(sky)paintVillage(c,w,h,sky,t)
+ if(roll&&t-start>2290){roll=null;preview=false}
+ if(roll||preview)drawEncounter(c,{points,arrows:true,dir:'both',labels:[people[0].name,people[3].name],preview:!roll,roll:roll||{win:-1}},roll?t-start:400,w,h)
+ }
+ requestAnimationFrame(tick)
+}
+if(window.parent===window&&new URLSearchParams(location.search).has('village'))villagePreview()
+
+
+// A scene cue publishes only explicitly public fields, never the DM's running sheet.
+const showKey='cn.westmarch/show1'
+const soundscapes=['静默','夜风','细雨','炉火']
+function noiseLoop(ac,kind){
+ const hz=24000,n=hz*8,buf=ac.createBuffer(1,n,hz),a=buf.getChannelData(0)
+ let seed=111,p=0,fall=0
+ for(let i=0;i<n;i++){
+ seed=(Math.imul(1664525,seed)+1013904223)>>>0
+ let r=seed/2147483648-1
+ p=p*.97+r*.03
+ fall=Math.abs(r)>.9992?1:fall*.986
+ let v=kind===1?p*(.48+.18*Math.sin(i/n*Math.PI*4)):kind===2?r*.056+p*.18+fall*.053*Math.sin(i*.42):p*.38+fall*.17*r
+ a[i]=v*Math.min(1,i/580,(n-1-i)/580)
+ }
+ return buf
+}
+function stageTitle(ctx,w,h,info,point){
+ const age=Date.now()-info.start
+ if(info.effect){
+ if(age>=0&&age<1700){let p=point||{x:w*.5,y:h*.5};let q={x:p.x+w*.25,y:p.y-h*.22};traceArt(ctx,p,q,{motif:info.effect},age+200,'#ffd67a')}
+ if(info.onlyEffect)return
+ }
+ if(age<0||age>7500||(!info.caption&&!info.name))return
+ let k=clamp(age/420)*clamp((7500-age)/880),accent='#efc679'
+ ctx.save();ctx.globalAlpha=k
+ if(point&&Number.isFinite(point.x)&&Number.isFinite(point.y)){
+ ctx.save();ctx.translate(point.x,point.y)
+ let r=46+25*(1-k)
+ ctx.strokeStyle=accent;ctx.lineWidth=2;ctx.shadowColor='#e3a254';ctx.shadowBlur=9
+ for(let j=0;j<4;j++){ctx.rotate(Math.PI/2);ctx.beginPath();ctx.arc(0,0,r,.13,1.43);ctx.stroke()}
+ ctx.restore()
+ }
+ ctx.translate(w/2,Math.max(76,h*.16));let width=Math.min(w-22,580)
+ let fade=ctx.createLinearGradient(-width/2,0,width/2,0)
+ for(let [v,col] of [[0,'#0c0b1000'],[.14,'#151116ed'],[.86,'#151116ed'],[1,'#0c0b1000']])fade.addColorStop(v,col)
+ ctx.fillStyle=fade;ctx.fillRect(-width/2,-41,width,82)
+ ctx.fillStyle=accent
+ for(let y of [-40,39])ctx.fillRect(-width*.36,y,width*.72,1)
+ ctx.textAlign='center';ctx.textBaseline='middle'
+ ctx.font='bold 22px Georgia,SimSun,serif'
+ ctx.fillText(info.name||info.caption,0,info.name&&info.caption?-12:0,width*.75)
+ if(info.name&&info.caption){ctx.fillStyle='#f7eada';ctx.font='16px SimSun,serif';ctx.fillText(info.caption,0,17,width*.76)}
+ ctx.restore()
+}
+function showDesk({initial=0,owner,actors,title,box,act,field,run,current}){
+ const area=box('导演台　/　病村')
+ area.dataset.preserveMusic='1'
+ const store='wm:cue-sheet/'+owner
+ let external=[]
+ try{external=JSON.parse(localStorage.getItem('wm:music-library/'+owner)||'[]').filter(v=>typeof v.title==='string'&&typeof v.url==='string'&&v.url.startsWith('https://'))}catch{}
+ let presets=Object.keys(villagePresets),slots=presets.map((preset,i)=>({name:preset,preset,slot:[0,1,2,2,3][i],bed:[1,2,3,1,3][i],caption:'',actor:'',memo:''}))
+ try{let custom=JSON.parse(localStorage.getItem(store)||'[]');if(Array.isArray(custom)&&custom.length)slots=custom}catch{}
+ const sheet=document.createElement('section');sheet.className='showDesk';area.append(sheet)
+ sheet.innerHTML='<div class="marquee"></div><div class="stops"></div><div class="publicFrame"><canvas width="720" height="182"></canvas><div class="publicFields"></div></div><details><summary>场次名称与私人提词 · 仅本机</summary><input maxlength="30" placeholder="本地场次名称"><textarea maxlength="800" placeholder="仅主持人可见的出场提示、对白或转场条件"></textarea></details><div class="showButtons"></div><p class="cueNotice"></p>'
+ const get=q=>sheet.querySelector(q),fields=get('.publicFields'),preview=get('canvas'),ctx=preview.getContext('2d')
+ const preset=field(fields,'舞台',[...presets,'无动效']),song=field(fields,'音乐',[['-1','无配乐'],...stationCues.map((v,j)=>[String(j),v[0]]),...external.map((v,j)=>['link'+j,'外链 · '+v.title])]),bed=field(fields,'环境声',soundscapes.map((v,i)=>[String(i),v])),who=field(fields,'登场',[['','无人物'],...actors])
+ const effect=field(fields,'开场特效',[['','无特效'],...['雷霆','余音','墨迹','烛火','蝶翼'].map(v=>[v,v])])
+ let linkNote=document.createElement('p');linkNote.className='cueNotice';fields.append(linkNote)
+ function link(){
+ return song.value.startsWith('link')?external[Number(song.value.slice(4))]:null
+ }
+ song.onchange=()=>{linkNote.textContent=link()?'全桌可见音源　'+link().url:''}
+ let caption=document.createElement('input');caption.maxLength=44;caption.placeholder='全桌字幕 · 留空不显示';fields.append(caption)
+ let name=get('details input'),memo=get('textarea'),status=get('.cueNotice'),nav=get('.stops'),buttons=get('.showButtons'),slot=0
+ function collect(){
+ slots[slot]={effect:effect.value,layers:slots[slot]?.preset===preset.value?slots[slot].layers:undefined,name:name.value.trim()||'场次 '+(slot+1),preset:preset.value,slot:link()?-1:+song.value,link:link()?.url||'',bed:+bed.value,actor:who.value,caption:caption.value.trim(),memo:memo.value}
+ }
+ function save(){
+ collect()
+ try{localStorage.setItem(store,JSON.stringify(slots));status.textContent='已保存到本机';return true}catch{status.textContent='浏览器无法保存场次';return false}
+ }
+ function tabs(){
+ nav.replaceChildren()
+ slots.forEach((v,j)=>{
+ let btn=act(String(j+1).padStart(2,'0')+'　'+v.name,()=>{if(save())select(j)})
+ btn.classList.toggle('current',j===slot);nav.append(btn)
+ })
+ }
+ function select(j){
+ slot=j;let v=slots[j]
+ effect.value=v.effect||'';name.value=v.name;preset.value=v.preset;song.value=v.slot;if(v.link&&external.some(x=>x.url===v.link))song.value='link'+external.findIndex(x=>x.url===v.link);song.onchange();bed.value=v.bed;who.value=v.actor;caption.value=v.caption;memo.value=v.memo
+ status.textContent=v.link&&!link()?'原曲已从曲库移除，请重新选择。':v.actor&&!who.value?'原登场棋子不在场，已取消选择。':'只有舞台、音乐、环境声、特效、人物和字幕会发给全桌。'
+ get('.marquee').textContent=current()?'舞台进行中　·　'+current().preset:'候场　/　选择场次后点开演'
+ tabs()
+ }
+ select(slots[initial]?initial:0)
+ let last=0
+ function frame(t){
+ if(!sheet.isConnected||!sheet.closest('dialog')?.open)return
+ if(t-last>55){
+ last=t;ctx.clearRect(0,0,720,182)
+ let layers=slots[slot]?.preset===preset.value&&slots[slot].layers||villagePresets[preset.value]
+ if(layers)paintVillage(ctx,720,182,{layers,speed:1},t)
+ ctx.save();ctx.translate(0,14)
+ stageTitle(ctx,720,182,{start:Date.now()-1100,effect:effect.value,caption:caption.value,name:who.value?title(who.value):''});ctx.restore()
+ }
+ requestAnimationFrame(frame)
+ }
+ requestAnimationFrame(frame)
+ let busy=false
+ async function fire(clear){
+ if(busy)return
+ if(!clear&&!save())return
+ let v=slots[slot];busy=true
+ status.textContent='正在切换…';sheet.querySelectorAll('button,select,input,textarea').forEach(n=>n.disabled=true)
+ try{
+ let source=link();await run(clear?null:{effect:v.effect,layers:v.layers,preset:v.preset,slot:v.slot,bed:v.bed,actor:v.actor,caption:v.caption,source:source?{title:source.title,url:source.url}:null})
+ get('.marquee').textContent=clear?'已收场':'舞台进行中　·　'+v.name
+ status.textContent=clear?'已停止配乐和环境声，恢复原场景。':'已开演　·　'+v.name
+ tabs()
+ }catch(e){status.textContent='切换未完成，检查连接后重试 · '+(e.message||e)}finally{busy=false;sheet.querySelectorAll('button,select,input,textarea').forEach(n=>n.disabled=false)}
+ }
+ buttons.append(act('保存',()=>{if(save())tabs()}),act('新增',()=>{if(!save())return;slots.push({...slots[slot],name:'新场次',caption:'',memo:'',actor:''});select(slots.length-1);save()}),act('下一场',()=>{if(save())select((slot+1)%slots.length)}),act('开演',()=>fire(false)),act('收场',()=>fire(true)))
+}
+
+
+// Four original looping cues. Render on demand without downloads.
+const stationCues=[
+ ['村口暮霭','低弦 · 慢行',64,[38,34,41,36],[62,0,69,65,0,64,57,0,60,65,0,64,57,0,53,0]],
+ ['干花笔记','钟琴 · 回忆',72,[41,36,38,34],[69,72,76,0,67,64,60,0,65,69,72,74,69,65,62,0]],
+ ['五界分株礼','脉冲 · 祭典',100,[38,39,34,33],[62,57,63,0,62,0,69,65,58,53,62,0,57,58,64,61]],
+ ['祭典之后','余音 · 休止',55,[38,41,36,33],[74,0,69,0,65,64,0,60,67,0,64,0,57,0,61,0]]
+]
+function stationBuffer(ac,index){
+ let [,,bpm,roots,notes]=stationCues[index],hz=24000,beat=60/bpm,size=Math.round(16*beat*hz)
+ let buffer=ac.createBuffer(2,size,hz),L=buffer.getChannelData(0),R=buffer.getChannelData(1)
+ function tone(at,note,length,power,pan,voice){
+ let omega=2*Math.PI*440*2**((note-69)/12),start=Math.round(at*beat*hz),life=length*beat,N=Math.floor(hz*life)
+ for(let i=0;i<N;i++){
+ let t=i/hz,a=omega*t,k=(i+start)%size
+ let amp=voice===0?Math.sin(Math.PI*t/life)**2:Math.min(1,t/.012)*Math.exp(-5*t/life)*Math.min(1,(life-t)*22)
+ let wave=voice===2?Math.sin(a+10*(1-Math.exp(-23*t))):voice===1?Math.sin(a)+.36*Math.sin(2.006*a)+.17*Math.sin(4.11*a):Math.sin(a+.11*Math.sin(18*t))+.38*Math.sin(2*a)+.23*Math.sin(3.003*a)
+ let value=wave*amp*power
+ L[k]+=value*(1-pan);R[k]+=value*(1+pan)
+ }
+ }
+ roots.forEach((r,i)=>{tone(4*i,r,5.7,.19,-.12,0);tone(4*i+.16,r+7,4.9,.1,.25,0);tone(4*i+1,r+12,3.2,.072,-.27,0)})
+ notes.forEach((n,i)=>{
+ if(n){tone(i,n,2.6,.166,i%2?.24:-.24,1);tone(i+.72,n,2,.046,i%2?-.43:.43,1)}
+ if(index===2){tone(i,29,.88,i%2?.13:.25,0,2);tone(i+.54,roots[i>>2]+12,.66,.10,.1,1)}
+ })
+ return buffer
+}
+function conductor({obr,host,box,act,root,owner}){
+ const key='cn.westmarch/score1'
+ let ac,bus,source,player,track,enabled=false,level=.34,session=0,playingId='',localUrl='',permit='',message='',cache=new Map()
+ try{let v=localStorage.getItem('wm:gain');if(v!==null&&Number.isFinite(+v))level=clamp(+v)}catch{}
+ let bed=0,bedSource=null,bedVolume=.5,bedBus
+ function setBed(value){
+ if(bed===value&&!!bedSource===!!(enabled&&value))return
+ bed=value
+ if(bedSource){bedSource.stop();bedSource.disconnect();bedSource=null}
+ if(!bed||!enabled||!ac)return
+ bedBus??=ac.createGain();bedBus.disconnect();bedBus.connect(bus);bedBus.gain.value=bedVolume
+ bedSource=ac.createBufferSource();bedSource.buffer=noiseLoop(ac,bed);bedSource.loop=true;bedSource.connect(bedBus);bedSource.start()
+ }
+ function status(){
+ let title=track?.title||(bed?soundscapes[bed]:'尚未选曲'),mode=!track&&!bed?'待机':!track?(enabled?'环境声':'本机静音'):track.paused?'暂停':!enabled?'本机静音':message||'播放中'
+ for(let el of root.querySelectorAll('[data-song]'))el.textContent=title+'　·　'+mode
+ let hear=root.querySelector('#listenScore')
+ if(hear)hear.textContent=enabled?'本机静音':'开启收听'
+ let toggle=root.querySelector('#scorePause')
+ if(toggle){toggle.textContent=track?.paused?'继续':'暂停';toggle.disabled=!track}
+ let end=root.querySelector('#scoreEnd');if(end)end.disabled=!track
+ }
+ function silence(){
+ playingId=''
+ if(source){let old=source;source=null;try{old.stop();old.disconnect()}catch{}}
+ if(player){player.pause();player.removeAttribute('src');player.load();player=null}
+ }
+ function elapsed(x){return Math.max(0,x.offset+(x.paused?0:(Date.now()-x.start)/1000))}
+ function play(){
+ let x=track
+ if(!enabled||!x||x.paused){silence();status();return}
+ if(playingId===x.id)return
+ silence();message='';playingId=x.id
+ if(x.kind==='cue'){
+ let buf=cache.get(x.slot)
+ if(!buf){buf=stationBuffer(ac,x.slot);cache.set(x.slot,buf)}
+ source=ac.createBufferSource();source.buffer=buf;source.loop=true;source.connect(bus);source.start(0,elapsed(x)%buf.duration)
+ }else{
+ if(x.kind==='web'&&permit!==x.url){message='待同意外链';playingId='';status();return}
+ let el=player=new Audio();el.loop=true;el.volume=level;el.preload='auto';el.setAttribute('referrerpolicy','no-referrer')
+ el.onloadedmetadata=()=>{if(player===el&&Number.isFinite(el.duration)&&el.duration>0)el.currentTime=elapsed(x)%el.duration}
+ el.onerror=()=>{if(player===el){message='文件或链接无法播放';playingId='';status()}}
+ el.src=x.kind==='file'?localUrl:x.url
+ el.play().catch(()=>{if(player===el){message='播放失败，请重新授权';playingId='';status()}})
+ }
+ status()
+ }
+ async function unlock(){
+ ac??=new AudioContext()
+ if(!bus){bus=ac.createGain();bus.gain.value=level;bus.connect(ac.destination)}
+ await ac.resume();enabled=true;setBed(bed);if(track&&!source&&!player)play()
+ }
+ function take(x){
+ if(x?.id&&track?.id===x.id)return
+ track=x;play()
+ }
+ function receive(meta){
+ if(!meta||!Object.hasOwn(meta,key))return
+ let x=meta[key]
+ if(x===null||x?.kind==='stop'){if(track?.kind!=='file')take(null);return}
+ if(!x||typeof x.id!=='string'||typeof x.title!=='string'||x.title.length>60||!Number.isFinite(x.start)||!Number.isFinite(x.offset)||typeof x.paused!=='boolean')return
+ if(x.kind==='cue'&&Number.isInteger(x.slot)&&stationCues[x.slot]||x.kind==='web'&&validLink(x.url))take({kind:x.kind,id:x.id,slot:x.slot,title:x.title,paused:x.paused,start:x.start,offset:x.offset,url:x.kind==='web'?x.url:undefined})
+ }
+ function validLink(url){
+ try{let u=new URL(url);return typeof url==='string'&&url.length<1500&&u.protocol==='https:'&&!u.username&&!u.password}catch{return false}
+ }
+ async function send(data,extras={}){
+ if(!host())throw Error('仅主持人可以播放')
+ let era=session
+ let x={...data,id:crypto.randomUUID(),start:Date.now(),offset:data.offset||0,paused:!!data.paused}
+ if(x.kind!=='web')delete x.url
+ if(obr&&x.kind!=='file'){
+ if(await obr.player.getRole()!=='GM'||era!==session)throw Error('仅当前场景主持人可以控制音乐')
+ await obr.scene.setMetadata({[key]:x,...extras})
+ }
+ if(era!==session)throw Error('场景已切换');take(x.kind==='stop'?null:x)
+ }
+ function open(){
+ let area=box(host()?'留声机 · 主持人':'留声机 · 收听')
+ area.dataset.preserveMusic='1'
+ let deck=document.createElement('section');deck.className='deck'
+ deck.innerHTML='<div class="record"><i></i><b data-song></b></div><div class="transport"></div><label>本机音量 <input type="range" min="0" max="100"><output></output></label><p class="feedback"></p>'
+ area.append(deck)
+ let feedback=deck.querySelector('.feedback'),controls=deck.querySelector('.transport')
+ function button(name,run,id){
+ let b=act(name,async()=>{b.disabled=true;feedback.textContent=''
+ try{await run()}catch(e){feedback.textContent=e.message||'操作失败'}finally{b.disabled=false;status()}})
+ if(id)b.id=id
+ return b
+ }
+ let listen=button('开启收听',async()=>{
+ if(enabled){enabled=false;setBed(bed);silence();status();return}
+ await unlock();play()
+ },'listenScore')
+ controls.append(listen)
+ let gain=deck.querySelector('input');gain.value=Math.round(level*100)
+ gain.oninput=()=>{level=gain.value/100;deck.querySelector('output').textContent=gain.value+'%';if(bus)bus.gain.setTargetAtTime(level,ac.currentTime,.03);if(player)player.volume=level;try{localStorage.setItem('wm:gain',gain.value)}catch{}}
+ gain.oninput()
+ let mix=document.createElement('label')
+ mix.innerHTML='环境声 <input type="range" min="0" max="100"><output></output>'
+ let volume=mix.querySelector('input')
+ volume.value=bedVolume*100
+ volume.oninput=()=>{bedVolume=volume.value/100;mix.querySelector('output').textContent=volume.value+'%';if(bedBus)bedBus.gain.setTargetAtTime(bedVolume,ac.currentTime,.03)}
+ volume.oninput();feedback.before(mix)
+ if(host()){
+ controls.append(button('暂停',async()=>{if(track){let hold=track;if(hold.paused)await unlock();await send({...hold,offset:elapsed(hold),paused:!hold.paused})}},'scorePause'),button('停止',()=>track?.kind==='file'?take(null):send({kind:'stop'}),'scoreEnd'))
+ let hints=document.createElement('p');hints.textContent=obr?'选曲即全桌切换，已开启收听的玩家跟随播放。音量只影响本机。':'单机试听 · 不发送房间消息'
+ deck.append(hints)
+ let grid=document.createElement('div');grid.className='cueList';deck.append(grid)
+ stationCues.forEach(([title,subtitle],slot)=>{
+ let b=button('0'+(slot+1)+'　'+title,async()=>{await unlock();await send({kind:'cue',title,slot})})
+ let sub=document.createElement('small');sub.textContent=subtitle;b.append(sub);grid.append(b)
+ })
+ let url=document.createElement('input');url.type='url';url.placeholder='公开 HTTPS 音频直链';url.maxLength=1499
+ let name=document.createElement('input');name.placeholder='曲名';name.maxLength=60
+ let tip=document.createElement('p');tip.textContent='直链会写入场景，所有成员可见。只用有分享权限的公开地址，无需登录或密钥。'
+ deck.append(tip,name,url,button('播放公开直链',async()=>{
+ let link=url.value.trim()
+ if(!validLink(link))throw Error('请输入有效的 HTTPS 音频直链')
+ await unlock();permit=link;await send({kind:'web',title:name.value.trim()||'外部曲目',url:link})
+ }))
+ let list=document.createElement('div'),library=[],store='wm:music-library/'+owner()
+ list.className='songShelf'
+ try{library=JSON.parse(localStorage.getItem(store)||'[]').filter(t=>typeof t.title==='string'&&validLink(t.url))}catch{}
+ function showLibrary(){
+ list.replaceChildren()
+ for(let t of library){
+ let line=document.createElement('div')
+ let song=button('▷　'+t.title,async()=>{
+ await unlock();permit=t.url;await send({kind:'web',title:t.title,url:t.url})
+ })
+ song.title=t.url
+ line.append(song,button('移除',()=>{library=library.filter(v=>v!==t);saveLibrary()}))
+ list.append(line)
+ }
+ }
+ function saveLibrary(){
+ localStorage.setItem(store,JSON.stringify(library));showLibrary()
+ }
+ deck.append(button('加入本机曲库',()=>{
+ let link=url.value.trim()
+ if(!validLink(link))throw Error('请先填写 HTTPS 音频直链')
+ library=[{title:name.value.trim()||new URL(link).hostname,url:link},...library.filter(t=>t.url!==link)]
+ saveLibrary();feedback.textContent='已保存在本机，点击曲名播放'
+ }),list)
+ showLibrary()
+ let file=document.createElement('input');file.type='file';file.accept='audio/*'
+ let local=document.createElement('p');local.textContent='本机音频 · 仅自己试听，不上传。请先停止全桌曲目。'
+ deck.append(local,file,button('试听文件',async()=>{
+ if(track&&track.kind!=='file')throw Error('请先停止当前全桌曲目')
+ let f=file.files[0];if(!f)throw Error('请先选择音频文件')
+ await unlock();if(localUrl)URL.revokeObjectURL(localUrl);localUrl=URL.createObjectURL(f)
+ await send({kind:'file',title:f.name.slice(0,60)})
+ }))
+ }else{
+ let tip=document.createElement('p');tip.textContent='曲目和进度由主持人控制。开启收听后可随时在本机静音，外部音源需逐条同意。'
+ deck.append(tip)
+ }
+ let auth=document.createElement('div');auth.className='approveLink';deck.append(auth)
+ function inspectURL(){
+ auth.replaceChildren()
+ let link=track?.url
+ if(track?.kind==='web'&&link!==permit){
+ let line=document.createElement('p');line.textContent='播放将访问 '+new URL(link).hostname+'　'+link
+ auth.append(line,button('允许并收听这条链接',async()=>{if(track?.url!==link)return;await unlock();permit=link;play();inspectURL()}))
+ }
+ }
+ deck.refreshURL=inspectURL;inspectURL();status()
+ }
+ function reset(){
+ session++;setBed(0);track=null;permit='';silence()
+ if(localUrl)URL.revokeObjectURL(localUrl);localUrl='';status()
+ }
+ window.addEventListener('pagehide',reset)
+ return {open,reset,setBed,current:()=>({title:track?.title||'',paused:!!track?.paused}),
+ async manual(op,id,link){
+ if(!host())throw Error('仅主持人可控制音乐')
+ if(op==='stop')return track?.kind==='file'?take(null):send({kind:'stop'})
+ if(op==='pause'){
+ if(!track)throw Error('当前没有播放曲目')
+ let hold=track;if(hold.paused)unlock().catch(()=>{})
+ return send({...hold,offset:elapsed(hold),paused:!hold.paused})
+ }
+ unlock().catch(()=>{})
+ if(link&&validLink(link.url)){permit=link.url;return send({kind:'web',url:link.url,title:link.title.slice(0,60)})}
+ let slot=Number(id);if(!stationCues[slot])throw Error('请重新选择曲目')
+ return send({kind:'cue',slot,title:stationCues[slot][0]})
+ },async perform(show,keep=false){
+ if(!host())throw Error('仅主持人可开演')
+ let era=session,link=show?.source
+ if(link&&!validLink(link.url))throw Error('无效的公开音源')
+ if(show&&(link||show.slot>=0||show.bed))unlock().catch(()=>{})
+ if(keep){
+ if(obr){
+ if(await obr.player.getRole()!=='GM'||era!==session)throw Error('请检查主持人权限')
+ await obr.scene.setMetadata({[showKey]:show})
+ }
+ return
+ }
+ if(era!==session)throw Error('场景已切换')
+ if(link)permit=link.url
+ let x=link?{kind:'web',url:link.url,title:link.title.slice(0,60)}:show&&show.slot>=0?{kind:'cue',slot:show.slot,title:stationCues[show.slot][0]}:{kind:'stop'}
+ let visible=show?{...show}:null;if(visible)delete visible.source
+ await send(x,{[showKey]:visible})
+ },receive:meta=>{receive(meta);root.querySelector('.deck')?.refreshURL?.()},status}
+}
+
+function squad(obr,buildLabel,curve,legacy){
+ const offline=!obr,passengerDemo=offline&&new URLSearchParams(location.search).has('player'),root=document.createElement('article'),key='cn.westmarch/formation2',marker=key+'/result',tag=key+'/arrows'
+ root.id='squad'
+ root.innerHTML=`<div class="bar"><b>外境　/　调度台</b><span id="network"></span><button id="mine">我的能力</button><button id="recap">战报</button><button id="backPair">双人模式</button></div>
+ <div class="bar" id="admin"><button id="assign">棋子编队</button><button id="saveTeam">发布编队</button><label><input id="live" type="checkbox">实时共享</label><button id="removeMarks">清除结果</button><button id="settle" class="primary">拼点并标记</button></div>
+ <div class="bar"><span id="activity" role="status"></span><button id="lines">隐藏交锋箭头</button><button id="practice">试掷</button></div>
+ <div class="columns"><section><h3>◆　甲方　Ⅰ</h3><div class="camp" id="camp0"></div></section><section><h3>◆　乙方　Ⅱ</h3><div class="camp" id="camp1"></div></section></div>
+ <div class="bar" id="match"></div><div class="felt"><canvas width="1800" height="460"></canvas></div>
+ <dialog id="sheet"><form method="dialog"><button style="float:right">关闭</button></form><h2></h2><div id="sheetBody"></div></dialog>`
+ document.body.prepend(root)
+ let state={units:[],log:[],round:0},items=[],host=offline,chosen='',playing=false,epoch=0,seq=0,saved='',timer,preview=true,focus=[],unsub,uid='',sending=Promise.resolve()
+ const ctx=root.querySelector('canvas').getContext('2d'),note=s=>$('activity').textContent=s
+ const token=id=>items.find(x=>x.id===id),unit=id=>state.units.find(u=>u.id===id)
+ const title=id=>{let it=token(id);return (it?.text?.plainText||it?.name||'棋子').slice(0,18)}
+ const act=(text,fn)=>{let b=document.createElement('button');b.textContent=text;b.onclick=fn;return b}
+ const stage=offline?rehearsalStage(token,()=>preview):mapStage(obr,token,()=>preview,note)
+ let inspected='',trials=[],hideWeather=false,aimKey='',aimActive=false
+ let show=null
+ function climate(){
+ let visual=show?{layers:show.layers||villagePresets[show.preset]||[0,0,0,0],speed:1,show}:weatherSpec(state.weather)
+ stage.climate(hideWeather||root.hidden?null:visual)
+ }
+ function hintArrow(from,to=''){
+ if(playing||remote||trials.length)return
+
+ let match=ordered().find(p=>p.a.id===from&&p.b.id===to||p.b.id===from&&p.a.id===to)
+ if(!match&&!to)match=ordered().find(p=>p.a.id===from&&p.dir!=='b'||p.b.id===from&&p.dir!=='a')||ordered().find(p=>p.a.id===from||p.b.id===from)
+ let ids=match?[match.a.id,match.b.id]:[from,to]
+ if(!preview||root.hidden||!ids.every(token)||ids[0]===ids[1]){
+ endArrow();return
+ }
+ let dir=match?.dir||(unit(from)?.side?'b':'a')
+ if(!match&&dir==='b')ids.reverse()
+ markFocus(ids);if(offline)return
+ let sig=JSON.stringify([ids,dir]);if(aimActive&&sig===aimKey)return;aimKey=sig;aimActive=true
+ stage.play({preview:true,ids,dir,start:Date.now()})
+ 
+ }
+ function markFocus(ids){root.querySelectorAll('.unit').forEach(row=>row.classList.toggle('previewed',ids.includes(row.dataset.id)))}
+ function endArrow(close=true){markFocus([]);if(aimActive)stage.stop(close);aimActive=false}
+ const dock=splitView(obr,root,personal,command)
+// Local decisions and room proposals. Only the GM commits them to scene metadata.
+ const dispatch=document.createElement('section')
+ dispatch.className='dispatch'
+ dispatch.innerHTML=`<div class="bar"><button id="declare">声明行动</button><button id="order">行程</button><button id="inbox">提案</button><button id="undoRound">回退</button><button id="bells">音效关</button><button id="scenery">场景</button><button id="hold">组后暂停</button><button id="release" hidden>原骰继续</button><button id="skipFilm">快进本组</button></div><div class="tickets"></div>`
+ root.querySelector('.columns').before(dispatch)
+ let proposals=[],undo=null,hold=false,resume=null,fast=false,remote=false,sounds=[],currentStep=0,totalSteps=0
+ const channel='cn.westmarch/intent3',motifs=['素描','雷霆','余音','烛火','墨迹','蝶翼'],kinds=['交锋','拦截','援护','保护','仪轨','场景'],themes=['常夜','婚礼','聚巢','余烬']
+ const ticketBar=dispatch.querySelector('.tickets')
+ function field(area,label,options,value){
+ let row=document.createElement('label'),sel=document.createElement('select')
+ row.className='formLine';row.append(label,sel);area.append(row)
+ for(let item of options){let [key,name]=Array.isArray(item)?item:[item,item];sel.add(new Option(name,key))}
+ if([...sel.options].some(o=>o.value===value))sel.value=value
+ return sel
+ }
+ function optionList(list){return list.map(u=>[u.id,title(u.id)+' · '+u.id.slice(-4)])}
+ function pairKey(p){return JSON.stringify([p.a.id,p.b.id])}
+ function ordered(){
+ let rank=p=>state.order?.indexOf(pairKey(p))??-1
+ return pairs().sort((a,b)=>(rank(a)<0?Infinity:rank(a))-(rank(b)<0?Infinity:rank(b)))
+ }
+ function describe(u){
+ return [u?.kind,u?.move,u?.motif&&u.motif!=='素描'?u.motif:'',u?.object?'→ '+title(u.object):''].filter(Boolean).join(' · ')
+ }
+ function intentOf(u){
+ let threats=state.units.filter(v=>v.target===u.id&&token(v.id)).map(v=>title(v.id))
+ return [describe(u),threats.length?'指向此人　'+threats.join('、'):''].filter(Boolean).join('\n')
+ }
+ function castArt(ids){
+ return {theme:state.theme||themes[0],arts:ids.map(id=>{
+ let u=unit(id);if(!u?.target||!ids.includes(u.target))return {label:'应对',kind:'应对',motif:'素描'};return {label:(u?.move||u?.kind||'交锋').slice(0,22),motif:u?.motif||'素描',kind:u?.kind||'交锋'}
+ })}
+ }
+ function updateBoard(){
+ let busy=playing||remote
+ for(let id of ['inbox','undoRound'])$(id).hidden=!host
+ $('inbox').textContent='提案 '+proposals.length
+ $('undoRound').disabled=!undo||busy
+ for(let id of ['inbox','declare','order','scenery'])$(id).disabled=busy
+ $('declare').disabled=busy||!state.units.length
+ $('hold').hidden=$('skipFilm').hidden=!playing
+ $('hold').textContent=hold?'继续':'组后暂停'
+ $('skipFilm').disabled=!!resume
+ $('scenery').textContent=state.weather?'病村 · 舞台':state.theme||'场景';paintRole()
+ ticketBar.replaceChildren()
+ if(busy){
+ ticketBar.textContent=(remote?'同步交锋':currentStep+' / '+totalSteps)+'　'+focus.map(title).join('　×　')+(resume?'　· 已暂停':'')
+ return
+ }
+ let list=ordered()
+ $('order').textContent='行程 '+list.length
+ list.forEach((p,i)=>{
+ let text=String(i+1).padStart(2,'0')+'　'+title(p.a.id)+(p.dir==='both'?' ↔ ':p.dir==='a'?' → ':' ← ')+title(p.b.id)
+ let chip=act(text,()=>{inspected=p.dir==='b'?p.b.id:p.a.id;inspect();hintArrow(p.a.id,p.b.id,true)});chip.title=text;ticketBar.append(chip)
+ })
+ if(!list.length)ticketBar.textContent='待发车　·　拖动头像指向对手，或声明行动'
+ }
+ function planOrder(){
+ let list=ordered(),area=box('行程表 · 交锋顺序')
+ function paint(){
+ area.replaceChildren()
+ list.forEach((p,i)=>{
+ let line=document.createElement('div');line.className='formLine'
+ let name=document.createElement('span');name.textContent=(i+1)+'　'+title(p.a.id)+(p.dir==='both'?' ↔ ':p.dir==='a'?' → ':' ← ')+title(p.b.id)
+ line.append(name)
+ if(host)for(let d of [-1,1]){
+ let btn=act(d<0?'上移':'下移',()=>{[list[i],list[i+d]]=[list[i+d],list[i]];paint()})
+ btn.disabled=!list[i+d];line.append(btn)
+ }
+ area.append(line)
+ })
+ if(!list.length)area.textContent='暂无交锋'
+ else if(host)area.append(act('应用顺序',()=>{state.order=list.map(pairKey);$('sheet').close();changed()}))
+ }
+ paint()
+ }
+ function validProposal(p){
+ return !!p&&!!unit(p.actor)&&!!token(p.actor)&&(!p.target||!!token(p.target))&&p.actor!==p.target&&kinds.includes(p.kind)&&motifs.includes(p.motif)&&typeof p.move==='string'&&p.move.length<=96&&typeof p.target==='string'&&typeof p.actor==='string'&&(!['交锋','拦截'].includes(p.kind)||(unit(p.target)&&unit(p.target).side!==unit(p.actor).side))
+ }
+ function accept(p){
+ if(!host||playing||!validProposal(p)){note('行动已失效，请核对角色与目标');return}
+ let u=unit(p.actor),duel=['交锋','拦截'].includes(p.kind)
+ Object.assign(u,{kind:p.kind,motif:p.motif,move:p.move,target:duel?p.target:'',object:duel?'':p.target})
+ inspected=p.actor;chosen='';$('sheet').close();changed()
+ if(!duel)note('已记录声明 · 由主持人裁定，不自动掷骰')
+ }
+ function declare(actor,target){
+ let area=box(host?'声明行动':'提交公开行动'),mine
+ try{mine=localStorage.getItem(key+'/private/'+uid+'/@mine')}catch{}
+ let who=field(area,'行动者',optionList(state.units.filter(u=>token(u.id))),actor||mine||inspected)
+ let type=field(area,'性质',kinds),aim=field(area,'对象',[]),skill=field(area,'秘仪',[]),fx=field(area,'演出',motifs)
+ let move=document.createElement('textarea');move.placeholder='临时行动 · 描述你想做什么';move.maxLength=96
+ let info=document.createElement('p')
+ function targets(pick){
+ let opposed=['交锋','拦截'].includes(type.value)
+ aim.replaceChildren()
+ if(!opposed)aim.add(new Option('不指定对象',''))
+ for(let [id,label] of optionList((opposed?state.units.filter(v=>v.side!==unit(who.value)?.side):items).filter(v=>v.id!==who.value&&token(v.id))))aim.add(new Option(label,id))
+ if([...aim.options].some(o=>o.value===pick))aim.value=pick
+ info.textContent=(opposed?'仅指定对方，顺序由主持人安排。':'记录行动和场景对象，效果由主持人裁定。')+(host?'':'提案会广播到房间，请勿填写秘密。')
+ }
+ function sync(){
+ let u=unit(who.value);if(!u)return
+ type.value=target?'交锋':u.kind||'交锋';fx.value=u.motif||'素描';targets(target||u.target||u.object)
+ skill.replaceChildren(new Option('临时行动',''))
+ for(let name of (u.skill||'').split('\n').map(s=>s.trim()).filter(Boolean))skill.add(new Option(name.slice(0,30),name.slice(0,96)))
+ let draft=drafts.get(u.id)
+ if(draft&&!target){type.value=draft.kind;fx.value=draft.motif;targets(draft.target);move.value=draft.move}
+ else move.value=u.move||''
+ }
+ function remember(){drafts.set(who.value,{move:move.value,kind:type.value,motif:fx.value,target:aim.value});if(!host)paintRole()}
+ who.onchange=()=>{target='';sync()};type.onchange=()=>{targets(aim.value);remember()};skill.onchange=()=>{move.value=skill.value;remember()}
+ move.oninput=aim.onchange=fx.onchange=remember
+ sync();area.append(move,info,act(host?'确认行动':'提交给主持人',async()=>{
+ let p={actor:who.value,target:aim.value,kind:type.value,motif:fx.value,move:move.value.trim()}
+ if(!validProposal(p)){info.textContent='请重新选择行动者与有效目标';return}
+ if(remote||playing){info.textContent='正在结算，请稍后再提交';return}
+ if(host){drafts.delete(p.actor);return accept(p)}
+ if(offline){drafts.delete(p.actor);paintRole();$('sheet').close();note('乘客演示 · 已模拟提交，未发送');return}
+ try{await obr.broadcast.sendMessage(channel,{stamp:saved,proposal:p},{destination:'REMOTE'});drafts.delete(p.actor);paintRole();$('sheet').close();note('已广播提案，等待主持人确认')}catch{info.textContent='提案发送失败，请重试'}
+ }))
+ }
+ if(obr?.broadcast)obr.broadcast.onMessage(channel,({data,connectionId})=>{
+ if(!host||playing||!saved||data?.stamp!==saved||!validProposal(data.proposal))return
+ let {actor,target,kind,motif,move}=data.proposal;proposals=proposals.filter(v=>v.sender!==connectionId||v.actor!==actor);proposals.push({actor,target,kind,motif,move,sender:connectionId,by:String(connectionId).slice(-5)});proposals=proposals.slice(-30);updateBoard()
+ })
+ $('inbox').onclick=()=>{
+ let area=box('待确认 · 公开行动')
+ if(!proposals.length)area.textContent='暂无玩家提案'
+ for(let p of proposals){
+ let line=document.createElement('p');line.textContent='连接 '+p.by+'　'+title(p.actor)+' → '+(p.target?title(p.target):'场景')+'　'+p.kind+' · '+p.move+' · '+p.motif
+ function discard(){proposals=proposals.filter(v=>v!==p);line.remove();updateBoard()}
+ line.append(act('采纳',()=>{discard();accept(p)}),act('略过',discard));area.append(line)
+ }
+ }
+ $('order').onclick=planOrder
+ $('declare').onclick=()=>declare()
+ $('hold').onclick=()=>{if(boothBusy&&resume)return;hold=!hold;if(!hold)resume?.();updateBoard()}
+ $('release').onclick=()=>{if(proceed){review.broken=[-1,-1];proceed();inspect()}}
+ $('skipFilm').onclick=()=>fast=true
+ $('scenery').onclick=()=>{
+ let area=box('场景 · 演出与标记');if(show)area.append('导演台正在演出，收场后恢复这里设置的持续动效。')
+ villageDesk(area,host,state.weather,v=>{
+ revision++;dirty=true;state.weather=v;hideWeather=false;climate();$('sheet').close();updateBoard()
+ if($('live').checked)publish().catch(e=>note(e.message))
+ else note((v?'病村动效已开启':'持续动效已关闭')+' · 发布编队后同步')
+ },()=>{hideWeather=!hideWeather;climate();$('sheet').close();note(hideWeather?'已隐藏本机动效':'已恢复本机动效')})
+ let theme=field(area,'交锋氛围',themes,state.theme)
+ theme.disabled=!host
+ let tip=document.createElement('p');tip.textContent='氛围只影响交锋演出。可把公开说明附着到一枚可见棋子或场景物件。';area.append(tip)
+ if(!host)return
+ area.append(act('应用氛围',()=>{revision++;dirty=true;state.theme=theme.value;$('sheet').close();render();if($('live').checked)publish().catch(e=>note(e.message))}))
+ if(offline)return
+ let pick=field(area,'物件',optionList(items),inspected),memo=document.createElement('textarea')
+ memo.placeholder='公开标记 · 留空移除此物件上的外境标记';memo.maxLength=80
+ let edge=field(area,'范围边缘',[['','仅说明，不画范围'],...optionList(items)],'')
+ let explain=document.createElement('p');explain.textContent='选另一枚可见物件标示半径。圆心跟随物件，半径取写入时的距离。';area.append(explain)
+ area.append(memo,act('写入地图',async()=>{
+ let it=token(pick.value),k=key+'/scene-note'
+ if(!it)return
+ try{
+ let prev=(await obr.scene.items.getItems()).filter(v=>v.metadata?.[k]===it.id&&['CURVE','LABEL'].includes(v.type))
+ let add=[]
+ if(memo.value.trim())add.push(buildLabel().plainText(memo.value.trim()).attachedTo(it.id).position({x:it.position.x,y:it.position.y+124}).fontSize(18).fillColor('#ffdfa2').backgroundColor('#151217').backgroundOpacity(.92).metadata({[k]:it.id}).build())
+ if(add.length&&edge.value){
+ let end=token(edge.value)
+ if(!end||end.id===it.id){tip.textContent='请指定另一枚物件作为范围边缘';return}
+ let radius=Math.hypot(it.position.x-end.position.x,it.position.y-end.position.y)
+ if(!radius||!Number.isFinite(radius)){tip.textContent='圆心和边缘不能重合';return}
+ const points=Array.from({length:64},(_,j)=>({x:radius*Math.cos(j*Math.PI/32),y:radius*Math.sin(j*Math.PI/32)}))
+ add.push(curve().name('外境 · 场景范围').layer('DRAWING').position(it.position).attachedTo(it.id).locked(true).points(points).closed(true).tension(0).strokeColor('#e6ba71').strokeWidth(3).fillColor('#e6ba71').fillOpacity(.09).metadata({[k]:it.id}).build())
+ }
+ if(add.length)await obr.scene.items.addItems(add)
+ if(prev.length)await obr.scene.items.deleteItems(prev.map(v=>v.id))
+ $('sheet').close();note('场景标记已更新')
+ }catch(e){tip.textContent=e.message}
+ }))
+ }
+ $('undoRound').onclick=()=>{
+ let area=box('恢复上一轮前的编排')
+ area.append('这会替换当前编排、公开战报与结果标签。',act('确认恢复',async()=>{
+ if(!host||!undo||playing)return
+ let previous=state;state=structuredClone(undo);climate();$('sheet').close()
+ let published=false;try{await clearPractice();await publish();published=true;await marks(false);undo=null;dock.roll(null);note('已恢复上一轮前的编排')}catch(e){if(!published){state=previous;climate()}note('回退未完成 · '+(e.message||e))}
+ render()
+ }))
+ }
+ $('bells').onclick=()=>{
+ try{audio??=new AudioContext();audio.resume();muted=!muted;$('bells').textContent=muted?'音效关':'音效开';sound(false)}catch{note('音效不可用')}
+ }
+ function cue(start){
+ sounds.forEach(clearTimeout);sounds=[]
+ if(muted)return
+ for(let ms of [185,385,660,1130,1430,1515]){
+ let delay=ms+start-Date.now();if(delay<0)continue
+ sounds.push(setTimeout(()=>{if(!fast)sound(ms===1430||ms===385)},delay))
+ }
+ }
+
+
+ const roles=document.createElement('section')
+ roles.className='roleDesk'
+ roles.innerHTML='<div class="musicBar"><button id="openScore">留声机</button><span data-song></span><button id="localWeather">隐藏舞台</button><button id="directorDesk">导演台</button><button id="workbench">面板设置</button></div><div class="gmCue"><b>场记</b><button id="gmMemo">私密提词</button><span id="roundTag"></span><span id="pendingTag"></span></div><div class="myTicket"><b></b><p></p><button id="pickSelf">选择角色</button><button id="myTurn">我的行动</button><button id="aimAt">对选中单位行动</button></div>'
+ root.querySelector('.columns').before(roles)
+ const music=conductor({obr,host:()=>host,box,act,root,owner:()=>uid})
+ let boothReply="",boothBusy=false,boothMessage='',armed=false,review=null,proceed=null
+ function library(){
+ let prefix=uid,external=[],slots=Object.keys(villagePresets).map((preset,i)=>({name:preset,preset,slot:[0,1,2,2,3][i],bed:[1,2,3,1,3][i],caption:'',actor:'',memo:''}))
+ try{
+ let data=JSON.parse(localStorage.getItem('wm:cue-sheet/'+prefix)||'[]')
+ if(Array.isArray(data)&&data.length)slots=data
+ external=JSON.parse(localStorage.getItem('wm:music-library/'+prefix)||'[]').filter(x=>typeof x.url==='string'&&x.url.startsWith('https://')&&typeof x.title==='string')
+ }catch{}
+ return {slots,external}
+ }
+ function recordKey(l,i){return l.record||JSON.stringify([state.round,i,l.ids,l.pools])}
+ function report(l){
+ let extra=l.ids.map((id,k)=>l.hits?.[k]?title(id)+' '+outcomeText(l.hits[k]):'').filter(Boolean)
+ return [l.summary,...extra].join('　')
+ }
+ function blockRuling(){
+ return playing&&!resume?'请在组后暂停或结算完成时裁定':dirty&&!offline?'请先发布编队，再同步战况':trials.length?'请先清除试掷，再裁定正式交锋':''
+ }
+ function rulingState(){
+ return {busy:boothBusy,playing,block:blockRuling(),pick:inspected,
+ units:state.units.filter(u=>token(u.id)).map(u=>({id:u.id,label:(u.side?'乙':'甲')+' · '+title(u.id)+' · '+u.id.slice(-4),phase:u.phase,condition:u.condition,down:u.down})),
+ logs:state.log.map((l,i)=>({key:recordKey(l,i),ids:l.ids,hits:l.hits,label:'第 '+(i+1)+' 组　'+l.ids.map(title).join(' / '),summary:report(l)}))}
+ }
+ async function adjudicate(b){
+ let u=unit(b.subject),l=state.log.find((v,i)=>recordKey(v,i)===b.record),k=l?.ids.indexOf(b.subject),id=epoch
+ if(!u||!token(b.subject))throw Error('棋子不在场')
+ if(b.op!=='status'&&(!l||k<0))throw Error('请选择正式交锋')
+ if(b.op==='replay'){
+ if(playing||!l.ids.every(token))throw Error('请等待本组结束，并确认双方在场')
+ let e=reviewedRoll(l.pools,l.mods,l.broken)
+ e.labels=l.ids.map(title);endArrow(false)
+ stage.play({...castArt(l.ids),arts:l.arts||castArt(l.ids).arts,ids:l.ids,pools:l.pools,mods:l.mods,broken:l.broken,labels:e.labels,dir:l.dir||'both',hits:l.hits,start:Date.now()})
+ dock.roll(e);return '仅本机回放 · 沿用原骰'
+ }
+ if(blockRuling())throw Error(blockRuling())
+ let before={...u},old=l?.hits
+ if(b.op==='status'){
+ u.phase=b.phase.slice(0,22);u.condition=b.condition.slice(0,56);u.down=!!b.down
+ }else{
+ if(b.damage!==''&&!/^\d+(?:\.\d+)?$/.test(b.damage))throw Error('请填写非负伤害值，或留空表示未定')
+ l.hits=old?old.slice():[null,null]
+ l.hits[k]={damage:b.damage,down:!!b.knock}
+ if(b.knock)u.down=true
+ }
+ let wasDirty=dirty
+ try{await publish()}catch(err){
+ if(id===epoch){for(let field of ['phase','condition','down'])u[field]=before[field];if(l)l.hits=old;dirty=wasDirty;render()}
+ throw err
+ }
+ if(id!==epoch)return ''
+ render()
+ if(state.log.length)$('match').textContent=report(state.log.at(-1))
+ try{await marks(false,id)}catch{return '已保存，地图标签更新失败，请重试'}
+ return offline?'战况已保存在本机':'已同步战况与地图标记'
+ }
+ function boothState(){
+ let {slots,external}=library(),m=music.current()
+ return {ruling:rulingState(),slots:slots.map((s,j)=>({key:String(j),name:s.name,detail:[s.preset,s.effect,s.link?external.find(v=>v.url===s.link)?.title||'曲目已移除':stationCues[s.slot]?.[0]||'无音乐',soundscapes[s.bed],s.actor&&token(s.actor)?title(s.actor):'',s.caption].filter(Boolean).join(' · ')})),
+ songs:[...stationCues.map(([name],i)=>[String(i),name]),...external.map((v,i)=>['web'+i,'外链 · '+v.title])],
+ reply:boothReply,review,arm:armed,pick:inspected,busy:boothBusy,message:boothMessage,paused:m.paused,label:[show?.preset||state.weather?.preset||'常态',m.title,show?.bed?soundscapes[show.bed]:''].filter(Boolean).join(' / ')}
+ }
+ function manualBase(){
+ return {preset:show?.preset||state.weather?.preset||'无动效',layers:show?.layers||state.weather?.layers,bed:show?.bed||0,slot:-1,caption:'',actor:''}
+ }
+ async function command(b){
+ if(!host||root.hidden)return
+ const {op}=b
+ if(op==='arm'){boothReply=b.request;armed=!armed;inspect();return}
+ if(['break','undo','confirm'].includes(op)){
+ if(!review||review.nonce!==b.nonce)return
+ if(op==='break'){
+ let n=Number(b.die);if(!Number.isInteger(n)||n<0||n>5)return
+ let i=Math.floor(n/3);review.broken[i]=review.broken[i]===n%3?-1:n%3
+ }
+ boothReply=b.request;if(op==='undo')review.broken=[-1,-1]
+ if(op==='confirm')proceed?.()
+ inspect();return
+ }
+ if(boothBusy)return
+ let version=epoch
+ boothBusy=true;boothMessage='正在切换…';inspect()
+ try{
+ if(['status','damage','replay'].includes(op)){boothMessage=await adjudicate(b);return}
+ let {slots,external}=library(),s=slots[Number(b.slot)],link=String(b.song).startsWith('web')?external[Number(b.song.slice(3))]:null,base=manualBase()
+ if(op==='edit'){openDirector(Number(b.slot));boothMessage='已打开场次编辑';return}
+ if(op==='mix'){music.open();boothMessage='已打开留声机';return}
+ if(op==='end')await perform(null)
+ else if(op==='fire'){
+ if(!s)throw Error('请重新选择场次')
+ let source=s.link?external.find(x=>x.url===s.link):null
+ if(s.link&&!source)throw Error('该外链已从曲库移除')
+ await perform({effect:s.effect||"",preset:s.preset,layers:s.layers,slot:s.slot,bed:s.bed,caption:s.caption,actor:s.actor,source})
+ }else if(op==='store'){
+ let name='手动 '+(slots.length+1)+' · '+b.preset
+ slots.push({name,effect:b.effect||'',preset:b.preset,layers:b.layers,slot:link?-1:Number(b.song),link:link?.url||'',bed:b.bed,actor:b.actor,caption:b.caption,memo:''})
+ localStorage.setItem('wm:cue-sheet/'+uid,JSON.stringify(slots));boothMessage='已另存　'+name;return
+ }else if(['song','pause','stop'].includes(op)){
+ await music.manual(op,b.song,link)
+ }else{
+ if(op==='scene'){base.preset=b.preset;base.layers=b.layers}
+ else if(op==='clear'){base.preset='无动效';base.layers=[0,0,0,0]}
+ else if(op==='bed'){base.bed=b.bed}
+ else if(op==='intro'){base.caption=b.caption;base.actor=b.actor;if(!base.caption&&!base.actor)throw Error('请选择登场人物或填写字幕')}
+ else if(op==='fx'){base.effect=b.fx;base.onlyEffect=true;base.actor=b.actor}
+ else return
+ await perform(base,true)
+ }
+ boothMessage=offline?'已应用 · 单机':'已发送至当前场景'
+ }catch(e){boothMessage=e.message||'操作失败，请检查连接'}
+ finally{if(version===epoch){boothReply=b.request;boothBusy=false;inspect()}}
+ }
+ function reviewOnce(e){
+ armed=false
+ review={names:focus.map(title),pools:e.pools,broken:[-1,-1],nonce:crypto.randomUUID()}
+ return new Promise(ok=>{
+ $('release').hidden=false;proceed=()=>{$('release').hidden=true;let picked=review.broken.slice();review=null;proceed=null;ok(picked)}
+ inspect();note('等待主持人复核 · 在右栏点骰或直接确认')
+ })
+ }
+
+
+ let layout={},dirty=false,targetPick='',drafts=new Map(),revision=0,pending=new Set()
+ try{layout=JSON.parse(localStorage.getItem('wm:dmLayout')||'{}')||{}}catch{}
+ function own(){
+ let id
+ try{id=localStorage.getItem(key+'/private/'+uid+'/@mine')}catch{}
+ return token(id)&&unit(id)
+ }
+ function paintRole(){
+ root.classList.toggle('passenger',!host)
+ root.classList.toggle('director',host)
+ root.querySelector('.bar b').textContent=host?'外境　/　调度台':'外境　/　乘客席'
+ $('localWeather').hidden=host||!(state.weather||show);$('localWeather').textContent=hideWeather?'恢复动效':'隐藏动效'
+ $('workbench').hidden=$('directorDesk').hidden=!host
+ $('directorDesk').textContent=show?'导演台 · 演出中':'导演台'
+ roles.querySelector('.gmCue').hidden=!host||!!layout.noCue
+ roles.querySelector('.myTicket').hidden=host
+ $('practice').hidden=!host||!!layout.noTrial
+ $('backPair').hidden=!host||!!layout.noLegacy
+ $('order').hidden=!host
+ $('scenery').hidden=!host
+ $('declare').hidden=!host
+ $('myTurn').disabled=remote||playing||!state.units.length
+ $('roundTag').textContent='第 '+((state.round||0)+(playing?0:1))+' 轮 · '+ordered().length+' 组待发'
+ $('pendingTag').textContent=playing?'交锋中':dirty?(offline?'未保存':'未发布'):saved?(offline?'已保存':'已同步'):'待编排'
+ $('pendingTag').classList.toggle('unsent',dirty)
+ $('inbox').classList.toggle('unsent',!!proposals.length)
+ $('openScore').textContent=host?'留声机':'收听设置'
+ if(!host){
+ let u=own()
+ $('aimAt').hidden=!u||!unit(targetPick)||unit(targetPick).side===u.side||remote
+ $('aimAt').textContent=unit(targetPick)?'对 '+title(targetPick)+' 行动':'对选中单位行动'
+ roles.querySelector('.myTicket b').textContent=u?title(u.id):'请选择本次扮演的角色'
+ roles.querySelector('.myTicket p').textContent=u?[u.skill,u.fx,intentOf(u),u.target?'当前目标 · '+title(u.target):''].filter(Boolean).join('\n')||'暂无公开记录':'选定后可查看公开能力和行动意图，私人笔记仅留在本机。'
+ $('myTurn').textContent=u?(drafts.has(u.id)?'继续草稿':'声明我的行动'):'选择角色并行动'
+ $('pickSelf').textContent=u?'切换角色':'选择角色'
+ }
+ root.classList.toggle('denseRows',host&&!!layout.dense)
+ ticketBar.hidden=(!host&&!playing&&!remote)||(host&&!!layout.noRail&&!playing&&!remote)
+ music.status()
+ }
+ $('localWeather').onclick=()=>{hideWeather=!hideWeather;climate();paintRole()}
+ function readShow(meta){
+ if(!meta||!Object.hasOwn(meta,showKey))return
+ let v=meta[showKey]
+ if(v!==null){
+ if(!v||typeof v.id!=='string'||!Number.isFinite(v.start)||typeof v.caption!=='string'||v.caption.length>44||typeof v.actor!=='string'||!Number.isInteger(v.bed)||v.bed<0||v.bed>3||![...Object.keys(villagePresets),'无动效'].includes(v.preset))return
+ if(v.id===show?.id)return
+ show={id:v.id,start:v.start,caption:v.caption,actor:v.actor,name:token(v.actor)?title(v.actor):'',preset:v.preset,bed:v.bed,layers:weatherSpec(v)?.layers,onlyEffect:v.onlyEffect===true,effect:motifs.includes(v.effect)?v.effect:''}
+ }else show=null
+ music.setBed(show?.bed||0);climate();paintRole()
+ }
+ async function perform(data,keep=false){
+ if(!host)throw Error('仅主持人可控制舞台')
+ if(data?.actor&&!token(data.actor))throw Error('登场单位已离场，请重新选择')
+ let id=epoch,v=data?{...data,id:crypto.randomUUID(),start:Date.now()}:null
+ if(v&&!v.layers)delete v.layers;await music.perform(v,keep)
+ if(epoch!==id)throw Error('已切换场景，演出未继续');hideWeather=false;readShow({[showKey]:v});climate()
+ }
+ $('directorDesk').onclick=()=>openDirector(0)
+ function openDirector(initial){if(host)showDesk({initial,owner:uid,actors:optionList(items),title,box,act,field,run:perform,current:()=>show})}
+ $('sheet').addEventListener('close',()=>inspect())
+ $('openScore').onclick=music.open
+ $('aimAt').onclick=()=>{if(own()&&unit(targetPick)&&own().side!==unit(targetPick).side)declare(own().id,targetPick)}
+ $('gmMemo').onclick=()=>{
+ if(!host)return
+ let area=box('主持人提词 · 仅本机'),text=document.createElement('textarea')
+ text.placeholder='场景提示、出场时机、备用对白…';text.dataset.private='true'
+ let k=key+'/private/'+uid+'/director'
+ try{text.value=localStorage.getItem(k)||''}catch{}
+ area.append('同一房间共用此记录。不会发给其他成员。',text,act('保存提词',()=>{try{localStorage.setItem(k,text.value);$('sheet').close()}catch{note('本机存储不可用')}}))
+ }
+ $('workbench').onclick=()=>{
+ if(!host)return
+ let area=box('调度台 · 本机布局')
+ for(let [k,text] of [['dense','紧凑编队'],['noRail','收起行程票'],['noCue','收起场记快捷栏'],['noTrial','隐藏试掷'],['noLegacy','隐藏双人模式']]){
+ let row=document.createElement('label'),input=document.createElement('input');row.className='formLine';input.type='checkbox';input.checked=!!layout[k]
+ input.onchange=()=>{layout[k]=input.checked;try{localStorage.setItem('wm:dmLayout',JSON.stringify(layout))}catch{};paintRole()}
+ row.append(input,text);area.append(row)
+ }
+ }
+ function pickActor(next){
+ let area=box('我的乘客 · 仅作本机选择')
+ for(let u of state.units.filter(u=>token(u.id)))area.append(act(title(u.id)+' · '+u.id.slice(-4),()=>{
+ try{localStorage.setItem(key+'/private/'+uid+'/@mine',u.id)}catch{note('无法保存角色选择')}
+ inspected=u.id;$('sheet').close();render();if(next)declare(u.id)
+ }))
+ if(!area.childElementCount)area.textContent='等待主持人发布编队'
+ }
+ $('pickSelf').onclick=()=>pickActor(false)
+ $('myTurn').onclick=()=>own()?declare(own().id):pickActor(true)
+ window.addEventListener('storage',e=>{if(e.key?.endsWith('/@mine')&&!host)paintRole()})
+ const clearTrial=act('清试掷',()=>clearPractice())
+ $('practice').before(clearTrial);clearTrial.hidden=true
+ function clearPractice(){
+ trials=[];clearTrial.hidden=true;inspect();if(ordered().length)hintArrow(ordered()[0].a.id,ordered()[0].b.id,true)
+ if(!offline)return marks(true,epoch,[]).catch(e=>note(e.message))
+ }
+ function inspect(){
+ let u=unit(inspected)
+ dock.set({host,booth:host?boothState():null,prefix:uid?key+'/private/'+uid+'/':'',choices:state.units.filter(u=>token(u.id)).map(u=>[u.id,title(u.id)+' · '+u.id.slice(-4),[u.skill,u.fx].filter(Boolean).join('\n')]),name:token(inspected)?title(inspected):'',detail:!token(inspected)?'':u?'拼点 '+sign(u.mod)+'　'+(token(u.target)?'→ '+title(u.target):'待命')+'\n'+(intentOf(u)?intentOf(u)+'\n':'')+(u.skill||'未记录公开能力')+'\n效果 · '+(u.fx||'无')+(unitCondition(u)?'\n'+unitCondition(u):''):'尚未编队',log:trials.length?trials.map(l=>"试掷 · "+l.summary):state.log.map(report),match:focus.map(title).join(' / ')})
+ }
+ if(obr)obr.player.onChange(p=>{if(p.role&&host!==(p.role==='GM')){init();return}if(p.selection?.length===1&&token(p.selection[0])){inspected=p.selection[0];if(!host){targetPick=inspected;paintRole()}inspect();hintArrow(inspected,'',true)}})
+ function assignDrag(from,to){
+ if(!from||!to)return
+ if(playing||remote)return
+ if(!host){if(unit(from.dataset.id)?.side===unit(to.dataset.id)?.side)return note('请拖到对方或使用声明行动');return declare(from.dataset.id,to.dataset.id)}
+ let a=unit(from.dataset.id),b=unit(to.dataset.id)
+ if(!a||!b||a.side===b.side){note('请拖到对方的棋子上');return}
+ if(a.kind&&!['拦截','交锋'].includes(a.kind)){a.kind='交锋';a.object='';a.move='';a.motif='素描'}a.target=b.id;inspected=b.id;chosen='';changed();hintArrow(a.id,b.id,true)
+ }
+ bindDrag(root.querySelector('.columns'),'.head','.unit',assignDrag)
+ root.addEventListener('hoverdrop',e=>{let [a,b]=e.detail;if(a&&b&&unit(a)?.side!==unit(b)?.side)hintArrow(a,b)})
+ root.addEventListener('floatdrop',e=>assignDrag(...e.detail.map(id=>[...root.querySelectorAll('.unit')].find(v=>v.dataset.id===id))))
+ function box(name){
+ delete $('sheetBody').dataset.preserveMusic;let d=$('sheet');d.querySelector('h2').textContent=name;$('sheetBody').replaceChildren();if(!d.open)d.showModal();return $('sheetBody')
+ }
+ function photo(it){
+ let tile=document.createElement('span');tile.className='tile'
+ tile.textContent=title(it.id)[0]
+ if(offline){tile.style.backgroundImage='url(portraits.png)';tile.style.backgroundPosition=(it.index%3)*50+'% '+(it.index>2?100:0)+'%';tile.textContent=''}
+ else if(/^https:\/\//.test(it.image?.url)){let pic=new Image();pic.alt='';pic.src=it.image.url;pic.onload=()=>tile.replaceChildren(pic)}
+ return tile
+ }
+ function chooser(){
+ let area=box('棋子编队 · '+items.length+' 枚可选'),draft=new Map(state.units.map(u=>[u.id,u.side]))
+ let tip=document.createElement('p');tip.textContent='拖动头像到甲方、乙方或未编入，也可以点击或用下拉框。'
+ let grid=document.createElement('div');grid.className='roster'
+ let board=document.createElement('div'),zones=document.createElement('div')
+ zones.className='zones'
+ for(let j of [0,-1,1]){let z=document.createElement('div');z.dataset.side=j;z.textContent=['甲方','未编入','乙方'][[0,-1,1].indexOf(j)];z.className='side'+j;zones.append(z)}
+ board.append(zones,grid);area.append(tip,board)
+ bindDrag(board,'.roster button','[data-side]',(from,to)=>{draft.set(from.dataset.id,+to.dataset.side);paint()})
+ function paint(){
+ grid.replaceChildren()
+ for(let it of items){
+ let card=document.createElement('div'),select=document.createElement('select')
+ let side=draft.get(it.id)??-1
+ let face=act(title(it.id),()=>{select.value=side===1?-1:side+1;select.onchange()})
+ face.dataset.id=it.id;face.dataset.caption=title(it.id);face.prepend(photo(it));face.title=it.id
+ for(let i=-1;i<2;i++)select.add(new Option(['未编入','甲方','乙方'][i+1],i,false,i===side))
+ function color(){card.className='side'+side}
+ select.onchange=()=>{side=+select.value;draft.set(it.id,side);color()}
+ color();card.append(face,select);grid.append(card)
+ }
+ }
+ paint()
+ let foot=document.createElement('p')
+ for(let side of [0,1])foot.append(act('将地图选中项编入'+(side?'乙':'甲'),async()=>{
+ let ids=offline?items.filter(i=>+(i.index>=3)===side).map(i=>i.id):await obr.player.getSelection()
+ if(!ids?.length){tip.textContent='地图未选择棋子，可直接点头像。';return}
+ ids.forEach(id=>draft.set(id,side));paint()
+ }))
+ foot.append(act('应用编队',()=>{
+ state.units=items.filter(it=>draft.get(it.id)>=0).map(it=>({...unit(it.id)||{id:it.id,mod:0,fx:'',target:''},side:draft.get(it.id)}))
+ for(let u of state.units)if(!unit(u.target)||u.side===unit(u.target).side)u.target=''
+ chosen='';$('sheet').close();changed()
+ }))
+ area.append(foot)
+ }
+ function detail(u){
+ inspected=u.id;inspect()
+ let body=box(title(u.id)+' · 公开效果'),mod=document.createElement('input'),fx=document.createElement('textarea')
+ mod.type='number';mod.min=-99;mod.max=99;mod.value=u.mod
+ fx.maxLength=160;fx.placeholder='如 潮湿、隐秘、护骰… 仅记录，不自动叠加';fx.value=u.fx
+ mod.disabled=fx.disabled=!host||playing
+ let skill=document.createElement('textarea')
+ skill.placeholder='公开秘仪 · 每行一项，可在声明行动时选用';skill.value=u.skill||'';skill.maxLength=360;skill.disabled=fx.disabled
+ body.append('拼点加值　',mod,skill,fx)
+ if(host&&!playing)body.append(act('应用',()=>{
+ let m=mod.valueAsNumber;if(!Number.isInteger(m)||Math.abs(m)>99){mod.reportValidity();return}
+ u.mod=m;u.skill=skill.value.trim();u.fx=fx.value.trim();$('sheet').close();changed()
+ }))
+ }
+ function personal(which){
+ if(typeof which!=='string')which=''
+ if(!uid){note('未取得玩家身份，个人属性暂不可用');return}
+ let body=box('乘客档案 · 仅本机'),s=document.createElement('select'),memo=document.createElement('textarea')
+ s.add(new Option('个人记录','self'))
+ for(let u of state.units)if(token(u.id))s.add(new Option(title(u.id)+' · '+u.id.slice(-5),u.id))
+ const prefix=key+'/private/'+uid+'/',storage=()=>prefix+s.value
+ let hint=document.createElement('p');hint.textContent='每个棋子可单独记一张自己的属性卡。只写入当前浏览器，不上传，不代表获得该棋子的控制权。'
+ memo.dataset.private='true';memo.placeholder='位格 / 主性相 / 实相 / 秘仪 / 状态…'
+ function load(){try{memo.value=localStorage.getItem(storage())??''}catch{hint.textContent='浏览器禁止本地存储'}}
+ try{let pick=which||localStorage.getItem(prefix+'@mine');if([...s.options].some(o=>o.value===pick))s.value=pick}catch{}
+ s.onchange=load;load()
+ body.append(hint,s,memo,act('保存到本机',()=>{try{if(memo.value)localStorage.setItem(storage(),memo.value);else localStorage.removeItem(storage());localStorage.setItem(prefix+'@mine',s.value);inspect();hint.textContent='已保存 · '+s.selectedOptions[0].text}catch{hint.textContent='未保存，请检查本地存储设置'}}))
+ }
+ function pairs(){
+ let result=[]
+ for(let u of state.units){
+ let v=unit(u.target)
+ if(!v||u.side===v.side||!token(u.id)||!token(v.id))continue
+ if(v.target===u.id&&u.side===1)continue
+ result.push({a:u.side?v:u,b:u.side?u:v,dir:v.target===u.id?'both':u.side?'b':'a'})
+ }
+ return result
+ }
+ function choose(u){
+ inspected=u.id;if(!host){targetPick=u.id;paintRole()}inspect();hintArrow(u.id,'',true);if(!host||playing)return
+ let a=unit(chosen)
+ if(!a||a.side===u.side){chosen=chosen===u.id?'':u.id;render();note(chosen?'已选 '+title(chosen)+'，点对方头像指定目标':'已取消选中');return}
+ if(a.kind&&!['拦截','交锋'].includes(a.kind)){a.kind='交锋';a.object='';a.move='';a.motif='素描'}a.target=u.id;chosen='';changed();hintArrow(a.id,u.id,true)
+ }
+ function render(){
+ $('admin').hidden=!host
+ $('network').textContent=offline?'单机演示':(host?'主持人':'玩家')+' · '+items.length+' 枚棋子'
+ for(let i of [0,1]){
+ let list=$('camp'+i);list.replaceChildren()
+ for(let u of state.units.filter(u=>u.side===i&&token(u.id))){
+ let row=document.createElement('div');row.className='unit side'+i+(chosen===u.id?' pick':'')+(focus.includes(u.id)?' current':'')
+ let f=act('',()=>choose(u));f.className='head';f.prepend(photo(token(u.id)))
+ row.dataset.id=f.dataset.id=u.id;f.dataset.caption=title(u.id);f.title='点击查看或拖到对方指定目标';let info=document.createElement('div'),name=document.createElement('b'),fx=document.createElement('small'),intent=document.createElement('span')
+ name.textContent=title(u.id)+'  '+sign(u.mod)
+ let last=state.log.filter(l=>l.ids.includes(u.id)).at(-1)
+ let result=last?(last.win<0?'平局':last.ids[last.win]===u.id?'胜出':'失败'):''
+ intent.className='targetText';intent.textContent=(token(u.target)?title(u.target):'待命')+(result?'　'+result:'');if(token(u.target))intent.classList.add('aimed')
+ if(result==='失败')intent.style.color='#ff8267'
+ fx.textContent=[unitCondition(u),describe(u),u.fx].filter(Boolean).join('　')||'无公开效果';fx.title=u.fx
+ info.append(name,intent,fx);f.append(info);row.append(f,act('能力',()=>detail(u)))
+ if(host&&(u.target||u.kind)&&!playing)row.append(act('撤',()=>{Object.assign(u,{target:'',kind:'',move:'',motif:'',object:''});changed()}))
+ row.onmouseenter=()=>{if(!playing&&!remote&&!chosen){inspected=u.id;inspect();hintArrow(u.id)}};list.append(row)
+ }
+ if(!list.childElementCount)list.textContent=host?'从「棋子编队」加入角色':'等待主持人编队'
+ }
+ $('admin').querySelectorAll('button,input').forEach(el=>el.disabled=playing)
+ updateBoard()
+ $('practice').disabled=remote||playing||!pairs().length
+ $('settle').disabled=playing||!pairs().length
+ $('backPair').disabled=playing
+ inspect();
+ }
+ function changed(){
+ revision++;dirty=true
+ endArrow(!ordered().length);if(trials.length)clearPractice()
+ state.log=state.log.filter(l=>l.ids.every(unit));state.order=(state.order||[]).filter(k=>pairs().some(p=>pairKey(p)===k));state.stamp='';render();if(ordered().length)hintArrow(ordered()[0].a.id,ordered()[0].b.id,true);note('已指定 '+pairs().length+' 组 · '+($('live').checked?'等待同步':'本机草稿，发布后全桌可见'))
+ if($('live').checked){clearTimeout(timer);timer=setTimeout(()=>publish().catch(err=>note(err.message)),250)}
+ }
+ function publish(cast=null){
+ clearTimeout(timer)
+ let payload=structuredClone({units:state.units,log:state.log,round:state.round,weather:weatherSpec(state.weather),order:state.order||[],theme:state.theme||themes[0],cast,stamp:crypto.randomUUID()}),id=epoch
+ let edit=revision,waiting=pending
+ waiting.add(payload.stamp)
+ sending=sending.catch(()=>{}).then(async()=>{
+ if(id!==epoch)return
+ if(offline)localStorage.setItem(key,JSON.stringify(payload))
+ else{
+ if(!host||await obr.player.getRole()!=='GM')throw Error('仅主持人可以发布')
+ if(new TextEncoder().encode(JSON.stringify(payload)).length>14500)throw Error('战局记录过大，请精简编队或状态')
+ if(id!==epoch)return
+ await obr.scene.setMetadata({[key]:payload})
+ }
+ if(id!==epoch)return
+ saved=payload.stamp
+ if(revision===edit){dirty=false;paintRole()
+ if(!playing)note(offline?'已保存到本机':'已发布 · 场景内共享')}
+ }).catch(e=>{
+ if(id===epoch){dirty=true;paintRole()}
+ throw e
+ }).finally(()=>waiting.delete(payload.stamp))
+ return sending
+ }
+ let animation=0
+ function apply(meta){
+ let x=meta?.[key]
+ if(!x||pending.has(x.stamp)||x.stamp===saved||!Array.isArray(x.units)||!Array.isArray(x.log))return
+ if(playing&&host)return
+ if(playing)playing=false
+ if(!x.units.every(u=>u&&typeof u.id==='string'&&[0,1].includes(u.side)&&Number.isInteger(u.mod)&&Math.abs(u.mod)<=99&&typeof u.target==='string'&&typeof u.fx==='string'))return
+ if(x.order&&!Array.isArray(x.order)||x.units.some(u=>['move','motif','kind','skill','object'].some(k=>u[k]!=null&&typeof u[k]!=='string')))return
+ if(!x.log.every(v=>Array.isArray(v?.ids)&&v.ids.length===2&&[-1,0,1].includes(v.win)&&typeof v.summary==='string'))return
+ if(x.units.some(u=>['phase','condition'].some(k=>u[k]!=null&&typeof u[k]!=='string')||u.down!=null&&typeof u.down!=='boolean'))return
+ if(x.log.some(v=>v.hits!=null&&(!Array.isArray(v.hits)||v.hits.length!==2||v.hits.some(h=>h!=null&&(typeof h.damage!=='string'||typeof h.down!=='boolean')))))return
+ if(trials.length)clearPractice();dirty=false;saved=x.stamp;state=structuredClone(x);climate();chosen='';let run=++animation
+ if(!$('sheetBody').dataset.preserveMusic&&!$('sheetBody').querySelector('[data-private]'))$('sheet').close()
+ remote=false;focus=[];render()
+ if(x.cast&&Math.abs(Date.now()-x.cast.start)>=2300)endArrow();if(!x.cast){if(!x.log.length&&ordered().length)hintArrow(ordered()[0].a.id,ordered()[0].b.id);else{endArrow();stage.stop(!x.log.length||!pairs().length)}}
+ if(!host&&x.cast&&Math.abs(Date.now()-x.cast.start)<2300&&Array.isArray(x.cast.ids)&&x.cast.ids.length===2&&x.cast.ids.every(id=>token(id))){
+ try{
+ let roll=reviewedRoll(x.cast.pools,x.cast.mods,x.cast.broken)
+ endArrow(false);remote=true;focus=x.cast.ids;render();cue(x.cast.start);setTimeout(()=>{if(run===animation&&remote){remote=false;focus=[];stage.stop();render();note('等待主持人同步结果')}},4600);$('match').textContent=focus.map(title).join('　↔　')
+ note('主持人正在结算 · 同步骰面')
+ roll.labels=focus.map(title);stage.play({...x.cast,arts:castArt(focus).arts,theme:state.theme,labels:roll.labels});dock.roll(roll,Math.max(0,Date.now()-x.cast.start));runTray(ctx,roll,()=>run===animation,Math.max(0,Math.min(1700,Date.now()-x.cast.start)))
+ return
+ }catch{}
+ }
+ if(x.log.length){
+ let last=x.log.at(-1)
+ $('match').textContent=report(last)
+ try{let ev=reviewedRoll(last.pools,last.mods,last.broken);ev.labels=last.ids.map(title);dock.roll(ev,2200);paintTray(ctx,ev,2200)}catch{}
+ }else{$('match').textContent='';dock.roll(null);paintTray(ctx,null,0)}
+ note(x.log.length?'第 '+x.round+' 轮 · '+x.log.length+' 组已结算，点战报查看':'已读取场景编队')
+ }
+ async function marks(clear,id=epoch,practice=null){
+ if(offline)return
+ if(!practice&&await obr.player.getRole()!=='GM')throw Error('需要主持人权限')
+ let api=practice?obr.scene.local:obr.scene.items,all=await obr.scene.items.getItems()
+ if(id!==epoch)return
+ let prev=(practice?await api.getItems():all).filter(x=>x.type==='LABEL'&&x.metadata?.[marker]===true).map(x=>x.id)
+ let labels=[]
+ if(!clear)for(let u of state.units){
+ let actor=all.find(x=>x.id===u.id&&visible(x))
+ if(!actor)continue
+ let rows=(practice||state.log).filter(l=>l.ids.includes(u.id)).map(l=>{
+ let k=l.ids.indexOf(u.id),out=l.win<0?'平局':k===l.win?'胜出':'失败',v=all.find(x=>x.id===l.ids[1-k]&&visible(x))
+ if(!v)return ''
+ 
+ let dice=l.pools?.[k]?.map((n,j)=>l.broken?.[k]===j?'×'+n:n).join(' ')
+ return [out+' '+l.tot[k]+' ∶ '+l.tot[1-k]+' 对 '+title(v.id).slice(0,8),dice?'['+dice+'] '+sign(l.mods[k]):'',outcomeText(l.hits?.[k])].filter(Boolean).join('　')
+ }).filter(Boolean)
+ if(!practice&&unitCondition(u))rows.push(unitCondition(u))
+ if(rows.length)labels.push(buildLabel().plainText((practice?'试掷 · ':'')+rows.join('\n')).attachedTo(u.id).position({x:actor.position.x,y:actor.position.y+(practice?84:-84)}).fontSize(19).fillColor(u.down||rows.some(x=>x.startsWith('失败'))?'#ff846c':'#ffe0a0').backgroundColor('#130f0b').backgroundOpacity(.95).metadata({[marker]:true}).build())
+ }
+ if(labels.length)await api.addItems(labels)
+ if(id===epoch&&prev.length)await api.deleteItems(prev)
+ }
+ async function play(write){
+ if(playing||write&&!host||boothBusy)return
+ let queue=ordered(),id=epoch
+ if(!queue.length)return
+ endArrow(false);hold=fast=false;currentStep=0;totalSteps=queue.length;playing=true;chosen='';clearTimeout(timer);const run=++animation
+ let log=[]
+ try{
+ if(trials.length)await clearPractice()
+ if(write){undo=structuredClone(state);state.log=[];state.round=(state.round||0)+1}
+ for(let {a,b,dir} of queue){
+ if(id!==epoch)return
+ if(!token(a.id)||!token(b.id))continue
+ let e=trayRoll();e=resolve({...e,mods:[a.mod,b.mod]})
+ fast=false;currentStep++;focus=[a.id,b.id];render()
+ if(armed){let picked=await reviewOnce(e);if(id!==epoch||run!==animation)return;e=reviewedRoll(e.pools,e.mods,picked)}
+ $('match').textContent=title(a.id)+'　'+(dir==='both'?'↔':dir==='a'?'→':'←')+'　'+title(b.id)
+ note((write?'正式':'试掷')+'　'+(log.length+1)+' / '+queue.length)
+ await stage.open()
+ if(id!==epoch||run!==animation)return
+ let cast={...castArt(focus),ids:focus.slice(),mods:e.mods,pools:e.pools,broken:e.broken||[-1,-1],dir,start:Date.now()}
+ if(write&&!offline)await publish(cast)
+ if(id!==epoch||run!==animation)return
+ cue(Date.now());stage.play({...cast,labels:focus.map(title),start:Date.now()})
+ e.labels=focus.map(title);dock.roll(e);if(!await runTray(ctx,e,()=>epoch===id&&run===animation&&!fast)){if(epoch!==id||run!==animation)return;dock.roll(e,2200);paintTray(ctx,e,2200)}
+ stage.stop(false)
+ if(!token(a.id)||!token(b.id))continue
+ let summary=focus.map((i,k)=>title(i)+(unit(i)?.target===focus[1-k]&&unit(i)?.move?'〈'+unit(i).move.slice(0,24)+'〉':'')+' ['+e.pools[k].map((v,j)=>e.broken?.[k]===j?'×'+v:v).join(' ')+'] '+equation(e,k,2000)).join('　/　')+'　'+(e.win<0?'平局':title(focus[1-e.win])+' 失败')
+ log.push({record:crypto.randomUUID(),dir,arts:cast.arts,ids:focus.slice(),win:e.win,tot:e.tot,summary,mods:e.mods,pools:e.pools,broken:e.broken||[-1,-1]})
+ if(write){
+ state.log=log
+ if(a.target===b.id){a.target='';a.kind='';a.move='';a.motif=''}
+ if(b.target===a.id){b.target='';b.kind='';b.move='';b.motif=''}
+ render()
+ await publish();await marks(false,id)
+ }else{trials=log;clearTrial.hidden=false;inspect();await marks(false,id,trials)}
+ if(id!==epoch)return
+ $('match').textContent=summary
+ if(hold&&currentStep<totalSteps){await new Promise(ok=>{resume=ok;updateBoard();inspect()});resume=null;if(run!==animation)return}
+ }
+ note(write?'结算完成 · '+log.length+' 组'+(offline?' · 单机':' · 已标记地图'):'试掷完成 · 未发布')
+ }catch(err){note('结算中断 · '+err.message)}
+ finally{if(run===animation){stage.stop();playing=false;hold=false;resume=null;focus=[];render()}}
+ }
+ function visible(it){return it.type==='IMAGE'&&it.visible!==false&&!['MAP','FOG'].includes(it.layer)}
+ function sceneItems(all){
+ items=all.filter(visible);render()
+ }
+ async function init(){
+ targetPick='';drafts.clear();revision=0;pending=new Set();dirty=false;proceed?.();armed=false;boothBusy=false;boothMessage='';show=null;music.reset();let id=++epoch;animation++;aimActive=false;stage.climate(null);resume?.();resume=null;proposals=[];undo=null;sounds.forEach(clearTimeout);sounds=[];remote=hold=fast=false;stage.stop();clearTimeout(timer);unsub?.();unsub=null
+ playing=false;saved='';chosen='';state={units:[],log:[],round:0};items=[];uid='';host=offline;focus=[];$('live').checked=false
+ trials=[];clearTrial.hidden=true;inspected='';dock.roll(null);$('sheet').close();render();paintTray(ctx,null,0)
+ try{
+ if(offline){
+ host=!passengerDemo;uid=host?'demo':'demo-player';items=people.map((p,index)=>({id:'demo'+index,index,name:p.name,position:p}))
+ state.units=items.map((p,i)=>({id:p.id,mod:people[i].mod,side:+(i>=3),target:'demo'+(i+3)%6,fx:'',motif:motifs[[1,2,3,4,5,0][i]],move:['持握雷霆','余音','','','',''][i]}))
+ render();note(host?'独立演示 · 点击头像换目标，试掷不改记录':'乘客演示 · 选择自己的角色后声明行动')
+ try{apply({[key]:JSON.parse(localStorage.getItem(key))})}catch{}
+ return
+ }
+ if(!await obr.scene.isReady()){note('等待场景');return}
+ let [role,all,pid,m]=await Promise.all([obr.player.getRole(),obr.scene.items.getItems(),obr.player.getId(),obr.scene.getMetadata()])
+ if(id!==epoch)return
+ host=role==='GM';if(pid&&obr.room.id)uid=obr.room.id+'/'+pid
+ try{let stale=(await obr.scene.local.getItems()).filter(x=>x.type==='CURVE'&&x.metadata?.[tag]===true)
+ if(stale.length)await obr.scene.local.deleteItems(stale.map(x=>x.id))}catch{}
+ if(id!==epoch)return
+ sceneItems(all);note(host?'先点棋子编队，再点己方和目标头像':'等待主持人发布编队')
+ music.receive(m);readShow(m);apply(m)
+ unsub=obr.scene.onMetadataChange(meta=>{if(epoch===id){music.receive(meta);readShow(meta);apply(meta)}})
+ }catch(e){note('场景读取失败 · '+e.message)}
+ }
+ $('assign').onclick=chooser;$('mine').onclick=personal
+ $('saveTeam').onclick=()=>publish().catch(e=>note(e.message))
+ $('live').onchange=()=>{clearTimeout(timer);if($('live').checked)publish().catch(e=>note(e.message))}
+ $('lines').onclick=()=>{preview=!preview;$('lines').textContent=preview?'隐藏箭头':'显示箭头';if(!preview)endArrow();else hintArrow(ordered().find(p=>p.a.id===inspected||p.b.id===inspected)?inspected:ordered()[0]?.a.id);}
+ $('practice').onclick=()=>play(false);$('settle').onclick=()=>play(true)
+ $('removeMarks').onclick=()=>marks(true).then(()=>note('已清除群战标签')).catch(e=>note(e.message))
+ $('recap').onclick=()=>{
+ let area=box('最近一轮 · 公开结果')
+ for(let l of state.log){let row=document.createElement('p');row.textContent=report(l);area.append(row)}
+ if(!state.log.length){area.textContent='暂无结算';return}
+ let msg=['【外境 · 第 '+state.round+' 轮】',...state.log.map((l,j)=>(j+1)+'. '+report(l))].join('\n')
+ let copy=act('复制 QQ 战报',async()=>{
+ try{await navigator.clipboard.writeText(msg);copy.textContent='已复制，可粘贴到 QQ'}
+ catch{let field=document.createElement('textarea');field.readOnly=true;field.value=msg;area.append(field);field.select();copy.textContent='请按 Ctrl+C 复制';copy.disabled=true}
+ })
+ area.append(copy)
+ }
+ if(offline){$('removeMarks').hidden=true;$('saveTeam').textContent='本机保存';$('settle').textContent='本机结算';$('live').parentNode.hidden=true;$('lines').hidden=true}
+ else{
+ obr.scene.items.onChange(sceneItems);obr.scene.onReadyChange(init)
+ 
+ }
+ $('backPair').textContent=offline?'返回轮战':'双人模式'
+ $('backPair').onclick=()=>{root.hidden=true;stage.climate(null);stage.stop();legacy.hidden=false}
+ let go=act('群战',()=>{if(offline)seek(t,false);legacy.hidden=true;root.hidden=false;climate();render()})
+ ;(offline?document.querySelector('.tools'):legacy.querySelector('.top')).append(go)
+ legacy.hidden=true;init()
+}
+
+
+
+
+
+'use strict'
+const KEY='cn.westmarch.clash/board'
+function attachRoom(OBR,buildLabel){
+ let seen='',unsub,epoch=0
+ const button=$('obr')
+ button.hidden=false
+ async function gm(){if(await OBR.player.getRole()!=='GM')throw Error('仅主持人可以同步编排')}
+ function receive(meta){
+ let data=meta[KEY]
+ if(!data||data.stamp===seen)return
+ try{
+ restore(data.state);seen=data.stamp;if($('binding')&&!$('binding').hidden){$('binding').hidden=true;document.querySelector('main').hidden=false}
+ if(data.start){let elapsed=Math.max(0,Date.now()-data.start);$('speed').value='1';seek(elapsed,true)}
+ closePanel();message('已读取房间战图')
+ }catch(e){message('房间数据不兼容')}
+ }
+ async function watch(){
+ let id=++epoch
+ unsub?.();unsub=null;seen=''
+ if(!await OBR.scene.isReady()||id!==epoch){message('等待场景');return}
+ unsub=OBR.scene.onMetadataChange(receive)
+ let m=await OBR.scene.getMetadata()
+ if(id===epoch)receive(m)
+ }
+ async function pull(){
+ await gm()
+ let sel=await OBR.player.getSelection()||[]
+ let tokens=(await OBR.scene.items.getItems()).filter(it=>it.type==='IMAGE'&&it.layer==='CHARACTER'&&it.visible&&(!sel.length||sel.includes(it.id)))
+ if(tokens.length!==6)throw Error('请在地图上选择六枚可见的角色棋子')
+ // Left and right groups are mapped independently, top to bottom.
+ tokens.sort((a,b)=>a.position.x-b.position.x)
+ tokens=[0,3].flatMap(k=>tokens.slice(k,k+3).sort((a,b)=>a.position.y-b.position.y))
+ let xs=tokens.map(it=>it.position.x),ys=tokens.map(it=>it.position.y)
+ let fit=(v,arr,size,pad)=>Math.min(...arr)===Math.max(...arr)?size/2:pad+(v-Math.min(...arr))*(size-2*pad)/(Math.max(...arr)-Math.min(...arr))
+ let used=new Set()
+ let updated=tokens.map((it,i)=>{
+ let idx=people.findIndex(p=>p.token===it.id)
+ if(idx<0||Math.floor(idx/3)!==Math.floor(i/3))idx=i
+ used.add(idx)
+ let p=people[idx],src=it.image.url
+ if(!/^https:\/\//.test(src))src=''
+ return {...p,name:(it.text?.plainText||it.name||p.name).trim().slice(0,8),src,token:it.id,x:fit(xs[i],xs,W,132),y:fit(ys[i],ys,B,100)}
+ })
+ if(used.size!==6)throw Error('棋子与已绑定席位冲突，请重新打开白板后导入')
+ let mapping=updated.map(p=>people.findIndex(x=>x.token===p.token))
+ if(mapping.every((idx,i)=>idx>=0&&Math.floor(idx/3)===Math.floor(i/3)))updated=mapping.map((_,i)=>updated[mapping.indexOf(i)])
+ people=updated;home();loadEvents(events.map(e=>({...e,mods:e.ids.map(id=>people[id].mod)})))
+ message('已导入六枚棋子 · 请核对阵营和加值');closePanel()
+ }
+ async function markers(clear){
+ await gm()
+ const all=await OBR.scene.items.getItems(),tag=KEY+'/marker'
+ const prior=all.filter(it=>it.type==='LABEL'&&it.metadata?.[tag]===true).map(it=>it.id)
+ if(clear){
+ if(prior.length)await OBR.scene.items.deleteItems(prior)
+ message('已清除轮战标签');closePanel();return
+ }
+ const done=events.filter((_,j)=>t>=j*D+H)
+ if(!done.length)throw Error('请至少结算一场再标记')
+ const labels=people.flatMap((p,id)=>{
+ let e=done.findLast(ev=>ev.ids.includes(id))
+ if(!e)return []
+ let token=all.find(it=>it.id===p.token&&it.visible&&it.layer==='CHARACTER')
+ if(!token)throw Error('请先从当前场景读取六枚棋子，确认棋子可见')
+ let k=e.ids.indexOf(id),state=e.win<0?'平局':e.win===k?'胜出':'打断'
+ let label=buildLabel().plainText(equation(e,k,H)+'  '+state)
+ .position({x:token.position.x,y:token.position.y+76}).attachedTo(token.id)
+ .fontSize(20).fillColor(C[k]).backgroundColor('#17110e').backgroundOpacity(.94)
+ .metadata({[tag]:true}).build()
+ return [label]
+ })
+ await OBR.scene.items.addItems(labels)
+ if(prior.length)await OBR.scene.items.deleteItems(prior)
+ message('已在棋子旁标记最近一次结果');closePanel()
+ }
+ async function publish(){
+ await gm()
+ let state=structuredClone(snapshot())
+ if(state.people.some(p=>p.src.startsWith('data:'))||state.paper.startsWith('data:'))throw Error('本地图片只用于单机存档。房间请使用默认底图和默认或平台头像')
+ state.t=0
+ let payload={state,stamp:crypto.randomUUID(),start:Date.now()}
+ if(new TextEncoder().encode(JSON.stringify(payload)).length>14500)throw Error('轨迹过长，请撤去部分标绘')
+ seen=payload.stamp
+ await OBR.scene.setMetadata({[KEY]:payload})
+ seen='';receive({[KEY]:payload})
+ }
+ button.onclick=async()=>{
+ try{
+ if(!await OBR.scene.isReady())throw Error('请先打开 Owlbear 场景')
+ let host=await OBR.player.getRole()==='GM'
+ panel('Owlbear Rodeo','<p>房间中的扩展窗口共享同一套战图。同步会替换当前编排，并向全房间公开全部骰面。手动暂停和回看只影响自己。</p>'+(host?'<p>选六枚可见角色，按左右各三枚分队，各队从上到下对应席位。导入只读取棋子，不会移动原图。</p><button id="pull">读取所选棋子</button><button id="push" class="primary">发布并开战</button>':'')+'<button id="fetch">读取房间进度</button>')
+ let guard=fn=>()=>fn().catch(e=>alert(e.message))
+ if(host){
+ $('pull').onclick=guard(pull);$('push').onclick=guard(publish)
+ if(buildLabel){
+ let p=document.createElement('p');p.textContent='以下操作会更新原地图上所有人可见的轮战标签。只替换本扩展创建的标签。';$('content').append(p)
+ for(let clear of [false,true]){
+ let b=document.createElement('button');b.textContent=clear?'清除轮战标签':'标记已结算结果';b.onclick=guard(()=>markers(clear));$('content').append(b)
+ }
+ }
+ }
+ $('fetch').onclick=guard(async()=>{let m=await OBR.scene.getMetadata();if(!m[KEY])throw Error('主持人尚未发布');seen='';receive(m)})
+ }catch(e){message(e.message)}
+ }
+ OBR.scene.onReadyChange(()=>watch().catch(e=>message(e.message)))
+ watch().catch(e=>message(e.message))
+}
+function previewMap(obr,curve,root,bound){
+ const tag='cn.westmarch.clash/preview-v1',local=obr.scene.local
+ const box=document.createElement('div')
+ box.id='aim'
+ box.innerHTML=`<button id="preview" aria-pressed="false">地图预览</button>
+ <select id="aimDir" aria-label="箭头方向"><option value="both">双向拼点</option><option value="a">甲 → 乙</option><option value="b">乙 → 甲</option></select>
+ <label>弧度 <input type="range" min="-100" max="100" step="2" value="32" id="bend"></label>
+ <button id="straight">拉直</button><button id="small">收窄面板</button><span id="aimNote" role="status">仅自己可见</span>`
+ $('sides').after(box)
+ const note=s=>$('aimNote').textContent=s
+ let on=false,compact=false,dirty=false,running=false,version=0,old=null,serial=''
+ function parts(a,b){
+ let dx=b.x-a.x,dy=b.y-a.y,d=Math.hypot(dx,dy)
+ if(d<1)return []
+ let h=Number($('bend').value)/100*Math.min(680,Math.max(190,d))
+ let at=u=>({x:a.x+dx*u+dy/d*h*4*u*(1-u),y:a.y+dy*u-dx/d*h*4*u*(1-u)})
+ let mode=$('aimDir').value,paths=[]
+ let cut=Math.min(.23,54/Math.hypot(d,4*h))
+ function branch(u,v,color){
+ let points=Array.from({length:29},(_,i)=>at(u+(v-u)*i/28))
+ let end=at(v),prev=at(v-(v-u)/50),r=Math.atan2(end.y-prev.y,end.x-prev.x)
+ let size=Math.min(30,Math.max(8,Math.hypot(d,h)*.092))
+ let wing=j=>({x:end.x-size*Math.cos(r+j*.45),y:end.y-size*Math.sin(r+j*.45)})
+ paths.push({points,color,width:5},{points:[wing(-1),end,wing(1)],color,width:7})
+ }
+ if(mode==='both'){branch(cut,.48,'#ffbf49');branch(1-cut,.52,'#ff6445')}
+ else if(mode==='a')branch(cut,1-cut,'#ffbf49')
+ else branch(1-cut,cut,'#ff6445')
+ return [true,false].flatMap(shadow=>paths.map(({points,color,width})=>curve().name('外境 · 本地指向').layer('POINTER').locked(true).metadata({[tag]:true}).points(points).tension(0).closed(false).fillOpacity(0).strokeWidth(width+(shadow?4:0)).strokeColor(shadow?'#190f08':color).strokeOpacity(shadow?.9:1).build()))
+ }
+ async function sync(){
+ let v=version
+ if(!old){
+ if(!await obr.scene.isReady())return
+ const list=await local.getItems()
+ if(v!==version)return
+ old=list.filter(it=>it.type==='CURVE'&&it.metadata?.[tag]===true)
+ }
+ let pair=bound(),ok=on&&pair.every(Boolean)&&pair[0].id!==pair[1].id&&!root.hidden
+ let signature=ok?JSON.stringify([pair.map(p=>[p.id,p.position]),$('aimDir').value,$('bend').value]):'-'
+ if(serial===signature)return
+ let next=ok?parts(pair[0].position,pair[1].position):[]
+ if(old.length!==next.length){
+ if(old.length)await local.deleteItems(old.map(it=>it.id))
+ if(v!==version)return
+ old=[]
+ if(next.length)await local.addItems(next)
+ }else if(next.length){
+ next.forEach((item,k)=>item.id=old[k].id)
+ await local.updateItems(old,items=>{items.forEach((it,k)=>{it.points=next[k].points;it.style=next[k].style})})
+ }
+ if(v!==version)return
+ old=next;serial=signature
+ note(!on?'仅自己可见':!ok?'请选择两枚棋子':!next.length?'棋子重叠，请移开一枚':'地图预览中 · 仅自己可见')
+ }
+ async function update(){
+ dirty=true;if(running)return
+ running=true
+ try{while(dirty){dirty=false;await sync()}}
+ catch(e){old=null;serial='';note('预览失败 · '+(e.message||String(e)))}
+ finally{running=false}
+ }
+ function toggle(v){
+ on=v;$('preview').classList.toggle('active',on);$('preview').setAttribute('aria-pressed',String(on));$('preview').textContent=on?'关闭预览':'地图预览';serial='';update()
+ }
+ $('preview').onclick=()=>toggle(!on)
+ $('straight').onclick=()=>{$('bend').value=0;update()}
+ $('bend').oninput=$('aimDir').onchange=update
+ $('small').onclick=async()=>{
+ compact=!compact;root.classList.toggle('narrow',compact);$('small').textContent=compact?'展开面板':'收窄面板'
+ try{await obr.action.setWidth(compact?420:1050);await obr.action.setHeight(compact?465:680)}catch{note('当前窗口不支持自动调整大小')}
+ }
+ obr.scene.onReadyChange(ready=>{version++;old=null;serial='';if(ready)toggle(false)})
+ new MutationObserver(()=>{if(root.hidden){toggle(false);if(compact)$('small').click()}}).observe(root,{attributes:true,attributeFilter:['hidden']})
+ window.addEventListener('pagehide',()=>{if(old?.length)local.deleteItems(old.map(it=>it.id)).catch(()=>{})})
+ update()
+ return update
+}
+function startMap(obr,buildLabel,curve){
+ const root=$('binding'), key='cn.westmarch.clash/pair-v1'
+ root.innerHTML=`<div class="top"><b>外 境　 /　地图拼点</b><button id="refresh">重新读取</button><button id="six">三对三轮战</button></div>
+ <p id="count">等待读取场景…</p>
+ <div id="sides"></div><canvas id="duel" width="1800" height="460"></canvas>
+ <p id="report" role="status"></p><div class="top"><button id="fight" class="primary" disabled>拼点并标记到地图</button><button id="retry">本地试掷</button><button id="erase">清除本扩展的双人标签</button></div>
+ <p>选中两枚地图棋子后打开扩展，或直接从上方列表选择。以棋子 ID 绑定，拖动后标签随行。正式拼点将向房间写入公开结果，不更改原棋子。</p>`
+ const ids=[0,1],ctx=$('duel').getContext('2d')
+ for(let i of ids){
+ let d=document.createElement('section')
+ d.innerHTML='<img hidden alt=""><div><b>'+['甲方','乙方'][i]+'</b>　<span></span><br><select aria-label="棋子"></select><br>加值 <input aria-label="加值" type="number" min="-99" max="99" value="0"></div>'
+ $('sides').append(d)
+ }
+ const cards=[...$('sides').children],sels=cards.map(s=>s.querySelector('select')),mods=cards.map(s=>s.querySelector('input'))
+ let tokens=[],host=false,busy=false,gen=0,lastSel='',useSelection=true
+ const say=s=>$('report').textContent=s
+ const valid=it=>it.type==='IMAGE'&&it.visible!==false&&it.layer!=='MAP'&&it.layer!=='FOG'
+ const name=it=>it.text?.plainText?.trim()||it.name||'未命名'
+ const bound=()=>sels.map(s=>tokens.find(v=>v.id===s.value))
+ const redraw=previewMap(obr,curve,root,bound)
+ function show(){
+ redraw()
+ let pair=bound(),ok=pair.every(Boolean)&&pair[0].id!==pair[1].id
+ $('fight').disabled=!host||!ok||busy;$('erase').disabled=!host||busy;$('retry').disabled=!ok||busy
+ $('six').disabled=busy
+ for(let i of ids){
+ let it=pair[i],pic=cards[i].querySelector('img')
+ cards[i].querySelector('span').textContent=it?'已绑定 · '+it.id.slice(-6):'未选择'
+ let url=it?.image?.url
+ if(url&&/^https:\/\//.test(url)){if(pic.getAttribute('src')!==url)pic.src=url;pic.hidden=false;pic.onerror=()=>pic.hidden=true}else pic.hidden=true
+ sels[i].disabled=mods[i].disabled=busy
+ }
+ }
+ function reset(){ctx.clearRect(0,0,1800,330);say('请选择两枚不同棋子。金色与红色表示本次对阵的两方。')}
+ for(let i of ids){
+ sels[i].onchange=()=>{useSelection=false;mods[i].value=0;reset();show()}
+ mods[i].oninput=()=>reset()
+ }
+ async function read(force=false){
+ if(busy)return
+ const version=++gen
+ try{
+ if(!await obr.scene.isReady()){tokens=[];show();$('count').textContent='尚未打开场景';return}
+ const [all,sel,role]=await Promise.all([obr.scene.items.getItems(),obr.player.getSelection(),obr.player.getRole()])
+ if(busy||gen!==version)return
+ host=role==='GM'
+ let before=sels.map(s=>s.value)
+ tokens=all.filter(valid).sort((a,b)=>a.position.x-b.position.x)
+ let selected=tokens.filter(it=>sel?.includes(it.id))
+ let sig=selected.map(it=>it.id).sort().join('|')
+ if(force||sig!==lastSel&&selected.length===2)useSelection=true
+ lastSel=sig
+ let pair=useSelection&&selected.length===2?selected.map(it=>it.id):before
+ if(!force&&pair.every(x=>before.includes(x)))pair=before
+ if(tokens.length===2&&!pair.some(Boolean))pair=tokens.map(it=>it.id)
+ for(let i of ids){
+ let s=sels[i];s.replaceChildren(new Option('选择地图棋子',''))
+ for(let it of tokens)s.add(new Option(name(it).slice(0,24)+' · '+it.id.slice(-6),it.id))
+ s.value=pair[i]||''
+ if(before[i]!==s.value){mods[i].value=0;reset()}
+ }
+ $('count').textContent='已连接 Owlbear　 /　'+(host?'主持人':'玩家 · 仅本地试掷')+'　 /　可用棋子 '+tokens.length+'　 /　选中 '+selected.length
+ show()
+ }catch(err){tokens=[];show();say('读取场景失败：'+err.message)}
+ }
+ function paint(e,age){
+ ctx.setTransform(2,0,0,2,0,0);ctx.fillStyle='#110e0b';ctx.fillRect(0,0,900,165)
+ for(let i of ids){
+ let X=i?675:225,loss=e.win===1-i&&age>=1480
+ for(let k=0;k<3;k++){
+ let x=X+(k-1)*88;ctx.save()
+ if(loss){
+ ctx.translate(x,57);ctx.scale(.84,.84)
+ shatter(0,0,e.pools[i][k],i,clamp((age-1480)/400))
+ }else{
+ if(age>=600&&!e.keep[i].includes(k))ctx.globalAlpha=.35
+ die(x,57,59,e.pools[i][k],i,(1-clamp(age/(450+65*k)))**2)
+ if(age>=600&&e.keep[i].includes(k)){ctx.strokeStyle=C[i];ctx.lineWidth=2;ctx.strokeRect(x-35,22,70,70)}
+ }
+ ctx.restore()
+ }
+ text(equation(e,i,age),X,128,24,C[i])
+ }
+ text(age<1480?'VS':(['>','<'][e.win]||'='),450,74,36,gold)
+ }
+ async function clear(){
+ let all=await obr.scene.items.getItems()
+ let old=all.filter(it=>it.type==='LABEL'&&it.metadata?.[key]===true).map(it=>it.id)
+ if(old.length)await obr.scene.items.deleteItems(old)
+ say('已清除 '+old.length+' 枚双人拼点标签')
+ }
+ async function fight(write){
+ if(busy)return
+ let pair=bound(),m=mods.map(s=>s.valueAsNumber)
+ if(!pair.every(Boolean)||pair[0].id===pair[1].id)return
+ if(m.some(v=>!Number.isInteger(v)||Math.abs(v)>99)){say('加值应为 −99 至 99 的整数');return}
+ busy=true;show()
+ try{
+ let e=resolve({ids:[0,3],mods:m,pools:ids.map(()=>ids.concat(2).map(()=>1+Math.floor(Math.random()*6)))})
+ say(pair.map(name).join('　VS　'))
+ await runTray(ctx,e)
+ let result=e.win<0?'平局 · 双方保留':name(pair[e.win])+' 胜出，'+name(pair[1-e.win])+' 行动打断'
+ say(result+'　·　本地结果')
+ if($('preview').getAttribute('aria-pressed')==='true')$('preview').click()
+ if(!write)return
+ if(await obr.player.getRole()!=='GM')throw Error('只有主持人可以写入')
+ let all=await obr.scene.items.getItems()
+ let labels=pair.map((p,i)=>{
+ let token=all.find(v=>v.id===p.id&&valid(v))
+ if(!token)throw Error('棋子已移除或隐藏')
+ let state=e.win===-1?'平局':e.win===i?'胜出':'打断'
+ return buildLabel().plainText(equation(e,i,2000)+'  '+state)
+ .position({x:token.position.x,y:token.position.y-78}).attachedTo(token.id)
+ .fontSize(20).fillColor(C[i]).backgroundColor('#17110e').backgroundOpacity(.94)
+ .metadata({[key]:true}).build()
+ })
+ let prev=all.filter(it=>it.type==='LABEL'&&it.metadata?.[key]===true&&pair.some(p=>p.id===it.attachedTo)).map(it=>it.id)
+ await obr.scene.items.addItems(labels)
+ say(result+'　·　已写入地图')
+ if(prev.length)await obr.scene.items.deleteItems(prev)
+ }catch(err){say('地图操作失败 · '+err.message)}
+ finally{busy=false;show();read()}
+ }
+ $('refresh').onclick=()=>read(true)
+ $('fight').onclick=()=>fight(true);$('retry').onclick=()=>fight(false)
+ $('erase').onclick=()=>clear().catch(e=>say(e.message))
+ $('six').onclick=()=>{root.hidden=true;document.querySelector('main').hidden=false;message('三对三模式 · 在房间菜单中导入六枚角色')}
+ let back=document.createElement('button');back.textContent='地图拼点';back.onclick=()=>{seek(t,false);document.querySelector('main').hidden=true;root.hidden=false;read(true)}
+ document.querySelector('.tools').prepend(back)
+ let timer;function update(){if(!timer)timer=setTimeout(()=>{timer=null;read()},85)}
+ obr.player.onChange(update);obr.scene.items.onChange(update);obr.scene.onReadyChange(update)
+ reset();read(true)
+}
+
+if(floatKey)detachedLeft()
+else if(stageToken)stageWindow()
+else if(dockToken)rightWindow()
+else if(window.parent!==window&&new URLSearchParams(location.search).has('obrref')){
+ const root=document.createElement('article')
+ root.id='binding'
+ document.body.prepend(root)
+ document.querySelector('main').hidden=true
+ function wait(msg){
+ root.innerHTML='<h2>外境 · 地图拼点</h2><p></p><button>重新连接</button>'
+ root.querySelector('p').textContent=msg
+ root.querySelector('button').onclick=()=>location.reload()
+ }
+ wait('正在连接 Owlbear · 本机版 2.9')
+ let timer=setTimeout(()=>wait('未收到 Owlbear 房间握手，请刷新整个房间页面。'),7000)
+ try{
+ const {OBR,buildLabel,buildCurve}=localSDK()
+ OBR.onReady(()=>{clearTimeout(timer);try{startMap(OBR,buildLabel,buildCurve);attachRoom(OBR,buildLabel);squad(OBR,buildLabel,buildCurve,root)}catch(err){wait(err.message)}})
+ }catch(err){clearTimeout(timer);wait(err.message)}
+}
+
+
+if(window.parent===window&&location.search.includes('team'))squad(null,null,null,document.querySelector('main'))
+
+/* @owlbear-rodeo/sdk 3.1.0 via https://esm.sh/@owlbear-rodeo/sdk@3.1.0/es2022/sdk.bundle.mjs (2026-12-15) 
+MIT License
+
+Copyright (c) Owlbear Rodeo
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+*/
+function localSDK(){
+/* esm.sh - @owlbear-rodeo/sdk@3.1.0 */
+var be=class{__unenv__=!0;_currentStore;_enterStore;_enabled=!0;getStore(){return this._currentStore??this._enterStore}disable(){this._enabled=!1}enable(){this._enabled=!0}enterWith(t){this._enterStore=t}run(t,e,...s){this._currentStore=t;let i=e(...s);return this._currentStore=void 0,i}exit(t,...e){let s=this._currentStore;this._currentStore=void 0;let i=t(...e);return this._currentStore=s,i}static snapshot(){throw new Error("[unenv] `AsyncLocalStorage.snapshot` is not implemented!")}},rn=globalThis.AsyncLocalStorage||be,Me=Symbol("init"),Le=Symbol("before"),we=Symbol("after"),Pe=Symbol("destroy"),De=Symbol("promiseResolve"),on=class{__unenv__=!0;_enabled=!1;_callbacks={};constructor(t={}){this._callbacks=t}enable(){return this._enabled=!0,this}disable(){return this._enabled=!1,this}get[Me](){return this._callbacks.init}get[Le](){return this._callbacks.before}get[we](){return this._callbacks.after}get[Pe](){return this._callbacks.destroy}get[De](){return this._callbacks.promiseResolve}};var ke=function(){return 0};var ln=Object.assign(Object.create(null),{NONE:0,DIRHANDLE:1,DNSCHANNEL:2,ELDHISTOGRAM:3,FILEHANDLE:4,FILEHANDLECLOSEREQ:5,BLOBREADER:6,FSEVENTWRAP:7,FSREQCALLBACK:8,FSREQPROMISE:9,GETADDRINFOREQWRAP:10,GETNAMEINFOREQWRAP:11,HEAPSNAPSHOT:12,HTTP2SESSION:13,HTTP2STREAM:14,HTTP2PING:15,HTTP2SETTINGS:16,HTTPINCOMINGMESSAGE:17,HTTPCLIENTREQUEST:18,JSSTREAM:19,JSUDPWRAP:20,MESSAGEPORT:21,PIPECONNECTWRAP:22,PIPESERVERWRAP:23,PIPEWRAP:24,PROCESSWRAP:25,PROMISE:26,QUERYWRAP:27,QUIC_ENDPOINT:28,QUIC_LOGSTREAM:29,QUIC_PACKET:30,QUIC_SESSION:31,QUIC_STREAM:32,QUIC_UDP:33,SHUTDOWNWRAP:34,SIGNALWRAP:35,STATWATCHER:36,STREAMPIPE:37,TCPCONNECTWRAP:38,TCPSERVERWRAP:39,TCPWRAP:40,TTYWRAP:41,UDPSENDWRAP:42,UDPWRAP:43,SIGINTWATCHDOG:44,WORKER:45,WORKERHEAPSNAPSHOT:46,WRITEWRAP:47,ZLIB:48,CHECKPRIMEREQUEST:49,PBKDF2REQUEST:50,KEYPAIRGENREQUEST:51,KEYGENREQUEST:52,KEYEXPORTREQUEST:53,CIPHERREQUEST:54,DERIVEBITSREQUEST:55,HASHREQUEST:56,RANDOMBYTESREQUEST:57,RANDOMPRIMEREQUEST:58,SCRYPTREQUEST:59,SIGNREQUEST:60,TLSWRAP:61,VERIFYREQUEST:62}),Ge=100,Ue=class{__unenv__=!0;type;_asyncId;_triggerAsyncId;constructor(t,e=ke()){this.type=t,this._asyncId=-1*Ge++,this._triggerAsyncId=typeof e=="number"?e:e?.triggerAsyncId}static bind(t,e,s){return new gt(e??"anonymous").bind(t)}bind(t,e){let s=(...i)=>this.runInAsyncScope(t,e,...i);return s.asyncResource=this,s}runInAsyncScope(t,e,...s){return t.apply(e,s)}emitDestroy(){return this}asyncId(){return this._asyncId}triggerAsyncId(){return this._triggerAsyncId}},gt=globalThis.AsyncResource||Ue;function We(t){return new Error(`[unenv] ${t} is not implemented yet!`)}function Ct(t){return Object.assign(()=>{throw We(t)},{__unenv__:!0})}var F=10,Ve=Object.getPrototypeOf(Object.getPrototypeOf(async function*(){}).prototype),ne=(t,e)=>t,Y=Error,He=Error,G=Error,ut=Error,je=Error,Rt=Symbol.for("nodejs.rejection"),w=Symbol.for("kCapture"),Ot=Symbol.for("events.errorMonitor"),j=Symbol.for("shapeMode"),ht=Symbol.for("events.maxEventTargetListeners"),Fe=Symbol.for("kEnhanceStackBeforeInspector"),Ye=Symbol.for("nodejs.watermarkData"),Tt=Symbol.for("kEventEmitter"),k=Symbol.for("kAsyncResource"),ze=Symbol.for("kFirstEventParam"),Bt=Symbol.for("kResistStopPropagation"),Zt=Symbol.for("events.maxEventTargetListenersWarned"),xt=class J{_events=void 0;_eventsCount=0;_maxListeners=F;[w]=!1;[j]=!1;static captureRejectionSymbol=Rt;static errorMonitor=Ot;static kMaxEventTargetListeners=ht;static kMaxEventTargetListenersWarned=Zt;static usingDomains=!1;static get on(){return $e}static get once(){return Xe}static get getEventListeners(){return Ze}static get getMaxListeners(){return qe}static get addAbortListener(){return re}static get EventEmitterAsyncResource(){return Ke}static get EventEmitter(){return J}static setMaxListeners(e=F,...s){if(s.length===0)F=e;else for(let i of s)if(le(i))i[ht]=e,i[Zt]=!1;else if(typeof i.setMaxListeners=="function")i.setMaxListeners(e);else throw new G("eventTargets",["EventEmitter","EventTarget"],i)}static listenerCount(e,s){if(typeof e.listenerCount=="function")return e.listenerCount(s);J.prototype.listenerCount.call(e,s)}static init(){throw new Error("EventEmitter.init() is not implemented.")}static get captureRejections(){return this[w]}static set captureRejections(e){this[w]=e}static get defaultMaxListeners(){return F}static set defaultMaxListeners(e){F=e}constructor(e){this._events===void 0||this._events===Object.getPrototypeOf(this)._events?(this._events={__proto__:null},this._eventsCount=0,this[j]=!1):this[j]=!0,this._maxListeners=this._maxListeners||void 0,e?.captureRejections?this[w]=!!e.captureRejections:this[w]=J.prototype[w]}setMaxListeners(e){return this._maxListeners=e,this}getMaxListeners(){return It(this)}emit(e,...s){let i=e==="error",r=this._events;if(r!==void 0)i&&r[Ot]!==void 0&&this.emit(Ot,...s),i=i&&r.error===void 0;else if(!i)return!1;if(i){let o;if(s.length>0&&(o=s[0]),o instanceof Error){try{let a={};Error.captureStackTrace?.(a,J.prototype.emit),Object.defineProperty(o,Fe,{__proto__:null,value:Function.prototype.bind(ts,this,o,a),configurable:!0})}catch{}throw o}let h;try{h=ne(o)}catch{h=o}let c=new He(h);throw c.context=o,c}let n=r[e];if(n===void 0)return!1;if(typeof n=="function"){let o=n.apply(this,s);o!=null&&te(this,o,e,s)}else{let o=n.length,h=Nt(n);for(let c=0;c<o;++c){let a=h[c].apply(this,s);a!=null&&te(this,a,e,s)}}return!0}addListener(e,s){return ee(this,e,s,!1),this}on(e,s){return this.addListener(e,s)}prependListener(e,s){return ee(this,e,s,!0),this}once(e,s){return this.on(e,se(this,e,s)),this}prependOnceListener(e,s){return this.prependListener(e,se(this,e,s)),this}removeListener(e,s){let i=this._events;if(i===void 0)return this;let r=i[e];if(r===void 0)return this;if(r===s||r.listener===s)this._eventsCount-=1,this[j]?i[e]=void 0:this._eventsCount===0?this._events={__proto__:null}:(delete i[e],i.removeListener&&this.emit("removeListener",e,r.listener||s));else if(typeof r!="function"){let n=-1;for(let o=r.length-1;o>=0;o--)if(r[o]===s||r[o].listener===s){n=o;break}if(n<0)return this;n===0?r.shift():ns(r,n),r.length===1&&(i[e]=r[0]),i.removeListener!==void 0&&this.emit("removeListener",e,s)}return this}off(e,s){return this.removeListener(e,s)}removeAllListeners(e){let s=this._events;if(s===void 0)return this;if(s.removeListener===void 0)return arguments.length===0?(this._events={__proto__:null},this._eventsCount=0):s[e]!==void 0&&(--this._eventsCount===0?this._events={__proto__:null}:delete s[e]),this[j]=!1,this;if(arguments.length===0){for(let r of Reflect.ownKeys(s))r!=="removeListener"&&this.removeAllListeners(r);return this.removeAllListeners("removeListener"),this._events={__proto__:null},this._eventsCount=0,this[j]=!1,this}let i=s[e];if(typeof i=="function")this.removeListener(e,i);else if(i!==void 0)for(let r=i.length-1;r>=0;r--)this.removeListener(e,i[r]);return this}listeners(e){return ie(this,e,!0)}rawListeners(e){return ie(this,e,!1)}eventNames(){return this._eventsCount>0?Reflect.ownKeys(this._events):[]}listenerCount(e,s){let i=this._events;if(i!==void 0){let r=i[e];if(typeof r=="function")return s!=null?s===r||s===r.listener?1:0:1;if(r!==void 0){if(s!=null){let n=0;for(let o=0,h=r.length;o<h;o++)(r[o]===s||r[o].listener===s)&&n++;return n}return r.length}}return 0}},Ke=class extends xt{constructor(t){let e;typeof t=="string"?(e=t,t=void 0):e=t?.name||new.target.name,super(t),this[k]=new Qe(this,e,t)}emit(t,...e){if(this[k]===void 0)throw new Y("EventEmitterAsyncResource");let{asyncResource:s}=this;return Array.prototype.unshift(e,super.emit,this,t),Reflect.apply(s.runInAsyncScope,s,e)}emitDestroy(){if(this[k]===void 0)throw new Y("EventEmitterAsyncResource");this.asyncResource.emitDestroy()}get asyncId(){if(this[k]===void 0)throw new Y("EventEmitterAsyncResource");return this.asyncResource.asyncId()}get triggerAsyncId(){if(this[k]===void 0)throw new Y("EventEmitterAsyncResource");return this.asyncResource.triggerAsyncId()}get asyncResource(){if(this[k]===void 0)throw new Y("EventEmitterAsyncResource");return this[k]}},Qe=class extends gt{constructor(t,e,s){super(e,s),this[Tt]=t}get eventEmitter(){if(this[Tt]===void 0)throw new Y("EventEmitterReferencingAsyncResource");return this[Tt]}},$e=function(t,e,s={}){let i=s.signal;if(i?.aborted)throw new ut(void 0,{cause:i?.reason});let r=s.highWaterMark??s.highWatermark??Number.MAX_SAFE_INTEGER,n=s.lowWaterMark??s.lowWatermark??1,o=new Jt,h=new Jt,c=!1,a=null,l=!1,u=0,f=Object.setPrototypeOf({next(){if(u){let _=o.shift();return u--,c&&u<n&&(t.resume?.(),c=!1),Promise.resolve(At(_,!1))}if(a){let _=Promise.reject(a);return a=null,_}return l?I():new Promise(function(_,R){h.push({resolve:_,reject:R})})},return(){return I()},throw(_){if(!_||!(_ instanceof Error))throw new G("EventEmitter.AsyncIterator","Error",_);y(_)},[Symbol.asyncIterator](){return this},[Ye]:{get size(){return u},get low(){return n},get high(){return r},get isPaused(){return c}}},Ve),{addEventListener:E,removeAll:p}=is();E(t,e,s[ze]?d:function(..._){return d(_)}),e!=="error"&&typeof t.on=="function"&&E(t,"error",y);let O=s?.close;if(O?.length)for(let _ of O)E(t,_,I);let m=i?re(i,g):null;return f;function g(){y(new ut(void 0,{cause:i?.reason}))}function d(_){h.isEmpty()?(u++,!c&&u>r&&(c=!0,t.pause?.()),o.push(_)):h.shift().resolve(At(_,!1))}function y(_){h.isEmpty()?a=_:h.shift().reject(_),I()}function I(){m?.[Symbol.dispose](),p(),l=!0;let _=At(void 0,!0);for(;!h.isEmpty();)h.shift().resolve(_);return Promise.resolve(_)}},Xe=async function(t,e,s={}){let i=s?.signal;if(i?.aborted)throw new ut(void 0,{cause:i?.reason});return new Promise((r,n)=>{let o=l=>{typeof t.removeListener=="function"&&t.removeListener(e,h),i!=null&&tt(i,"abort",a),n(l)},h=(...l)=>{typeof t.removeListener=="function"&&t.removeListener("error",o),i!=null&&tt(i,"abort",a),r(l)},c={__proto__:null,once:!0,[Bt]:!0};St(t,e,h,c),e!=="error"&&typeof t.once=="function"&&t.once("error",o);function a(){tt(t,e,h),tt(t,"error",o),n(new ut(void 0,{cause:i?.reason}))}i!=null&&St(i,"abort",a,{__proto__:null,once:!0,[Bt]:!0})})},re=function(t,e){if(t===void 0)throw new G("signal","AbortSignal",t);let s;return t.aborted?queueMicrotask(()=>e()):(t.addEventListener("abort",e,{__proto__:null,once:!0,[Bt]:!0}),s=()=>{t.removeEventListener("abort",e)}),{__proto__:null,[Symbol.dispose](){s?.()}}},Ze=function(t,e){if(typeof t.listeners=="function")return t.listeners(e);if(le(t)){let s=t[kEvents].get(e),i=[],r=s?.next;for(;r?.listener!==void 0;){let n=r.listener?.deref?r.listener.deref():r.listener;i.push(n),r=r.next}return i}throw new G("emitter",["EventEmitter","EventTarget"],t)},qe=function(t){if(typeof t?.getMaxListeners=="function")return It(t);if(t?.[ht])return t[ht];throw new G("emitter",["EventEmitter","EventTarget"],t)},oe=2048,vt=oe-1,qt=class{bottom;top;list;next;constructor(){this.bottom=0,this.top=0,this.list=new Array(oe),this.next=null}isEmpty(){return this.top===this.bottom}isFull(){return(this.top+1&vt)===this.bottom}push(t){this.list[this.top]=t,this.top=this.top+1&vt}shift(){let t=this.list[this.bottom];return t===void 0?null:(this.list[this.bottom]=void 0,this.bottom=this.bottom+1&vt,t)}},Jt=class{head;tail;constructor(){this.head=this.tail=new qt}isEmpty(){return this.head.isEmpty()}push(t){this.head.isFull()&&(this.head=this.head.next=new qt),this.head.push(t)}shift(){let t=this.tail,e=t.shift();return t.isEmpty()&&t.next!==null&&(this.tail=t.next,t.next=null),e}};function le(t){return typeof t?.addEventListener=="function"}function te(t,e,s,i){if(t[w])try{let r=e.then;typeof r=="function"&&r.call(e,void 0,function(n){setTimeout(Je,0,t,n,s,i)})}catch(r){t.emit("error",r)}}function Je(t,e,s,i){if(typeof t[Rt]=="function")t[Rt](e,s,...i);else{let r=t[w];try{t[w]=!1,t.emit("error",e)}finally{t[w]=r}}}function It(t){return t._maxListeners===void 0?F:t._maxListeners}function ts(t,e){let s="";try{let{name:n}=this.constructor;n!=="EventEmitter"&&(s=` on ${n} instance`)}catch{}let i=`
+Emitted 'error' event${s} at:
+`,r=(e.stack||"").split(`
+`).slice(1);return t.stack+i+r.join(`
+`)}function ee(t,e,s,i){let r,n,o;if(n=t._events,n===void 0?(n=t._events={__proto__:null},t._eventsCount=0):(n.newListener!==void 0&&(t.emit("newListener",e,s.listener??s),n=t._events),o=n[e]),o===void 0)n[e]=s,++t._eventsCount;else if(typeof o=="function"?o=n[e]=i?[s,o]:[o,s]:i?o.unshift(s):o.push(s),r=It(t),r>0&&o.length>r&&!o.warned){o.warned=!0;let h=new je(`Possible EventEmitter memory leak detected. ${o.length} ${String(e)} listeners added to ${ne(t,{depth:-1})}. MaxListeners is ${r}. Use emitter.setMaxListeners() to increase limit`,{name:"MaxListenersExceededWarning",emitter:t,type:e,count:o.length});console.warn(h)}return t}function es(){if(!this.fired)return this.target.removeListener(this.type,this.wrapFn),this.fired=!0,arguments.length===0?this.listener.call(this.target):this.listener.apply(this.target,arguments)}function se(t,e,s){let i={fired:!1,wrapFn:void 0,target:t,type:e,listener:s},r=es.bind(i);return r.listener=s,i.wrapFn=r,r}function ie(t,e,s){let i=t._events;if(i===void 0)return[];let r=i[e];return r===void 0?[]:typeof r=="function"?s?[r.listener||r]:[r]:s?ss(r):Nt(r)}function Nt(t){switch(t.length){case 2:return[t[0],t[1]];case 3:return[t[0],t[1],t[2]];case 4:return[t[0],t[1],t[2],t[3]];case 5:return[t[0],t[1],t[2],t[3],t[4]];case 6:return[t[0],t[1],t[2],t[3],t[4],t[5]]}return Array.prototype.slice.call(t)}function ss(t){let e=Nt(t);for(let s=0;s<e.length;++s){let i=e[s].listener;typeof i=="function"&&(e[s]=i)}return e}function At(t,e){return{value:t,done:e}}function tt(t,e,s,i){if(typeof t.removeListener=="function")t.removeListener(e,s);else if(typeof t.removeEventListener=="function")t.removeEventListener(e,s,i);else throw new G("emitter","EventEmitter",t)}function St(t,e,s,i){if(typeof t.on=="function")i?.once?t.once(e,s):t.on(e,s);else if(typeof t.addEventListener=="function")t.addEventListener(e,s,i);else throw new G("emitter","EventEmitter",t)}function is(){let t=[];return{addEventListener(e,s,i,r){St(e,s,i,r),Array.prototype.push(t,[e,s,i,r])},removeAll(){for(;t.length>0;)Reflect.apply(tt,void 0,t.pop())}}}function ns(t,e){for(;e+1<t.length;e++)t[e]=t[e+1];t.pop()}var _n=Ct("node:events.setMaxListeners"),fn=Ct("node:events.listenerCount"),yn=Ct("node:events.init");var S=function(t,e,s,i){function r(n){return n instanceof s?n:new s(function(o){o(n)})}return new(s||(s=Promise))(function(n,o){function h(l){try{a(i.next(l))}catch(u){o(u)}}function c(l){try{a(i.throw(l))}catch(u){o(u)}}function a(l){l.done?n(l.value):r(l.value).then(h,c)}a((i=i.apply(t,e||[])).next())})},rs=class{constructor(t){this.messageBus=t}get id(){if(!this.messageBus.userId)throw Error("Unable to get user ID: not ready");return this.messageBus.userId}getSelection(){return S(this,void 0,void 0,function*(){let{selection:t}=yield this.messageBus.sendAsync("OBR_PLAYER_GET_SELECTION",{});return t})}select(t,e){return S(this,void 0,void 0,function*(){yield this.messageBus.sendAsync("OBR_PLAYER_SELECT",{items:t,replace:e})})}deselect(t){return S(this,void 0,void 0,function*(){yield this.messageBus.sendAsync("OBR_PLAYER_DESELECT",{items:t})})}getName(){return S(this,void 0,void 0,function*(){let{name:t}=yield this.messageBus.sendAsync("OBR_PLAYER_GET_NAME",{});return t})}setName(t){return S(this,void 0,void 0,function*(){yield this.messageBus.sendAsync("OBR_PLAYER_SET_NAME",{name:t})})}getColor(){return S(this,void 0,void 0,function*(){let{color:t}=yield this.messageBus.sendAsync("OBR_PLAYER_GET_COLOR",{});return t})}setColor(t){return S(this,void 0,void 0,function*(){yield this.messageBus.sendAsync("OBR_PLAYER_SET_COLOR",{color:t})})}getSyncView(){return S(this,void 0,void 0,function*(){let{syncView:t}=yield this.messageBus.sendAsync("OBR_PLAYER_GET_SYNC_VIEW",{});return t})}setSyncView(t){return S(this,void 0,void 0,function*(){yield this.messageBus.sendAsync("OBR_PLAYER_SET_SYNC_VIEW",{syncView:t})})}getId(){return S(this,void 0,void 0,function*(){let{id:t}=yield this.messageBus.sendAsync("OBR_PLAYER_GET_ID",{});return t})}getRole(){return S(this,void 0,void 0,function*(){let{role:t}=yield this.messageBus.sendAsync("OBR_PLAYER_GET_ROLE",{});return t})}getMetadata(){return S(this,void 0,void 0,function*(){let{metadata:t}=yield this.messageBus.sendAsync("OBR_PLAYER_GET_METADATA",{});return t})}setMetadata(t){return S(this,void 0,void 0,function*(){yield this.messageBus.sendAsync("OBR_PLAYER_SET_METADATA",{update:t})})}hasPermission(t){return S(this,void 0,void 0,function*(){if((yield this.getRole())==="GM")return!0;let{permissions:e}=yield this.messageBus.sendAsync("OBR_ROOM_GET_PERMISSIONS",{});return e.indexOf(t)>-1})}getConnectionId(){return S(this,void 0,void 0,function*(){let{connectionId:t}=yield this.messageBus.sendAsync("OBR_PLAYER_GET_CONNECTION_ID",{});return t})}onChange(t){let e=s=>{t(s.player)};return this.messageBus.send("OBR_PLAYER_SUBSCRIBE",{}),this.messageBus.on("OBR_PLAYER_EVENT_CHANGE",e),()=>{this.messageBus.send("OBR_PLAYER_UNSUBSCRIBE",{}),this.messageBus.off("OBR_PLAYER_EVENT_CHANGE",e)}}},os=rs,L=function(t,e,s,i){function r(n){return n instanceof s?n:new s(function(o){o(n)})}return new(s||(s=Promise))(function(n,o){function h(l){try{a(i.next(l))}catch(u){o(u)}}function c(l){try{a(i.throw(l))}catch(u){o(u)}}function a(l){l.done?n(l.value):r(l.value).then(h,c)}a((i=i.apply(t,e||[])).next())})},ls=class{constructor(t){this.messageBus=t}reset(){return L(this,void 0,void 0,function*(){let{transform:t}=yield this.messageBus.sendAsync("OBR_VIEWPORT_RESET",{});return t})}animateTo(t){return L(this,void 0,void 0,function*(){yield this.messageBus.sendAsync("OBR_VIEWPORT_ANIMATE_TO",{transform:t})})}animateToBounds(t){return L(this,void 0,void 0,function*(){yield this.messageBus.sendAsync("OBR_VIEWPORT_ANIMATE_TO_BOUNDS",{bounds:t})})}getPosition(){return L(this,void 0,void 0,function*(){let{position:t}=yield this.messageBus.sendAsync("OBR_VIEWPORT_GET_POSITION",{});return t})}setPosition(t){return L(this,void 0,void 0,function*(){yield this.messageBus.sendAsync("OBR_VIEWPORT_SET_POSITION",{position:t})})}getScale(){return L(this,void 0,void 0,function*(){let{scale:t}=yield this.messageBus.sendAsync("OBR_VIEWPORT_GET_SCALE",{});return t})}setScale(t){return L(this,void 0,void 0,function*(){yield this.messageBus.sendAsync("OBR_VIEWPORT_SET_SCALE",{scale:t})})}getWidth(){return L(this,void 0,void 0,function*(){let{width:t}=yield this.messageBus.sendAsync("OBR_VIEWPORT_GET_WIDTH",{});return t})}getHeight(){return L(this,void 0,void 0,function*(){let{height:t}=yield this.messageBus.sendAsync("OBR_VIEWPORT_GET_HEIGHT",{});return t})}transformPoint(t){return L(this,void 0,void 0,function*(){let{point:e}=yield this.messageBus.sendAsync("OBR_VIEWPORT_TRANSFORM_POINT",{point:t});return e})}inverseTransformPoint(t){return L(this,void 0,void 0,function*(){let{point:e}=yield this.messageBus.sendAsync("OBR_VIEWPORT_INVERSE_TRANSFORM_POINT",{point:t});return e})}},as=ls;function us(t){return typeof t.id=="string"}var ct,hs=new Uint8Array(16);function cs(){if(!ct&&(ct=typeof crypto<"u"&&crypto.getRandomValues&&crypto.getRandomValues.bind(crypto),!ct))throw new Error("crypto.getRandomValues() not supported. See https://github.com/uuidjs/uuid#getrandomvalues-not-supported");return ct(hs)}var A=[];for(let t=0;t<256;++t)A.push((t+256).toString(16).slice(1));function ds(t,e=0){return A[t[e+0]]+A[t[e+1]]+A[t[e+2]]+A[t[e+3]]+"-"+A[t[e+4]]+A[t[e+5]]+"-"+A[t[e+6]]+A[t[e+7]]+"-"+A[t[e+8]]+A[t[e+9]]+"-"+A[t[e+10]]+A[t[e+11]]+A[t[e+12]]+A[t[e+13]]+A[t[e+14]]+A[t[e+15]]}var _s=typeof crypto<"u"&&crypto.randomUUID&&crypto.randomUUID.bind(crypto),ae={randomUUID:_s};function fs(t,e,s){if(ae.randomUUID&&!e&&!t)return ae.randomUUID();t=t||{};let i=t.random||(t.rng||cs)();if(i[6]=i[6]&15|64,i[8]=i[8]&63|128,e){s=s||0;for(let r=0;r<16;++r)e[s+r]=i[r];return e}return ds(i)}var ve=fs,ys=class extends xt{constructor(t,e){super(),this.ready=!1,this.userId=null,this.ref=null,this.handleMessage=s=>{let i=s.data;if(s.origin===this.targetOrigin&&us(i)){if(i.id==="OBR_READY"){this.ready=!0;let r=i.data;this.ref=r.ref,this.userId=r.userId}this.emit(i.id,i.data)}},this.send=(s,i,r)=>{var n;if(!this.ref)throw Error("Unable to send message: not ready");(n=window.parent)===null||n===void 0||n.postMessage({id:s,data:i,ref:this.ref,nonce:r},this.targetOrigin)},this.sendAsync=(s,i,r=5e3)=>{let n=`_${ve()}`;return this.send(s,i,n),Promise.race([new Promise((o,h)=>{let c=this;function a(u){c.off(`${s}_RESPONSE${n}`,a),c.off(`${s}_ERROR${n}`,l),o(u)}function l(u){c.off(`${s}_RESPONSE${n}`,a),c.off(`${s}_ERROR${n}`,l),h(u)}this.on(`${s}_RESPONSE${n}`,a),this.on(`${s}_ERROR${n}`,l)}),...r>0?[new Promise((o,h)=>window.setTimeout(()=>h(new Error(`Message ${s} took longer than ${r}ms to get a result`)),r))]:[]])},this.roomId=e,this.targetOrigin=t,window.addEventListener("message",this.handleMessage),this.setMaxListeners(100)}destroy(){window.removeEventListener("message",this.handleMessage)}},Es=ys,ue=function(t,e,s,i){function r(n){return n instanceof s?n:new s(function(o){o(n)})}return new(s||(s=Promise))(function(n,o){function h(l){try{a(i.next(l))}catch(u){o(u)}}function c(l){try{a(i.throw(l))}catch(u){o(u)}}function a(l){l.done?n(l.value):r(l.value).then(h,c)}a((i=i.apply(t,e||[])).next())})},ms=class{constructor(t){this.messageBus=t}show(t,e){return ue(this,void 0,void 0,function*(){let{id:s}=yield this.messageBus.sendAsync("OBR_NOTIFICATION_SHOW",{message:t,variant:e});return s})}close(t){return ue(this,void 0,void 0,function*(){yield this.messageBus.sendAsync("OBR_NOTIFICATION_CLOSE",{id:t})})}},ps=ms,z=function(t,e,s,i){function r(n){return n instanceof s?n:new s(function(o){o(n)})}return new(s||(s=Promise))(function(n,o){function h(l){try{a(i.next(l))}catch(u){o(u)}}function c(l){try{a(i.throw(l))}catch(u){o(u)}}function a(l){l.done?n(l.value):r(l.value).then(h,c)}a((i=i.apply(t,e||[])).next())})},gs=class{constructor(t){this.messageBus=t}getColor(){return z(this,void 0,void 0,function*(){let{color:t}=yield this.messageBus.sendAsync("OBR_SCENE_FOG_GET_COLOR",{});return t})}setColor(t){return z(this,void 0,void 0,function*(){yield this.messageBus.sendAsync("OBR_SCENE_FOG_SET_COLOR",{color:t})})}getStrokeWidth(){return z(this,void 0,void 0,function*(){let{strokeWidth:t}=yield this.messageBus.sendAsync("OBR_SCENE_FOG_GET_STROKE_WIDTH",{});return t})}setStrokeWidth(t){return z(this,void 0,void 0,function*(){yield this.messageBus.sendAsync("OBR_SCENE_FOG_SET_STROKE_WIDTH",{strokeWidth:t})})}getFilled(){return z(this,void 0,void 0,function*(){let{filled:t}=yield this.messageBus.sendAsync("OBR_SCENE_FOG_GET_FILLED",{});return t})}setFilled(t){return z(this,void 0,void 0,function*(){yield this.messageBus.sendAsync("OBR_SCENE_FOG_SET_FILLED",{filled:t})})}onChange(t){let e=s=>{t(s.fog)};return this.messageBus.send("OBR_SCENE_FOG_SUBSCRIBE",{}),this.messageBus.on("OBR_SCENE_FOG_EVENT_CHANGE",e),()=>{this.messageBus.send("OBR_SCENE_FOG_UNSUBSCRIBE",{}),this.messageBus.off("OBR_SCENE_FOG_EVENT_CHANGE",e)}}},Os=gs,v=function(t,e,s,i){function r(n){return n instanceof s?n:new s(function(o){o(n)})}return new(s||(s=Promise))(function(n,o){function h(l){try{a(i.next(l))}catch(u){o(u)}}function c(l){try{a(i.throw(l))}catch(u){o(u)}}function a(l){l.done?n(l.value):r(l.value).then(h,c)}a((i=i.apply(t,e||[])).next())})},Ts=class{constructor(t){this.messageBus=t}getDpi(){return v(this,void 0,void 0,function*(){let{dpi:t}=yield this.messageBus.sendAsync("OBR_SCENE_GRID_GET_DPI",{});return t})}getScale(){return v(this,void 0,void 0,function*(){return yield this.messageBus.sendAsync("OBR_SCENE_GRID_GET_SCALE",{})})}setScale(t){return v(this,void 0,void 0,function*(){yield this.messageBus.sendAsync("OBR_SCENE_GRID_SET_SCALE",{scale:t})})}getColor(){return v(this,void 0,void 0,function*(){let{color:t}=yield this.messageBus.sendAsync("OBR_SCENE_GRID_GET_COLOR",{});return t})}setColor(t){return v(this,void 0,void 0,function*(){yield this.messageBus.sendAsync("OBR_SCENE_GRID_SET_COLOR",{color:t})})}getOpacity(){return v(this,void 0,void 0,function*(){let{opacity:t}=yield this.messageBus.sendAsync("OBR_SCENE_GRID_GET_OPACITY",{});return t})}setOpacity(t){return v(this,void 0,void 0,function*(){yield this.messageBus.sendAsync("OBR_SCENE_GRID_SET_OPACITY",{opacity:t})})}getType(){return v(this,void 0,void 0,function*(){let{type:t}=yield this.messageBus.sendAsync("OBR_SCENE_GRID_GET_TYPE",{});return t})}setType(t){return v(this,void 0,void 0,function*(){yield this.messageBus.sendAsync("OBR_SCENE_GRID_SET_TYPE",{type:t})})}getLineType(){return v(this,void 0,void 0,function*(){let{lineType:t}=yield this.messageBus.sendAsync("OBR_SCENE_GRID_GET_LINE_TYPE",{});return t})}setLineType(t){return v(this,void 0,void 0,function*(){yield this.messageBus.sendAsync("OBR_SCENE_GRID_SET_LINE_TYPE",{lineType:t})})}getMeasurement(){return v(this,void 0,void 0,function*(){let{measurement:t}=yield this.messageBus.sendAsync("OBR_SCENE_GRID_GET_MEASUREMENT",{});return t})}setMeasurement(t){return v(this,void 0,void 0,function*(){yield this.messageBus.sendAsync("OBR_SCENE_GRID_SET_MEASUREMENT",{measurement:t})})}getLineWidth(){return v(this,void 0,void 0,function*(){let{lineWidth:t}=yield this.messageBus.sendAsync("OBR_SCENE_GRID_GET_LINE_WIDTH",{});return t})}setLineWidth(t){return v(this,void 0,void 0,function*(){yield this.messageBus.sendAsync("OBR_SCENE_GRID_SET_LINE_WIDTH",{lineWidth:t})})}snapPosition(t,e,s,i){return v(this,void 0,void 0,function*(){let{position:r}=yield this.messageBus.sendAsync("OBR_SCENE_GRID_SNAP_POSITION",{position:t,snappingSensitivity:e,useCorners:s,useCenter:i});return r})}getDistance(t,e){return v(this,void 0,void 0,function*(){let{distance:s}=yield this.messageBus.sendAsync("OBR_SCENE_GRID_GET_DISTANCE",{from:t,to:e});return s})}onChange(t){let e=s=>{t(s.grid)};return this.messageBus.send("OBR_SCENE_GRID_SUBSCRIBE",{}),this.messageBus.on("OBR_SCENE_GRID_EVENT_CHANGE",e),()=>{this.messageBus.send("OBR_SCENE_GRID_UNSUBSCRIBE",{}),this.messageBus.off("OBR_SCENE_GRID_EVENT_CHANGE",e)}}},vs=Ts,dt=function(t,e,s,i){function r(n){return n instanceof s?n:new s(function(o){o(n)})}return new(s||(s=Promise))(function(n,o){function h(l){try{a(i.next(l))}catch(u){o(u)}}function c(l){try{a(i.throw(l))}catch(u){o(u)}}function a(l){l.done?n(l.value):r(l.value).then(h,c)}a((i=i.apply(t,e||[])).next())})},As=class{constructor(t){this.messageBus=t}undo(){return dt(this,void 0,void 0,function*(){yield this.messageBus.sendAsync("OBR_SCENE_HISTORY_UNDO",{})})}redo(){return dt(this,void 0,void 0,function*(){yield this.messageBus.sendAsync("OBR_SCENE_HISTORY_REDO",{})})}canUndo(){return dt(this,void 0,void 0,function*(){let{canUndo:t}=yield this.messageBus.sendAsync("OBR_SCENE_HISTORY_CAN_UNDO",{});return t})}canRedo(){return dt(this,void 0,void 0,function*(){let{canRedo:t}=yield this.messageBus.sendAsync("OBR_SCENE_HISTORY_CAN_REDO",{});return t})}},Rs=As,Yt=Symbol.for("immer-nothing"),st=Symbol.for("immer-draftable"),N=Symbol.for("immer-state");function B(t,...e){throw new Error(`[Immer] minified error nr: ${t}. Full error at: https://bit.ly/3cXEKWf`)}var Z=Object.getPrototypeOf;function W(t){return!!t&&!!t[N]}function D(t){return t?Ae(t)||Array.isArray(t)||!!t[st]||!!t.constructor?.[st]||q(t)||at(t):!1}var Bs=Object.prototype.constructor.toString(),he=new WeakMap;function Ae(t){if(!t||typeof t!="object")return!1;let e=Object.getPrototypeOf(t);if(e===null||e===Object.prototype)return!0;let s=Object.hasOwnProperty.call(e,"constructor")&&e.constructor;if(s===Object)return!0;if(typeof s!="function")return!1;let i=he.get(s);return i===void 0&&(i=Function.toString.call(s),he.set(s,i)),i===Bs}function nt(t,e,s=!0){V(t)===0?(s?Reflect.ownKeys(t):Object.keys(t)).forEach(i=>{e(i,t[i],t)}):t.forEach((i,r)=>e(r,i,t))}function V(t){let e=t[N];return e?e.type_:Array.isArray(t)?1:q(t)?2:at(t)?3:0}function rt(t,e){return V(t)===2?t.has(e):Object.prototype.hasOwnProperty.call(t,e)}function bt(t,e){return V(t)===2?t.get(e):t[e]}function Re(t,e,s){let i=V(t);i===2?t.set(e,s):i===3?t.add(s):t[e]=s}function Ss(t,e){return t===e?t!==0||1/t===1/e:t!==t&&e!==e}function q(t){return t instanceof Map}function at(t){return t instanceof Set}function U(t){return t.copy_||t.base_}function Dt(t,e){if(q(t))return new Map(t);if(at(t))return new Set(t);if(Array.isArray(t))return Array.prototype.slice.call(t);let s=Ae(t);if(e===!0||e==="class_only"&&!s){let i=Object.getOwnPropertyDescriptors(t);delete i[N];let r=Reflect.ownKeys(i);for(let n=0;n<r.length;n++){let o=r[n],h=i[o];h.writable===!1&&(h.writable=!0,h.configurable=!0),(h.get||h.set)&&(i[o]={configurable:!0,writable:!0,enumerable:h.enumerable,value:t[o]})}return Object.create(Z(t),i)}else{let i=Z(t);if(i!==null&&s)return{...t};let r=Object.create(i);return Object.assign(r,t)}}function zt(t,e=!1){return pt(t)||W(t)||!D(t)||(V(t)>1&&Object.defineProperties(t,{set:_t,add:_t,clear:_t,delete:_t}),Object.freeze(t),e&&Object.values(t).forEach(s=>zt(s,!0))),t}function Cs(){B(2)}var _t={value:Cs};function pt(t){return t===null||typeof t!="object"?!0:Object.isFrozen(t)}var kt={};function H(t){let e=kt[t];return e||B(0,t),e}function xs(t,e){kt[t]||(kt[t]=e)}var ot;function Be(){return ot}function Is(t,e){return{drafts_:[],parent_:t,immer_:e,canAutoFreeze_:!0,unfinalizedDrafts_:0}}function ce(t,e){e&&(H("Patches"),t.patches_=[],t.inversePatches_=[],t.patchListener_=e)}function Gt(t){Ut(t),t.drafts_.forEach(Ns),t.drafts_=null}function Ut(t){t===ot&&(ot=t.parent_)}function de(t){return ot=Is(ot,t)}function Ns(t){let e=t[N];e.type_===0||e.type_===1?e.revoke_():e.revoked_=!0}function _e(t,e){e.unfinalizedDrafts_=e.drafts_.length;let s=e.drafts_[0];return t!==void 0&&t!==s?(s[N].modified_&&(Gt(e),B(4)),D(t)&&(t=Et(e,t),e.parent_||mt(e,t)),e.patches_&&H("Patches").generateReplacementPatches_(s[N].base_,t,e.patches_,e.inversePatches_)):t=Et(e,s,[]),Gt(e),e.patches_&&e.patchListener_(e.patches_,e.inversePatches_),t!==Yt?t:void 0}function Et(t,e,s){if(pt(e))return e;let i=t.immer_.shouldUseStrictIteration(),r=e[N];if(!r)return nt(e,(n,o)=>fe(t,r,e,n,o,s),i),e;if(r.scope_!==t)return e;if(!r.modified_)return mt(t,r.base_,!0),r.base_;if(!r.finalized_){r.finalized_=!0,r.scope_.unfinalizedDrafts_--;let n=r.copy_,o=n,h=!1;r.type_===3&&(o=new Set(n),n.clear(),h=!0),nt(o,(c,a)=>fe(t,r,n,c,a,s,h),i),mt(t,n,!1),s&&t.patches_&&H("Patches").generatePatches_(r,s,t.patches_,t.inversePatches_)}return r.copy_}function fe(t,e,s,i,r,n,o){if(r==null||typeof r!="object"&&!o)return;let h=pt(r);if(!(h&&!o)){if(W(r)){let c=n&&e&&e.type_!==3&&!rt(e.assigned_,i)?n.concat(i):void 0,a=Et(t,r,c);if(Re(s,i,a),W(a))t.canAutoFreeze_=!1;else return}else o&&s.add(r);if(D(r)&&!h){if(!t.immer_.autoFreeze_&&t.unfinalizedDrafts_<1||e&&e.base_&&e.base_[i]===r&&h)return;Et(t,r),(!e||!e.scope_.parent_)&&typeof i!="symbol"&&(q(s)?s.has(i):Object.prototype.propertyIsEnumerable.call(s,i))&&mt(t,r)}}}function mt(t,e,s=!1){!t.parent_&&t.immer_.autoFreeze_&&t.canAutoFreeze_&&zt(e,s)}function bs(t,e){let s=Array.isArray(t),i={type_:s?1:0,scope_:e?e.scope_:Be(),modified_:!1,finalized_:!1,assigned_:{},parent_:e,base_:t,draft_:null,copy_:null,revoke_:null,isManual_:!1},r=i,n=Kt;s&&(r=[i],n=lt);let{revoke:o,proxy:h}=Proxy.revocable(r,n);return i.draft_=h,i.revoke_=o,h}var Kt={get(t,e){if(e===N)return t;let s=U(t);if(!rt(s,e))return Ms(t,s,e);let i=s[e];return t.finalized_||!D(i)?i:i===Mt(t.base_,e)?(Lt(t),t.copy_[e]=Vt(i,t)):i},has(t,e){return e in U(t)},ownKeys(t){return Reflect.ownKeys(U(t))},set(t,e,s){let i=Se(U(t),e);if(i?.set)return i.set.call(t.draft_,s),!0;if(!t.modified_){let r=Mt(U(t),e),n=r?.[N];if(n&&n.base_===s)return t.copy_[e]=s,t.assigned_[e]=!1,!0;if(Ss(s,r)&&(s!==void 0||rt(t.base_,e)))return!0;Lt(t),Wt(t)}return t.copy_[e]===s&&(s!==void 0||e in t.copy_)||Number.isNaN(s)&&Number.isNaN(t.copy_[e])||(t.copy_[e]=s,t.assigned_[e]=!0),!0},deleteProperty(t,e){return Mt(t.base_,e)!==void 0||e in t.base_?(t.assigned_[e]=!1,Lt(t),Wt(t)):delete t.assigned_[e],t.copy_&&delete t.copy_[e],!0},getOwnPropertyDescriptor(t,e){let s=U(t),i=Reflect.getOwnPropertyDescriptor(s,e);return i&&{writable:!0,configurable:t.type_!==1||e!=="length",enumerable:i.enumerable,value:s[e]}},defineProperty(){B(11)},getPrototypeOf(t){return Z(t.base_)},setPrototypeOf(){B(12)}},lt={};nt(Kt,(t,e)=>{lt[t]=function(){return arguments[0]=arguments[0][0],e.apply(this,arguments)}});lt.deleteProperty=function(t,e){return lt.set.call(this,t,e,void 0)};lt.set=function(t,e,s){return Kt.set.call(this,t[0],e,s,t[0])};function Mt(t,e){let s=t[N];return(s?U(s):t)[e]}function Ms(t,e,s){let i=Se(e,s);return i?"value"in i?i.value:i.get?.call(t.draft_):void 0}function Se(t,e){if(!(e in t))return;let s=Z(t);for(;s;){let i=Object.getOwnPropertyDescriptor(s,e);if(i)return i;s=Z(s)}}function Wt(t){t.modified_||(t.modified_=!0,t.parent_&&Wt(t.parent_))}function Lt(t){t.copy_||(t.copy_=Dt(t.base_,t.scope_.immer_.useStrictShallowCopy_))}var Ls=class{constructor(t){this.autoFreeze_=!0,this.useStrictShallowCopy_=!1,this.useStrictIteration_=!0,this.produce=(e,s,i)=>{if(typeof e=="function"&&typeof s!="function"){let n=s;s=e;let o=this;return function(h=n,...c){return o.produce(h,a=>s.call(this,a,...c))}}typeof s!="function"&&B(6),i!==void 0&&typeof i!="function"&&B(7);let r;if(D(e)){let n=de(this),o=Vt(e,void 0),h=!0;try{r=s(o),h=!1}finally{h?Gt(n):Ut(n)}return ce(n,i),_e(r,n)}else if(!e||typeof e!="object"){if(r=s(e),r===void 0&&(r=e),r===Yt&&(r=void 0),this.autoFreeze_&&zt(r,!0),i){let n=[],o=[];H("Patches").generateReplacementPatches_(e,r,n,o),i(n,o)}return r}else B(1,e)},this.produceWithPatches=(e,s)=>{if(typeof e=="function")return(n,...o)=>this.produceWithPatches(n,h=>e(h,...o));let i,r;return[this.produce(e,s,(n,o)=>{i=n,r=o}),i,r]},typeof t?.autoFreeze=="boolean"&&this.setAutoFreeze(t.autoFreeze),typeof t?.useStrictShallowCopy=="boolean"&&this.setUseStrictShallowCopy(t.useStrictShallowCopy),typeof t?.useStrictIteration=="boolean"&&this.setUseStrictIteration(t.useStrictIteration)}createDraft(t){D(t)||B(8),W(t)&&(t=ws(t));let e=de(this),s=Vt(t,void 0);return s[N].isManual_=!0,Ut(e),s}finishDraft(t,e){let s=t&&t[N];(!s||!s.isManual_)&&B(9);let{scope_:i}=s;return ce(i,e),_e(void 0,i)}setAutoFreeze(t){this.autoFreeze_=t}setUseStrictShallowCopy(t){this.useStrictShallowCopy_=t}setUseStrictIteration(t){this.useStrictIteration_=t}shouldUseStrictIteration(){return this.useStrictIteration_}applyPatches(t,e){let s;for(s=e.length-1;s>=0;s--){let r=e[s];if(r.path.length===0&&r.op==="replace"){t=r.value;break}}s>-1&&(e=e.slice(s+1));let i=H("Patches").applyPatches_;return W(t)?i(t,e):this.produce(t,r=>i(r,e))}};function Vt(t,e){let s=q(t)?H("MapSet").proxyMap_(t,e):at(t)?H("MapSet").proxySet_(t,e):bs(t,e);return(e?e.scope_:Be()).drafts_.push(s),s}function ws(t){return W(t)||B(10,t),Ce(t)}function Ce(t){if(!D(t)||pt(t))return t;let e=t[N],s,i=!0;if(e){if(!e.modified_)return e.base_;e.finalized_=!0,s=Dt(t,e.scope_.immer_.useStrictShallowCopy_),i=e.scope_.immer_.shouldUseStrictIteration()}else s=Dt(t,!0);return nt(s,(r,n)=>{Re(s,r,Ce(n))},i),e&&(e.finalized_=!1),s}function Qt(){let t="replace",e="add",s="remove";function i(u,f,E,p){switch(u.type_){case 0:case 2:return n(u,f,E,p);case 1:return r(u,f,E,p);case 3:return o(u,f,E,p)}}function r(u,f,E,p){let{base_:O,assigned_:m}=u,g=u.copy_;g.length<O.length&&([O,g]=[g,O],[E,p]=[p,E]);for(let d=0;d<O.length;d++)if(m[d]&&g[d]!==O[d]){let y=f.concat([d]);E.push({op:t,path:y,value:l(g[d])}),p.push({op:t,path:y,value:l(O[d])})}for(let d=O.length;d<g.length;d++){let y=f.concat([d]);E.push({op:e,path:y,value:l(g[d])})}for(let d=g.length-1;O.length<=d;--d){let y=f.concat([d]);p.push({op:s,path:y})}}function n(u,f,E,p){let{base_:O,copy_:m}=u;nt(u.assigned_,(g,d)=>{let y=bt(O,g),I=bt(m,g),_=d?rt(O,g)?t:e:s;if(y===I&&_===t)return;let R=f.concat(g);E.push(_===s?{op:_,path:R}:{op:_,path:R,value:I}),p.push(_===e?{op:s,path:R}:_===s?{op:e,path:R,value:l(y)}:{op:t,path:R,value:l(y)})})}function o(u,f,E,p){let{base_:O,copy_:m}=u,g=0;O.forEach(d=>{if(!m.has(d)){let y=f.concat([g]);E.push({op:s,path:y,value:d}),p.unshift({op:e,path:y,value:d})}g++}),g=0,m.forEach(d=>{if(!O.has(d)){let y=f.concat([g]);E.push({op:e,path:y,value:d}),p.unshift({op:s,path:y,value:d})}g++})}function h(u,f,E,p){E.push({op:t,path:[],value:f===Yt?void 0:f}),p.push({op:t,path:[],value:u})}function c(u,f){return f.forEach(E=>{let{path:p,op:O}=E,m=u;for(let I=0;I<p.length-1;I++){let _=V(m),R=p[I];typeof R!="string"&&typeof R!="number"&&(R=""+R),(_===0||_===1)&&(R==="__proto__"||R==="constructor")&&B(19),typeof m=="function"&&R==="prototype"&&B(19),m=bt(m,R),typeof m!="object"&&B(18,p.join("/"))}let g=V(m),d=a(E.value),y=p[p.length-1];switch(O){case t:switch(g){case 2:return m.set(y,d);case 3:B(16);default:return m[y]=d}case e:switch(g){case 1:return y==="-"?m.push(d):m.splice(y,0,d);case 2:return m.set(y,d);case 3:return m.add(d);default:return m[y]=d}case s:switch(g){case 1:return m.splice(y,1);case 2:return m.delete(y);case 3:return m.delete(E.value);default:return delete m[y]}default:B(17,O)}}),u}function a(u){if(!D(u))return u;if(Array.isArray(u))return u.map(a);if(q(u))return new Map(Array.from(u.entries()).map(([E,p])=>[E,a(p)]));if(at(u))return new Set(Array.from(u).map(a));let f=Object.create(Z(u));for(let E in u)f[E]=a(u[E]);return rt(u,st)&&(f[st]=u[st]),f}function l(u){return W(u)?a(u):u}xs("Patches",{applyPatches_:c,generatePatches_:i,generateReplacementPatches_:h})}var Ht=new Ls,vn=Ht.produce,$t=Ht.produceWithPatches.bind(Ht),K=function(t,e,s,i){function r(n){return n instanceof s?n:new s(function(o){o(n)})}return new(s||(s=Promise))(function(n,o){function h(l){try{a(i.next(l))}catch(u){o(u)}}function c(l){try{a(i.throw(l))}catch(u){o(u)}}function a(l){l.done?n(l.value):r(l.value).then(h,c)}a((i=i.apply(t,e||[])).next())})};Qt();var Ps=class{constructor(t){this.messageBus=t}getItems(t){return K(this,void 0,void 0,function*(){if(Array.isArray(t)){let{items:e}=yield this.messageBus.sendAsync("OBR_SCENE_ITEMS_GET_ITEMS",{ids:t});return e}else if(t){let{items:e}=yield this.messageBus.sendAsync("OBR_SCENE_ITEMS_GET_ALL_ITEMS",{});return e.filter(t)}else{let{items:e}=yield this.messageBus.sendAsync("OBR_SCENE_ITEMS_GET_ALL_ITEMS",{});return e}})}isItemArray(t){return Array.isArray(t)&&t.every(e=>typeof e!="string")}updateItems(t,e){return K(this,void 0,void 0,function*(){let s;this.isItemArray(t)?s=t:s=yield this.getItems(t);let[i,r]=$t(s,e),n=i.map(h=>({id:h.id,type:h.type}));for(let h of r){let[c,a]=h.path;typeof c=="number"&&typeof a=="string"&&(n[c][a]=i[c][a])}let o=n.filter(h=>Object.keys(h).length>2);o.length!==0&&(yield this.messageBus.sendAsync("OBR_SCENE_ITEMS_UPDATE_ITEMS",{updates:o}))})}addItems(t){return K(this,void 0,void 0,function*(){yield this.messageBus.sendAsync("OBR_SCENE_ITEMS_ADD_ITEMS",{items:t})})}deleteItems(t){return K(this,void 0,void 0,function*(){yield this.messageBus.sendAsync("OBR_SCENE_ITEMS_DELETE_ITEMS",{ids:t})})}getItemAttachments(t){return K(this,void 0,void 0,function*(){let{items:e}=yield this.messageBus.sendAsync("OBR_SCENE_ITEMS_GET_ITEM_ATTACHMENTS",{ids:t});return e})}getItemBounds(t){return K(this,void 0,void 0,function*(){let{bounds:e}=yield this.messageBus.sendAsync("OBR_SCENE_ITEMS_GET_ITEM_BOUNDS",{ids:t});return e})}onChange(t){let e=s=>{t(s.items)};return this.messageBus.send("OBR_SCENE_ITEMS_SUBSCRIBE",{}),this.messageBus.on("OBR_SCENE_ITEMS_EVENT_CHANGE",e),()=>{this.messageBus.send("OBR_SCENE_ITEMS_UNSUBSCRIBE",{}),this.messageBus.off("OBR_SCENE_ITEMS_EVENT_CHANGE",e)}}},Ds=Ps,Q=function(t,e,s,i){function r(n){return n instanceof s?n:new s(function(o){o(n)})}return new(s||(s=Promise))(function(n,o){function h(l){try{a(i.next(l))}catch(u){o(u)}}function c(l){try{a(i.throw(l))}catch(u){o(u)}}function a(l){l.done?n(l.value):r(l.value).then(h,c)}a((i=i.apply(t,e||[])).next())})};Qt();var ks=class{constructor(t){this.messageBus=t}getItems(t){return Q(this,void 0,void 0,function*(){if(Array.isArray(t)){let{items:e}=yield this.messageBus.sendAsync("OBR_SCENE_LOCAL_GET_ITEMS",{ids:t});return e}else if(t){let{items:e}=yield this.messageBus.sendAsync("OBR_SCENE_LOCAL_GET_ALL_ITEMS",{});return e.filter(t)}else{let{items:e}=yield this.messageBus.sendAsync("OBR_SCENE_LOCAL_GET_ALL_ITEMS",{});return e}})}isItemArray(t){return Array.isArray(t)&&t.every(e=>typeof e!="string")}updateItems(t,e,s){return Q(this,void 0,void 0,function*(){let i;this.isItemArray(t)?i=t:i=yield this.getItems(t);let[r,n]=$t(i,e),o=r.map(c=>({id:c.id,type:c.type}));for(let c of n){let[a,l]=c.path;typeof a=="number"&&typeof l=="string"&&(o[a][l]=r[a][l])}let h=o.filter(c=>Object.keys(c).length>2);h.length!==0&&(yield this.messageBus.sendAsync("OBR_SCENE_LOCAL_UPDATE_ITEMS",{updates:h,fastUpdate:s}))})}addItems(t){return Q(this,void 0,void 0,function*(){yield this.messageBus.sendAsync("OBR_SCENE_LOCAL_ADD_ITEMS",{items:t})})}deleteItems(t){return Q(this,void 0,void 0,function*(){yield this.messageBus.sendAsync("OBR_SCENE_LOCAL_DELETE_ITEMS",{ids:t})})}getItemAttachments(t){return Q(this,void 0,void 0,function*(){let{items:e}=yield this.messageBus.sendAsync("OBR_SCENE_LOCAL_GET_ITEM_ATTACHMENTS",{ids:t});return e})}getItemBounds(t){return Q(this,void 0,void 0,function*(){let{bounds:e}=yield this.messageBus.sendAsync("OBR_SCENE_LOCAL_GET_ITEM_BOUNDS",{ids:t});return e})}onChange(t){let e=s=>{t(s.items)};return this.messageBus.send("OBR_SCENE_LOCAL_SUBSCRIBE",{}),this.messageBus.on("OBR_SCENE_LOCAL_EVENT_CHANGE",e),()=>{this.messageBus.send("OBR_SCENE_LOCAL_UNSUBSCRIBE",{}),this.messageBus.off("OBR_SCENE_LOCAL_EVENT_CHANGE",e)}}},Gs=ks,wt=function(t,e,s,i){function r(n){return n instanceof s?n:new s(function(o){o(n)})}return new(s||(s=Promise))(function(n,o){function h(l){try{a(i.next(l))}catch(u){o(u)}}function c(l){try{a(i.throw(l))}catch(u){o(u)}}function a(l){l.done?n(l.value):r(l.value).then(h,c)}a((i=i.apply(t,e||[])).next())})},Us=class{constructor(t){this.messageBus=t,this.grid=new vs(t),this.fog=new Os(t),this.history=new Rs(t),this.items=new Ds(t),this.local=new Gs(t)}isReady(){return wt(this,void 0,void 0,function*(){let{ready:t}=yield this.messageBus.sendAsync("OBR_SCENE_IS_READY",{});return t})}onReadyChange(t){let e=s=>{t(s.ready)};return this.messageBus.send("OBR_SCENE_READY_SUBSCRIBE",{}),this.messageBus.on("OBR_SCENE_EVENT_READY_CHANGE",e),()=>{this.messageBus.send("OBR_SCENE_READY_UNSUBSCRIBE",{}),this.messageBus.off("OBR_SCENE_EVENT_READY_CHANGE",e)}}getMetadata(){return wt(this,void 0,void 0,function*(){let{metadata:t}=yield this.messageBus.sendAsync("OBR_SCENE_GET_METADATA",{});return t})}setMetadata(t){return wt(this,void 0,void 0,function*(){yield this.messageBus.sendAsync("OBR_SCENE_SET_METADATA",{update:t})})}onMetadataChange(t){let e=s=>{t(s.metadata)};return this.messageBus.send("OBR_SCENE_METADATA_SUBSCRIBE",{}),this.messageBus.on("OBR_SCENE_METADATA_EVENT_CHANGE",e),()=>{this.messageBus.send("OBR_SCENE_METADATA_UNSUBSCRIBE",{}),this.messageBus.off("OBR_SCENE_METADATA_EVENT_CHANGE",e)}}},Ws=Us;function xe(t){return t.startsWith("http")?t:`${window.location.origin}${t}`}function it(t){return t.map(e=>Object.assign(Object.assign({},e),{icon:xe(e.icon)}))}function Xt(t){return Object.assign(Object.assign({},t),{url:xe(t.url)})}var ye=function(t,e,s,i){function r(n){return n instanceof s?n:new s(function(o){o(n)})}return new(s||(s=Promise))(function(n,o){function h(l){try{a(i.next(l))}catch(u){o(u)}}function c(l){try{a(i.throw(l))}catch(u){o(u)}}function a(l){l.done?n(l.value):r(l.value).then(h,c)}a((i=i.apply(t,e||[])).next())})},Vs=class{constructor(t){this.contextMenus={},this.handleClick=e=>{var s;let i=this.contextMenus[e.id];i&&((s=i.onClick)===null||s===void 0||s.call(i,e.context,e.elementId))},this.messageBus=t,t.on("OBR_CONTEXT_MENU_EVENT_CLICK",this.handleClick)}create(t){return ye(this,void 0,void 0,function*(){this.messageBus.sendAsync("OBR_CONTEXT_MENU_CREATE",{id:t.id,shortcut:t.shortcut,icons:it(t.icons),embed:t.embed&&Xt(t.embed)}),this.contextMenus[t.id]=t})}remove(t){return ye(this,void 0,void 0,function*(){yield this.messageBus.sendAsync("OBR_CONTEXT_MENU_REMOVE",{id:t}),delete this.contextMenus[t]})}},Hs=Vs,M=function(t,e,s,i){function r(n){return n instanceof s?n:new s(function(o){o(n)})}return new(s||(s=Promise))(function(n,o){function h(l){try{a(i.next(l))}catch(u){o(u)}}function c(l){try{a(i.throw(l))}catch(u){o(u)}}function a(l){l.done?n(l.value):r(l.value).then(h,c)}a((i=i.apply(t,e||[])).next())})},js=class{constructor(t){this.tools={},this.toolActions={},this.toolModes={},this.handleToolClick=e=>{let s=this.tools[e.id];if(s)if(s.onClick){let i=s.onClick(e.context,e.elementId);Promise.resolve(i).then(r=>{r&&this.messageBus.send("OBR_TOOL_ACTIVATE",{id:e.id})})}else this.messageBus.send("OBR_TOOL_ACTIVATE",{id:e.id})},this.handleToolActionClick=e=>{var s;let i=this.toolActions[e.id];i&&((s=i.onClick)===null||s===void 0||s.call(i,e.context,e.elementId))},this.handleToolModeClick=e=>{let s=this.toolModes[e.id];if(s)if(s.onClick){let i=s.onClick(e.context,e.elementId);Promise.resolve(i).then(r=>{r&&this.messageBus.send("OBR_TOOL_MODE_ACTIVATE",{toolId:e.context.activeTool,modeId:e.id})})}else this.messageBus.send("OBR_TOOL_MODE_ACTIVATE",{toolId:e.context.activeTool,modeId:e.id})},this.handleToolModeToolClick=e=>{let s=this.toolModes[e.id];if(s)if(s.onToolClick){let i=s.onToolClick(e.context,e.event);Promise.resolve(i).then(r=>{r&&e.event.target&&!e.event.target.locked&&this.messageBus.sendAsync("OBR_PLAYER_SELECT",{items:[e.event.target.id]})})}else e.event.target&&!e.event.target.locked&&this.messageBus.sendAsync("OBR_PLAYER_SELECT",{items:[e.event.target.id]})},this.handleToolModeToolDoubleClick=e=>{let s=this.toolModes[e.id];if(s)if(s.onToolDoubleClick){let i=s.onToolDoubleClick(e.context,e.event);Promise.resolve(i).then(r=>{r&&e.event.target&&this.messageBus.sendAsync("OBR_PLAYER_SELECT",{items:[e.event.target.id]})})}else e.event.target&&this.messageBus.sendAsync("OBR_PLAYER_SELECT",{items:[e.event.target.id]})},this.handleToolModeToolDown=e=>{var s;let i=this.toolModes[e.id];i&&((s=i.onToolDown)===null||s===void 0||s.call(i,e.context,e.event))},this.handleToolModeToolMove=e=>{var s;let i=this.toolModes[e.id];i&&((s=i.onToolMove)===null||s===void 0||s.call(i,e.context,e.event))},this.handleToolModeToolUp=e=>{var s;let i=this.toolModes[e.id];i&&((s=i.onToolUp)===null||s===void 0||s.call(i,e.context,e.event))},this.handleToolModeToolDragStart=e=>{var s;let i=this.toolModes[e.id];i&&((s=i.onToolDragStart)===null||s===void 0||s.call(i,e.context,e.event))},this.handleToolModeToolDragMove=e=>{var s;let i=this.toolModes[e.id];i&&((s=i.onToolDragMove)===null||s===void 0||s.call(i,e.context,e.event))},this.handleToolModeToolDragEnd=e=>{var s;let i=this.toolModes[e.id];i&&((s=i.onToolDragEnd)===null||s===void 0||s.call(i,e.context,e.event))},this.handleToolModeToolDragCancel=e=>{var s;let i=this.toolModes[e.id];i&&((s=i.onToolDragCancel)===null||s===void 0||s.call(i,e.context,e.event))},this.handleToolModeKeyDown=e=>{var s;let i=this.toolModes[e.id];i&&((s=i.onKeyDown)===null||s===void 0||s.call(i,e.context,e.event))},this.handleToolModeKeyUp=e=>{var s;let i=this.toolModes[e.id];i&&((s=i.onKeyUp)===null||s===void 0||s.call(i,e.context,e.event))},this.handleToolModeActivate=e=>{var s;let i=this.toolModes[e.id];i&&((s=i.onActivate)===null||s===void 0||s.call(i,e.context))},this.handleToolModeDeactivate=e=>{var s;let i=this.toolModes[e.id];i&&((s=i.onDeactivate)===null||s===void 0||s.call(i,e.context))},this.messageBus=t,t.on("OBR_TOOL_EVENT_CLICK",this.handleToolClick),t.on("OBR_TOOL_ACTION_EVENT_CLICK",this.handleToolActionClick),t.on("OBR_TOOL_MODE_EVENT_CLICK",this.handleToolModeClick),t.on("OBR_TOOL_MODE_EVENT_TOOL_CLICK",this.handleToolModeToolClick),t.on("OBR_TOOL_MODE_EVENT_TOOL_DOUBLE_CLICK",this.handleToolModeToolDoubleClick),t.on("OBR_TOOL_MODE_EVENT_TOOL_DOWN",this.handleToolModeToolDown),t.on("OBR_TOOL_MODE_EVENT_TOOL_MOVE",this.handleToolModeToolMove),t.on("OBR_TOOL_MODE_EVENT_TOOL_UP",this.handleToolModeToolUp),t.on("OBR_TOOL_MODE_EVENT_TOOL_DRAG_START",this.handleToolModeToolDragStart),t.on("OBR_TOOL_MODE_EVENT_TOOL_DRAG_MOVE",this.handleToolModeToolDragMove),t.on("OBR_TOOL_MODE_EVENT_TOOL_DRAG_END",this.handleToolModeToolDragEnd),t.on("OBR_TOOL_MODE_EVENT_TOOL_DRAG_CANCEL",this.handleToolModeToolDragCancel),t.on("OBR_TOOL_MODE_EVENT_KEY_DOWN",this.handleToolModeKeyDown),t.on("OBR_TOOL_MODE_EVENT_KEY_UP",this.handleToolModeKeyUp),t.on("OBR_TOOL_MODE_EVENT_ACTIVATE",this.handleToolModeActivate),t.on("OBR_TOOL_MODE_EVENT_DEACTIVATE",this.handleToolModeDeactivate)}create(t){return M(this,void 0,void 0,function*(){yield this.messageBus.sendAsync("OBR_TOOL_CREATE",{id:t.id,shortcut:t.shortcut,defaultMode:t.defaultMode,defaultMetadata:t.defaultMetadata,icons:it(t.icons),disabled:t.disabled}),this.tools[t.id]=t})}remove(t){return M(this,void 0,void 0,function*(){yield this.messageBus.sendAsync("OBR_TOOL_REMOVE",{id:t}),delete this.tools[t]})}activateTool(t){return M(this,void 0,void 0,function*(){yield this.messageBus.sendAsync("OBR_TOOL_ACTIVATE",{id:t})})}getActiveTool(){return M(this,void 0,void 0,function*(){let{id:t}=yield this.messageBus.sendAsync("OBR_TOOL_GET_ACTIVE",{});return t})}onToolChange(t){let e=s=>{t(s.id)};return this.messageBus.send("OBR_TOOL_ACTIVE_SUBSCRIBE",{}),this.messageBus.on("OBR_TOOL_ACTIVE_EVENT_CHANGE",e),()=>{this.messageBus.send("OBR_TOOL_ACTIVE_UNSUBSCRIBE",{}),this.messageBus.off("OBR_TOOL_ACTIVE_EVENT_CHANGE",e)}}getMetadata(t){return M(this,void 0,void 0,function*(){let{metadata:e}=yield this.messageBus.sendAsync("OBR_TOOL_GET_METADATA",{id:t});return e})}setMetadata(t,e){return M(this,void 0,void 0,function*(){yield this.messageBus.sendAsync("OBR_TOOL_SET_METADATA",{toolId:t,update:e})})}createAction(t){return M(this,void 0,void 0,function*(){yield this.messageBus.sendAsync("OBR_TOOL_ACTION_CREATE",{id:t.id,shortcut:t.shortcut,icons:it(t.icons),disabled:t.disabled}),this.toolActions[t.id]=t})}removeAction(t){return M(this,void 0,void 0,function*(){yield this.messageBus.sendAsync("OBR_TOOL_ACTION_REMOVE",{id:t}),delete this.tools[t]})}createMode(t){return M(this,void 0,void 0,function*(){yield this.messageBus.sendAsync("OBR_TOOL_MODE_CREATE",{id:t.id,shortcut:t.shortcut,icons:it(t.icons),preventDrag:t.preventDrag,disabled:t.disabled,cursors:t.cursors}),this.toolModes[t.id]=t})}removeMode(t){return M(this,void 0,void 0,function*(){yield this.messageBus.sendAsync("OBR_TOOL_MODE_REMOVE",{id:t}),delete this.tools[t]})}activateMode(t,e){return M(this,void 0,void 0,function*(){yield this.messageBus.sendAsync("OBR_TOOL_MODE_ACTIVATE",{toolId:t,modeId:e})})}getActiveToolMode(){return M(this,void 0,void 0,function*(){let{id:t}=yield this.messageBus.sendAsync("OBR_TOOL_MODE_GET_ACTIVE",{});return t})}onToolModeChange(t){let e=s=>{t(s.id)};return this.messageBus.send("OBR_TOOL_MODE_ACTIVE_SUBSCRIBE",{}),this.messageBus.on("OBR_TOOL_MODE_ACTIVE_EVENT_CHANGE",e),()=>{this.messageBus.send("OBR_TOOL_MODE_ACTIVE_UNSUBSCRIBE",{}),this.messageBus.off("OBR_TOOL_MODE_ACTIVE_EVENT_CHANGE",e)}}},Fs=js,$=function(t,e,s,i){function r(n){return n instanceof s?n:new s(function(o){o(n)})}return new(s||(s=Promise))(function(n,o){function h(l){try{a(i.next(l))}catch(u){o(u)}}function c(l){try{a(i.throw(l))}catch(u){o(u)}}function a(l){l.done?n(l.value):r(l.value).then(h,c)}a((i=i.apply(t,e||[])).next())})},Ys=class{constructor(t){this.messageBus=t}open(t){return $(this,void 0,void 0,function*(){yield this.messageBus.sendAsync("OBR_POPOVER_OPEN",Object.assign({},Xt(t)))})}close(t){return $(this,void 0,void 0,function*(){yield this.messageBus.sendAsync("OBR_POPOVER_CLOSE",{id:t})})}getWidth(t){return $(this,void 0,void 0,function*(){let{width:e}=yield this.messageBus.sendAsync("OBR_POPOVER_GET_WIDTH",{id:t});return e})}setWidth(t,e){return $(this,void 0,void 0,function*(){yield this.messageBus.sendAsync("OBR_POPOVER_SET_WIDTH",{id:t,width:e})})}getHeight(t){return $(this,void 0,void 0,function*(){let{height:e}=yield this.messageBus.sendAsync("OBR_POPOVER_GET_HEIGHT",{id:t});return e})}setHeight(t,e){return $(this,void 0,void 0,function*(){yield this.messageBus.sendAsync("OBR_POPOVER_SET_HEIGHT",{id:t,height:e})})}},zs=Ys,Ee=function(t,e,s,i){function r(n){return n instanceof s?n:new s(function(o){o(n)})}return new(s||(s=Promise))(function(n,o){function h(l){try{a(i.next(l))}catch(u){o(u)}}function c(l){try{a(i.throw(l))}catch(u){o(u)}}function a(l){l.done?n(l.value):r(l.value).then(h,c)}a((i=i.apply(t,e||[])).next())})},Ks=class{constructor(t){this.messageBus=t}open(t){return Ee(this,void 0,void 0,function*(){yield this.messageBus.sendAsync("OBR_MODAL_OPEN",Object.assign({},Xt(t)))})}close(t){return Ee(this,void 0,void 0,function*(){yield this.messageBus.sendAsync("OBR_MODAL_CLOSE",{id:t})})}},Qs=Ks,C=function(t,e,s,i){function r(n){return n instanceof s?n:new s(function(o){o(n)})}return new(s||(s=Promise))(function(n,o){function h(l){try{a(i.next(l))}catch(u){o(u)}}function c(l){try{a(i.throw(l))}catch(u){o(u)}}function a(l){l.done?n(l.value):r(l.value).then(h,c)}a((i=i.apply(t,e||[])).next())})},$s=class{constructor(t){this.messageBus=t}getWidth(){return C(this,void 0,void 0,function*(){let{width:t}=yield this.messageBus.sendAsync("OBR_ACTION_GET_WIDTH",{});return t})}setWidth(t){return C(this,void 0,void 0,function*(){yield this.messageBus.sendAsync("OBR_ACTION_SET_WIDTH",{width:t})})}getHeight(){return C(this,void 0,void 0,function*(){let{height:t}=yield this.messageBus.sendAsync("OBR_ACTION_GET_HEIGHT",{});return t})}setHeight(t){return C(this,void 0,void 0,function*(){yield this.messageBus.sendAsync("OBR_ACTION_SET_HEIGHT",{height:t})})}getBadgeText(){return C(this,void 0,void 0,function*(){let{badgeText:t}=yield this.messageBus.sendAsync("OBR_ACTION_GET_BADGE_TEXT",{});return t})}setBadgeText(t){return C(this,void 0,void 0,function*(){yield this.messageBus.sendAsync("OBR_ACTION_SET_BADGE_TEXT",{badgeText:t})})}getBadgeBackgroundColor(){return C(this,void 0,void 0,function*(){let{badgeBackgroundColor:t}=yield this.messageBus.sendAsync("OBR_ACTION_GET_BADGE_BACKGROUND_COLOR",{});return t})}setBadgeBackgroundColor(t){return C(this,void 0,void 0,function*(){yield this.messageBus.sendAsync("OBR_ACTION_SET_BADGE_BACKGROUND_COLOR",{badgeBackgroundColor:t})})}getIcon(){return C(this,void 0,void 0,function*(){let{icon:t}=yield this.messageBus.sendAsync("OBR_ACTION_GET_ICON",{});return t})}setIcon(t){return C(this,void 0,void 0,function*(){let e=it([{icon:t}]);yield this.messageBus.sendAsync("OBR_ACTION_SET_ICON",{icon:e[0].icon})})}getTitle(){return C(this,void 0,void 0,function*(){let{title:t}=yield this.messageBus.sendAsync("OBR_ACTION_GET_TITLE",{});return t})}setTitle(t){return C(this,void 0,void 0,function*(){yield this.messageBus.sendAsync("OBR_ACTION_SET_TITLE",{title:t})})}isOpen(){return C(this,void 0,void 0,function*(){let{isOpen:t}=yield this.messageBus.sendAsync("OBR_ACTION_GET_IS_OPEN",{});return t})}open(){return C(this,void 0,void 0,function*(){yield this.messageBus.sendAsync("OBR_ACTION_OPEN",{})})}close(){return C(this,void 0,void 0,function*(){yield this.messageBus.sendAsync("OBR_ACTION_CLOSE",{})})}onOpenChange(t){let e=s=>{t(s.isOpen)};return this.messageBus.send("OBR_ACTION_IS_OPEN_SUBSCRIBE",{}),this.messageBus.on("OBR_ACTION_IS_OPEN_EVENT_CHANGE",e),()=>{this.messageBus.send("OBR_IS_OPEN_ACTION_UNSUBSCRIBE",{}),this.messageBus.off("OBR_ACTION_IS_OPEN_EVENT_CHANGE",e)}}},Xs=$s,Zs=function(t,e,s,i){function r(n){return n instanceof s?n:new s(function(o){o(n)})}return new(s||(s=Promise))(function(n,o){function h(l){try{a(i.next(l))}catch(u){o(u)}}function c(l){try{a(i.throw(l))}catch(u){o(u)}}function a(l){l.done?n(l.value):r(l.value).then(h,c)}a((i=i.apply(t,e||[])).next())})};Qt();var qs=class{constructor(t){this.messageBus=t}startItemInteraction(t){return Zs(this,void 0,void 0,function*(){let{id:e}=yield this.messageBus.sendAsync("OBR_INTERACTION_START_ITEM_INTERACTION",{baseState:t}),s=t;return[i=>{let[r,n]=$t(s,i);return s=r,this.messageBus.send("OBR_INTERACTION_UPDATE_ITEM_INTERACTION",{id:e,patches:n}),r},()=>{this.messageBus.send("OBR_INTERACTION_STOP_ITEM_INTERACTION",{id:e})}]})}},Js=qs,ti=function(t,e,s,i){function r(n){return n instanceof s?n:new s(function(o){o(n)})}return new(s||(s=Promise))(function(n,o){function h(l){try{a(i.next(l))}catch(u){o(u)}}function c(l){try{a(i.throw(l))}catch(u){o(u)}}function a(l){l.done?n(l.value):r(l.value).then(h,c)}a((i=i.apply(t,e||[])).next())})},ei=class{constructor(t){this.messageBus=t}getPlayers(){return ti(this,void 0,void 0,function*(){let{players:t}=yield this.messageBus.sendAsync("OBR_PARTY_GET_PLAYERS",{});return t})}onChange(t){let e=s=>{t(s.players)};return this.messageBus.send("OBR_PARTY_SUBSCRIBE",{}),this.messageBus.on("OBR_PARTY_EVENT_CHANGE",e),()=>{this.messageBus.send("OBR_PARTY_UNSUBSCRIBE",{}),this.messageBus.off("OBR_PARTY_EVENT_CHANGE",e)}}},si=ei,Pt=function(t,e,s,i){function r(n){return n instanceof s?n:new s(function(o){o(n)})}return new(s||(s=Promise))(function(n,o){function h(l){try{a(i.next(l))}catch(u){o(u)}}function c(l){try{a(i.throw(l))}catch(u){o(u)}}function a(l){l.done?n(l.value):r(l.value).then(h,c)}a((i=i.apply(t,e||[])).next())})},ii=class{constructor(t){this.messageBus=t}get id(){return this.messageBus.roomId}getPermissions(){return Pt(this,void 0,void 0,function*(){let{permissions:t}=yield this.messageBus.sendAsync("OBR_ROOM_GET_PERMISSIONS",{});return t})}getMetadata(){return Pt(this,void 0,void 0,function*(){let{metadata:t}=yield this.messageBus.sendAsync("OBR_ROOM_GET_METADATA",{});return t})}setMetadata(t){return Pt(this,void 0,void 0,function*(){yield this.messageBus.sendAsync("OBR_ROOM_SET_METADATA",{update:t})})}onMetadataChange(t){let e=s=>{t(s.metadata)};return this.messageBus.send("OBR_ROOM_METADATA_SUBSCRIBE",{}),this.messageBus.on("OBR_ROOM_METADATA_EVENT_CHANGE",e),()=>{this.messageBus.send("OBR_METADATA_ROOM_UNSUBSCRIBE",{}),this.messageBus.off("OBR_ROOM_METADATA_EVENT_CHANGE",e)}}onPermissionsChange(t){let e=s=>{t(s.permissions)};return this.messageBus.send("OBR_ROOM_PERMISSIONS_SUBSCRIBE",{}),this.messageBus.on("OBR_ROOM_PERMISSIONS_EVENT_CHANGE",e),()=>{this.messageBus.send("OBR_PERMISSIONS_ROOM_UNSUBSCRIBE",{}),this.messageBus.off("OBR_ROOM_PERMISSIONS_EVENT_CHANGE",e)}}},ni=ii,ri=function(t,e,s,i){function r(n){return n instanceof s?n:new s(function(o){o(n)})}return new(s||(s=Promise))(function(n,o){function h(l){try{a(i.next(l))}catch(u){o(u)}}function c(l){try{a(i.throw(l))}catch(u){o(u)}}function a(l){l.done?n(l.value):r(l.value).then(h,c)}a((i=i.apply(t,e||[])).next())})},oi=class{constructor(t){this.messageBus=t}getTheme(){return ri(this,void 0,void 0,function*(){let{theme:t}=yield this.messageBus.sendAsync("OBR_THEME_GET_THEME",{});return t})}onChange(t){let e=s=>{t(s.theme)};return this.messageBus.send("OBR_THEME_SUBSCRIBE",{}),this.messageBus.on("OBR_THEME_EVENT_CHANGE",e),()=>{this.messageBus.send("OBR_THEME_UNSUBSCRIBE",{}),this.messageBus.off("OBR_THEME_EVENT_CHANGE",e)}}},li=oi,ft=function(t,e,s,i){function r(n){return n instanceof s?n:new s(function(o){o(n)})}return new(s||(s=Promise))(function(n,o){function h(l){try{a(i.next(l))}catch(u){o(u)}}function c(l){try{a(i.throw(l))}catch(u){o(u)}}function a(l){l.done?n(l.value):r(l.value).then(h,c)}a((i=i.apply(t,e||[])).next())})},ai=class{constructor(t){this.messageBus=t}uploadImages(t,e){return ft(this,void 0,void 0,function*(){yield this.messageBus.sendAsync("OBR_ASSETS_UPLOAD_IMAGES",{images:t,typeHint:e})})}uploadScenes(t,e){return ft(this,void 0,void 0,function*(){yield this.messageBus.sendAsync("OBR_ASSETS_UPLOAD_SCENES",{scenes:t,disableShowScenes:e})})}downloadImages(t,e,s){return ft(this,void 0,void 0,function*(){let{images:i}=yield this.messageBus.sendAsync("OBR_ASSETS_DOWNLOAD_IMAGES",{multiple:t,defaultSearch:e,typeHint:s},-1);return i})}downloadScenes(t,e){return ft(this,void 0,void 0,function*(){let{scenes:s}=yield this.messageBus.sendAsync("OBR_ASSETS_DOWNLOAD_SCENES",{multiple:t,defaultSearch:e},-1);return s})}},ui=ai,hi=function(t,e,s,i){function r(n){return n instanceof s?n:new s(function(o){o(n)})}return new(s||(s=Promise))(function(n,o){function h(l){try{a(i.next(l))}catch(u){o(u)}}function c(l){try{a(i.throw(l))}catch(u){o(u)}}function a(l){l.done?n(l.value):r(l.value).then(h,c)}a((i=i.apply(t,e||[])).next())})},ci=class{constructor(t){this.messageBus=t}sendMessage(t,e,s){return hi(this,void 0,void 0,function*(){yield this.messageBus.sendAsync("OBR_BROADCAST_SEND_MESSAGE",{channel:t,data:e,options:s})})}onMessage(t,e){return this.messageBus.send("OBR_BROADCAST_SUBSCRIBE",{channel:t}),this.messageBus.on(`OBR_BROADCAST_MESSAGE_${t}`,e),()=>{this.messageBus.send("OBR_BROADCAST_UNSUBSCRIBE",{channel:t}),this.messageBus.off(`OBR_BROADCAST_MESSAGE_${t}`,e)}}},di=ci,b=class{constructor(t){this._item={createdUserId:t.id,id:ve(),name:"Item",zIndex:Date.now(),lastModified:new Date().toISOString(),lastModifiedUserId:t.id,locked:!1,metadata:{},position:{x:0,y:0},rotation:0,scale:{x:1,y:1},type:"ITEM",visible:!0,layer:"POPOVER"}}createdUserId(t){return this._item.createdUserId=t,this.self()}id(t){return this._item.id=t,this.self()}name(t){return this._item.name=t,this.self()}description(t){return this._item.description=t,this.self()}lastModified(t){return this._item.lastModified=t,this.self()}zIndex(t){return this._item.zIndex=t,this.self()}lastModifiedUserId(t){return this._item.lastModifiedUserId=t,this.self()}locked(t){return this._item.locked=t,this.self()}metadata(t){return this._item.metadata=t,this.self()}position(t){return this._item.position=t,this.self()}rotation(t){return this._item.rotation=t,this.self()}scale(t){return this._item.scale=t,this.self()}visible(t){return this._item.visible=t,this.self()}attachedTo(t){return this._item.attachedTo=t,this.self()}layer(t){return this._item.layer=t,this.self()}disableHit(t){return this._item.disableHit=t,this.self()}disableAutoZIndex(t){return this._item.disableAutoZIndex=t,this.self()}disableAttachmentBehavior(t){return this._item.disableAttachmentBehavior=t,this.self()}self(){return this}},_i=class extends b{constructor(t){super(t),this._points=[],this._style={fillColor:"black",fillOpacity:1,strokeColor:"white",strokeOpacity:1,strokeWidth:5,strokeDash:[],tension:.5},this._item.name="Curve",this._item.layer="DRAWING"}points(t){return this._points=t,this.self()}style(t){return this._style=t,this.self()}fillColor(t){return this._style.fillColor=t,this.self()}fillOpacity(t){return this._style.fillOpacity=t,this.self()}strokeColor(t){return this._style.strokeColor=t,this.self()}strokeOpacity(t){return this._style.strokeOpacity=t,this.self()}strokeWidth(t){return this._style.strokeWidth=t,this.self()}strokeDash(t){return this._style.strokeDash=t,this.self()}tension(t){return this._style.tension=t,this.self()}closed(t){return this._style.closed=t,this.self()}build(){return Object.assign(Object.assign({},this._item),{type:"CURVE",points:this._points,style:this._style})}},fi=class extends b{constructor(t,e,s){super(t),this._image=e,this._grid=s,this._item.name="Image",this._text={richText:[{type:"paragraph",children:[{text:""}]}],plainText:"",style:{padding:8,fontFamily:"Roboto",fontSize:24,fontWeight:400,textAlign:"CENTER",textAlignVertical:"BOTTOM",fillColor:"white",fillOpacity:1,strokeColor:"white",strokeOpacity:1,strokeWidth:0,lineHeight:1.5},type:"PLAIN",width:"AUTO",height:"AUTO"},this._textItemType="LABEL"}text(t){return this._text=t,this.self()}textItemType(t){return this._textItemType=t,this.self()}textWidth(t){return this._text.width=t,this.self()}textHeight(t){return this._text.height=t,this.self()}richText(t){return this._text.richText=t,this.self()}plainText(t){return this._text.plainText=t,this.self()}textType(t){return this._text.type=t,this.self()}textPadding(t){return this._text.style.padding=t,this.self()}fontFamily(t){return this._text.style.fontFamily=t,this.self()}fontSize(t){return this._text.style.fontSize=t,this.self()}fontWeight(t){return this._text.style.fontWeight=t,this.self()}textAlign(t){return this._text.style.textAlign=t,this.self()}textAlignVertical(t){return this._text.style.textAlignVertical=t,this.self()}textFillColor(t){return this._text.style.fillColor=t,this.self()}textFillOpacity(t){return this._text.style.fillOpacity=t,this.self()}textStrokeColor(t){return this._text.style.strokeColor=t,this.self()}textStrokeOpacity(t){return this._text.style.strokeOpacity=t,this.self()}textStrokeWidth(t){return this._text.style.strokeWidth=t,this.self()}textLineHeight(t){return this._text.style.lineHeight=t,this.self()}build(){return Object.assign(Object.assign({},this._item),{type:"IMAGE",image:this._image,grid:this._grid,text:this._text,textItemType:this._textItemType})}},yi=class extends b{constructor(t){super(t),this._text={richText:[{type:"paragraph",children:[{text:""}]}],plainText:"",style:{padding:8,fontFamily:"Roboto",fontSize:16,fontWeight:400,textAlign:"CENTER",textAlignVertical:"MIDDLE",fillColor:"white",fillOpacity:1,strokeColor:"white",strokeOpacity:1,strokeWidth:0,lineHeight:1.5},type:"PLAIN",width:"AUTO",height:"AUTO"},this._style={backgroundColor:"#3D4051",backgroundOpacity:1,cornerRadius:8,pointerDirection:"DOWN",pointerWidth:4,pointerHeight:4},this._item.layer="TEXT",this._item.name="Label"}text(t){return this._text=t,this.self()}width(t){return this._text.width=t,this.self()}height(t){return this._text.height=t,this.self()}plainText(t){return this._text.plainText=t,this.self()}padding(t){return this._text.style.padding=t,this.self()}fontFamily(t){return this._text.style.fontFamily=t,this.self()}fontSize(t){return this._text.style.fontSize=t,this.self()}fontWeight(t){return this._text.style.fontWeight=t,this.self()}textAlign(t){return this._text.style.textAlign=t,this.self()}textAlignVertical(t){return this._text.style.textAlignVertical=t,this.self()}fillColor(t){return this._text.style.fillColor=t,this.self()}fillOpacity(t){return this._text.style.fillOpacity=t,this.self()}strokeColor(t){return this._text.style.strokeColor=t,this.self()}strokeOpacity(t){return this._text.style.strokeOpacity=t,this.self()}strokeWidth(t){return this._text.style.strokeWidth=t,this.self()}lineHeight(t){return this._text.style.lineHeight=t,this.self()}style(t){return this._style=t,this.self()}backgroundColor(t){return this._style.backgroundColor=t,this.self()}backgroundOpacity(t){return this._style.backgroundOpacity=t,this.self()}cornerRadius(t){return this._style.cornerRadius=t,this.self()}pointerWidth(t){return this._style.pointerWidth=t,this.self()}pointerHeight(t){return this._style.pointerHeight=t,this.self()}pointerDirection(t){return this._style.pointerDirection=t,this.self()}maxViewScale(t){return this._style.maxViewScale=t,this.self()}minViewScale(t){return this._style.minViewScale=t,this.self()}build(){return Object.assign(Object.assign({},this._item),{type:"LABEL",text:this._text,style:this._style})}},Ei=class extends b{constructor(t){super(t),this._style={strokeColor:"black",strokeOpacity:1,strokeWidth:5,strokeDash:[]},this._startPosition={x:0,y:0},this._endPosition={x:0,y:0},this._item.layer="DRAWING",this._item.name="Line"}style(t){return this._style=t,this.self()}strokeColor(t){return this._style.strokeColor=t,this.self()}strokeOpacity(t){return this._style.strokeOpacity=t,this.self()}strokeWidth(t){return this._style.strokeWidth=t,this.self()}strokeDash(t){return this._style.strokeDash=t,this.self()}startPosition(t){return this._startPosition=t,this.self()}endPosition(t){return this._endPosition=t,this.self()}build(){return Object.assign(Object.assign({},this._item),{type:"LINE",startPosition:this._startPosition,endPosition:this._endPosition,style:this._style})}},mi=class extends b{constructor(t){super(t),this._color="black",this._radius=20,this._item.layer="POINTER",this._item.name="Pointer"}color(t){return this._color=t,this.self()}radius(t){return this._radius=t,this.self()}build(){return Object.assign(Object.assign({},this._item),{type:"POINTER",color:this._color,radius:this._radius})}},pi=class extends b{constructor(t){super(t),this._startPosition={x:0,y:0},this._endPosition={x:0,y:0},this._measurement="",this._item.layer="RULER",this._item.name="Ruler",this._style={variant:"FILLED"}}startPosition(t){return this._startPosition=t,this.self()}endPosition(t){return this._endPosition=t,this.self()}measurement(t){return this._measurement=t,this.self()}variant(t){return this._style.variant=t,this.self()}build(){return Object.assign(Object.assign({},this._item),{type:"RULER",startPosition:this._startPosition,endPosition:this._endPosition,measurement:this._measurement,style:this._style})}},gi=class extends b{constructor(t){super(t),this._width=0,this._height=0,this._shapeType="RECTANGLE",this._style={fillColor:"black",fillOpacity:1,strokeColor:"white",strokeOpacity:1,strokeWidth:5,strokeDash:[]},this._item.layer="DRAWING",this._item.name="Shape"}width(t){return this._width=t,this.self()}height(t){return this._height=t,this.self()}shapeType(t){return this._shapeType=t,this.self()}style(t){return this._style=t,this.self()}fillColor(t){return this._style.fillColor=t,this.self()}fillOpacity(t){return this._style.fillOpacity=t,this.self()}strokeColor(t){return this._style.strokeColor=t,this.self()}strokeOpacity(t){return this._style.strokeOpacity=t,this.self()}strokeWidth(t){return this._style.strokeWidth=t,this.self()}strokeDash(t){return this._style.strokeDash=t,this.self()}build(){return Object.assign(Object.assign({},this._item),{type:"SHAPE",width:this._width,height:this._height,shapeType:this._shapeType,style:this._style})}},Oi=class extends b{constructor(t){super(t),this._text={richText:[{type:"paragraph",children:[{text:""}]}],plainText:"",style:{padding:0,fontFamily:"Roboto",fontSize:16,fontWeight:400,textAlign:"LEFT",textAlignVertical:"TOP",fillColor:"white",fillOpacity:1,strokeColor:"white",strokeOpacity:1,strokeWidth:0,lineHeight:1.5},type:"RICH",width:"AUTO",height:"AUTO"},this._item.layer="TEXT",this._item.name="Text"}text(t){return this._text=t,this.self()}width(t){return this._text.width=t,this.self()}height(t){return this._text.height=t,this.self()}richText(t){return this._text.richText=t,this.self()}plainText(t){return this._text.plainText=t,this.self()}textType(t){return this._text.type=t,this.self()}padding(t){return this._text.style.padding=t,this.self()}fontFamily(t){return this._text.style.fontFamily=t,this.self()}fontSize(t){return this._text.style.fontSize=t,this.self()}fontWeight(t){return this._text.style.fontWeight=t,this.self()}textAlign(t){return this._text.style.textAlign=t,this.self()}textAlignVertical(t){return this._text.style.textAlignVertical=t,this.self()}fillColor(t){return this._text.style.fillColor=t,this.self()}fillOpacity(t){return this._text.style.fillOpacity=t,this.self()}strokeColor(t){return this._text.style.strokeColor=t,this.self()}strokeOpacity(t){return this._text.style.strokeOpacity=t,this.self()}strokeWidth(t){return this._text.style.strokeWidth=t,this.self()}lineHeight(t){return this._text.style.lineHeight=t,this.self()}build(){return Object.assign(Object.assign({},this._item),{type:"TEXT",text:this._text})}},Ti=class extends b{constructor(t){super(t),this._commands=[],this._fillRule="nonzero",this._style={fillColor:"black",fillOpacity:1,strokeColor:"white",strokeOpacity:1,strokeWidth:5,strokeDash:[]},this._item.name="Path",this._item.layer="DRAWING"}commands(t){return this._commands=t,this.self()}fillRule(t){return this._fillRule=t,this.self()}style(t){return this._style=t,this.self()}fillColor(t){return this._style.fillColor=t,this.self()}fillOpacity(t){return this._style.fillOpacity=t,this.self()}strokeColor(t){return this._style.strokeColor=t,this.self()}strokeOpacity(t){return this._style.strokeOpacity=t,this.self()}strokeWidth(t){return this._style.strokeWidth=t,this.self()}strokeDash(t){return this._style.strokeDash=t,this.self()}build(){return Object.assign(Object.assign({},this._item),{type:"PATH",commands:this._commands,fillRule:this._fillRule,style:this._style})}},vi=class{constructor(t){this._upload={file:t,grid:{dpi:150,offset:{x:0,y:0}},name:"",rotation:0,scale:{x:1,y:1},text:{richText:[{type:"paragraph",children:[{text:""}]}],plainText:"",style:{padding:8,fontFamily:"Roboto",fontSize:24,fontWeight:400,textAlign:"CENTER",textAlignVertical:"BOTTOM",fillColor:"white",fillOpacity:1,strokeColor:"white",strokeOpacity:1,strokeWidth:0,lineHeight:1.5},type:"PLAIN",width:"AUTO",height:"AUTO"},locked:!1,textItemType:"LABEL",visible:!0}}grid(t){return this._upload.grid=t,this}dpi(t){return this._upload.grid.dpi=t,this}offset(t){return this._upload.grid.offset=t,this}name(t){return this._upload.name=t,this}description(t){return this._upload.description=t,this}rotation(t){return this._upload.rotation=t,this}scale(t){return this._upload.scale=t,this}locked(t){return this._upload.locked=t,this}visible(t){return this._upload.visible=t,this}text(t){return this._upload.text=t,this}textItemType(t){return this._upload.textItemType=t,this}textWidth(t){return this._upload.text.width=t,this}textHeight(t){return this._upload.text.height=t,this}richText(t){return this._upload.text.richText=t,this}plainText(t){return this._upload.text.plainText=t,this}textType(t){return this._upload.text.type=t,this}textPadding(t){return this._upload.text.style.padding=t,this}fontFamily(t){return this._upload.text.style.fontFamily=t,this}fontSize(t){return this._upload.text.style.fontSize=t,this}fontWeight(t){return this._upload.text.style.fontWeight=t,this}textAlign(t){return this._upload.text.style.textAlign=t,this}textAlignVertical(t){return this._upload.text.style.textAlignVertical=t,this}textFillColor(t){return this._upload.text.style.fillColor=t,this}textFillOpacity(t){return this._upload.text.style.fillOpacity=t,this}textStrokeColor(t){return this._upload.text.style.strokeColor=t,this}textStrokeOpacity(t){return this._upload.text.style.strokeOpacity=t,this}textStrokeWidth(t){return this._upload.text.style.strokeWidth=t,this}textLineHeight(t){return this._upload.text.style.lineHeight=t,this}build(){return this._upload}},Ai=class{constructor(){this._upload={name:"New Scene",fog:{filled:!1,style:{color:"#222222",strokeWidth:5}},grid:{dpi:150,scale:"5ft",style:{lineColor:"LIGHT",lineOpacity:.4,lineType:"DASHED",lineWidth:2},measurement:"CHEBYSHEV",type:"SQUARE"},items:[]}}name(t){return this._upload.name=t,this}fogFilled(t){return this._upload.fog.filled=t,this}fogColor(t){return this._upload.fog.style.color=t,this}fogStrokeWidth(t){return this._upload.fog.style.strokeWidth=t,this}gridScale(t){return this._upload.grid.scale=t,this}gridColor(t){return this._upload.grid.style.lineColor=t,this}gridOpacity(t){return this._upload.grid.style.lineOpacity=t,this}gridLineType(t){return this._upload.grid.style.lineType=t,this}gridMeasurement(t){return this._upload.grid.measurement=t,this}gridType(t){return this._upload.grid.type=t,this}items(t){return this._upload.items=t,this}baseMap(t){return this._upload.baseMap=t,this}thumbnail(t){return this._upload.thumbnail=t,this}build(){return this._upload}},me=typeof TextDecoder=="function"?new TextDecoder("utf-8",{ignoreBOM:!0}):void 0,An=typeof TextEncoder=="function"?new TextEncoder:void 0,Ri="ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/=",et=Array.prototype.slice.call(Ri),yt=(t=>{let e={};return t.forEach((s,i)=>e[s]=i),e})(et),Bi=/^(?:[A-Za-z\d+\/]{4})*?(?:[A-Za-z\d+\/]{2}(?:==)?|[A-Za-z\d+\/]{3}=?)?$/,P=String.fromCharCode.bind(String),Si=typeof Uint8Array.from=="function"?Uint8Array.from.bind(Uint8Array):t=>new Uint8Array(Array.prototype.slice.call(t,0)),Ie=t=>t.replace(/[^A-Za-z0-9\+\/]/g,""),Ci=t=>{let e,s,i,r,n="",o=t.length%3;for(let h=0;h<t.length;){if((s=t.charCodeAt(h++))>255||(i=t.charCodeAt(h++))>255||(r=t.charCodeAt(h++))>255)throw new TypeError("invalid character found");e=s<<16|i<<8|r,n+=et[e>>18&63]+et[e>>12&63]+et[e>>6&63]+et[e&63]}return o?n.slice(0,o-3)+"===".substring(o):n},xi=typeof btoa=="function"?t=>btoa(t):Ci,Rn=typeof Uint8Array.prototype.toBase64=="function"?t=>t.toBase64():t=>{let e=[];for(let s=0,i=t.length;s<i;s+=4096)e.push(P.apply(null,t.subarray(s,s+4096)));return xi(e.join(""))},Ii=/[\xC0-\xDF][\x80-\xBF]|[\xE0-\xEF][\x80-\xBF]{2}|[\xF0-\xF7][\x80-\xBF]{3}/g,Ni=t=>{switch(t.length){case 4:var e=(7&t.charCodeAt(0))<<18|(63&t.charCodeAt(1))<<12|(63&t.charCodeAt(2))<<6|63&t.charCodeAt(3),s=e-65536;return P((s>>>10)+55296)+P((s&1023)+56320);case 3:return P((15&t.charCodeAt(0))<<12|(63&t.charCodeAt(1))<<6|63&t.charCodeAt(2));default:return P((31&t.charCodeAt(0))<<6|63&t.charCodeAt(1))}},bi=t=>t.replace(Ii,Ni),Mi=t=>{if(t=t.replace(/\s+/g,""),!Bi.test(t))throw new TypeError("malformed base64.");t+="==".slice(2-(t.length&3));let e,s,i,r=[];for(let n=0;n<t.length;)e=yt[t.charAt(n++)]<<18|yt[t.charAt(n++)]<<12|(s=yt[t.charAt(n++)])<<6|(i=yt[t.charAt(n++)]),s===64?r.push(P(e>>16&255)):i===64?r.push(P(e>>16&255,e>>8&255)):r.push(P(e>>16&255,e>>8&255,e&255));return r.join("")},Ne=typeof atob=="function"?t=>atob(Ie(t)):Mi,Li=typeof Uint8Array.fromBase64=="function"?t=>Uint8Array.fromBase64(t):t=>Si(Ne(t).split("").map(e=>e.charCodeAt(0))),wi=me?t=>me.decode(Li(t)):t=>bi(Ne(t)),Pi=t=>Ie(t.replace(/[-_]/g,e=>e=="-"?"+":"/")),Di=t=>wi(Pi(t));function ki(){let t=new URLSearchParams(window.location.search).get("obrref"),e="",s="";if(t){let i=Di(t).split(" ");i.length===2&&(e=i[0],s=i[1])}return{origin:e,roomId:s}}var Gi=class extends b{constructor(t,e,s){super(t),this._image=e,this._grid=s,this._item.name="Billboard",this._style={}}maxViewScale(t){return this._style.maxViewScale=t,this.self()}minViewScale(t){return this._style.minViewScale=t,this.self()}build(){return Object.assign(Object.assign({},this._item),{type:"BILLBOARD",image:this._image,grid:this._grid,style:this._style})}},Ui=class extends b{constructor(t){super(t),this._item.name="Effect",this._width=0,this._height=0,this._sksl="",this._effectType="VIEWPORT",this._uniforms=[],this._blendMode="SRC_OVER"}width(t){return this._width=t,this.self()}height(t){return this._height=t,this.self()}sksl(t){return this._sksl=t,this.self()}effectType(t){return this._effectType=t,this.self()}uniforms(t){return this._uniforms=t,this.self()}blendMode(t){return this._blendMode=t,this.self()}build(){return Object.assign(Object.assign({},this._item),{type:"EFFECT",width:this._width,height:this._height,sksl:this._sksl,effectType:this._effectType,uniforms:this._uniforms,blendMode:this._blendMode})}},Wi=class extends b{constructor(t){super(t),this._sourceRadius=50,this._attenuationRadius=1800,this._falloff=1,this._innerAngle=360,this._outerAngle=360,this._lightType="PRIMARY",this._item.name="Light",this._item.layer="FOG",this._item.zIndex=0,this._item.disableAutoZIndex=!0}sourceRadius(t){return this._sourceRadius=t,this.self()}attenuationRadius(t){return this._attenuationRadius=t,this.self()}falloff(t){return this._falloff=t,this.self()}innerAngle(t){return this._innerAngle=t,this.self()}outerAngle(t){return this._outerAngle=t,this.self()}lightType(t){return this._lightType=t,this.self()}build(){return Object.assign(Object.assign({},this._item),{type:"LIGHT",sourceRadius:this._sourceRadius,attenuationRadius:this._attenuationRadius,falloff:this._falloff,innerAngle:this._innerAngle,outerAngle:this._outerAngle,lightType:this._lightType})}},Vi=class extends b{constructor(t){super(t),this._points=[],this._doubleSided=!0,this._blocking=!0,this._item.name="Wall",this._item.layer="FOG",this._item.zIndex=0,this._item.disableAutoZIndex=!0}points(t){return this._points=t,this.self()}doubleSided(t){return this._doubleSided=t,this.self()}blocking(t){return this._blocking=t,this.self()}build(){return Object.assign(Object.assign({},this._item),{type:"WALL",points:this._points,doubleSided:this._doubleSided,blocking:this._blocking})}};function Bn(t){return t.type==="BILLBOARD"}function Sn(t){return t.type==="CURVE"}function Cn(t){return t.type==="EFFECT"}function xn(t){return t.type==="IMAGE"}function In(t){return t.type==="LABEL"}function Nn(t){return t.type==="LIGHT"}function bn(t){return t.type==="LINE"}var pe;(function(t){t[t.MOVE=0]="MOVE",t[t.LINE=1]="LINE",t[t.QUAD=2]="QUAD",t[t.CONIC=3]="CONIC",t[t.CUBIC=4]="CUBIC",t[t.CLOSE=5]="CLOSE"})(pe||(pe={}));function Mn(t){return t.type==="PATH"}function Ln(t){return t.type==="POINTER"}function wn(t){return t.type==="RULER"}function Pn(t){return t.type==="SHAPE"}function Dn(t){return t.type==="TEXT"}function kn(t){return"text"in t}function Gn(t){return"children"in t}function Un(t){return t.type==="WALL"}function ge(t,e){return Math.round(t/e)*e}function Oe(t,e){return Math.floor(t/e)*e}function jt(t){return t*(Math.PI/180)}function Hi(t){return t*(180/Math.PI)}function Te(t,e,s){return t*(1-s)+e*s}var Wn=class{static magnitudeSquared(t){return t.x*t.x+t.y*t.y}static magnitude(t){let e=Math.sqrt(this.magnitudeSquared(t));return isNaN(e)?0:e}static normalize(t){let e=this.magnitude(t);return e===0?{x:0,y:0}:this.divide(t,e)}static dot(t,e){return t.x*e.x+t.y*e.y}static subtract(t,e){return typeof e=="number"?{x:t.x-e,y:t.y-e}:{x:t.x-e.x,y:t.y-e.y}}static add(t,e){return typeof e=="number"?{x:t.x+e,y:t.y+e}:{x:t.x+e.x,y:t.y+e.y}}static multiply(t,e){return typeof e=="number"?{x:t.x*e,y:t.y*e}:{x:t.x*e.x,y:t.y*e.y}}static divide(t,e){return typeof e=="number"?{x:t.x/e,y:t.y/e}:{x:t.x/e.x,y:t.y/e.y}}static rotate(t,e,s){let i=Math.cos(jt(s)),r=Math.sin(jt(s)),n=this.subtract(t,e);return{x:e.x+i*n.x-r*n.y,y:e.y+r*n.x+i*n.y}}static min(t,e){return typeof e=="number"?{x:Math.min(t.x,e),y:Math.min(t.y,e)}:{x:Math.min(t.x,e.x),y:Math.min(t.y,e.y)}}static componentMin(t){return t.x<t.y?t.x:t.y}static max(t,e){return typeof e=="number"?{x:Math.max(t.x,e),y:Math.max(t.y,e)}:{x:Math.max(t.x,e.x),y:Math.max(t.y,e.y)}}static componentMax(t){return t.x>t.y?t.x:t.y}static roundTo(t,e){return{x:ge(t.x,e.x),y:ge(t.y,e.y)}}static floorTo(t,e){return{x:Oe(t.x,e.x),y:Oe(t.y,e.y)}}static sign(t){return{x:Math.sign(t.x),y:Math.sign(t.y)}}static abs(t){return{x:Math.abs(t.x),y:Math.abs(t.y)}}static pow(t,e){return typeof e=="number"?{x:Math.pow(t.x,e),y:Math.pow(t.y,e)}:{x:Math.pow(t.x,e.x),y:Math.pow(t.y,e.y)}}static clamp(t,e,s){return{x:Math.min(Math.max(t.x,e),s),y:Math.min(Math.max(t.y,e),s)}}static boundingBox(t){let e=Number.MAX_SAFE_INTEGER,s=Number.MIN_SAFE_INTEGER,i=Number.MAX_SAFE_INTEGER,r=Number.MIN_SAFE_INTEGER;for(let c of t)e=c.x<e?c.x:e,s=c.x>s?c.x:s,i=c.y<i?c.y:i,r=c.y>r?c.y:r;let n=s-e,o=r-i,h={x:(e+s)/2,y:(i+r)/2};return{min:{x:e,y:i},max:{x:s,y:r},width:n,height:o,center:h}}static pointInPolygon(t,e){let s=this.boundingBox(e);if(t.x<s.min.x||t.x>s.max.x||t.y<s.min.y||t.y>s.max.y)return!1;let i=!1;for(let r=0,n=e.length-1;r<e.length;n=r++){let o=e[r].y>t.y,h=e[n].y>t.y;o!==h&&t.x<(e[n].x-e[r].x)*(t.y-e[r].y)/(e[n].y-e[r].y)+e[r].x&&(i=!i)}return i}static compare(t,e,s){return this.magnitudeSquared(this.subtract(t,e))<s*s}static distance(t,e){return this.magnitude(this.subtract(t,e))}static lerp(t,e,s){return{x:Te(t.x,e.x,s),y:Te(t.y,e.y,s)}}static centroid(t){let e={x:0,y:0};for(let s of t)e.x+=s.x,e.y+=s.y;return t.length>0&&(e={x:e.x/t.length,y:e.y/t.length}),e}},Vn=class X{static inverse(e){let[s,i,r,n,o,h,c,a,l]=e,u=s*(o*l-a*h)-i*(n*l-h*c)+r*(n*a-o*c);if(Math.abs(u)<1e-14)return e;let f=1/u,E=(o*l-a*h)*f,p=(r*a-i*l)*f,O=(i*h-r*o)*f,m=(h*c-n*l)*f,g=(s*l-r*c)*f,d=(n*r-s*h)*f,y=(n*a-c*o)*f,I=(c*i-s*a)*f,_=(s*o-n*i)*f;return[E,p,O,m,g,d,y,I,_]}static multiply(e,s){return[e[0]*s[0]+e[1]*s[3]+e[2]*s[6],e[0]*s[1]+e[1]*s[4]+e[2]*s[7],e[0]*s[2]+e[1]*s[5]+e[2]*s[8],e[3]*s[0]+e[4]*s[3]+e[5]*s[6],e[3]*s[1]+e[4]*s[4]+e[5]*s[7],e[3]*s[2]+e[4]*s[5]+e[5]*s[8],e[6]*s[0]+e[7]*s[3]+e[8]*s[6],e[6]*s[1]+e[7]*s[4]+e[8]*s[7],e[6]*s[2]+e[7]*s[5]+e[8]*s[8]]}static fromPosition(e){return[1,0,e.x,0,1,e.y,0,0,1]}static fromRotation(e){let s=jt(e);return[Math.cos(s),-Math.sin(s),0,Math.sin(s),Math.cos(s),0,0,0,1]}static fromScale(e){return[e.x,0,0,0,e.y,0,0,0,1]}static fromItem(e){let s=X.fromPosition(e.position),i=X.fromScale(e.scale),r=X.fromRotation(e.rotation);return X.multiply(X.multiply(s,r),i)}static decompose(e){let[s,i,r,n,o,h]=e,c=s*o-n*i,a={position:{x:r,y:h},rotation:0,scale:{x:1,y:1}};if(s!=0||n!=0){var l=Math.sqrt(s*s+n*n);a.rotation=n>0?Math.acos(s/l):-Math.acos(s/l),a.scale={x:l,y:c/l}}else if(i!=0||o!=0){var u=Math.sqrt(i*i+o*o);a.rotation=Math.PI/2-(o>0?Math.acos(-i/u):-Math.acos(i/u)),a.scale={x:c/u,y:u}}return a.rotation=Hi(a.rotation),a}},Ft=ki(),T=new Es(Ft.origin,Ft.roomId),ji=new as(T),x=new os(T),Fi=new si(T),Yi=new ps(T),zi=new Ws(T),Ki=new Hs(T),Qi=new Fs(T),$i=new zs(T),Xi=new Qs(T),Zi=new Xs(T),qi=new Js(T),Ji=new ni(T),tn=new li(T),en=new ui(T),sn=new di(T),nn={onReady:t=>{T.ready?t():T.once("OBR_READY",()=>t())},get isReady(){return T.ready},viewport:ji,player:x,party:Fi,notification:Yi,scene:zi,contextMenu:Ki,tool:Qi,popover:$i,modal:Xi,action:Zi,interaction:qi,room:Ji,theme:tn,assets:en,broadcast:sn,isAvailable:!!Ft.origin};function Hn(t,e){return new Gi(x,t,e)}function jn(){return new _i(x)}function Fn(){return new Ui(x)}function Yn(t,e){return new fi(x,t,e)}function zn(){return new yi(x)}function Kn(){return new Wi(x)}function Qn(){return new Ei(x)}function $n(){return new mi(x)}function Xn(){return new pi(x)}function Zn(){return new gi(x)}function qn(){return new Oi(x)}function Jn(){return new Ti(x)}function tr(){return new Vi(x)}function er(t){return new vi(t)}function sr(){return new Ai}var ir=nn;
+return {OBR:ir,buildLabel:zn,buildCurve:jn}}

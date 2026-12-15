@@ -1,0 +1,19 @@
+{
+  "name": "外境 · 轮战白板",
+  "version": "2.9.0",
+  "manifest_version": 1,
+  "description": "主持人调度、乘客行动、病村留声机与地图交锋",
+  "icon": "/icon.svg",
+  "action": {
+    "title": "外境 · 轮战",
+    "icon": "/icon.svg",
+    "popover": "/index.html",
+    "width": 1050,
+    "height": 680
+  }
+}
+
+
+
+
+
