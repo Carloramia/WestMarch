@@ -380,3 +380,16 @@ body.panelBody,body.dockOnly,body:has(>#squad.solo:not([hidden])){place-items:no
 
 #squad.learning .lessonScene>button{color:var(--tint);padding:0;clip-path:none;background:transparent;border:none}
 #squad.learning .lessonScene>button:hover{filter:brightness(1.2)}
+#squad .tacticStrip{display:flex;align-items:center;flex-wrap:wrap;gap:5px;padding:5px 0;border-top:1px solid #86663e}
+#squad .tacticStrip strong{color:#f8ca74;margin-right:auto;font:700 15px SimSun}
+#squad .tacticStrip button:first-of-type{background:#53371d;color:#ffde92;border-color:#c39654}
+#squad #sheet:has(.fieldDesk){width:min(650px,95vw);box-sizing:border-box;border-color:#946d36}
+#squad .fieldMap{width:100%;aspect-ratio:2/1;height:auto;display:block;background:radial-gradient(ellipse,#302822,#12100f);outline:1px solid #95713e;cursor:crosshair;margin:8px auto;touch-action:manipulation}
+#squad .fieldInfo{padding:8px 12px;font-weight:600;background:#39291f;color:#ffdc93;border-left:3px solid #ca9146}
+#squad .fieldDesk small{display:block;color:#d2b992;line-height:1.5}
+#squad .fieldMenu{display:flex;flex-wrap:wrap;gap:3px}
+#squad #sheetBody .fieldMenu button{margin:2px;white-space:normal;overflow-wrap:anywhere;max-width:100%;min-width:0}
+#squad .fieldMenu button.on{color:#9aebc8;border-color:#73d3ad;background:#1b3932}
+#squad .fieldMenu button:disabled{opacity:.6}
+#squad .fieldDesk>button.primary{width:calc(100% - 8px)}
+#squad .unit>button:not(.head){padding-inline:5px}

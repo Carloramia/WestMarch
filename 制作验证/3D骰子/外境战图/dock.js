@@ -148,7 +148,7 @@ function splitView(obr,root,edit,command){
  window.addEventListener('pagehide',()=>{if(opened)obr.popover.close(id).catch(()=>{})})
  switchMode(true)
  }
- return {set(data){view=data;sync()},roll(e,elapsed=0){roll=e?{broken:e.broken,labels:e.labels,ids:e.ids,mods:e.mods,pools:e.pools,keep:e.keep,tot:e.tot,win:e.win,key:crypto.randomUUID(),start:Date.now()-elapsed}:null;sync()}}
+ return {set(data){view=data;sync()},roll(e,elapsed=0){roll=e?{direct:e.direct,broken:e.broken,labels:e.labels,ids:e.ids,mods:e.mods,pools:e.pools,keep:e.keep,tot:e.tot,win:e.win,key:crypto.randomUUID(),start:Date.now()-elapsed}:null;sync()}}
 }
 
 function bindSkillDrag(zone,origin,send){

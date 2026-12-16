@@ -23,11 +23,12 @@ function squad(obr,buildLabel,curve,legacy){
  stage.climate(hideWeather||root.hidden?null:visual)
  }
  function hintArrow(from,to=''){
- if(playing||remote||trials.length)return
+ if(playing||remote||trials.length||tactical.moving())return
 
  let match=ordered().find(p=>p.a.id===from&&p.b.id===to||p.b.id===from&&p.a.id===to)
  if(!match&&!to)match=ordered().find(p=>p.a.id===from&&p.dir!=='b'||p.b.id===from&&p.dir!=='a')||ordered().find(p=>p.a.id===from||p.b.id===from)
  let ids=match?[match.a.id,match.b.id]:[from,to]
+ if(to&&!match&&unit(from)&&unit(to)&&tactical.issue(unit(from),unit(to)))return endArrow()
  if(!preview||root.hidden||!ids.every(token)||ids[0]===ids[1]){
  endArrow();return
  }
@@ -47,7 +48,7 @@ function squad(obr,buildLabel,curve,legacy){
  dispatch.innerHTML=`<div class="bar"><button id="declare">声明行动</button><button id="order">行程</button><button id="inbox">提案</button><button id="undoRound">回退</button><button id="bells">音效关</button><button id="scenery">场景</button><button id="hold">组后暂停</button><button id="release" hidden>原骰继续</button><button id="skipFilm">快进本组</button></div><div class="tickets"></div>`
  root.querySelector('.columns').before(dispatch)
  let proposals=[],undo=null,hold=false,resume=null,fast=false,remote=false,sounds=[],currentStep=0,totalSteps=0
- const channel='cn.westmarch/intent3',motifs=['素描','雷霆','余音','烛火','墨迹','蝶翼'],kinds=['交锋','拦截','援护','保护','仪轨','场景'],themes=['常夜','婚礼','聚巢','余烬']
+ const channel='cn.westmarch/intent3',motifs=['素描','雷霆','余音','烛火','墨迹','蝶翼'],kinds=['交锋','拦截','援护','保护','仪轨','场景','防御'],themes=['常夜','婚礼','聚巢','余烬']
  const ticketBar=dispatch.querySelector('.tickets')
  function field(area,label,options,value){
  let row=document.createElement('label'),sel=document.createElement('select')
@@ -75,6 +76,7 @@ function squad(obr,buildLabel,curve,legacy){
  })}
  }
  function updateBoard(){
+ tactical.paint()
  drawGuide()
  let busy=playing||remote
  for(let id of ['inbox','undoRound'])$(id).hidden=!host
@@ -100,6 +102,7 @@ function squad(obr,buildLabel,curve,legacy){
  if(!list.length)ticketBar.textContent='待发车　·　拖动头像指向对手，或声明行动'
  }
  function planOrder(){
+ if(tactical.moving())return tactical.open()
  const draft=structuredClone(state.units),area=box('交锋图 · 指定目标与顺序')
  const info=document.createElement('p'),board=document.createElement('div'),footer=document.createElement('div'),sequence=document.createElement('div')
  let picked=null,list=[],order=ordered().map(pairKey)
@@ -108,7 +111,10 @@ function squad(obr,buildLabel,curve,legacy){
  if(!host||playing||!a)return
  if(!picked||picked.side===a.side){picked=picked===a?null:a}
  else{
+ if(picked.kind==='防御'){info.textContent='防御无需连线；请先更换行动。';return}
  if(picked.kind&&!['拦截','交锋'].includes(picked.kind))Object.assign(picked,{kind:'交锋',object:'',move:'',motif:'素描'})
+ const err=tactical.issue(picked,a)
+ if(err){info.textContent=err;return}
  picked.target=a.id;picked=null
  }
  paint()
@@ -118,6 +124,13 @@ function squad(obr,buildLabel,curve,legacy){
  list=pairs(draft).sort((a,b)=>{const rank=p=>order.includes(pairKey(p))?order.indexOf(pairKey(p)):Infinity;return rank(a)-rank(b)})
  drawAssignments(board,draft,list,picked?.id,photo,title,token,chooseDraft)
  sequence.replaceChildren();footer.replaceChildren()
+ if(picked&&host){
+ const actor=picked,menu=tactical.r.actions(actor)
+ if(actor.move&&!menu.some(m=>m.name===actor.move))menu.push(tactical.spec(actor))
+ const pick=field(footer,'先选行动',menu.map(m=>[m.name,m.name+' · '+(m.range?m.range+' 格':'自身')]),actor.move)
+ pick.onchange=()=>{Object.assign(actor,{move:pick.value,kind:pick.value==='防御'?'防御':'交锋',object:'',target:''});paint()}
+ if(actor.kind==='防御')info.textContent='已选防御，无需连线，直接应用编排。'
+ }
  if(!list.length)sequence.textContent='尚未指定目标'
  list.forEach((p,i)=>{
  let line=document.createElement('div');line.className='formLine'
@@ -133,7 +146,8 @@ function squad(obr,buildLabel,curve,legacy){
  if(picked?.target)footer.append(act('撤销该目标',()=>{picked.target='';picked=null;paint()}))
  let applyOrder=act($('live').checked?'应用并共享':'应用编排',()=>{
  if(!host||playing||version!==revision||draft.some(u=>!unit(u.id)||u.target&&!token(u.target))){info.textContent='编队已改变，请关闭后重开交锋图。';return}
- for(let u of draft)if(unit(u.id).target!==u.target)Object.assign(unit(u.id),{target:u.target,kind:u.kind||'',move:u.move||'',object:u.object||'',motif:u.motif||''})
+ const error=tactical.problem(draft);if(error){info.textContent=error;return}
+ for(let u of draft)if(unit(u.id).target!==u.target||unit(u.id).move!==u.move||u.kind==='防御')Object.assign(unit(u.id),{target:u.target,kind:u.kind||'',move:u.move||'',object:u.object||'',motif:u.motif||''})
  state.order=list.map(pairKey);chosen='';$('sheet').close();changed()
  })
  applyOrder.className='primary';footer.append(applyOrder)
@@ -146,16 +160,27 @@ function squad(obr,buildLabel,curve,legacy){
  paint()
  }
  function validProposal(p){
+ if(p?.walk)return !!unit(p.actor)&&tactical.moving()&&tactical.r.point(p.walk)
+ if(tactical.moving()||p?.kind==='防御'&&p.target)return false
  return !!p&&!!unit(p.actor)&&!!token(p.actor)&&(!p.target||!!token(p.target))&&p.actor!==p.target&&kinds.includes(p.kind)&&motifs.includes(p.motif)&&typeof p.move==='string'&&p.move.length<=96&&typeof p.target==='string'&&typeof p.actor==='string'&&(!['交锋','拦截'].includes(p.kind)||(unit(p.target)&&unit(p.target).side!==unit(p.actor).side))
  }
  function accept(p){
  if(!host||playing||!validProposal(p)){note('行动已失效，请核对角色与目标');return}
+ if(p.walk){tactical.walk(unit(p.actor),p.walk).then(()=>{$('sheet').close();note('已移动')}).catch(e=>note(e.message));return}
  let u=unit(p.actor),duel=['交锋','拦截'].includes(p.kind)
+ if(u.down)return note('倒地无法行动')
+ if(duel){
+ const issue=tactical.issue(u,unit(p.target),tactical.r.option(u,p.move))
+ if(issue){note(issue);return}
+ }
+ if(p.kind==='防御')p.move='防御'
  Object.assign(u,{kind:p.kind,motif:p.motif,move:p.move,target:duel?p.target:'',object:duel?'':p.target})
  inspected=p.actor;chosen='';$('sheet').close();changed()
- if(!duel)note('已记录声明 · 由主持人裁定，不自动掷骰')
+ if(p.kind==='防御')note('防御 · 本轮受到的每次伤害 −1');else if(!duel)note('已记录声明 · 由主持人裁定，不自动掷骰')
  }
  function declare(actor,target,ability){
+ if(tactical.moving())return tactical.open(actor)
+ if(ability?.kind==='交锋'&&!target)return tactical.open(actor,ability.move)
  let area=box(host?'声明行动':'提交公开行动'),mine
  try{mine=localStorage.getItem(key+'/private/'+uid+'/@mine')}catch{}
  let who=field(area,'行动者',optionList(state.units.filter(u=>token(u.id))),actor||mine||inspected)
@@ -166,6 +191,7 @@ function squad(obr,buildLabel,curve,legacy){
  let opposed=['交锋','拦截'].includes(type.value)
  aim.replaceChildren()
  if(!opposed)aim.add(new Option('不指定对象',''))
+ if(type.value==='防御'){info.textContent='本轮放弃攻击，受伤 −1';return}
  for(let [id,label] of optionList((opposed?state.units.filter(v=>v.side!==unit(who.value)?.side):items).filter(v=>v.id!==who.value&&token(v.id))))aim.add(new Option(label,id))
  if([...aim.options].some(o=>o.value===pick))aim.value=pick
  info.textContent=(opposed?'仅指定对方，顺序由主持人安排。':'记录行动和场景对象，效果由主持人裁定。')+(host?'':'提案会广播到房间，请勿填写秘密。')
@@ -173,7 +199,7 @@ function squad(obr,buildLabel,curve,legacy){
  function sync(){
  let u=unit(who.value);if(!u)return
  type.value=target?'交锋':u.kind||'交锋';fx.value=u.motif||'素描';targets(target||u.target||u.object)
- skill.replaceChildren(new Option('临时行动',''))
+ skill.replaceChildren(new Option('默认攻击 · 1.5 格',''),new Option('远程攻击 · 8 格','远程攻击'))
  for(let name of (u.skill||'').split('\n').map(s=>s.trim()).filter(Boolean))skill.add(new Option(name.slice(0,30),name.slice(0,96)))
  let draft=drafts.get(u.id)
  if(draft&&!target){type.value=draft.kind;fx.value=draft.motif;targets(draft.target);move.value=draft.move}
@@ -184,6 +210,10 @@ function squad(obr,buildLabel,curve,legacy){
  move.oninput=aim.onchange=fx.onchange=remember
  sync();if(ability){type.value=ability.kind;targets(target);move.value=ability.move;remember()}area.append(move,info,act(host?'确认行动':'提交给主持人',async()=>{
  let p={actor:who.value,target:aim.value,kind:type.value,motif:fx.value,move:move.value.trim()}
+ if(['交锋','拦截'].includes(p.kind)&&unit(p.target)){
+ let error=tactical.issue(unit(p.actor),unit(p.target),tactical.r.option(unit(p.actor),p.move))
+ if(error){info.textContent=error;return}
+ }
  if(!validProposal(p)){info.textContent='请重新选择行动者与有效目标';return}
  if(remote||playing){info.textContent='正在结算，请稍后再提交';return}
  if(host){drafts.delete(p.actor);return accept(p)}
@@ -193,7 +223,7 @@ function squad(obr,buildLabel,curve,legacy){
  }
  if(obr?.broadcast)obr.broadcast.onMessage(channel,({data,connectionId})=>{
  if(!host||playing||!saved||data?.stamp!==saved||!validProposal(data.proposal))return
- let {actor,target,kind,motif,move}=data.proposal;proposals=proposals.filter(v=>v.sender!==connectionId||v.actor!==actor);proposals.push({actor,target,kind,motif,move,sender:connectionId,by:String(connectionId).slice(-5)});proposals=proposals.slice(-30);updateBoard()
+ let {actor,target,kind,motif,move,walk}=data.proposal;if(walk){kind='移动';target='';move='落点 '+Math.round(walk.x)+' / '+Math.round(walk.y);motif='';walk={x:walk.x,y:walk.y}}proposals=proposals.filter(v=>v.sender!==connectionId||v.actor!==actor);proposals.push({actor,target,kind,motif,move,walk,sender:connectionId,by:String(connectionId).slice(-5)});proposals=proposals.slice(-30);updateBoard()
  })
  $('inbox').onclick=()=>{
  let area=box('待确认 · 公开行动')
@@ -669,6 +699,14 @@ function squad(obr,buildLabel,curve,legacy){
  guide.className='routeCard'
  const heading=root.querySelector('.bar')
  heading.after(guide)
+ const tactical=battleField({obr,curve,bar:guide,read:()=>({state,host,blocked:playing||remote}),token,title,act,box,field,note,publish,tag:key,own,skills:id=>sessionBook.cards?.find(c=>c.id===sessionBook.links?.[id])?.skills||'',inspectId:()=>chosen||inspected,
+ close:()=>$('sheet').close(),
+ commit:(edit,moved)=>{if(moved)undo=null;edit?changed():render()},
+ declareMove:async p=>{
+ if(host)return accept(p)
+ if(!offline)await obr.broadcast.sendMessage(channel,{stamp:saved,proposal:p},{destination:'REMOTE'})
+ $('sheet').close();note(offline?'已模拟提案':'已提交主持人')
+ }})
  let simple=true
  try{simple=localStorage.getItem('wm:guide')!=='full'}catch{}
  if(learning)simple=true
@@ -753,6 +791,10 @@ function squad(obr,buildLabel,curve,legacy){
 
  if(done&&!logged)hero.append(act('去记伤害',()=>{let tab=root.querySelector('.sceneTabs [data-index="4"]');tab.click();tab.scrollIntoView({block:'center'})}))
  }
+ if(tactical.moving()){
+ titleLine.textContent='攻击结束 · 战后移动'
+ tip.textContent=host?'选择落点，核对受限状态后确认。完成后点「结束移动」。':'选择落点，提交给主持人。'
+ }
  hero.prepend(index,titleLine,tip);guide.append(hero)
  if(!host)return
  const steps=document.createElement('div');steps.className='routeSteps'
@@ -763,7 +805,7 @@ function squad(obr,buildLabel,curve,legacy){
  })
  action.prepend(stationIcon(icon))
  action.dataset.step=i;action.classList.toggle('next',i===step&&!playing&&(!learning||step===2||root.dataset.lesson==='4'))
- action.disabled=i===3?!done:i===2?!n||playing:i===1?!teams||playing:playing
+ action.disabled=i===3?!done:i===2?!n||playing:i===1?!teams||playing||tactical.moving():playing
  steps.append(action)
  }
  guide.append(steps)
@@ -790,7 +832,7 @@ function squad(obr,buildLabel,curve,legacy){
  if(playing||!l.ids.every(token))throw Error('请等待本组结束，并确认双方在场')
  let e=reviewedRoll(l.pools,l.mods,l.broken,l.override)
  e.labels=l.ids.map(title);endArrow(false)
- stage.play({...castArt(l.ids),replay:true,arts:l.arts||castArt(l.ids).arts,ids:l.ids,pools:l.pools,mods:l.mods,broken:l.broken,override:l.override,labels:e.labels,dir:l.dir||'both',hits:l.hits,start:Date.now()})
+ e.direct=l.direct;stage.play({...castArt(l.ids),direct:l.direct,replay:true,arts:l.arts||castArt(l.ids).arts,ids:l.ids,pools:l.pools,mods:l.mods,broken:l.broken,override:l.override,labels:e.labels,dir:l.dir||'both',hits:l.hits||l.estimate,start:Date.now()})
  dock.roll(e);return '仅本机回放 · 沿用原骰'
  }
  if(blockRuling())throw Error(blockRuling())
@@ -917,7 +959,7 @@ function squad(obr,buildLabel,curve,legacy){
  $('scenery').hidden=!host
  $('declare').hidden=!host
  $('myTurn').disabled=remote||playing||!state.units.length
- $('roundTag').textContent='第 '+((state.round||0)+(playing?0:1))+' 轮 · '+ordered().length+' 组待发'
+ $('roundTag').textContent='第 '+((state.round||0)+(playing||tactical.moving()?0:1))+' 轮 · '+ordered().length+' 组待发'
  $('pendingTag').textContent=playing?'交锋中':dirty?(offline?'未保存':'未发布'):saved?(offline?'已保存':'已同步'):'待编排'
  $('pendingTag').classList.toggle('unsent',dirty)
  $('inbox').classList.toggle('unsent',!!proposals.length)
@@ -998,12 +1040,16 @@ function squad(obr,buildLabel,curve,legacy){
  }
  if(obr)obr.player.onChange(p=>{if(p.role&&host!==(p.role==='GM')){init();return}if(p.selection?.length===1&&token(p.selection[0])){inspected=p.selection[0];if(!host){targetPick=inspected;paintRole()}inspect();hintArrow(inspected,'',true)}})
  function assignDrag(from,to){
+ if(tactical.moving())return note('请先结束移动')
  if(!from||!to)return
  if(playing||remote)return
  if(!host){if(unit(from.dataset.id)?.side===unit(to.dataset.id)?.side)return note('请拖到对方或使用声明行动');return declare(from.dataset.id,to.dataset.id)}
  let a=unit(from.dataset.id),b=unit(to.dataset.id)
  if(!a||!b||a.side===b.side){note('请拖到对方的棋子上');return}
- if(a.kind&&!['拦截','交锋'].includes(a.kind)){a.kind='交锋';a.object='';a.move='';a.motif='素描'}a.target=b.id;inspected=b.id;chosen='';changed();hintArrow(a.id,b.id,true)
+ if(a.kind==='防御')return tactical.open(a.id)
+ let err=tactical.issue(a,b);if(err){note(err);return tactical.open(a.id)}
+ if(!['拦截','交锋'].includes(a.kind)&&a.kind)Object.assign(a,{kind:'交锋',object:'',move:'',motif:'素描'})
+ a.target=b.id;inspected=b.id;chosen='';changed();hintArrow(a.id,b.id,true)
  }
  bindDrag(root.querySelector('.columns'),'.head','.unit',assignDrag)
  root.addEventListener('hoverdrop',e=>{let [a,b]=e.detail;if(a&&b&&unit(a)?.side!==unit(b)?.side)hintArrow(a,b)})
@@ -1063,10 +1109,11 @@ function squad(obr,buildLabel,curve,legacy){
  mod.disabled=fx.disabled=!host||playing
  let skill=document.createElement('textarea')
  skill.placeholder='公开秘仪 · 每行一项，可在声明行动时选用';skill.value=u.skill||'';skill.maxLength=360;skill.disabled=fx.disabled
- body.append('拼点加值　',mod,skill,fx)
+ const bind=document.createElement('input');bind.type='checkbox';bind.checked=!!u.bound;bind.disabled=fx.disabled
+ body.append('拼点加值　',mod,bind,' 受限 · 禁止移动',skill,'公开秘仪每行一个，名称后可写「射程 6」或「远程」；未标时按近战。',fx)
  if(host&&!playing)body.append(act('应用',()=>{
  let m=mod.valueAsNumber;if(!Number.isInteger(m)||Math.abs(m)>99){mod.reportValidity();return}
- u.mod=m;u.skill=skill.value.trim();u.fx=fx.value.trim();$('sheet').close();changed()
+ u.bound=bind.checked;u.mod=m;u.skill=skill.value.trim();u.fx=fx.value.trim();$('sheet').close();changed()
  }))
  }
  function personal(which){
@@ -1094,10 +1141,14 @@ function squad(obr,buildLabel,curve,legacy){
  return result
  }
  function choose(u){
+ if(tactical.moving()&&!playing&&!remote)return tactical.open(u.id)
  inspected=u.id;if(!host){targetPick=u.id;paintRole()}inspect();hintArrow(u.id,'',true);if(!host||playing)return
  let a=unit(chosen)
  if(!a||a.side===u.side){chosen=chosen===u.id?'':u.id;render();note(chosen?'已选 '+title(chosen)+'，点对方头像指定目标':'已取消选中');return}
- if(a.kind&&!['拦截','交锋'].includes(a.kind)){a.kind='交锋';a.object='';a.move='';a.motif='素描'}a.target=u.id;chosen='';changed();hintArrow(a.id,u.id,true)
+ if(a.kind==='防御')return tactical.open(a.id)
+ let err=tactical.issue(a,u);if(err){note(err);return tactical.open(a.id)}
+ if(!['拦截','交锋'].includes(a.kind)&&a.kind)Object.assign(a,{kind:'交锋',object:'',move:'',motif:'素描'})
+ a.target=u.id;chosen='';changed();hintArrow(a.id,u.id,true)
  }
  function render(){
  paintStudio()
@@ -1116,6 +1167,15 @@ function squad(obr,buildLabel,curve,legacy){
  if(result==='失败')intent.style.color='#ff8267'
  fx.textContent=[unitCondition(u),describe(u),u.fx].filter(Boolean).join('　')||'无公开效果';fx.title=u.fx
  info.append(name,intent,fx);f.append(info);row.append(f,act('能力',()=>detail(u)))
+ const pick=act(tactical.moving()?(u.walked?'已移':'移动'):'选招',()=>tactical.open(u.id))
+ pick.disabled=playing||remote||u.down||!!(tactical.moving()&&u.walked)
+ row.append(pick)
+ if(u.bound)fx.textContent='受限 · '+fx.textContent
+ if(token(u.target)&&unit(u.target)){
+ const result=tactical.check(u,unit(u.target))
+ intent.textContent+=' · '+tactical.desc(result)
+ if(result.error)intent.style.color='#ff8267'
+ }
  if(host&&(u.target||u.kind)&&!playing)row.append(act('撤',()=>{Object.assign(u,{target:'',kind:'',move:'',motif:'',object:''});changed()}))
  row.onmouseenter=()=>{if(!playing&&!remote&&!chosen){inspected=u.id;inspect();hintArrow(u.id)}};list.append(row)
  }
@@ -1136,7 +1196,7 @@ function squad(obr,buildLabel,curve,legacy){
  }
  function publish(cast=null){
  clearTimeout(timer)
- let payload=structuredClone({units:state.units,log:state.log,round:state.round,weather:weatherSpec(state.weather),order:state.order||[],theme:state.theme||themes[0],skin:styleIndex(),cast,stamp:crypto.randomUUID()}),id=epoch
+ let payload=structuredClone({step:state.step||'attack',ground:offline?state.ground||[]:[],units:state.units,log:state.log,round:state.round,weather:weatherSpec(state.weather),order:state.order||[],theme:state.theme||themes[0],skin:styleIndex(),cast,stamp:crypto.randomUUID()}),id=epoch
  let edit=revision,waiting=pending
  waiting.add(payload.stamp)
  sending=sending.catch(()=>{}).then(async()=>{
@@ -1176,7 +1236,7 @@ function squad(obr,buildLabel,curve,legacy){
  if(x.cast&&Math.abs(Date.now()-x.cast.start)>=2300)endArrow();if(!x.cast){if(!x.log.length&&ordered().length)hintArrow(ordered()[0].a.id,ordered()[0].b.id);else{endArrow();stage.stop(!x.log.length||!pairs().length)}}
  if(!host&&x.cast&&Math.abs(Date.now()-x.cast.start)<2300&&Array.isArray(x.cast.ids)&&x.cast.ids.length===2&&x.cast.ids.every(id=>token(id))){
  try{
- let roll=reviewedRoll(x.cast.pools,x.cast.mods,x.cast.broken,x.cast.override)
+ let roll=reviewedRoll(x.cast.pools,x.cast.mods,x.cast.broken,x.cast.override);roll.direct=x.cast.direct
  endArrow(false);remote=true;focus=x.cast.ids;render();cue(x.cast.start);setTimeout(()=>{if(run===animation&&remote){remote=false;focus=[];stage.stop();render();note('等待主持人同步结果')}},4600);$('match').textContent=focus.map(title).join('　↔　')
  note('主持人正在结算 · 同步骰面')
  roll.labels=focus.map(title);stage.play({...x.cast,arts:castArt(focus).arts,theme:x.cast.theme||state.theme,labels:roll.labels});dock.roll(roll,Math.max(0,Date.now()-x.cast.start));runTray(ctx,roll,()=>run===animation,Math.max(0,Math.min(1700,Date.now()-x.cast.start)))
@@ -1186,7 +1246,7 @@ function squad(obr,buildLabel,curve,legacy){
  if(x.log.length){
  let last=x.log.at(-1)
  $('match').textContent=report(last)
- try{let ev=reviewedRoll(last.pools,last.mods,last.broken,last.override);ev.labels=last.ids.map(title);dock.roll(ev,2200);paintTray(ctx,ev,2200)}catch{}
+ try{let ev=reviewedRoll(last.pools,last.mods,last.broken,last.override);ev.direct=last.direct;ev.labels=last.ids.map(title);dock.roll(ev,2200);paintTray(ctx,ev,2200)}catch{}
  }else{$('match').textContent='';dock.roll(null);paintTray(ctx,null,0)}
  note(x.log.length?'第 '+x.round+' 轮 · '+x.log.length+' 组已结算，点战报查看':'已读取场景编队')
  }
@@ -1205,7 +1265,9 @@ function squad(obr,buildLabel,curve,legacy){
  if(!v)return ''
  
  let dice=l.pools?.[k]?.map((n,j)=>l.broken?.[k]===j?'×'+n:n).join(' ')
- return [out+' '+l.tot[k]+' ∶ '+l.tot[1-k]+' 对 '+title(v.id).slice(0,8),dice?'['+dice+'] '+sign(l.mods[k]):'',outcomeText(l.hits?.[k])].filter(Boolean).join('　')
+ if(l.direct===k)return ['单向受击 · '+title(v.id),l.hits?.[k]?outcomeText(l.hits[k]):'预计受伤 '+(l.estimate?.[k]?.damage||0)].join('　')
+ if(l.direct===1-k)return '单向命中 '+l.tot[k]+' · '+title(v.id)+' ['+dice+']'
+ return [out+' '+l.tot[k]+' ∶ '+l.tot[1-k]+' 对 '+title(v.id).slice(0,8),dice?'['+dice+'] '+sign(l.mods[k]):'',l.hits?.[k]?outcomeText(l.hits[k]):l.estimate?.[k]?'预计受伤 '+l.estimate[k].damage:''].filter(Boolean).join('　')
  }).filter(Boolean)
  if(!practice&&unitCondition(u))rows.push(unitCondition(u))
  if(rows.length)labels.push(buildLabel().plainText((practice?'试掷 · ':'')+rows.join('\n')).attachedTo(u.id).position({x:actor.position.x,y:actor.position.y+(practice?84:-84)}).fontSize(19).fillColor(u.down||rows.some(x=>x.startsWith('失败'))?'#ff846c':'#ffe0a0').backgroundColor('#130f0b').backgroundOpacity(.95).metadata({[marker]:true}).build())
@@ -1216,7 +1278,8 @@ function squad(obr,buildLabel,curve,legacy){
  async function play(write){
  if(playing||write&&!host||boothBusy)return
  let queue=ordered(),id=epoch
- if(!queue.length)return
+ if(!queue.length||tactical.moving())return
+ const invalid=tactical.problem(state.units);if(invalid){note(invalid);return}
  endArrow(false);hold=fast=false;currentStep=0;totalSteps=queue.length;playing=true;chosen='';clearTimeout(timer);const run=++animation
  let log=[]
  try{
@@ -1225,26 +1288,36 @@ function squad(obr,buildLabel,curve,legacy){
  for(let {a,b,dir} of queue){
  if(id!==epoch)return
  if(!token(a.id)||!token(b.id))continue
+ let error=tactical.problem([a,b].map(u=>({...u,target:focusTarget(u)})))
+ function focusTarget(u){return u===a&&dir!=='b'?b.id:u===b&&dir!=='a'?a.id:''}
+ if(error){note(error);continue}
  let e=trayRoll();e=resolve({...e,mods:[a.mod,b.mod]})
  fast=false;currentStep++;focus=[a.id,b.id];render()
  if(armed){let picked=await reviewOnce(e);if(id!==epoch||run!==animation)return;if(!picked){note('已中断本组');continue}e=picked;drawGuide()}
+ if(dir!=='both'&&e.override==null){e.override=dir==='a'?0:1;e.win=e.override}
+ let ties=0
+ while(e.win<0&&e.override==null&&ties<100){ties++;e=reviewedRoll(trayRoll().pools,e.mods,e.broken)}
+ const impact=tactical.impact(a,b,e,dir)
+ if(dir!=='both'&&e.win===(dir==='a'?0:1))e.direct=1-e.win
  $('match').textContent=title(a.id)+'　'+(dir==='both'?'↔':dir==='a'?'→':'←')+'　'+title(b.id)
  note((write?'正式':'试掷')+'　'+(log.length+1)+' / '+queue.length)
  await stage.open()
  if(id!==epoch||run!==animation)return
- let cast={...castArt(focus),ids:focus.slice(),mods:e.mods,pools:e.pools,override:e.override??null,broken:e.broken||[-1,-1],dir,start:Date.now()}
+ let cast={...castArt(focus),direct:e.direct,hits:impact.hits,ids:focus.slice(),mods:e.mods,pools:e.pools,override:e.override??null,broken:e.broken||[-1,-1],dir,start:Date.now()}
  if(write&&!offline)await publish(cast)
  if(id!==epoch||run!==animation)return
  cue(Date.now());stage.play({...cast,labels:focus.map(title),start:Date.now()})
  e.labels=focus.map(title);dock.roll(e);if(!await runTray(ctx,e,()=>epoch===id&&run===animation&&!fast)){if(epoch!==id||run!==animation)return;dock.roll(e,2200);paintTray(ctx,e,2200)}
  stage.stop(false)
  if(!token(a.id)||!token(b.id))continue
- let summary=(e.audit||'')+focus.map((i,k)=>title(i)+(unit(i)?.target===focus[1-k]&&unit(i)?.move?'〈'+unit(i).move.slice(0,24)+'〉':'')+' ['+e.pools[k].map((v,j)=>e.broken?.[k]===j?'×'+v:v).join(' ')+'] '+equation(e,k,2000)).join('　/　')+'　'+(e.win<0?'平局':title(focus[1-e.win])+' 失败')
- log.push({record:crypto.randomUUID(),dir,arts:cast.arts,ids:focus.slice(),win:e.win,tot:e.tot,summary,mods:e.mods,pools:e.pools,override:e.override??null,broken:e.broken||[-1,-1]})
+ let summary=(e.audit||'')+focus.map((i,k)=>e.direct===k?title(i)+' · 未对拼':title(i)+(unit(i)?.target===focus[1-k]&&unit(i)?.move?'〈'+unit(i).move.slice(0,24)+'〉':'')+' ['+e.pools[k].map((v,j)=>e.broken?.[k]===j?'×'+v:v).join(' ')+'] '+equation(e,k,2000)).join('　/　')+'　'+(e.win<0?'平局':title(focus[1-e.win])+' 失败')
+ summary+=(ties?' · 再投 '+ties+' 次':'')+(impact.text?' · '+impact.text:'')
+ log.push({direct:e.direct,estimate:impact.hits,record:crypto.randomUUID(),dir,arts:cast.arts,ids:focus.slice(),win:e.win,tot:e.tot,summary,mods:e.mods,pools:e.pools,override:e.override??null,broken:e.broken||[-1,-1]})
  if(write){
  state.log=log
  if(a.target===b.id){a.target='';a.kind='';a.move='';a.motif=''}
  if(b.target===a.id){b.target='';b.kind='';b.move='';b.motif=''}
+ if(currentStep===totalSteps&&!pairs().length&&!learning)tactical.step('move')
  render()
  await publish();await marks(false,id)
  }else{trials=log;clearTrial.hidden=false;inspect();await marks(false,id,trials)}
@@ -1259,6 +1332,7 @@ function squad(obr,buildLabel,curve,legacy){
  }
  function visible(it){return it.type==='IMAGE'&&it.visible!==false&&!['MAP','FOG'].includes(it.layer)}
  function sceneItems(all){
+ tactical.collect(all)
  items=all.filter(visible);render()
  }
  async function init(){
@@ -1268,10 +1342,10 @@ function squad(obr,buildLabel,curve,legacy){
  trials=[];clearTrial.hidden=true;inspected='';dock.roll(null);$('sheet').close();render();paintTray(ctx,null,0)
  try{
  if(offline){
- host=!passengerDemo;uid=learning?'demo-training':host?'demo':'demo-player';loadBook();items=people.map((p,index)=>({id:'demo'+index,index,name:p.name,position:p}))
- state.units=items.map((p,i)=>({id:p.id,mod:people[i].mod,side:+(i>=3),target:'demo'+(i+3)%6,fx:'',motif:motifs[[1,2,3,4,5,0][i]],move:['持握雷霆','余音','','','',''][i]}))
- if(learning){items=items.filter(p=>[0,3].includes(p.index));state.units=state.units.filter(x=>token(x.id));for(let u of state.units)u.target=''}
- render();note(host?'独立演示 · 点击头像换目标，试掷不改记录':'乘客演示 · 选择自己的角色后声明行动')
+ host=!passengerDemo;uid=learning?'demo-training':host?'demo':'demo-player';loadBook();items=people.map((p,index)=>({id:'demo'+index,index,name:p.name,position:{x:p.x,y:p.y}}))
+ state.units=items.map((p,i)=>({id:p.id,mod:people[i].mod,side:+(i>=3),target:'demo'+(i+3)%6,fx:'',motif:motifs[[1,2,3,4,5,0][i]],move:['持握雷霆 · 远程','余音 · 远程','远程攻击','远程攻击','远程攻击','远程攻击'][i]}))
+ if(learning){items[3].position.x=items[0].position.x+140;items=items.filter(p=>[0,3].includes(p.index));state.units=state.units.filter(x=>token(x.id));for(let u of state.units){u.target='';u.move=''}}
+ render();note(host?'独立演示 · 先选招再连线，试掷不改记录':'乘客演示 · 选择自己的角色后声明行动')
  if(!learning)try{apply({[key]:JSON.parse(localStorage.getItem(key))})}catch{}
  if(learning)note('练习场 · 随时可以退出')
  const screen=new URLSearchParams(location.search).get('view')
@@ -1286,6 +1360,7 @@ function squad(obr,buildLabel,curve,legacy){
  try{let stale=(await obr.scene.local.getItems()).filter(x=>x.type==='CURVE'&&x.metadata?.[tag]===true)
  if(stale.length)await obr.scene.local.deleteItems(stale.map(x=>x.id))}catch{}
  if(id!==epoch)return
+ await tactical.grid();if(id!==epoch)return
  sceneItems(all);note(host?'先点棋子编队，再点己方和目标头像':'等待主持人发布编队')
  music.receive(m);readShow(m);apply(m)
  unsub=obr.scene.onMetadataChange(meta=>{if(epoch===id){music.receive(meta);readShow(meta);apply(meta)}})

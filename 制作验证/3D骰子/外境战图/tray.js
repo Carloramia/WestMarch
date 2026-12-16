@@ -65,6 +65,7 @@ function paintTray(ctx,e,age){
  for(let k=0;k<8;k++)ring(0,105,68+k*k*3,color)
  for(let j=-215;j<240;j+=11)line(j,0,j-30,46,color,.6)
  g.globalAlpha=1
+ if(e.direct===i){text(hit?'单向受击':'未对拼',0,112,28,color);g.restore();continue}
  if(hit&&impact<150&&e.win>=0)g.translate(Math.sin(impact*.23)*(1-impact/150)*(loss?6:2),0)
  for(let p of step.slice(i*3,i*3+3).sort((a,b)=>a.z-b.z)){
  let kept=e.keep[i].includes(p.k),x=(p.x-center)*(.95-.95*pull)+pull*(p.k-1)*102,y=102+(23+(p.y-95)*.85)*(1-pull)

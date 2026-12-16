@@ -1,4 +1,4 @@
 const fs=require('node:fs'),read=f=>fs.readFileSync(__dirname+'/'+f,'utf8')
 const src='../投骰研究/package/'
 const cannon=read(src+'LICENSE')+'\nconst Rigid=((exports,require)=>{\n'+read(src+'dist/cannon-es.cjs.js')+'\nreturn exports})({},()=>({performance:globalThis.performance}));\n'
-fs.writeFileSync(__dirname+'/room.js',cannon+['panels.js','outcomes.js','guide.js','booth.js','dock.js','mesh.js','rigid.js','tray.js','livery.js','village.js','stage.js','director.js','conductor.js','archive.js','squad.js','room-source.js','sdk-local.inc'].map(read).join('\n'))
+fs.writeFileSync(__dirname+'/room.js',cannon+['panels.js','outcomes.js','guide.js','booth.js','dock.js','mesh.js','rigid.js','tray.js','livery.js','village.js','stage.js','director.js','conductor.js','archive.js','field.js','squad.js','room-source.js','sdk-local.inc'].map(read).join('\n'))

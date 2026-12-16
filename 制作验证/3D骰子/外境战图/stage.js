@@ -196,8 +196,12 @@ function drawEncounter(c,s,t,w,h){
  }
  path([[-117,-24],[117,-24]],color,1)
  label(s.labels[i],-34,-40,16,color,151)
- let tag=hit>=0?(won<0?'平局':lose?'败北':'胜出'):i?'乙方':'甲方'
+ let tag=hit>=0?(won<0?'平局':s.direct===i?'受击':lose?'败北':'胜出'):i?'乙方':'甲方'
  label(tag,83,-40,16,hit>=0&&won===i?'#191315':'#fff1c8')
+ if(s.direct===i){
+ label(hit<0?'未对拼':s.hits?.[i]?outcomeText(s.hits[i]):'单向受击',0,13,22,color,202)
+ c.restore();continue
+ }
  if(t<1492||!lose){
  let frames=r.motion??=simulate(r),frame=frames[Math.min(frames.length-1,Math.floor(t*.178))]
  for(let p of frame.slice(i*3,i*3+3).sort((a,b)=>a.z-b.z)){
@@ -228,7 +232,8 @@ function drawEncounter(c,s,t,w,h){
  path([[-62,0],[-47,-19],[47,-19],[62,0],[47,19],[-47,19],[-62,0]],'#efbb70',2,true)
  path([[-60,0],[-46,-17],[46,-17],[60,0],[46,17],[-46,17],[-60,0]],'#15121a',1,true)
  let first=(vertical?dy:dx)>=0?0:1
- if(t<1430)label('VS',0,1,20,'#ffe4a5')
+ if(s.direct!=null)label(t<1430?'单向':'命中',0,1,18,'#ffe4a5')
+ else if(t<1430)label('VS',0,1,20,'#ffe4a5')
  else{
  label(r.tot[first],-31,0,20,colors[first],34)
  label(r.override!=null?'判':won<0?'=':won===first?'>':'<',0,1,19,'#fff')
@@ -244,10 +249,10 @@ function drawEncounter(c,s,t,w,h){
  path([[-223,0],[-205,-28],[205,-28],[223,0],[205,28],[-205,28],[-223,0]],'#161115',1,true)
  for(let i of [0,1]){
  let x=i?122:-122
- label(s.labels[i]+' · '+(won<0?'平局':won===i?'胜出':'失败'),x,-10,16,colors[i],155)
+ label(s.labels[i]+' · '+(won<0?'平局':won===i?'胜出':s.direct===i?'受击':'失败'),x,-10,16,colors[i],155)
  label(s.hits?.[i]?outcomeText(s.hits[i]):equation(r,i,2000),x,12,15,'#fff0d3',155)
  }
- label(r.tot[0]+(r.override!=null?' 判 ':won<0?' = ':won===0?' > ':' < ')+r.tot[1],0,1,21,'#ffdfa1',88)
+ label(s.direct!=null?'命中':r.tot[0]+(r.override!=null?' 判 ':won<0?' = ':won===0?' > ':' < ')+r.tot[1],0,1,21,'#ffdfa1',88)
  c.restore()
  }
 }

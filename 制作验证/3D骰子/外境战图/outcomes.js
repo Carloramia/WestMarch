@@ -3,6 +3,7 @@ function unitCondition(u){
  return [u.phase&&'阶段 '+u.phase,u.condition,u.down?'已击倒':''].filter(Boolean).join(' · ')
 }
 function outcomeText(hit){
+ if(hit?.estimate)return '预计受伤 '+hit.damage
  return hit?[hit.damage!==''?'受伤 '+hit.damage:'',hit.down?'击倒':'未击倒'].filter(Boolean).join(' · '):''
 }
 function outcomeDesk(box,send){
