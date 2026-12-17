@@ -139,7 +139,7 @@ function equation(e,i,age){
  return age<600?'投掷中':p[k]+' + '+p[l]+(age<960?'':' '+sign(e.mods[i])+' = '+e.tot[i])
 }
 function draw(){
- if(!events.length)return
+ if(!events.length||!c.isConnected)return
  let j=current(),e=events[j],age=t-j*D,hit=age>=H,end=t>=events.length*D,round=Math.floor(j/3)
  g.setTransform(2,0,0,2,0,0);g.fillStyle='#100e0b';g.fillRect(0,0,W,B)
  g.save();g.translate(cam.x,cam.y);g.scale(cam.z,cam.z)
@@ -220,7 +220,7 @@ $('next').onclick=()=>seek((current()+1)*D,playing)
 $('replay').onclick=()=>seek(0,true)
 $('fresh').onclick=()=>loadEvents(plan(true),0,true)
 $('sound').onclick=()=>{audio??=new AudioContext();audio.resume();muted=!muted;$('sound').textContent=muted?'音效关':'音效开';sound(false)}
-onkeydown=e=>{if(e.code==='Space'&&e.target===document.body&&!$('panel').open){e.preventDefault();$('go').click()}}
+onkeydown=e=>{if(e.code==='Space'&&c.isConnected&&e.target===document.body&&!$('panel').open){e.preventDefault();$('go').click()}}
 function zoom(f,x=W/2,y=B/2){
  let z=Math.max(.55,Math.min(3,cam.z*f))
  cam={x:x-(x-cam.x)*z/cam.z,y:y-(y-cam.y)*z/cam.z,z};draw()
@@ -318,7 +318,8 @@ $('files').onclick=()=>{
  $('export').onclick=()=>{let a=document.createElement('a');a.download='外境战图.json';a.href=URL.createObjectURL(new Blob([JSON.stringify(snapshot())],{type:'application/json'}));a.click();setTimeout(()=>URL.revokeObjectURL(a.href),3000)}
  $('import').onchange=async e=>{try{restore(JSON.parse(await e.target.files[0].text()));closePanel()}catch(err){alert(err.message)}}
 }
-loadEvents(plan(),1070)
+// Auxiliary windows reuse the drawing helpers but never mount a board.
+if(!['wmStage','wmOrders','wmDock','wmLeft'].some(k=>new URLSearchParams(location.search).has(k)))loadEvents(plan(),1070)
 $('go').textContent='开始轮战'
 
 

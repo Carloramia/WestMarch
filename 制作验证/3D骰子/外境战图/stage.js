@@ -1,11 +1,73 @@
-// Transparent Owlbear modal. Only the current pair is sent to this local window.
+// Transparent Owlbear modal. Labels and public vitals stay local to this viewport.
 const stageToken=new URLSearchParams(location.search).get('wmStage')
 function mapStage(obr,token,enabled,warn){
  const key=crypto.randomUUID(),id='cn.westmarch.stage.'+key
  let bc=typeof BroadcastChannel==='function'?new BroadcastChannel(id):null
+ let labels=[],labelTimer,labelBusy=false,results=[],selection=[],health=[],lastFrame=''
+ const sizes=new Map()
+ // Cache world dimensions, never screen positions. Moving a token is a cheap update.
+ function measure(t){
+  const sig=JSON.stringify([t.image?.width,t.image?.height,t.grid,t.scale,t.rotation,t.type])
+  if(sizes.get(t.id)?.sig===sig)return
+  const size={sig,rx:32,ry:32,dx:0,dy:0}
+  sizes.set(t.id,size)
+  const origin=t.position
+  obr.scene.items.getItemBounds([t.id]).then(bounds=>{
+   if(sizes.get(t.id)!==size||!(bounds?.width>0&&bounds.height>0))return
+   const pos=token(t.id)?.position
+   if(!pos||pos.x!==origin.x||pos.y!==origin.y){sizes.delete(t.id);return}
+   size.rx=bounds.width/2;size.ry=bounds.height/2
+   if(Number.isFinite(bounds.center?.x+bounds.center?.y)){
+    size.dx=bounds.center.x-origin.x;size.dy=bounds.center.y-origin.y
+   }
+   project()
+  }).catch(()=>{})
+ }
+ async function project(){
+  if(labelBusy||!ready||(!labels.length&&!health.length))return
+  labelBusy=true
+  try{
+   // Share one pan/zoom transform across the entire formation.
+   const [origin,far]=await Promise.all([{x:0,y:0},{x:1024,y:1024}].map(p=>obr.viewport.transformPoint(p)))
+   const zoom=(far.x-origin.x)/1024
+   if(!ready||!Number.isFinite(zoom)||zoom<=0)return
+   const point=b=>{
+    const t=token(b.id),s=sizes.get(b.id)
+    if(!t?.position)return null
+    const x=origin.x+(t.position.x+(s?.dx||0))*zoom,y=origin.y+(t.position.y+(s?.dy||0))*zoom
+    const rx=(s?.rx||32)*zoom,ry=(s?.ry||32)*zoom
+    return {...b,x,y,rx,ry,gap:t.type==='LABEL'?8:t.text?.plainText||!t.image?.height?30:12,toolbar:!!b.selected}
+   }
+   const packet={badges:labels.map(point).filter(Boolean),vitals:health.map(point).filter(Boolean)}
+   const frame=JSON.stringify(packet)
+   if(lastFrame!==frame){lastFrame=frame;bc.postMessage(packet)}
+  }catch{}finally{labelBusy=false}
+ }
+ function syncBadges(){
+  // Targeting always has priority over the last result, independently for each player.
+  labels=selection.length?selection:results
+  if(labels.length||health.length){
+   if(!bc||!obr)return
+   if(!opened)open()
+   if(!labelTimer)labelTimer=setInterval(project,90)
+   project()
+  }else{
+   clearInterval(labelTimer);labelTimer=null;lastFrame=''
+   bc?.postMessage({badges:[],vitals:[]});if(!active&&!weather)stop()
+  }
+ }
+ function vitals(next){
+  if(!bc||!obr)return
+  const ids=new Set(next.map(v=>v.id))
+  for(const id of sizes.keys())if(!ids.has(id))sizes.delete(id)
+  for(const b of next){const t=token(b.id);if(t)measure(t)}
+  health=next;syncBadges()
+ }
+ function badges(next){selection=next;syncBadges()}
+ function report(next){results=next;if(!selection.length)syncBadges()}
  let spotTimer,weather=null,opened=false,ready=false,active=null,op=Promise.resolve(),timer,checking=false
  if(bc)bc.onmessage=({data})=>{
- if(data==='ready'){ready=true;bc.postMessage({sky:weather});send()}
+ if(data==='ready'){ready=true;lastFrame='';bc.postMessage({sky:weather});send();project()}
  if(data==='gone'){opened=ready=false}
  }
  function send(){if(ready&&active?.points)bc.postMessage({...active,arrows:enabled()})}
@@ -21,7 +83,10 @@ function mapStage(obr,token,enabled,warn){
  if(now!==active||points.some(p=>!Number.isFinite(p?.x)||!Number.isFinite(p?.y)))return
  if(now.preview&&active.points&&points.every((p,i)=>p.x===active.points[i].x&&p.y===active.points[i].y))return
  active.points=points;send()
- }catch{}finally{checking=false}
+ }catch{}finally{
+  checking=false
+  if(active&&now!==active)sample()
+ }
  }
  async function open(){
  if(!obr||!bc||opened)return
@@ -40,7 +105,11 @@ function mapStage(obr,token,enabled,warn){
  }
  function stop(close=true){
  clearInterval(timer);active=null;bc?.postMessage(null)
- if(close&&!weather&&obr)op=op.then(async()=>{if(!opened)return;opened=ready=false;await obr.modal.close(id)}).catch(()=>{})
+ if(close&&!labels.length&&!health.length&&!weather&&obr)op=op.then(async()=>{
+  // Another selection may already be using this same transparent window.
+  if(!opened||active||labels.length||health.length||weather)return
+  opened=ready=false;await obr.modal.close(id)
+ }).catch(()=>{})
  }
  function climate(v){
  clearInterval(spotTimer)
@@ -58,8 +127,8 @@ function mapStage(obr,token,enabled,warn){
  else open()
  bc?.postMessage({sky:v})
  }
- window.addEventListener('pagehide',()=>{weather=null;stop()})
- return {open,play,stop,climate}
+ window.addEventListener('pagehide',()=>{weather=null;labels=[];health=[];clearInterval(labelTimer);stop()})
+ return {open,play,stop,climate,badges,report,vitals}
 }
 function stageWindow(){
  document.body.replaceChildren()
@@ -67,6 +136,7 @@ function stageWindow(){
  document.body.append(canvas)
  canvas.style='position:fixed;inset:0;width:100%;height:100%;pointer-events:none'
  let channel=new BroadcastChannel('cn.westmarch.stage.'+stageToken)
+ let badges=[],health=[]
  let state=null,raf=0,sky=null,last=0,intro=null,spot=null
  function tick(){
  raf=0
@@ -80,12 +150,16 @@ function stageWindow(){
  ctx.setTransform(ratio,0,0,ratio,0,0);ctx.clearRect(0,0,innerWidth,innerHeight)
  if(sky)paintVillage(ctx,innerWidth,innerHeight,sky,Date.now()%3600000)
  if(intro)stageTitle(ctx,innerWidth,innerHeight,intro,spot)
+ if(state?.preview)drawEncounter(ctx,state,Math.min(age,420),innerWidth,innerHeight)
+ const reserved=drawVitals(ctx,health,innerWidth,innerHeight)
+ if(badges.length&&(!state||state.preview||age>=2500))drawOrderBadges(ctx,badges,innerWidth,innerHeight,reserved)
  if(age>=2500&&!sky&&!state?.preview)return
- if(state?.preview||age<2500)drawEncounter(ctx,state,state.preview?Math.min(age,420):age,innerWidth,innerHeight)
+ if(state&&!state.preview&&age<2500)drawEncounter(ctx,state,age,innerWidth,innerHeight)
  if(state?.preview&&age>400&&!sky)return
  raf=requestAnimationFrame(tick)
  }
  channel.onmessage=({data})=>{
+ if(data?.badges){badges=data.badges;health=data.vitals||[];if(!raf)tick();return}
  if(data?.spot){spot=data.spot;return}
  if(data&&'sky' in data){intro=data.sky?.show;spot=null;sky=weatherSpec(data.sky);if(!raf)tick();return}
  if(!data){state=null;if(!raf)tick();return}
@@ -94,7 +168,43 @@ function stageWindow(){
  if(!raf&&(state.preview||Date.now()-data.start<2500))tick()
  }
  channel.postMessage('ready')
+ window.addEventListener('resize',()=>{if(!raf)tick()})
  window.onpagehide=()=>channel.postMessage('gone')
+}
+function drawOrderBadges(ctx,badges,width,height,reserved=[]){
+ ctx.save()
+ ctx.font='bold 13px system-ui';ctx.textAlign='center';ctx.textBaseline='middle'
+ const placed=[]
+ for(const b of badges.slice().sort((a,b)=>Number(b.active)-Number(a.active))){
+  const {x,y,text}=b,col=b.ink||(b.valid===false?'#dfad9b':b.valid?'#8aefcf':b.side?'#ff956b':'#ffd585')
+  if(!Number.isFinite(x+y)||x<0||x>width||y<0||y>height)continue
+  if(b.active||b.valid){
+   ctx.beginPath();ctx.arc(x,y,Math.max(14,b.rx||32,b.ry||32)+(b.active?10:8),0,Math.PI*2)
+   ctx.lineWidth=b.active?7:6;ctx.strokeStyle='#160f0ecc';ctx.stroke()
+   ctx.lineWidth=b.active?3.5:3;ctx.strokeStyle=col;ctx.stroke()
+  }
+  const half=ctx.measureText(text).width/2+10
+  const cx=Math.max(half+2,Math.min(width-half-2,x))
+  let cy,score=Infinity
+  const extent=Math.max(0,(b.ry||32)-32)
+  for(const offset of [-60,-86,66,-112,94,120,-138,146]){
+   const dy=offset+Math.sign(offset)*extent
+   const ny=Math.max(13,Math.min(height-13,y+dy))
+   const cost=placed.filter(p=>Math.abs(p.cx-cx)<half+p.half+3&&Math.abs(p.cy-ny)<25).length*5+
+    badges.filter(p=>Math.abs(p.x-cx)<half+(p.rx||32)+3&&Math.abs(p.y-ny)<(p.ry||32)+20).length*8+
+    reserved.filter(p=>Math.abs(p.x-cx)<half+p.rx+3&&Math.abs(p.y-ny)<p.ry+14).length*10+Math.abs(dy)/150+(dy>0&&b.active?3:0)
+   if(cost<score){cy=ny;score=cost}
+  }
+  placed.push({cx,cy,half})
+  ctx.strokeStyle=col;ctx.lineWidth=.9
+  if(Math.abs(cy-y)>60+extent){ctx.beginPath();ctx.moveTo(x,y+Math.sign(cy-y)*(b.ry||32));ctx.lineTo(cx,cy);ctx.stroke()}
+  ctx.fillStyle='#17100ef5'
+  ctx.beginPath();ctx.moveTo(cx-half,cy);ctx.lineTo(cx-half+5,cy-11);ctx.lineTo(cx+half-5,cy-11)
+  ctx.lineTo(cx+half,cy);ctx.lineTo(cx+half-5,cy+11);ctx.lineTo(cx-half+5,cy+11)
+  ctx.closePath();ctx.fill();ctx.stroke()
+  ctx.fillStyle=col;ctx.fillText(text,cx,cy)
+ }
+ ctx.restore()
 }
 function drawEncounter(c,s,t,w,h){
  if(!s.preview)atmosphere(c,w,h,t,s.theme)
@@ -114,6 +224,8 @@ function drawEncounter(c,s,t,w,h){
  c.fillStyle=col;c.fillText(str,x,y,max)
  }
  if(s.arrows&&len>14&&hit<0){
+ c.save()
+ if(s.waiting){c.globalAlpha=.68;c.setLineDash([11,7])}
  let trim=Math.min(.21,35/len)
  for(let i of [0,1]){
  if(s.dir===(i?'a':'b'))continue
@@ -132,6 +244,7 @@ function drawEncounter(c,s,t,w,h){
  path(pts,col,shadow?6:2.7);path(head,col,shadow?4:1,true)
  }
  }
+ c.restore()
  }
  if(s.preview)return
  let [mx,my]=at(.5)

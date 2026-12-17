@@ -61,7 +61,7 @@ function guideBooth(box,groups){
  const tabs=document.createElement('nav');tabs.className='sceneTabs'
  const entries=[[4,'state','战况'],[0,'stage','舞台'],[1,'music','音乐'],[2,'cue','场次'],[3,'dice','干涉']]
  let current=0,all=false,stamp,prior=0,queued=false
- const words=['先看预览，点「布景」同步给全桌。','播放与暂停影响全桌，收听音量由个人设置。','先选场次，点「开演」同步场景与配乐。','预约后，下一组在公布前等待你确认。','先选受伤方，再选交锋。更新棋子会同步给全桌。']
+ const words=['先看预览，点「布景」同步给全桌。','播放与暂停影响全桌，收听音量由个人设置。','先选场次，点「开演」同步场景与配乐。','预约后，下一组在公布前等待你确认。','已预选受伤方。核对伤害后记入战报，可跨轮补记。']
  const hint=box.querySelector('.onAir')
  hint.before(tabs)
  const caption=document.createElement('div');caption.className='guideTip';tabs.after(caption)

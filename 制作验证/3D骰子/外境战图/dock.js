@@ -9,6 +9,26 @@ function makeInspector(node,send){
  const get=s=>node.querySelector(s),sel=get('select'),surface=get('canvas'),paper=surface.getContext('2d'),strip=document.createElement('canvas')
  strip.width=1800;strip.height=460
  const desk=makeBooth(node,send)
+ const filter=document.createElement('button')
+ filter.textContent='与我有关';filter.hidden=true
+ get('.reports').previousElementSibling.append(filter)
+ let onlyMine=false,current=null
+ function logs(){
+  if(!current)return
+  const chosen=sel.value
+  filter.hidden=current.host||!current.involved||!chosen||chosen==='self'
+  const mine=onlyMine&&!filter.hidden
+  filter.textContent=mine?'全部交锋':'与我有关'
+  const rows=current.log.filter((_,i)=>!mine||current.involved[i]?.includes(chosen))
+  const log=JSON.stringify([mine,rows])
+  if(stored===log)return
+  stored=log;get('.reports').replaceChildren()
+  for(const s of rows.slice().reverse()){
+   const row=document.createElement('p');row.textContent=s;get('.reports').append(row)
+  }
+  if(!rows.length)get('.reports').textContent=mine?'本轮尚无你的交锋':'结算后在这里查看双方原骰、加值和胜负'
+ }
+ filter.onclick=()=>{onlyMine=!onlyMine;logs()}
  let choices=[],prefix='',selected='',snapshot='',rid='',turn=0,stored=''
  function personal(){
  let memo=''
@@ -16,7 +36,7 @@ function makeInspector(node,send){
  let shared=choices.find(x=>x[0]===sel.value)?.[2]
  get('.personal pre').textContent=[shared,memo&&shared?'我的记录 · '+memo:memo].filter(Boolean).join('\n')||'暂无记录 · 选定自己的角色后编辑，仅保存在本机'
  }
- sel.onchange=()=>{try{if(prefix)localStorage.setItem(prefix+'@mine',sel.value)}catch{};personal()}
+ sel.onchange=()=>{try{if(prefix)localStorage.setItem(prefix+'@mine',sel.value)}catch{};personal();logs();send({type:'role',id:sel.value})}
  get('.editMe').onclick=()=>send({type:'edit',id:sel.value})
  get('.closeDock').onclick=()=>send({type:'close'})
  get('.fold').onclick=()=>{if(desk.cycle())return;get('.rollbox').hidden=!get('.rollbox').hidden;get('.fold').textContent=get('.rollbox').hidden?'展开骰盘':'收起骰盘'}
@@ -38,7 +58,7 @@ function makeInspector(node,send){
  return data=>{
  node.dataset.skin=data.skin||0;desk.apply(data)
  get('.dockTitle b').textContent=data.host?'主持人　/　演出席':'乘客档案　/　随身簿';choices=data.choices;prefix=data.prefix
- let mark=JSON.stringify([data.choices,prefix])
+ let mark=JSON.stringify([data.choices,prefix,data.mine])
  let pick=sel.value
  try{pick=prefix&&localStorage.getItem(prefix+'@mine')||pick}catch{}
  if(mark!==snapshot||pick!==sel.value&&[...sel.options].some(o=>o.value===pick)){
@@ -47,16 +67,12 @@ function makeInspector(node,send){
  sel.replaceChildren(new Option('个人记录','self'))
  for(let [id,name] of data.choices)sel.add(new Option(name,id))
  if(data.choices.some(([id])=>id===selected))sel.value=selected
+ else if(data.mine)sel.value=data.mine
  }
  personal()
  get('.inspect strong').textContent=data.name||'未选中'
  get('.inspect pre').textContent=data.detail||'点左侧头像，或在原地图上选择一个棋子'
- let log=JSON.stringify(data.log)
- if(stored!==log){
- stored=log;get('.reports').replaceChildren()
- for(let s of data.log.slice().reverse()){let row=document.createElement('p');row.textContent=s;get('.reports').append(row)}
- if(!data.log.length)get('.reports').textContent='结算后在这里查看双方原骰、加值和胜负'
- }
+ current=data;logs()
  get('.rollbox span').textContent=data.match||(node.dataset.pool==='mini'&&data.log.at(-1))||'等待拼点'
  if(data.roll&&rid!==data.roll.key){rid=data.roll.key;drawRoll(data.roll)}
  if(!data.roll){turn++;rid='';paper.clearRect(0,0,900,920);paper.fillStyle='#c9ab84';paper.font='36px serif';paper.textAlign='center';paper.fillText('投骰后显示双方骰池',450,460)}
@@ -81,6 +97,7 @@ function splitView(obr,root,edit,command){
  let inline=document.createElement('aside');root.append(inline)
  let button=document.createElement('button');button.textContent='双侧';root.querySelector('.bar').append(button)
  function onmsg(data){
+ if(data.type==='role'&&active)return command({op:'localRole',id:data.id})
  if(data.type==='booth'&&active)return command(data)
  if(data.type==='move'){
  let m=data.move

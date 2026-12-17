@@ -139,6 +139,42 @@ def draw_triangle(output, source, target, uv):
     output.paste(warp, (left, top), mask)
 
 
+def head_mount(image, left, top):
+    """Measure the visible face separately from the hair and headgear silhouette."""
+    width, height = image.size
+    pixels = image.load()
+    candidates = set()
+    for y in range(round(height * .34), height):
+        for x in range(round(width * .12), round(width * .88)):
+            r, g, b, alpha = pixels[x, y]
+            warm = r >= g + 7 and g >= b - 6
+            pale = r >= 185 and r >= g + 3 and g >= b + 5
+            if alpha >= 225 and r >= 120 and (warm or pale) and r-b <= 105 and r-g <= 55:
+                candidates.add((x, y))
+    largest = []
+    while candidates:
+        queue = [candidates.pop()]
+        for x, y in queue:
+            for neighbor in ((x-1, y), (x+1, y), (x, y-1), (x, y+1)):
+                if neighbor in candidates:
+                    candidates.remove(neighbor)
+                    queue.append(neighbor)
+        if len(queue) > len(largest):
+            largest = queue
+    if len(largest) >= width * height * .055:
+        xs, ys = map(sorted, zip(*largest))
+        edge = lambda values, fraction: values[round((len(values)-1)*fraction)]
+        face_w = edge(xs, .90)-edge(xs, .10)
+        face_h = edge(ys, .93)-edge(ys, .10)
+        chin_y = edge(ys, .97)
+        if face_w >= width*.22 and face_h >= height*.18 and chin_y >= height*.55:
+            jaw_x = sorted(x for x,y in largest if y >= edge(ys, .75))
+            return {"x": left+edge(jaw_x,.5), "y": top+chin_y+max(2, face_h*.12),
+                    "unit": max(face_w, face_h), "face": True}
+    return {"x": left+width*.5, "y": top+height*.86,
+            "unit": min(width, height)*.52, "face": False}
+
+
 def render(folder, output):
     data = json.loads((folder / "skeleton.json").read_bytes())
     if any(bone.get("transform", "normal") != "normal" for bone in data["bones"]):
@@ -172,8 +208,11 @@ def render(folder, output):
             cropped = layer.crop(bbox)
             filename = output / f"{index:02d}.png"
             cropped.save(filename)
-            result.append({"slot": "head" if slot.casefold() == "head" else slot, "image": filename.relative_to(ROOT).as_posix(),
-                           "x": bbox[0], "y": bbox[1], "w": cropped.width, "h": cropped.height})
+            item = {"slot": "head" if slot.casefold() == "head" else slot, "image": filename.relative_to(ROOT).as_posix(),
+                                               "x": bbox[0], "y": bbox[1], "w": cropped.width, "h": cropped.height}
+            if item["slot"] == "head":
+                item["mount"] = head_mount(cropped, bbox[0], bbox[1])
+            result.append(item)
     if not any(item["slot"]=="head" for item in result):
         raise ValueError("No rendered head")
     return result
@@ -215,6 +254,3 @@ def main():
 
 if __name__ == "__main__":
     main()
-
-
-

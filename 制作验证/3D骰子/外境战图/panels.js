@@ -65,7 +65,7 @@ function floatingController(obr,root,mainSize,rightMove){
  frame=0;if(!float||!bc)return
  let snap=document.createElement('div');commands.clear()
  for(let source of root.children){
- if(!source.matches('.bar:not(#match),.dispatch,.columns,.roleDesk,.toolsBar,.routeCard'))continue
+ if(!source.matches('.bar:not(#match),.dispatch,.columns,.roleDesk,.toolsBar,.routeCard,.tacticStrip'))continue
  let clone=source.cloneNode(true),els=clone.querySelectorAll('button,input')
  source.querySelectorAll('button,input').forEach((real,j)=>{
  let n=els[j]

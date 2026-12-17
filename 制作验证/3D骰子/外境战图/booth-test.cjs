@@ -2,13 +2,13 @@ const http=require('node:http'),fs=require('node:fs')
 const html=`<!doctype html><meta charset="utf-8"><body><img hidden src='/hold'><p id="res">WAIT</p><iframe width="500" height="1080"></iframe><script>
 Object.keys(localStorage).filter(k=>k.startsWith('wm:cue-sheet/')).forEach(k=>localStorage.removeItem(k));Object.keys(localStorage).filter(k=>k.startsWith('wm:campaign/')).forEach(k=>localStorage.removeItem(k));let f=document.querySelector('iframe'),out=document.querySelector('p')
 new MutationObserver(()=>{if(/PASS|FAIL|ERROR|^JS /.test(out.textContent))fetch('/done')}).observe(out,{childList:true});let items=['A','B','C','D','E'].map((id,k)=>({id,type:'IMAGE',visible:true,name:'同名',position:{x:k*100,y:k*80},layer:'CHARACTER',image:{url:''}}))
-let paints=0,frames=[],modals=0,local=[],meta={},role='GM'
+let paints=0,frames=[],modals=0,local=[],meta={},role='GM',badges=[]
 onmessage=({data:m,source})=>{
  if(!m.nonce)return
  if(m.id==='OBR_MODAL_OPEN'){
  let fx=document.createElement('iframe');fx.id='mapfx';fx.width=960;fx.height=600;fx.src=m.data.url;document.body.append(fx)
  modals++
- let bc=new BroadcastChannel(m.data.id);bc.onmessage=e=>{if(e.data?.points){frames.push(e.data);let can=fx.contentDocument?.querySelector("body>canvas");if(can&&can.getContext("2d").getImageData(0,0,can.width,can.height).data.some(v=>v))paints++}}
+ let bc=new BroadcastChannel(m.data.id);bc.onmessage=e=>{if(e.data?.badges)badges=e.data.badges;if(e.data?.points){frames.push(e.data);let can=fx.contentDocument?.querySelector("body>canvas");if(can&&can.getContext("2d").getImageData(0,0,can.width,can.height).data.some(v=>v))paints++}}
  }
  if(m.id==='OBR_MODAL_CLOSE'){
  let fx=document.querySelector('#mapfx'),can=fx?.contentDocument.querySelector('body>canvas')
@@ -25,7 +25,8 @@ onmessage=({data:m,source})=>{
  if(m.id==='OBR_SCENE_LOCAL_DELETE_ITEMS')local=local.filter(x=>!m.data.ids.includes(x.id))
  if(m.id==='OBR_SCENE_LOCAL_UPDATE_ITEMS')m.data.updates.forEach(u=>Object.assign(local.find(x=>x.id===u.id),u))
  if(m.id==='OBR_SCENE_ITEMS_ADD_ITEMS')items.push(...m.data.items)
- source.postMessage({id:m.id+'_RESPONSE'+m.nonce,data},location.origin)
+ // The modal can be gone by the time its final SDK messages are delivered.
+ source?.postMessage({id:m.id+'_RESPONSE'+m.nonce,data},location.origin)
 }
 f.src='/index.html?obrref='+encodeURIComponent(btoa(location.origin+' test'))
 f.onload=async()=>{
@@ -109,7 +110,7 @@ f.onload=async()=>{
  tab(1).click();assert(side.querySelector('.songs').offsetWidth>0&&!side.querySelector('.sceneWindow').offsetWidth,'music only')
  tab(0).click()
  assert(side.querySelector('.personal pre').textContent==='SECRET'&&side.querySelector('.inspect pre').textContent.includes('Skill'),'inspector '+side.querySelector('.personal pre')?.textContent+' '+side.querySelector('.inspect pre')?.textContent)
- await find('practice').onclick();await wait();assert(items.length===5&&local.filter(x=>x.type==='LABEL').length===3&&!local.some(x=>x.type==='CURVE'),'trial '+local.length)
+ await find('practice').onclick();await wait();await wait();assert(items.length===5&&badges.length===3&&badges.every(b=>b.text.includes('试'))&&!local.some(x=>x.type==='CURVE'),'trial '+badges.length)
 
  let tap=async op=>{let el=side.querySelector('.booth [data-op="'+op+'"]');assert(el,'missing '+op);let box=side.querySelector('.booth');out.textContent='tap '+op;el.click();await new Promise(done=>{let obs=new MutationObserver(()=>{if(box.dataset.sent===box.dataset.reply){obs.disconnect();done()}});obs.observe(box,{attributes:true})});assert(box.dataset.sent===box.dataset.reply,'ack '+op+' '+box.querySelector('.onAir').textContent)}
  let pm=side.querySelector('.poolMode');pm.value='mini';pm.onchange({target:pm});assert(side.querySelector('.inspector').dataset.pool==='mini','mini')
@@ -128,19 +129,19 @@ f.onload=async()=>{
  await tap('step');await tap('extra');await tap('delta');await tap('step');await tap('override');await tap('undo')
  await tap('break');await tap('confirm');out.textContent='rolling';await rolling;out.textContent='done';await wait()
  
- assert(paints>0,"no pixels");assert(modals>=2&&!document.querySelector('#mapfx'),'modal cleanup '+modals)
+ assert(paints>0,"no pixels");assert(modals>=2&&document.querySelector('#mapfx'),'result overlay '+modals)
  assert(frames.some(x=>x.ids.join()==='A,C')&&frames.some(x=>x.ids.join()==='B,C')&&frames.every(x=>x.points.length===2),'sequential '+frames.map(x=>x.ids.join()).join(';'))
  let state=meta['cn.westmarch/formation2']
  assert(state.log[0].broken[0]===0&&state.log[0].summary.includes('×')&&state.log[1].broken[0]===-1,'review result')
- assert(!state.units.some(u=>u.target)&&!local.some(x=>x.type==='CURVE'),'cleanup');assert(state.log.length===2&&items.length===8,'results '+items.length)
- assert(items.find(x=>x.attachedTo==='C').text.plainText.split(String.fromCharCode(10)).length===2,'focus')
+ assert(!state.units.some(u=>u.target)&&!local.some(x=>x.type==='CURVE'),'cleanup');assert(state.log.length===2&&items.length===5,'no selectable labels '+items.length)
+ assert(badges.find(b=>b.id==='C')?.text.includes('2 次'),'focus')
 
  assert(tab(4).getAttribute('aria-pressed')==='true'&&side.querySelectorAll('.scoreStrip b').length===2,'guided result')
  const pickUnit=side.querySelector('.subject');pickUnit.value='C';pickUnit.onchange()
  const history=side.querySelector('.pairLog')
  assert(history.length===2,'pair count')
  history.selectedIndex=1;history.onchange()
- const status=()=>items.find(x=>x.attachedTo==='C').text.plainText
+ const status=()=>find('camp1').innerText+side.querySelector('.reports').innerText
  const snapshot=()=>meta['cn.westmarch/formation2']
  side.querySelector('.damage').value='7';side.querySelector('.knock').checked=true
  await tap('damage')
@@ -203,6 +204,7 @@ f.onload=async()=>{
  const published=snapshot().stamp
  await byName('还原为未发布草稿').onclick()
  assert(snapshot().stamp===published&&find('pendingTag').textContent==='未发布','draft')
+ snapshot().units[0].pilot='guest-check'
  role='PLAYER'
  f.onload=async()=>{let q=f.contentWindow;q.postMessage({id:'OBR_READY',data:{ref:'test',userId:'two'}},location.origin)
  await wait();await wait()

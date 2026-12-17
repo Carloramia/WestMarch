@@ -1,0 +1,90 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>3D 骰子模拟器</title>
+<link rel="stylesheet" href="style.css">
+<script defer src="geometry.js"></script>
+<script defer src="hollow-d20.js"></script>
+<script defer src="skins.js"></script>
+<script defer src="motion.js"></script>
+<script defer src="custom.js"></script>
+<script defer src="session.js"></script>
+<script defer src="odds.js"></script>
+<script defer src="audio.js"></script>
+<script defer src="roller.js"></script>
+<script defer src="editor.js"></script>
+</head>
+<body>
+<main>
+  <header><h1>骰子模拟器</h1></header>
+  <div class="workspace">
+    <div>
+      <section class="table" aria-label="骰子桌">
+        <canvas aria-hidden="true"></canvas>
+        <div class="result" role="status" aria-live="polite"><span id="die-name"></span><strong id="value">—</strong></div>
+        <p id="faces"></p><div id="combos" role="status"></div>
+      </section>
+      <div id="reveal" role="group" aria-label="逐枚结果"></div><p id="range"></p><div id="dice" role="group" aria-label="设置各骰种数量"></div>
+      <form id="notation-form" class="pool-form">
+        <label for="notation">骰池公式</label>
+        <div><input id="notation" type="text" maxlength="120" spellcheck="false" aria-describedby="pool-help" placeholder="2d6+d20+3"><button type="submit">投掷公式</button></div>
+        <p id="pool-help">C 为硬币，KH / KL 保留较高 / 较低结果，例如 2d20kh1。</p>
+      </form>
+      <details id="odds-panel">
+        <summary>目标点数概率</summary>
+        <form id="odds-form" class="odds-form">
+          <label>目标点数 <input id="odds-target" type="number" value="15" min="-25000" max="25000" step="1" required></label>
+          <button type="submit">计算</button>
+        </form>
+        <p id="odds-result" role="status">按当前生效的骰池和面值计算。</p>
+      </details>
+      <details id="preset-panel">
+        <summary>骰池预设</summary>
+        <div class="preset-controls">
+          <label>名称 <input id="preset-name" type="text" maxlength="32" placeholder="例如 察觉检定"></label>
+          <button id="preset-save" type="button">保存当前公式</button>
+          <label>已存预设 <select id="preset-list"></select></label>
+          <button id="preset-load" type="button">载入</button>
+          <button id="preset-remove" type="button">删除预设</button>
+        </div>
+      </details>
+      <p id="pool-status" role="status"></p>
+      <div class="roll-actions"><button id="roll" type="button">投掷</button><button id="skip" type="button" hidden>跳过演出</button></div>
+      <label class="sound-toggle"><input id="sound" type="checkbox" checked> 投掷音效</label>
+      <details id="skin-editor">
+        <summary>换肤与自定义骰面</summary>
+        <fieldset id="skin-fields">
+          <legend>编辑同一骰种的所有实例</legend>
+          <label>骰种 <select id="skin-type"></select></label>
+          <label>配色 <select id="skin-palette"><option value="">默认</option><option value="ruby">暗红</option><option value="cobalt">钴蓝</option><option value="ivory">象牙</option></select></label>
+          <label>表面材质 <select id="skin-material"><option value="matte">哑光</option><option value="metal">抛光金属</option><option value="gloss">亮面树脂</option><option id="hollow-option" value="hollow">镂空金属 · D20</option></select></label>
+          <label>骰面 <select id="skin-side"></select></label>
+          <label>面上的数字 <input id="skin-number" type="number" min="-999" max="999" step="1" required></label>
+          <label>面贴图 <input id="skin-image" type="file" accept="image/png,image/jpeg,image/webp"></label>
+          <canvas id="skin-model" aria-label="所选骰面预览"></canvas><img id="skin-preview" alt="当前骰面贴图" hidden>
+          <div class="skin-actions"><button id="skin-save" type="button">应用到此面</button><button id="skin-reset" type="button">恢复此面</button></div>
+          <p id="skin-feedback" role="status"></p>
+        </fieldset>
+      </details>
+      <p class="hint">每轮最多 24 枚 · 空格投掷</p>
+    </div>
+    <aside aria-labelledby="stats-title">
+      <div class="section-head"><h2 id="stats-title">投掷统计</h2><button id="reset" type="button" disabled>清空</button></div>
+      <p id="summary">尚无投掷记录</p>
+      <div id="distributions"></div>
+      <div class="section-head"><h2>最近投掷</h2><button id="export-history" type="button" disabled>导出 JSON</button></div>
+      <ol id="history"></ol>
+    </aside>
+  </div>
+</main>
+</body>
+</html>
+
+
+
+
+
+
+

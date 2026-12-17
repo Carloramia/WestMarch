@@ -1,0 +1,217 @@
+<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>外境 · 轮战</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at top,#1d2832,#080d14 85%);color:#eee3cb;font:15px system-ui;min-height:100vh}main{width:min(1120px,96vw);padding:3vh 0;margin:auto}header,section,footer,nav{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}h1{font:26px SimSun,serif;letter-spacing:4px;margin:0}b{font:15px Georgia,serif;letter-spacing:3px;color:#edc387}small,footer{color:#b9b7af;font-size:13px}canvas{width:100%;display:block;margin:16px 0 10px;border:1px solid #635643}
+button,select{border:1px solid #465160;border-radius:4px;background:#141e29;color:inherit;font:inherit;cursor:pointer;padding:9px 15px}button:hover{border-color:#efc887}button:disabled{opacity:.45}#toggle{background:#e9c893;color:#151a21;min-width:96px}nav{gap:6px}nav button{flex:1;padding:7px 0;font:15px Georgia;color:#85909f}nav .now{border-color:#edc387;color:#edc387}nav .left{color:#ffbf49}nav .right{color:#ff6445}nav .tie{color:white}section{margin:16px 0}footer{padding-top:12px;border-top:1px solid #38404a}#log{color:#e8d9bf;font-size:15px}details{margin-top:12px;font-size:14px;color:#b6c1ce;line-height:1.9}summary{cursor:pointer}@media(max-width:760px){button,select{padding:7px}nav{gap:3px}nav button{font-size:12px}small,footer{font-size:12px}}
+body{background:repeating-linear-gradient(120deg,#ffffff02 0 1px,transparent 1px 5px),radial-gradient(ellipse at top,#382117,#0b0908 78%);color:#f1d8ae}h1{font-weight:900;color:#f5b95f}b{color:#ca9352}small,footer,details{color:#bca585}canvas{border:1px solid #b5884d;box-shadow:0 8px 40px #0009}button,select{border-radius:0;background:#241913;border-color:#82623b;color:#ffdeaa}button{clip-path:polygon(8px 0,100% 0,100% calc(100% - 8px),calc(100% - 8px) 100%,0 100%,0 8px)}#toggle{background:#e7a444;color:#1e1109;font-weight:bold}nav button{color:#c5a884;background:linear-gradient(#2b211b,#16120f);font-weight:bold}nav .now{background:#763011;border-color:#ffca65;box-shadow:inset 0 -3px #ffba43}footer{border-color:#60452b}#log{color:#ffdb97}
+</style>
+<main><header><h1><b>外 境　/　02　◆</b>　轮战</h1><small>三对三　 ·　 高速 → 中速 → 低速　 ·　 每轮更换对手</small></header>
+<canvas width="2160" height="1000" aria-label="双方各三名角色，亮线连接当前拼点的两人"></canvas>
+<nav id="track" aria-label="点击回看指定交锋"></nav>
+<section><div id="log" aria-live="polite"></div><div style="display:flex;gap:6px;flex-wrap:wrap"><button id="toggle">暂停</button><button id="next">下一场</button><button id="again">重播</button><button id="fresh">重新掷骰</button><select id="speed" aria-label="速度"><option value=".6">慢放</option><option value="1" selected>正常</option><option value="1.5">快放</option><option value="2">双速</option></select></div></section>
+<footer><span>3D6 取最高两骰求和加修正　·　败方整池粉碎，平局保留</span><span>空格暂停 / 继续　·　点击序号回看</span></footer>
+<details><summary>交锋记录</summary><div id="history"></div></details></main><script>
+const $=id=>document.getElementById(id),c=document.querySelector('canvas'),g=c.getContext('2d'),PI=Math.PI,C=['#ffbf49','#ff6445'],gold='#f4d49a',names=['乘客','对手']
+const clamp=x=>Math.max(0,Math.min(1,x)),ease=x=>x*x*(3-2*x),sign=x=>x<0?'− '+(-x):'+ '+x
+let events,t,raf,last,phase,playing
+function text(s,x,y,size,color,font='Georgia,SimSun,serif'){g.fillStyle=color;g.font=size+'px '+font;g.textAlign='center';g.textBaseline='middle';g.fillText(s,x,y)}
+function line(x,y,X,Y,col,w=1){g.beginPath();g.moveTo(x,y);g.lineTo(X,Y);g.strokeStyle=col;g.lineWidth=w;g.stroke()}
+function ring(x,y,r,col){g.beginPath();g.arc(x,y,r,0,PI*2);g.strokeStyle=col;g.lineWidth=1;g.stroke()}
+function glow(x,y,r,col){let f=g.createRadialGradient(x,y,0,x,y,r);f.addColorStop(0,col);f.addColorStop(1,col.slice(0,7)+'00');g.fillStyle=f;g.fillRect(x-r,y-r,2*r,2*r)}
+function face(n,i){
+ let f=g.createLinearGradient(-50,-50,45,60);f.addColorStop(0,C[i]);f.addColorStop(.08,i?'#a44939':'#a45d10');f.addColorStop(.55,i?'#52222a':'#50270e');f.addColorStop(1,'#150c08')
+ g.fillStyle=f;g.beginPath();g.roundRect(-50,-50,100,100,3);g.fill();g.lineWidth=2;g.strokeStyle=C[i];g.stroke()
+ g.strokeStyle=gold;g.lineWidth=.9;g.strokeRect(-43,-43,86,86)
+ for(let j=0;j<4;j++){g.rotate(PI/2);line(-43,-25,-25,-43,gold);g.fillStyle=gold;g.fillRect(-39,-39,4,4)}
+ text(n,0,3,68,'#fff3d6')
+}
+function die(x,y,w,n,i,r){
+ g.save();g.translate(x,y);g.scale(w/100,w/100)
+ let A=r*7,B=r*10,sa=Math.sin(A),ca=Math.cos(A),sb=Math.sin(B),cb=Math.cos(B)
+ let u=[cb,sa*sb,-ca*sb],v=[0,ca,sa],z=[sb,-sa*cb,ca*cb],neg=p=>p.map(a=>-a)
+ let sides=[1,2,3].filter(a=>a!=Math.min(n,7-n));for(let [p,q,h,m] of [[u,v,z,n],[neg(u),v,neg(z),7-n],[neg(z),v,u,sides[0]],[z,v,neg(u),7-sides[0]],[u,neg(z),v,sides[1]],[u,z,neg(v),7-sides[1]]]){
+ if(h[2]<.001)continue
+ g.save();g.transform(p[0],p[1],q[0],q[1],50*h[0],50*h[1]);face(m,i);g.fillStyle='rgba(0,0,0,'+(.55*(1-h[2]))+')';g.fillRect(-50,-50,100,100);g.restore()}
+ g.restore()
+}
+function shatter(x,y,n,i,s){
+ if(s>=1)return
+ for(let k=0;k<20;k++){
+ let angle=k*PI/10,d=i?-1:1,step=1-(1-s)**3
+ function edge(a){let X=Math.cos(a),Y=Math.sin(a),r=51/Math.max(Math.abs(X),Math.abs(Y));return [X*r,Y*r]}
+ g.save();g.globalAlpha=1-s*s;g.translate(x+step*(Math.cos(angle)*(23+k*1.8)-d*18),y+step*Math.sin(angle)*(20+k*1.8)+47*s*s)
+ g.rotate(s*(k%7-3)*2);g.scale(.72-s*.43,.72-s*.43);g.beginPath();g.moveTo(12*d,5);g.lineTo(...edge(angle));g.lineTo(...edge(angle+PI/10));g.closePath();g.strokeStyle='#fff4ca';g.lineWidth=2;g.stroke();g.clip();face(n,i);g.restore()}
+}
+
+
+const team=[['落选者','梦之侦探','送葬人'],['执旗者','守门人','司祭']],pace=['高速','中速','低速']
+const D=2300,H=1500,N=9,track=$('track')
+const demo=[[254,614],[441,562],[635,521],[324,553],[625,543],[316,462],[641,352],[531,361],[526,632]]
+function build(random){
+ return demo.map((pair,j)=>{
+ let round=Math.floor(j/3),k=j%3,a=(k+round)%3,b=(2*k+1)%3
+ let pools=pair.map(n=>String(n).split('').map(v=>random?1+Math.floor(Math.random()*6):Number(v)))
+ let mods=[2,0,1]
+ return {ids:[a,b],pools,mods:[mods[a],[1,0,1][b]]}
+ })
+}
+function resolve({ids,pools,mods}){
+ if(![ids,pools,mods].every(a=>Array.isArray(a)&&a.length===2)||!ids.every(i=>Number.isInteger(i)&&i>=0&&i<3)||!mods.every(v=>Number.isInteger(v)&&Math.abs(v)<100)||!pools.every(p=>Array.isArray(p)&&p.length===3&&p.every(v=>Number.isInteger(v)&&v>=1&&v<=6)))throw Error('无效的拼点数据')
+ let keep=pools.map(p=>[0,1,2].sort((a,b)=>p[b]-p[a]||a-b).slice(0,2))
+ let tot=keep.map(([a,b],i)=>pools[i][a]+pools[i][b]+mods[i]),win=tot[0]===tot[1]?-1:Number(tot[0]<tot[1])
+ return {ids,pools,mods,keep,tot,win}
+}
+function desc(e,score){let [a,b]=e.ids;return team[0][a]+(score?'　'+e.tot.join(' ∶ ')+'　':'　对阵　')+team[1][b]+(score?'　·　'+(e.win<0?'平局':team[1-e.win][e.ids[1-e.win]]+'被打断'):'')}
+function row(j){return 130+131*j}
+function shape(path,fill,stroke,w=1){
+ let p=new Path2D(path);if(fill){g.fillStyle=fill;g.fill(p)}if(stroke){g.lineWidth=w;g.strokeStyle=stroke;g.stroke(p)}
+}
+function plate(x,y,i,active,lost,r){
+ let col=C[i],tone=active?col:'#a1855b'
+ g.save();g.translate(x+(i?410:0),y);g.scale(i?-1:1,1)
+ let path='M0 -45 L11 -56 H161 L173 -49 H393 L410 -30 V28 L391 50 H165 L152 56 H0Z'
+ if(active){g.shadowBlur=22;g.shadowColor=col+'99'}
+ shape(path,'#140f0df7',tone,active?2:1);g.shadowBlur=0
+ g.clip(new Path2D(path))
+ let grad=g.createLinearGradient(0,0,340,0);grad.addColorStop(0,col+'35');grad.addColorStop(1,'#100d0b')
+ g.fillStyle=grad;g.fillRect(0,-60,410,120)
+ shape('M-5 -60H167L142 60H-5Z',i?'#812c20':'#915522',tone)
+ for(let j=0;j<30;j++)line(j*7,-58,j*7-56,55,'#1d120e66',2)
+ g.save();g.translate(74,-9)
+ let n=i*3+r
+ glow(0,0,65,col+'aa');ring(0,0,39,gold+'84');ring(0,0,35,gold+'84')
+ const dark='#100e0d'
+ shape('M-70 44L-45 20L-17 9L-18 -18L-6 -33L15 -29L24 -17L23 -10L30 -2L24 0L23 10L19 14L9 13L10 18L42 25L64 49Z',dark,gold)
+ let head=[
+ 'M-20 20L-33 13L-26 -6L-36 -20L-21 -17L-26 -38L-11 -29L9 -39L34 -23L23 -23L34 -11L13 -16L8 -5L6 -15L-12 10L-6 -2Z',
+ 'M-50 -10L-24 -21L-20 -40L1 -43L21 -37L26 -23L50 -16L19 -12Z',
+ 'M-47 30Q-32 13 -31 -19L-13 -38L15 -35L29 -18L11 -20L1 -3L-6 23L-13 16L-25 33Z',
+ 'M-28 17L-24 -20L-48 -42L-15 -31L0 -43L25 -28L40 -12L10 -14L3 6L-4 -7L-11 13Z',
+ 'M-28 -1L-28 -31L-17 -21L-9 -43L0 -24L18 -40L17 -19L28 -19L25 -13L-6 -9L-3 11Z',
+ 'M-34 23L-18 -41L3 -54L24 -30L30 -15L11 -18L-1 13L-2 -7Z'][n]
+ shape(head,dark,gold,1.2)
+ if(n===1)line(-22,-24,23,-27,col,4)
+ if(n===2||n===5)shape('M10 -9L41 -4L18 7L7 4Z','#c4aa7f',dark)
+ if(n===3||n===4)for(let k=0;k<4;k++)line(10+k*4,0,9+k*4,9,'#b76a48',2)
+ shape('M-53 29L-31 25L-45 4L-8 15L4 29L28 15L27 26L57 42H-55Z',dark,tone)
+ shape('M-31 11L-4 25L-14 24L-1 38Z',tone)
+ for(let j=0;j<6;j++)line(-38+j*4,29,-48+j*4,38,tone,.8)
+ line(11,-7,22,-8,'#fff0a5',2);glow(18,-7,10,col+'ad')
+ g.restore()
+ shape('M0 21H156L144 56H0Z','#120e0cf5',tone)
+ shape('M167 -47H390L400 -35H362L355 -42H167Z',tone)
+ for(let j=0;j<3;j++)line(166+j*8,45,172+j*8,38,tone,3)
+ if(active)shape('M398 -20L410 -8V8L398 20L402 0Z',col)
+ g.restore()
+}
+function scene(){
+ g.fillStyle='#110d0b';g.fillRect(0,0,1080,500)
+ glow(540,210,490,'#a4431ad9')
+ g.save();g.translate(540,256)
+ for(let r of [126,132,158,162,202,209])ring(0,0,r,'#d7934699')
+ g.rotate(t*.000035)
+ for(let j=0;j<96;j++){g.rotate(PI/48);line(0,135,0,j%4===0?156:142,'#e3ab6199',j%4===0?3:1);if(!(j%12))line(0,18,0,127,'#0a070679',4)}
+ g.restore()
+ for(let i=0;i<26;i++){
+ let x=400+i*12,h=370+(i*53%95)
+ g.fillStyle='#150d09';g.fillRect(x,h,14,100)
+ shape('M'+x+' '+h+'l7 -37l7 37Z','#150d09')
+ for(let k=0;k<4;k++)line(x+4,h+7+k*11,x+4,h+11+k*11,'#bf6125',2)
+ }
+ for(let i=0;i<85;i++){let x=420+i*77.32%240,y=455-((t*.027+i*i*21)%390);line(x,y,x+1,y-2,'#ffb24e99',1.4)}
+ shape('M0 0H1080V52H753L734 65H346L327 52H0Z','#100e0b',gold)
+ for(let a of [0,1]){g.save();g.translate(a*1080,0);g.scale(a?-1:1,1);for(let i=0;i<13;i++)line(186+i*10,42,199+i*10,17,C[a]+'93',6);g.restore()}
+}
+function seal(y,hit,win,burst){
+ g.save();g.translate(540,y)
+ for(let j=0;j<12;j++){g.rotate(PI/6);shape('M-7 29L-5 38H5L7 29Z','#b47a38','#23170e')}
+ g.beginPath();g.arc(0,0,31,0,PI*2);g.fillStyle='#1d100b';g.fill();ring(0,0,30,gold);ring(0,0,26,'#975e2e')
+ if(hit&&burst){g.globalAlpha=burst;for(let k=0;k<18;k++){g.rotate(2.4);line(0,34,0,42+k*3,gold,2)}g.globalAlpha=1}
+ text(hit?(['>','<'][win]||'='):'VS',0,1,24,gold);g.restore()
+}
+function draw(){
+ let j=Math.min(N-1,Math.floor(t/D)),age=t-j*D,e=events[j],hit=age>=H,end=t>=D*N,round=Math.floor(j/3),burst=1-clamp((age-H)/125)
+ let completed=j+Number(hit),history=events.slice(0,completed),score=C.map((_,i)=>history.filter(f=>f.win===i).length)
+ g.setTransform(2,0,0,2,0,0);scene()
+ text('乘客　 '+score[0],106,30,25,C[0]);text(score[1]+' 　守卫',974,30,25,C[1])
+ text(end?'轮战结束　 '+score.join(' ∶ '):'第 '+(round+1)+' 轮　 /　'+pace[j%3]+'交锋',540,32,24,gold)
+ let y0=row(e.ids[0]),y1=row(e.ids[1])
+ for(let h=round*3;h<round*3+3;h++){
+ let f=events[h];line(425,row(f.ids[0]),655,row(f.ids[1]),'#f6c98c40',1.5)
+ }
+ let q=ease(clamp(age/240))
+ for(let i=0;i<2;i++){
+ let X=i?655:425,Y=i?y1:y0
+ line(X,Y,X+(540-X)*q,Y+((y0+y1)/2-Y)*q,C[i],2.4)
+ if(hit&&burst)line(X,Y,540,(y0+y1)/2,'#fff4dc',burst*7)
+ }
+ let mid=(y0+y1)/2
+ seal(mid,hit,e.win,burst)
+ for(let i=0;i<2;i++)for(let r=0;r<3;r++){
+ let x=i?655:15,y=row(r),col=C[i],active=e.ids[i]===r
+ let prev=events.slice(round*3,j).find(f=>f.ids[i]===r),f=active?e:prev
+ let settled=active?hit:!!prev,lost=settled&&f.win===1-i
+ g.save();g.globalAlpha=active?1:prev ? .62 : .78
+ plate(x,y,i,active,lost,r)
+ let label=x+(i?336:74),center=x+(i?124:286)
+ text(team[i][r],label,y+38,20,col)
+ if(!f){
+ let pos=events.slice(round*3,round*3+3).findIndex(a=>a.ids[i]===r)
+ text(pace[pos]+'  ·  待命',center,y,20,'#ead6ac')
+ }else{
+ let p=f.pools[i],show=!active||age>=610
+ for(let k=0;k<3;k++){
+ let dx=center+70*(k-1),dy=y-14
+ if(lost){if(active&&age<H+420){g.save();g.translate(dx,dy);g.scale(.72,.72);shatter(0,0,p[k],i,clamp((age-H-40)/365));g.restore()}continue}
+ g.save()
+ if(show&&f.keep[i].includes(k)){g.strokeStyle=settled?gold:col;g.lineWidth=2;g.strokeRect(dx-30,dy-30,60,60)}
+ else if(show)g.globalAlpha*=.34
+ die(dx,dy,52,p[k],i,active?(1-clamp(age/(460+k*65)))**2:0);g.restore()
+ }
+ if(lost&&(!active||age>H+300))text('行 动 打 断',center,y-14,21,C[1])
+ let [a,b]=f.keep[i]
+ text(!show?'投掷中':p[a]+' + '+p[b]+(active&&age<980?'':'  '+sign(f.mods[i])+'  =  '+f.tot[i]),center,y+34,21,settled&&f.win===i?gold:'#e4e5df')
+ }
+ g.restore()
+ }
+
+ line(15,470,1065,470,'#46505e',2);line(15,470,15+1050*age/D,470,gold,2)
+ let key=j+'-'+hit+'-'+end
+ if(key!==phase){
+ phase=key
+ $('log').textContent=desc(e,hit)
+ $('history').textContent=''
+ history.forEach((f,h)=>{let el=document.createElement('div');el.textContent=(h+1)+'　'+desc(f,true);$('history').append(el)})
+ Array.from(track.children).forEach((el,h)=>{
+ let f=events[h];el.className=(h===j?'now ':'')+(h<completed?(['left','right'][f.win]||'tie'):'')
+ el.textContent=h<completed?f.tot.join(' : '):'0'+(h+1)
+ el.title=desc(f,h<completed)
+ })
+ }
+ $('toggle').textContent=end?'重播':playing?'暂停':'继续'
+ $('next').disabled=end
+}
+function tick(now){
+ t=Math.min(N*D,t+Math.min(100,Math.max(0,now-last))*Number($('speed').value));last=now
+ if(t>=N*D)playing=false
+ draw();if(playing)raf=requestAnimationFrame(tick)
+}
+function seek(time,run){
+ cancelAnimationFrame(raf);t=Math.min(time,N*D);playing=run&&t<N*D;last=performance.now();phase='';draw()
+ if(playing)raf=requestAnimationFrame(tick)
+}
+for(let j=0;j<N;j++){
+ let el=document.createElement('button');el.onclick=()=>seek(j*D,true);track.append(el)
+}
+window.playBattle=function(list){
+ if(!Array.isArray(list)||list.length!==N)throw Error('需要九场拼点')
+ let next=structuredClone(list).map(resolve)
+ for(let j=0;j<N;j+=3)for(let i=0;i<2;i++)if(new Set(next.slice(j,j+3).map(e=>e.ids[i])).size!==3)throw Error('同一轮内角色不能重复')
+ events=next;seek(0,true)
+}
+$('toggle').onclick=()=>seek(t>=N*D?0:t,!playing)
+$('next').onclick=()=>seek((Math.floor(t/D)+1)*D,playing)
+$('again').onclick=()=>seek(0,true)
+$('fresh').onclick=()=>playBattle(build(true))
+onkeydown=e=>{if(e.code==='Space'&&e.target===document.body){e.preventDefault();$('toggle').onclick()}}
+playBattle(build(false))
+</script></html>

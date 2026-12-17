@@ -1,0 +1,107 @@
+<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>外境 · 拼点对抗</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at top,#1c242b,#090d14 76%);min-height:100vh;color:#e8ddc6;font:15px system-ui;display:grid;place-items:center}main{width:min(1060px,96vw);padding:22px 0}header,footer,.row,section{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}h1{font:normal 28px SimSun,serif;letter-spacing:5px;margin:0}small,footer{color:#b8b3a8;font-size:13px}b{color:#dbb77b;font:14px Georgia;letter-spacing:3px}canvas{display:block;width:100%;border:1px solid #65543c;margin:18px 0;background:#0c121c}section{justify-content:center}label{display:flex;gap:9px;align-items:center;color:#83e3da}label:last-child{color:#ff9981}input,button,select{font:inherit;color:#efe1c7;background:#131b25;border:1px solid #495059;padding:9px;border-radius:4px}input{width:64px}button{cursor:pointer;padding:10px 19px}button:hover{border-color:#edc583}#roll{background:#e7c488;color:#151820;font-weight:700;padding-inline:32px}footer{margin-top:18px;border-top:1px solid #393937;padding-top:13px}#log{min-height:24px;text-align:center;margin:0 0 18px;color:#ebcc94;font-variant-numeric:tabular-nums}@media(max-width:680px){.row{order:3;justify-content:center;width:100%}main{padding:14px 0}button{padding:8px}body{font-size:13px}}
+</style>
+<main><header><h1><b>外 境　 /　 01</b>　拼点对抗</h1><small>双方各掷 3D6　·　取最高两骰求和　·　加值后比较</small></header>
+<canvas width="2000" height="960" aria-label="青色乘客与红色对手拼点动画"></canvas>
+<div id="log" aria-live="polite"></div>
+<section><label>乘客加值<input type="number" min="-99" max="99" id="a" value="2"></label><div class="row"><button id="replay">重播</button><button id="roll">重新投掷</button><button id="skip">跳过</button><select id="speed" aria-label="速度"><option value="1">正常速度</option><option value=".5">慢放</option><option value="2">快放</option></select></div><label>对手加值<input type="number" min="-99" max="99" id="b" value="0"></label></section>
+<footer><span>修改加值后重算原骰　·　空格重掷</span><span>演示约定　败方整池粉碎，平局不毁骰</span></footer></main>
+<script>
+const $=id=>document.getElementById(id),c=document.querySelector('canvas'),g=c.getContext('2d'),PI=Math.PI,C=['#70eadc','#ff9079'],gold='#f4d49a',names=['乘客','对手']
+const clamp=x=>Math.max(0,Math.min(1,x)),ease=x=>x*x*(3-2*x),sign=x=>x<0?'− '+(-x):'+ '+x
+let data,t,raf,last,phase
+function text(s,x,y,size,color,font='Georgia,SimSun,serif'){g.fillStyle=color;g.font=size+'px '+font;g.textAlign='center';g.textBaseline='middle';g.fillText(s,x,y)}
+function line(x,y,X,Y,col,w=1){g.beginPath();g.moveTo(x,y);g.lineTo(X,Y);g.strokeStyle=col;g.lineWidth=w;g.stroke()}
+function ring(x,y,r,col){g.beginPath();g.arc(x,y,r,0,PI*2);g.strokeStyle=col;g.lineWidth=1;g.stroke()}
+function glow(x,y,r,col){let f=g.createRadialGradient(x,y,0,x,y,r);f.addColorStop(0,col);f.addColorStop(1,col.slice(0,7)+'00');g.fillStyle=f;g.fillRect(x-r,y-r,2*r,2*r)}
+function face(n,i){
+ let f=g.createLinearGradient(-50,-50,45,60);f.addColorStop(0,C[i]);f.addColorStop(.08,i?'#a44939':'#24776f');f.addColorStop(.55,i?'#52222a':'#103e49');f.addColorStop(1,'#111a27')
+ g.fillStyle=f;g.beginPath();g.roundRect(-50,-50,100,100,9);g.fill();g.lineWidth=2;g.strokeStyle=C[i];g.stroke()
+ g.strokeStyle=gold;g.lineWidth=.9;g.strokeRect(-43,-43,86,86)
+ for(let j=0;j<4;j++){g.rotate(PI/2);line(-43,-25,-25,-43,gold);g.fillStyle=gold;g.fillRect(-39,-39,4,4)}
+ text(n,0,3,68,'#fff3d6')
+}
+function die(x,y,w,n,i,r){
+ g.save();g.translate(x,y);g.scale(w/100,w/100)
+ let A=r*7,B=r*10,sa=Math.sin(A),ca=Math.cos(A),sb=Math.sin(B),cb=Math.cos(B)
+ let u=[cb,sa*sb,-ca*sb],v=[0,ca,sa],z=[sb,-sa*cb,ca*cb],neg=p=>p.map(a=>-a)
+ let sides=[1,2,3].filter(a=>a!=Math.min(n,7-n));for(let [p,q,h,m] of [[u,v,z,n],[neg(u),v,neg(z),7-n],[neg(z),v,u,sides[0]],[z,v,neg(u),7-sides[0]],[u,neg(z),v,sides[1]],[u,z,neg(v),7-sides[1]]]){
+ if(h[2]<.001)continue
+ g.save();g.transform(p[0],p[1],q[0],q[1],50*h[0],50*h[1]);face(m,i);g.fillStyle='rgba(0,0,0,'+(.55*(1-h[2]))+')';g.fillRect(-50,-50,100,100);g.restore()}
+ g.restore()
+}
+function shatter(x,y,n,i,s){
+ if(s>=1)return
+ for(let k=0;k<20;k++){
+ let angle=k*PI/10,d=i?-1:1,step=1-(1-s)**3
+ function edge(a){let X=Math.cos(a),Y=Math.sin(a),r=51/Math.max(Math.abs(X),Math.abs(Y));return [X*r,Y*r]}
+ g.save();g.globalAlpha=1-s*s;g.translate(x+step*(Math.cos(angle)*(23+k*1.8)-d*18),y+step*Math.sin(angle)*(20+k*1.8)+47*s*s)
+ g.rotate(s*(k%7-3)*2);g.scale(.72-s*.43,.72-s*.43);g.beginPath();g.moveTo(12*d,5);g.lineTo(...edge(angle));g.lineTo(...edge(angle+PI/10));g.closePath();g.strokeStyle='#fff4ca';g.lineWidth=2;g.stroke();g.clip();face(n,i);g.restore()}
+}
+
+const END=2300,impact=1810
+function draw(){
+ let {pools,mods,keep,tot,win}=data,age=t-impact,hit=age>=0,done=t>=END
+ let idx=[0,630,1090,1630,impact,END].filter(a=>t>=a).length-1
+ g.setTransform(2,0,0,2,0,0);g.fillStyle='#0c111a';g.fillRect(0,0,1000,480)
+ for(let i=0;i<2;i++)glow(130+740*i,237,430,C[i]+'23')
+ g.save();g.translate(500,230);for(let r of [138,145,187,210])ring(0,0,r,'#c6ac7730')
+ for(let k=0;k<120;k++){g.rotate(PI/60);line(0,188,0,k%5?191:200,'#dabe884c')}
+ g.restore()
+ let title=['投 掷','取 最 高 两 骰','结 算 加 值','交 锋',win<0?'平 局':'毁 骰',win<0?'平 局':names[win]+'胜出'][idx]
+ text(title,500,46,26,gold)
+ let pulse=hit?1-clamp(age/125):0
+ text(hit?(win<0?'=':win===0?'>':'<'):'VS',500,231,hit?48:28,gold)
+ for(let i=0;i<2;i++){
+ let dir=i?-1:1,home=i?780:220,p=pools[i],col=C[i],lose=win>=0&&i!==win
+ text(names[i],home,54,25,col)
+ if(idx>=1){
+ let [a,b]=keep[i],eq=p[a]+' + '+p[b]
+ text(eq+(idx>=2?'  '+sign(mods[i])+'  =  '+tot[i]:''),home,118,38,idx>=2?'#fff2d7':col)
+ }
+ for(let k=0;k<3;k++){
+ let x=home+(k-1)*104,r=1-clamp(t/(490+k*60)),chosen=keep[i].includes(k)
+ if(hit&&lose){
+ if(pulse)glow(x,230,61,'#fff5dc88')
+ shatter(x,230,p[k],i,clamp((age-48)/390));continue
+ }
+ g.save()
+ if(idx>=1&&chosen){
+ glow(x,230,69,col+'38')
+ g.strokeStyle=hit?gold:col;g.lineWidth=1.5+pulse*3;g.beginPath();g.roundRect(x-42,188,84,84,9);g.stroke()
+ }else if(idx>=1)g.globalAlpha=.36
+ die(x,230,72,p[k],i,r*r)
+ g.restore()
+ }
+ if(idx>=1)text(p.join('   ·   '),home,333,23,col)
+ if(idx>=3){
+ let end=home+dir*(158+69*ease(clamp((t-1630)/170)))
+ line(home+dir*158,230,end,230,col,2+pulse*4)
+ }
+ }
+ if(pulse){
+ g.save();g.globalAlpha=pulse;line(53,230,947,230,'#fff5df',3*pulse)
+ line(487,266,513,194,'#fff2d0',5*pulse);g.restore()
+ }
+ line(65,395,935,395,'#736147')
+ text(done?(win<0?'平局  ·  双方保留骰子':names[1-win]+'三颗骰子全部粉碎，行动打断'):['双方同时掷骰','选中各自最大的两颗','两骰之和 + 拼点加值','双方交锋','结算中'][idx],500,435,25,'#e8dcc1')
+ g.fillStyle=gold;g.fillRect(0,477,1000*clamp(t/END),3)
+ if(phase!==idx){phase=idx;$('log').textContent=done?names[0]+' '+tot[0]+'　∶　'+tot[1]+' '+names[1]+'　 /　'+(win<0?'平局':names[win]+'胜出'):['投掷中','已选出最高两骰','加值已计入','交锋中','判定中'][idx]}
+}
+function frame(now){t=Math.min(END,t+Math.max(0,now-last)*Number($('speed').value));last=now;draw();if(t<END)raf=requestAnimationFrame(frame)}
+function play(skip=false){cancelAnimationFrame(raf);phase=-1;t=skip?END:0;last=performance.now();frame(last)}
+window.playClash=function(pools,mods){
+ if(!Array.isArray(pools)||pools.length!==2||!pools.every(p=>Array.isArray(p)&&p.length===3&&p.every(n=>Number.isInteger(n)&&n>=1&&n<=6))||!Array.isArray(mods)||mods.length!==2||!mods.every(n=>Number.isInteger(n)&&Math.abs(n)<=99))throw Error('需要两组 3D6 和两项整数加值（±99）')
+ let keep=pools.map(p=>[0,1,2].sort((a,b)=>p[b]-p[a]||a-b).slice(0,2))
+ let tot=keep.map(([a,b],i)=>pools[i][a]+pools[i][b]+mods[i]),win=tot[0]===tot[1]?-1:Number(tot[0]<tot[1])
+ data={pools:pools.map(p=>p.slice()),mods:mods.slice(),keep,tot,win};$('a').value=mods[0];$('b').value=mods[1];play(matchMedia('(prefers-reduced-motion:reduce)').matches)
+ return {tot:tot.slice(),win}
+}
+const readMods=()=>['a','b'].map(id=>Math.max(-99,Math.min(99,Math.trunc(+$ (id).value))))
+function roll(){playClash([0,1].map(()=>Array.from({length:3},()=>1+Math.floor(Math.random()*6))),readMods())}
+$('roll').onclick=roll;$('replay').onclick=()=>play();$('skip').onclick=()=>play(true)
+$('a').onchange=$('b').onchange=()=>playClash(data.pools,readMods())
+onkeydown=e=>{if(e.code==='Space'&&e.target===document.body){e.preventDefault();roll()}}
+playClash([[2,5,4],[6,1,4]],[2,0])
+</script></html>

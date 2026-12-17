@@ -1,0 +1,24 @@
+<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>外境 · 暮钟车站</title>
+<link rel="stylesheet" href="style.css">
+<main>
+<header><div class="brand"><svg viewBox="0 0 60 60" width="44" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 9L30 1 57 9 52 37 30 58 8 37Z M10 16L30 9 50 16 46 34 30 49 14 34Z M8 22H52M16 28H44M24 34H36M30 10V44" /></svg><div>外 境　<span>暮钟车站</span><small>WEST MARCH　/　TERMINAL  01</small></div></div>
+<div class="score"><strong id="a">0</strong><div id="round">第 1 轮</div><strong id="b">0</strong></div>
+<div class="tools"><button id="edit">编排交锋</button><button id="files">地图与存档</button><button id="sound">音效关</button><button id="obr" hidden>房间</button></div></header>
+<div id="board"><canvas width="2592" height="1080" aria-label="拖动旗帜移动人物，点击编辑，滚轮缩放"></canvas>
+<div id="zoom"><button id="less">−</button><button id="home">归位</button><button id="more">＋</button><button id="pen">标绘</button><button id="undo">撤笔</button></div>
+<div id="status"></div></div>
+<div class="strip"><div id="left"></div><div class="center"><small id="stage"></small><div id="log" aria-live="polite"></div></div><div id="right"></div></div>
+<div class="rail"><button id="prev" title="上一场">◀</button><nav id="track"></nav><button id="next" title="下一场">▶</button></div>
+<footer><small id="hint">拖旗移位　/　点旗编辑　/　拖动地图平移　/　滚轮缩放</small>
+<div><button id="history">战报</button><button id="replay">重播</button><select id="speed" aria-label="播放速度"><option value=".65">慢放</option><option value="1" selected>1 ×</option><option value="1.5">1.5 ×</option><option value="2">2 ×</option></select><button id="fresh">重新掷骰</button><button id="go">开始轮战</button></div></footer>
+<dialog id="panel"><form method="dialog"><button style="float:right">关闭 ×</button></form><h2 id="title"></h2><div id="content"></div></dialog>
+</main><script src="board.js"></script><script src="room.js"></script><script>
+let ev=resolve({ids:[0,3],pools:[[6,4,1],[3,5,1]],mods:[2,1]});ev.labels=['落选者','执旗者']
+document.querySelector('main').hidden=true
+document.body.style='display:block;width:900px'
+for(let t of [256,1330,1490,2200]){
+ let can=document.createElement('canvas');can.width=1800;can.height=460;can.style='width:900px;height:230px;display:block';document.body.append(can);paintTray(can.getContext('2d'),ev,t)
+}
+</script></html>
+

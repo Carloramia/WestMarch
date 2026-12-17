@@ -1,8 +1,8 @@
 {
   "name": "外境 · 轮战白板",
-  "version": "3.7.0",
+  "version": "3.10.0",
   "manifest_version": 1,
-  "description": "乘客证、地图交锋、阶段档案、时间轴与历石存档",
+  "description": "棋子分段血条和状态图标、大地图选招、角色控制权、玩家提案、交锋演出与跨轮裁定",
   "icon": "/icon.svg",
   "action": {
     "title": "外境 · 轮战",

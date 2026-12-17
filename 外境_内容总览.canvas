@@ -71,6 +71,33 @@
       "y": 1800,
       "width": 700,
       "height": 500
+    },
+    {
+      "id": "file-library",
+      "type": "file",
+      "file": "项目文件夹导航.md",
+      "x": 850,
+      "y": 0,
+      "width": 700,
+      "height": 300
+    },
+    {
+      "id": "file-decisions",
+      "type": "file",
+      "file": "讨论归档/索引.md",
+      "x": 1700,
+      "y": 0,
+      "width": 700,
+      "height": 300
+    },
+    {
+      "id": "file-campaign",
+      "type": "file",
+      "file": "剧本/七章战役蓝图.md",
+      "x": -850,
+      "y": 1100,
+      "width": 700,
+      "height": 300
     }
   ],
   "edges": [
@@ -121,6 +148,27 @@
       "fromNode": "file-3",
       "fromSide": "bottom",
       "toNode": "file-combat",
+      "toSide": "top"
+    },
+    {
+      "id": "edge-library",
+      "fromNode": "file-0",
+      "fromSide": "right",
+      "toNode": "file-library",
+      "toSide": "left"
+    },
+    {
+      "id": "edge-decisions",
+      "fromNode": "file-library",
+      "fromSide": "right",
+      "toNode": "file-decisions",
+      "toSide": "left"
+    },
+    {
+      "id": "edge-campaign",
+      "fromNode": "file-1",
+      "fromSide": "bottom",
+      "toNode": "file-campaign",
       "toSide": "top"
     }
   ]
