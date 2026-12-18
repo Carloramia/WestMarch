@@ -31,7 +31,14 @@ function host(role,crowded) {
   data.log=[{ids:['A','B'],tot:[10,7],pools:[[5,5,1],[1,2,5]],mods:[0,0],summary:'龙龙 10 对 羊羊 7',win:0}]
   items.push({id:'old-result',type:'LABEL',metadata:{[key+'/result']:true}},{id:'keep',type:'LABEL',metadata:{}})
  }
+ window.sceneData=()=>metadata
  window.snapshot=()=>({items,state:metadata[key]})
+ window.localFX=[]
+ window.addMap=()=>{
+  window.mapMeta=()=>items.find(t=>t.id==='map').metadata
+  items.push({type:'IMAGE',id:'map',metadata:{'rodeo.owlbear.weather/weather':{type:'CLOUD'}},name:'病村',layer:'MAP',visible:true,position:{x:0,y:0}})
+  event('OBR_SCENE_ITEMS_EVENT_CHANGE',{items})
+ }
  const action = document.createElement('iframe')
  action.id = 'action'
  action.width = 438
@@ -79,7 +86,9 @@ function host(role,crowded) {
   if(m.id==='OBR_PLAYER_GET_ROLE'&&window.blockWrite)data.role='PLAYER'
   data.connectionId=role==='GM'?'gm-1':'player-1'
   data.players=role==='GM'?[{id:'PLAYER',connectionId:'player-1',role:'PLAYER',name:'旅客'}]:[{id:'GM',connectionId:'gm-1',role:'GM',name:'主持人'}]
-  if(m.id.startsWith('OBR_SCENE_LOCAL_'))data.items = []
+  if(m.id==='OBR_SCENE_LOCAL_ADD_ITEMS')localFX.push(...d.items)
+  if(m.id==='OBR_SCENE_LOCAL_DELETE_ITEMS')window.localFX=localFX.filter(t=>!d.ids.includes(t.id))
+  if(m.id.startsWith('OBR_SCENE_LOCAL_'))data.items = localFX
   if(/^OBR_SCENE_ITEMS_(UPDATE|ADD|DELETE)_ITEMS$/.test(m.id)){deliver(m);window.relay(m)}
   if(m.id==='OBR_SCENE_ITEMS_GET_ITEM_BOUNDS'){
    const token=items.find(t=>t.id===d.ids[0])
@@ -333,6 +342,7 @@ async function main() {
   assert.equal(await gm.evaluate(() => logs.writes.at(-1).units[0].target),'B')
   await g.left.locator('.routeSteps [data-step="2"]').click()
   await player.waitForFunction(() => logs.cast?.pools && logs.cast.ids.join()==='A,B')
+  await p.left.locator('#squad.watchClash').waitFor({state:'attached'})
   const cast = await player.evaluate(() => logs.cast)
   assert.deepEqual(cast.points,[{x:724,y:360},{x:1226,y:558}])
   assert.equal(await player.locator('#orders').count(),0)

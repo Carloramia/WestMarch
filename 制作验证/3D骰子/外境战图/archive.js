@@ -11,6 +11,17 @@ function validateArchive(data,gm){
  check(list(b.cards||[],x=>fields(x,'id name rank resource skills rituals aspect notes')&&str(x.id)&&str(x.name)))
  check(obj(b.links||{})&&Object.values(b.links||{}).every(str))
  if(!gm)return {book:{cards:b.cards||[],links:b.links||{}},notes:data.notes}
+ check(b.encounterId==null||str(b.encounterId))
+ check(list(b.encounters||[],p=>obj(p)&&str(p.id)&&str(p.name)&&list(p.steps,s=>{
+  if(!fields(s,'title actor profile fx motif caption')||!str(s.title)||!str(s.actor)||!str(s.caption)||s.caption.length>44)return false
+  const c=s.cue
+  if(!c)return true
+  return fields(c,'name preset link actor caption effect')&&str(c.name)&&typeof c.stage==='boolean'&&
+   (c.preset==='无动效'||Object.hasOwn(villagePresets,c.preset))&&
+   (!c.layers||list(c.layers,Number.isFinite)&&c.layers.length===4)&&
+   (!c.front||obj(c.front)&&str(c.front.kind)&&str(c.front.map))&&
+   (c.stage||Number.isInteger(c.slot)&&c.slot>=-1&&c.slot<stationCues.length&&Number.isInteger(c.bed)&&c.bed>=0&&c.bed<soundscapes.length)
+ })))
  check(list(b.profiles||[],u=>fields(u,'id phase key condition alias skill fx face size cue')&&str(u.id)&&str(u.key)&&Number.isInteger(u.mod)&&Math.abs(u.mod)<100))
  check(list(b.reels||[],v=>obj(v)&&str(v.name)&&list(v.lines,l=>obj(l)&&str(l.actor)&&str(l.key)&&Number.isFinite(l.delay)&&l.delay>=0)))
  check(list(b.history||[],h=>obj(h)&&str(h.id)&&str(h.damage)))

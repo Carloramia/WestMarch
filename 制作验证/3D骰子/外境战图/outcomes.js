@@ -24,7 +24,8 @@ function outcomeDesk(box,send){
  <div class="boothRow"><select class="pairLog" aria-label="交锋记录"></select><button data-op="replay">地图回放</button></div>
  <div class="scoreStrip"></div><div class="rollRead"></div>
  <small class="estimate"></small>
- <div class="boothRow"><button data-op="lessDamage" aria-label="减少伤害">−</button><input class="damage" inputmode="decimal" maxlength="12" placeholder="所受伤害" aria-label="本次所受伤害"><button data-op="moreDamage" aria-label="增加伤害">＋</button><label><input type="checkbox" class="knock"> 此次击倒</label><button data-op="damage">记入战报</button></div>
+ <div class="boothRow"><button data-op="lessDamage" aria-label="减少伤害">−</button><input class="damage" inputmode="decimal" maxlength="12" placeholder="所受伤害" aria-label="本次所受伤害"><button data-op="moreDamage" aria-label="增加伤害">＋</button><label><input type="checkbox" class="knock"> 此次击倒</label></div>
+ <div class="boothRow hitActions"><button data-op="applyHit" class="goCue">扣耐久并记录</button><button data-op="damage" aria-label="记入战报">仅记入战报</button></div>
  <small class="rulingTip"></small>`
  box.querySelector('.onAir').after(panel)
  const q=s=>panel.querySelector(s),who=q('.subject'),pair=q('.pairLog')
@@ -36,6 +37,7 @@ function outcomeDesk(box,send){
   toggle.setAttribute('aria-expanded',String(show));choices.hidden=!show
  }
  function previewVitals(){
+  q('.damage').oninput?.()
   const disabled=hp.disabled||!!model?.busy,names=splitConditions(conditions.value).map(s=>conditionMark(s).key)
   preset.disabled=toggle.disabled=disabled
   preset.querySelector('[value=full]').disabled=!readDurability(hp.value)
@@ -117,8 +119,18 @@ function outcomeDesk(box,send){
  }
  q('.rollRead').textContent=l?.summary||'暂无该棋子的正式交锋'
  q('.estimate').textContent=l?l.names[idx]+' · '+(hit?'已记录 '+outcomeText(hit):estimate?'预计受伤 '+estimate.damage+' · 待裁定':'未预计受伤 · 可手动指定'):''
- q('.rulingTip').textContent=model.block||(u?.gone?'已离场。仅补记战报，不改变地图。':'确认后同步全桌。耐久由主持人调整，勾选击倒会同步当前倒地。')
+ q('.rulingTip').textContent=model.block||(u?.gone?'已离场。仅补记战报，不改变地图。':'扣耐久从右侧开始。仅记录不扣血，击倒需手动勾选。')
  for(const op of ['damage','lessDamage','moreDamage','status','profile','replay'])q('[data-op='+op+']').disabled=model.busy||!u||(op==='replay'?model.playing||!l||l.old:!!model.block||!['status','profile'].includes(op)&&!l)
+ const commit=q('[data-op=applyHit]')
+ commit.hidden=!!u?.gone||!!hit
+ function cost(){
+  const value=q('.damage').value.trim()
+  const next=value?spendDurability(u?.durability,Number(value)):null
+  const stale=hp.value!==(u?.durability||'')
+  commit.disabled=!!model.block||model.busy||!l||!!hit||next==null||stale
+  commit.textContent=stale?'请先更新棋子':!readDurability(u?.durability)?'未设耐久':next==null?'请输入整数伤害':'扣耐久并记录 · '+readDurability(u.durability).value+' → '+readDurability(next).value
+ }
+ q('.damage').oninput=cost;cost()
  if(u?.gone)for(const op of ['status','profile','replay'])q('[data-op='+op+']').disabled=true
  }
  who.onchange=pair.onchange=()=>refresh()
@@ -149,6 +161,7 @@ function outcomeDesk(box,send){
  if(op==='lessDamage'||op==='moreDamage'){
   const value=Number(q('.damage').value||0)
   if(Number.isFinite(value))q('.damage').value=String(Math.max(0,value+(op==='moreDamage'?1:-1)))
+  q('.damage').oninput?.()
   return
  }
  if(op==='defer'){
@@ -162,7 +175,7 @@ function outcomeDesk(box,send){
  else q('.rulingTip').textContent='请先在地图上选中已编队棋子'
  return
  }
- send(op,{subject:who.value,record:pair.value,profile:profiles.value,durability:q('.durability').value.trim(),phase:q('.phase').value.trim(),condition:q('.condition').value.trim(),down:q('.down').checked,damage:q('.damage').value.trim(),knock:q('.knock').checked})
+ send(op==='applyHit'?'damage':op,{deduct:op==='applyHit',subject:who.value,record:pair.value,profile:profiles.value,durability:q('.durability').value.trim(),phase:q('.phase').value.trim(),condition:q('.condition').value.trim(),down:q('.down').checked,damage:q('.damage').value.trim(),knock:q('.knock').checked})
  }
  }
 }

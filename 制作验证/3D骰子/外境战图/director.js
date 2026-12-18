@@ -17,7 +17,7 @@ function noiseLoop(ac,kind){
 function stageTitle(ctx,w,h,info,point){
  const age=Date.now()-info.start
  if(info.effect){
- if(age>=0&&age<1700){let p=point||{x:w*.5,y:h*.5};let q={x:p.x+w*.25,y:p.y-h*.22};traceArt(ctx,p,q,{motif:info.effect},age+200,'#ffd67a')}
+ if(age>=0&&age<1700){let p=point||{x:w*.5,y:h*.5};let q={x:p.x+w*.25,y:p.y-h*.22};paintImpact(ctx,p,info.effect,age-230);traceArt(ctx,p,q,{motif:info.effect},age+200,'#ffd67a')}
  if(info.onlyEffect)return
  }
  if(age<0||age>7500||(!info.caption&&!info.name))return
@@ -63,7 +63,7 @@ function showDesk({initial=0,owner,actors,title,box,act,field,run,current}){
  let caption=document.createElement('input');caption.maxLength=44;caption.placeholder='全桌字幕 · 留空不显示';fields.append(caption)
  let name=get('details input'),memo=get('textarea'),status=get('.cueNotice'),nav=get('.stops'),buttons=get('.showButtons'),slot=0
  function collect(){
- slots[slot]={effect:effect.value,layers:slots[slot]?.preset===preset.value?slots[slot].layers:undefined,name:name.value.trim()||'场次 '+(slot+1),preset:preset.value,slot:link()?-1:+song.value,link:link()?.url||'',bed:+bed.value,actor:who.value,caption:caption.value.trim(),memo:memo.value}
+ slots[slot]={front:slots[slot]?.front,effect:effect.value,layers:slots[slot]?.preset===preset.value?slots[slot].layers:undefined,name:name.value.trim()||'场次 '+(slot+1),preset:preset.value,slot:link()?-1:+song.value,link:link()?.url||'',bed:+bed.value,actor:who.value,caption:caption.value.trim(),memo:memo.value}
  }
  function save(){
  collect()
@@ -91,6 +91,7 @@ function showDesk({initial=0,owner,actors,title,box,act,field,run,current}){
  last=t;ctx.clearRect(0,0,720,182)
  let layers=slots[slot]?.preset===preset.value&&slots[slot].layers||villagePresets[preset.value]
  if(layers)paintVillage(ctx,720,182,{layers,speed:1},t)
+ paintFront(ctx,720,182,skyConfig(slots[slot]?.front),t)
  ctx.save();ctx.translate(0,14)
  stageTitle(ctx,720,182,{start:Date.now()-1100,effect:effect.value,caption:caption.value,name:who.value?title(who.value):''});ctx.restore()
  }
@@ -104,7 +105,7 @@ function showDesk({initial=0,owner,actors,title,box,act,field,run,current}){
  let v=slots[slot];busy=true
  status.textContent='正在切换…';sheet.querySelectorAll('button,select,input,textarea').forEach(n=>n.disabled=true)
  try{
- let source=link();await run(clear?null:{effect:v.effect,layers:v.layers,preset:v.preset,slot:v.slot,bed:v.bed,actor:v.actor,caption:v.caption,source:source?{title:source.title,url:source.url}:null})
+ let source=link();await run(clear?null:{front:v.front,effect:v.effect,layers:v.layers,preset:v.preset,slot:v.slot,bed:v.bed,actor:v.actor,caption:v.caption,source:source?{title:source.title,url:source.url}:null})
  get('.marquee').textContent=clear?'已收场':'舞台进行中　·　'+v.name
  status.textContent=clear?'已停止配乐和环境声，恢复原场景。':'已开演　·　'+v.name
  tabs()

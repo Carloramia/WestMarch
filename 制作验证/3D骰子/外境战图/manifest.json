@@ -1,6 +1,6 @@
 {
   "name": "外境 · 轮战白板",
-  "version": "3.10.0",
+  "version": "3.14.0",
   "manifest_version": 1,
   "description": "棋子分段血条和状态图标、大地图选招、角色控制权、玩家提案、交锋演出与跨轮裁定",
   "icon": "/icon.svg",

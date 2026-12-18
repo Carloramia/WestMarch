@@ -14,6 +14,15 @@ function readDurability(input){
  const value=cells.reduce((sum,s)=>sum+s.n,0),total=cells.reduce((sum,s)=>sum+s.max,0)
  return {cells,value,total}
 }
+function spendDurability(text,amount){
+ const hp=readDurability(text)
+ if(!hp||!Number.isSafeInteger(amount)||amount<0)return null
+ for(let i=hp.cells.length-1;i>=0&&amount;i--){
+  const cell=hp.cells[i],loss=Math.min(cell.n,amount)
+  cell.n-=loss;amount-=loss
+ }
+ return hp.cells.map(s=>s.explicit?s.n+'/'+s.max:String(s.n)).join('｜')
+}
 function editDurability(text,op){
  const hp=readDurability(text)
  if(!hp)return text
@@ -120,6 +129,36 @@ function paintMark(c,m,x,y,size){
   c.save();c.font='900 '+Math.round(size*.55)+'px system-ui';c.textAlign='center';c.textBaseline='middle'
   c.strokeStyle='#100b0b';c.lineWidth=3;c.fillStyle='#fff4d8'
   c.strokeText(m.stack,x+size*.36,y+size*.31,size*.86);c.fillText(m.stack,x+size*.36,y+size*.31,size*.86);c.restore()
+ }
+}
+// Keep the animation local. Never infer HP or a knockdown from a dice result.
+function vitalFeedback(){
+ let previous=new Map()
+ return (c,units,w,h)=>{
+  const now=performance.now(),next=new Map()
+  let moving=false
+  for(const p of units){
+   const old=previous.get(p.id),hp=p.hp
+   let pulse=old?.pulse
+   if(old?.hp&&hp&&old.hp.total===hp.total&&old.hp.value!==hp.value){
+    pulse={at:now,delta:hp.value-old.hp.value,down:p.down&&!old.down}
+   }else if(old&&p.down&&!old.down)pulse={at:now,delta:0,down:true}
+   if(pulse&&now-pulse.at<1050){
+    moving=true
+    const t=(now-pulse.at)/1050
+    const x=Math.max(56,Math.min(w-56,p.x)),y=Math.max(25,Math.min(h-25,p.y-p.ry-34-38*(1-(1-t)**3)))
+    const value=pulse.delta>0?'+'+pulse.delta:pulse.delta||''
+    const text=value+(pulse.down?' 击倒':'')
+    c.save();c.translate(x,y);c.globalAlpha=Math.min(1,(1-t)*4)
+    c.textAlign='center';c.textBaseline='middle';c.font='bold 25px Georgia,SimSun,serif'
+    c.lineWidth=6;c.lineJoin='round';c.strokeStyle='#180f0d';c.strokeText(text,0,0,106)
+    c.fillStyle=pulse.down?'#ffc564':pulse.delta>0?'#86f3ce':'#ff8867';c.fillText(text,0,0,106)
+    c.restore()
+   }else pulse=null
+   next.set(p.id,{hp,down:p.down,pulse})
+  }
+  previous=next
+  return moving
  }
 }
 function drawVitals(c,units,w,h){

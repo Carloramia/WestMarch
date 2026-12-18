@@ -1,4 +1,4 @@
-function squad(obr,buildLabel,curve,legacy,buildImage){
+function squad(obr,buildLabel,curve,legacy,buildImage,buildEffect){
  const params=new URLSearchParams(location.search),arena=!obr&&params.has('arena')&&!params.has('learn')
  const offline=!obr,passengerDemo=offline&&params.has('player'),root=document.createElement('article'),key=arena?'cn.westmarch/arena':'cn.westmarch/formation2',marker=key+'/result',tag=key+'/arrows'
  const learning=offline&&!passengerDemo&&new URLSearchParams(location.search).has('learn')
@@ -21,9 +21,18 @@ function squad(obr,buildLabel,curve,legacy,buildImage){
    :offline?rehearsalStage(token,()=>preview):mapStage(obr,token,()=>preview,note)
  let inspected='',trials=[],hideWeather=false,aimKey='',aimActive=false
  let show=null
+ const fronts=obr&&buildEffect?localClimate(obr,buildEffect,note):null
+ let rehearsalTimer
  function climate(){
- let visual=show?{layers:show.layers||villagePresets[show.preset]||[0,0,0,0],speed:1,show}:weatherSpec(state.weather)
- stage.climate(hideWeather||root.hidden?null:visual)
+ clearTimeout(rehearsalTimer)
+ let visual=show?{layers:show.layers||villagePresets[show.preset]||[0,0,0,0],speed:1,show}:null
+ const front=skyConfig(show?.front)
+ fronts?.set(hideWeather||root.hidden?null:front)
+ if(visual&&front&&(front.screen||!fronts))visual.front=front
+ const intro=show&&(show.actor||show.caption||show.effect)&&Date.now()-show.start<7500
+ const animated=visual?.front||visual?.layers.some(n=>n>0)
+ stage.climate(hideWeather||root.hidden||!animated&&!intro?null:visual)
+ if(intro&&!animated)rehearsalTimer=setTimeout(climate,Math.max(50,show.start+7510-Date.now()))
  }
  function hintArrow(from,to='',explicit){
  if(playing||remote||trials.length&&!explicit?.range)return
@@ -100,7 +109,7 @@ function squad(obr,buildLabel,curve,legacy,buildImage){
  }
  function castArt(ids){
  return {theme:['','聚巢','月夜','干花'][styleIndex()]||state.theme||themes[0],arts:ids.map(id=>{
- let u=unit(id);if(!u?.target||!ids.includes(u.target))return {label:'应对',kind:'应对',motif:'素描'};return {label:(u?.move||u?.kind||'交锋').slice(0,22),motif:u?.motif||'素描',kind:u?.kind||'交锋'}
+ let u=unit(id);if(!u?.target||!ids.includes(u.target))return {label:'应对',kind:'应对',motif:'素描'};return {label:(u?.move||u?.kind||'交锋').slice(0,22),motif:(show?.lead===id&&show.signature)||u?.motif||'素描',kind:u?.kind||'交锋'}
  })}
  }
  function updateBoard(){
@@ -367,11 +376,11 @@ function squad(obr,buildLabel,curve,legacy,buildImage){
  $('release').onclick=()=>{if(proceed){Object.assign(review,review.initial);proceed();inspect()}}
  $('skipFilm').onclick=()=>fast=true
  $('scenery').onclick=()=>{
- let area=box('场景 · 演出与标记');if(show)area.append('导演台正在演出，收场后恢复这里设置的持续动效。')
+ let area=box('场景 · 演出与标记');area.append('这里设置下次开战的初始氛围。战斗中请使用右栏舞台布景。')
  villageDesk(area,host,state.weather,v=>{
  revision++;dirty=true;state.weather=v;hideWeather=false;climate();$('sheet').close();updateBoard()
  if($('live').checked)publish().catch(e=>note(e.message))
- else note((v?'病村动效已开启':'持续动效已关闭')+' · 发布编队后同步')
+ else note((v?'已备好开战氛围':'已取消开战氛围')+' · 发布编队后同步')
  },()=>{hideWeather=!hideWeather;climate();$('sheet').close();note(hideWeather?'已隐藏本机动效':'已恢复本机动效')})
  let theme=field(area,'交锋氛围',themes,state.theme)
  theme.disabled=!host
@@ -438,7 +447,7 @@ function squad(obr,buildLabel,curve,legacy,buildImage){
   if(p)declare(p.actor,p.target,p)
  })
  roles.querySelector('.myTicket').append(revise,withdraw)
- const music=conductor({obr,host:()=>host,box,act,root,owner:()=>uid})
+ const music=conductor({obr,inBattle:()=>!!show,host:()=>host,box,act,root,owner:()=>uid})
  let boothReply="",boothBusy=false,boothMessage='',armed=false,review=null,proceed=null
  function library(){
  let prefix=uid,external=[],slots=Object.keys(villagePresets).map((preset,i)=>({name:preset,preset,slot:[0,1,2,2,3][i],bed:[1,2,3,1,3][i],caption:'',actor:'',memo:''}))
@@ -521,6 +530,7 @@ function squad(obr,buildLabel,curve,legacy,buildImage){
  if(!host||!p||!token(p.id)||!unit(p.id))throw Error('请检查阶段绑定与棋子')
  if(blockRuling())throw Error(blockRuling())
  let u=unit(p.id),old={...u},version=epoch
+ if(!show&&p.cue!==''&&p.cue!=null)throw Error('阶段带有演出，请先开战')
  const {alias,phase,condition,mod,skill,fx,face,size}=p
  Object.assign(u,{alias,phase,condition,mod,skill,fx,face,size})
  try{await publish()}catch(err){for(let key of Object.keys(u))if(!(key in old))delete u[key];Object.assign(u,old);throw err}
@@ -534,7 +544,7 @@ function squad(obr,buildLabel,curve,legacy,buildImage){
  if(!s)throw Error('场次已移除')
  let source=s.link?external.find(x=>x.url===s.link):null
  if(s.link&&!source)throw Error('曲库中缺少该曲目')
- await perform({preset:s.preset,slot:s.slot,bed:s.bed,actor:s.actor,caption:s.caption,effect:s.effect||'',layers:s.layers,source})
+ await perform({preset:s.preset,slot:s.slot,bed:s.bed,actor:s.actor,caption:s.caption,effect:s.effect||'',layers:s.layers,front:s.front,source})
  }
  let reel=null
  function stopReel(){
@@ -550,6 +560,7 @@ function squad(obr,buildLabel,curve,legacy,buildImage){
  async function advanceReel(){
  const r=reel
  if(!r||r.busy||!host)return
+ if(!show){stopReel();note('时间轴仅在战斗中可用');return}
  clearTimeout(r.timer);r.paused=false
  if(!r.lines[r.index]){stopReel();note('时间轴结束 · 保持当前舞台');return}
  const line=r.lines[r.index]
@@ -766,11 +777,12 @@ function squad(obr,buildLabel,curve,legacy,buildImage){
  let lastSting=0
  async function strike(i){
  if(!host||!stings[i])return
+ if(!show)throw Error('请先在演出席开战')
  if(obr)await obr.broadcast.sendMessage(strikeChannel,{i},{destination:'REMOTE'})
  music.sting(i,true)
  }
  if(obr)obr.broadcast.onMessage(strikeChannel,({data})=>{
- if(!Number.isInteger(data?.i)||!stings[data.i]||Date.now()-lastSting<350)return
+ if(!show||!Number.isInteger(data?.i)||!stings[data.i]||Date.now()-lastSting<350)return
  lastSting=Date.now();music.sting(data.i,false)
  })
  function accentsDesk(){
@@ -1084,6 +1096,13 @@ function squad(obr,buildLabel,curve,legacy,buildImage){
  }else{
  if(!b.damage&&!b.knock)throw Error('请填写实际伤害，零伤害填 0，稍后再记可点「暂缓」')
  if(b.damage!==''&&!/^\d+(?:\.\d+)?$/.test(b.damage))throw Error('请填写非负伤害值，或留空表示未定')
+ if(b.deduct){
+  if(!u||old?.[k])throw Error('此项已裁定或目标已离场，未重复扣血')
+  if((u.durability||'').trim()!==b.durability)throw Error('耐久已变化，请核对再提交')
+  const next=spendDurability(u.durability,Number(b.damage))
+  if(next==null||!b.damage)throw Error('需要有效血条与整数伤害')
+  u.durability=next
+ }
  l.hits=old?old.slice():[null,null]
  l.hits[k]={damage:b.damage,down:!!b.knock}
  if(b.knock&&u)u.down=true
@@ -1100,19 +1119,77 @@ function squad(obr,buildLabel,curve,legacy,buildImage){
  try{await marks(false,id)}catch{return '已保存，地图标签更新失败，请重试'}
  return offline?'战况已保存在本机':'已同步战况与地图标记'
  }
+ function selectedEncounter(){
+  return sessionBook.encounters?.find(p=>p.id===sessionBook.encounterId)
+ }
+ function editEncounter(){
+  let stages=[]
+  try{stages=JSON.parse(localStorage.getItem(key+'/private/'+uid+'/stages')||'[]')}catch{}
+  encounterEditor({work,control,field,book:sessionBook,units:optionList(state.units.filter(u=>token(u.id))),
+   stages,slots:library().slots,motifs,initial:sessionBook.encounterId,
+   save:(encounters,encounterId)=>persistBook({...sessionBook,encounters,encounterId}),
+   inspect,resolve:resolveStep})
+ }
+ function resolveStep(step){
+  if(!step)throw Error('请重新选择遭遇步骤')
+  if(step.motif&&!motifs.includes(step.motif))throw Error('命中特效不可用')
+  const p=step.profile?sessionBook.profiles?.find(v=>v.key===step.profile&&v.id===step.actor):null
+  if(step.profile&&!p)throw Error('阶段档案失效，请重新绑定')
+  if(p?.face&&!token(p.face))throw Error('阶段头像已离场')
+  if(step.actor&&(!token(step.actor)||!unit(step.actor)))throw Error('主角未编队或已离场')
+  const s=step.cue,live=manualBase(),keep=!s||s.stage
+  const actor=step.actor||s?.actor||''
+  if(actor&&!token(actor))throw Error('登场棋子已离场')
+  const front=skyConfig(s?s.front:live.front)
+  if(front&&!front.screen&&(!fronts||!fronts.choices().some(([id])=>id===front.map)))throw Error('天气地图已失效，请重新绑定')
+  const source=s?.link?library().external.find(v=>v.url===s.link):null
+  if(s?.link&&!source)throw Error('曲库中缺少该曲目')
+  if(!keep&&!source&&s.slot>=0&&!stationCues[s.slot])throw Error('曲目不可用')
+  const data={actor,front,source,preset:s?s.preset:live.preset,layers:s?s.layers:live.layers,bed:keep?live.bed:s.bed,slot:keep?-1:s.slot,
+   caption:step.caption||s?.caption||'',effect:step.fx||s?.effect||'',signature:step.motif||''}
+  return {data,keep,p}
+ }
+ async function runEncounter(b){
+  const plan=selectedEncounter()
+  if(!plan||plan.id!==b.encounter)throw Error('请重新选择遭遇')
+  const step=plan.steps[Number(b.step)],{data,keep,p}=resolveStep(step)
+  if(b.op==='previewStep'){
+   if(playing)throw Error('请等待交锋结束')
+   climate()
+   stage.climate({layers:data.layers||villagePresets[data.preset]||[0,0,0,0],speed:1,front:data.front,
+    show:{...data,effect:data.effect||data.signature,start:Date.now(),name:p?.alias||(data.actor?title(data.actor):'')}})
+   rehearsalTimer=setTimeout(climate,6000)
+   return '本机试演 · 仅画面，6 秒后恢复'
+  }
+  if(!show)throw Error('请先开战')
+  if(blockRuling())throw Error(blockRuling())
+  const version=epoch
+  if(p)await applyPhase({...p,cue:''})
+  if(version!==epoch||!show)throw Error('战斗已结束或地图已切换')
+  try{await perform(data,keep,!!step.cue)}catch(e){
+   throw Error((p?'阶段已更新，演出未完成 · ':'')+e.message)
+  }
+  return plan.name+' · 已执行 '+step.title
+ }
  function boothState(){
+ const plan=selectedEncounter()
+ const encounter=plan?{id:plan.id,name:plan.name,steps:plan.steps.map(s=>s.title)}:null
  let {slots,external}=library(),m=music.current()
- return {ruling:rulingState(),slots:slots.map((s,j)=>({key:String(j),name:s.name,detail:[s.preset,s.effect,s.link?external.find(v=>v.url===s.link)?.title||'曲目已移除':stationCues[s.slot]?.[0]||'无音乐',soundscapes[s.bed],s.actor&&token(s.actor)?title(s.actor):'',s.caption].filter(Boolean).join(' · ')})),
+ return {encounter,battle:!!show,hold,pausedGroup:!!resume,mapPick:lastSelected,base:manualBase(),maps:fronts?.choices()||[],native:!!fronts,front:show?.front,ruling:rulingState(),slots:slots.map((s,j)=>({key:String(j),name:s.name,detail:[s.preset,s.front?.kind,s.effect,s.link?external.find(v=>v.url===s.link)?.title||'曲目已移除':stationCues[s.slot]?.[0]||'无音乐',soundscapes[s.bed],s.actor&&token(s.actor)?title(s.actor):'',s.caption].filter(Boolean).join(' · ')})),
  songs:[...stationCues.map(([name],i)=>[String(i),name]),...external.map((v,i)=>['web'+i,'外链 · '+v.title])],
- reply:boothReply,review,arm:armed,pick:inspected,busy:boothBusy,message:boothMessage,paused:m.paused,label:[show?.preset||state.weather?.preset||'常态',m.title,show?.bed?soundscapes[show.bed]:''].filter(Boolean).join(' / ')}
+ reply:boothReply,review,arm:armed,pick:inspected,busy:boothBusy,message:boothMessage,paused:m.paused,label:[show?.preset||state.weather?.preset||'常态',show?.front?.kind,m.title,show?.bed?soundscapes[show.bed]:''].filter(Boolean).join(' / ')}
  }
  function manualBase(){
- return {preset:show?.preset||state.weather?.preset||'无动效',layers:show?.layers||state.weather?.layers,bed:show?.bed||0,slot:-1,caption:'',actor:''}
+ return {lead:show?.lead,signature:show?.signature,front:show?.front||null,preset:show?.preset||state.weather?.preset||'无动效',layers:show?.layers||state.weather?.layers,bed:show?.bed||0,slot:-1,caption:'',actor:''}
  }
  async function command(b){
  if(b.op==='localRole'&&!host&&!resetBusy){render();return}
  if(!host||root.hidden||resetBusy)return
  const {op}=b
+ if(op==='pauseGroup'||op==='skipGroup'){
+  if(playing)$(op==='pauseGroup'?'hold':'skipFilm').click()
+  boothReply=b.request;inspect();return
+ }
  if(op==='arm'){boothReply=b.request;armed=!armed;note(armed?'下一组等待复核':'已取消下一组复核');paintStudio();inspect();return}
  if(['break','undo','confirm','mode','delta','extra','override','step','interrupt'].includes(op)){
  if(!review||review.nonce!==b.nonce)return
@@ -1143,6 +1220,49 @@ function squad(obr,buildLabel,curve,legacy,buildImage){
  try{
  if(['status','damage','replay','profile'].includes(op)){boothMessage=await adjudicate(b);return}
  let {slots,external}=library(),s=slots[Number(b.slot)],link=String(b.song).startsWith('web')?external[Number(b.song.slice(3))]:null,base=manualBase()
+ if(op==='editEncounter'){editEncounter();boothMessage='已打开遭遇编排';return}
+ if(op==='playStep'||op==='previewStep'){boothMessage=await runEncounter(b);return}
+ if(op==='beginBattle'){
+  if(show)throw Error('战斗已开始')
+  await openBattle()
+  boothMessage='战斗中 · 可布景或播放场次';return
+ }
+ if(['scene','fire','bed','fx','intro','embers','clear'].includes(op)&&!show)throw Error('请先开战，备场可使用本机试演')
+ if(op==='previewCast'){
+  if(b.actor&&!token(b.actor))throw Error('起点已离场')
+  if(!b.actor&&!b.caption&&!b.fx)throw Error('请指定登场棋子或填写字幕')
+  const live=manualBase()
+  stage.climate({layers:live.layers||villagePresets[live.preset]||[0,0,0,0],speed:1,front:live.front?.screen?live.front:null,
+   show:{actor:b.actor,name:b.actor?title(b.actor):'',caption:b.caption,effect:b.fx,onlyEffect:!!b.fx,start:Date.now()}})
+  boothMessage='排练中 · 仅主持人可见'
+  clearTimeout(rehearsalTimer)
+  rehearsalTimer=setTimeout(()=>{if(version===epoch){climate();boothMessage='排练结束';inspect()}},b.fx?1900:7600)
+  return
+ }
+ if(op==='previewStage'||op==='stopPreview'){
+  climate()
+  if(op==='stopPreview'){boothMessage='本机已恢复现场';return}
+  const front=skyConfig(b.front)
+  fronts?.set(null)
+  stage.climate({layers:b.layers,speed:1,front:front?{...front,screen:true,official:false}:null})
+  boothMessage='本机试演 · 天气为示意，6 秒后恢复'
+  rehearsalTimer=setTimeout(()=>{if(version===epoch){climate();boothMessage='本机已恢复现场';inspect()}},6000)
+  return
+ }
+ if(op==='locate'){
+  if(!token(b.actor))throw Error('请先选择起点棋子')
+  const p=token(b.actor).position
+  if(obr)await obr.viewport.animateToBounds({min:{x:p.x-480,y:p.y-480},max:{x:p.x+480,y:p.y+480},center:p,width:960,height:960})
+  inspected=b.actor;markFocus([b.actor])
+  boothMessage='已定位 '+title(b.actor);return
+ }
+ if(op==='embers'){
+  const packet=emberPacket(b.mode,token(b.actor)?.position,token(b.target)?.position)
+  if(!obr)throw Error('Embers 需要在猫头鹰房间中启用')
+  if(await obr.player.getRole()!=='GM'||version!==epoch)throw Error('请检查主持人权限')
+  await obr.broadcast.sendMessage('eu.armindo.embers/effects',packet,{destination:'ALL'})
+  boothMessage='已发出 '+b.mode+' · Embers 无播放回执';return
+ }
  if(op==='edit'){openDirector(Number(b.slot));boothMessage='已打开场次编辑';return}
  if(op==='mix'){music.open();boothMessage='已打开留声机';return}
  if(op==='end')await perform(null)
@@ -1150,23 +1270,23 @@ function squad(obr,buildLabel,curve,legacy,buildImage){
  if(!s)throw Error('请重新选择场次')
  let source=s.link?external.find(x=>x.url===s.link):null
  if(s.link&&!source)throw Error('该外链已从曲库移除')
- await perform({effect:s.effect||"",preset:s.preset,layers:s.layers,slot:s.slot,bed:s.bed,caption:s.caption,actor:s.actor,source})
+ await perform({effect:s.effect||"",preset:s.preset,layers:s.layers,front:s.front,slot:s.slot,bed:s.bed,caption:s.caption,actor:s.actor,source})
  }else if(op==='store'){
  let name='手动 '+(slots.length+1)+' · '+b.preset
- slots.push({name,effect:b.effect||'',preset:b.preset,layers:b.layers,slot:link?-1:Number(b.song),link:link?.url||'',bed:b.bed,actor:b.actor,caption:b.caption,memo:''})
+ slots.push({name,effect:b.effect||'',preset:b.preset,layers:b.layers,front:skyConfig(b.front),slot:link?-1:Number(b.song),link:link?.url||'',bed:b.bed,actor:b.actor,caption:b.caption,memo:''})
  localStorage.setItem('wm:cue-sheet/'+uid,JSON.stringify(slots));boothMessage='已另存　'+name;return
  }else if(['song','pause','stop'].includes(op)){
  await music.manual(op,b.song,link)
  }else{
- if(op==='scene'){base.preset=b.preset;base.layers=b.layers}
- else if(op==='clear'){base.preset='无动效';base.layers=[0,0,0,0]}
+ if(op==='scene'){base.preset=b.preset;base.layers=b.layers;base.front=skyConfig(b.front)}
+ else if(op==='clear'){base.preset='无动效';base.front=null;base.layers=[0,0,0,0]}
  else if(op==='bed'){base.bed=b.bed}
  else if(op==='intro'){base.caption=b.caption;base.actor=b.actor;if(!base.caption&&!base.actor)throw Error('请选择登场人物或填写字幕')}
  else if(op==='fx'){base.effect=b.fx;base.onlyEffect=true;base.actor=b.actor}
  else return
- await perform(base,true)
+ await perform(base,true,['scene','clear'].includes(op))
  }
- boothMessage=offline?'已应用 · 单机':'已发送至当前场景'
+ boothMessage=op==='end'?'战斗结束 · 已撤下舞台，保留战况':offline?'已应用 · 单机':'已发送至当前场景'
  }catch(e){boothMessage=e.message||'操作失败，请检查连接'}
  finally{if(version===epoch){boothReply=b.request;boothBusy=false;inspect()}}
  }
@@ -1202,7 +1322,7 @@ function squad(obr,buildLabel,curve,legacy,buildImage){
  root.classList.toggle('passenger',!host)
  root.classList.toggle('director',host)
  root.classList.toggle('hasInbox',!!proposals.length);root.querySelector('.bar b').textContent=host?'外境　/　调度台':'外境　/　乘客席'
- $('localWeather').hidden=host||!(state.weather||show);$('localWeather').textContent=hideWeather?'恢复动效':'隐藏动效'
+ $('localWeather').hidden=host||!show;$('localWeather').textContent=hideWeather?'恢复动效':'隐藏动效'
  $('workbench').hidden=$('directorDesk').hidden=!host
  $('directorDesk').textContent=show?'导演台 · 演出中':'导演台'
  roles.querySelector('.gmCue').hidden=!host||!!layout.noCue
@@ -1239,18 +1359,34 @@ function squad(obr,buildLabel,curve,legacy,buildImage){
  function readShow(meta){
  if(!meta||!Object.hasOwn(meta,showKey))return
  let v=meta[showKey]
+ if(v===null&&!show)return
  if(v!==null){
  if(!v||typeof v.id!=='string'||!Number.isFinite(v.start)||typeof v.caption!=='string'||v.caption.length>44||typeof v.actor!=='string'||!Number.isInteger(v.bed)||v.bed<0||v.bed>3||![...Object.keys(villagePresets),'无动效'].includes(v.preset))return
  if(v.id===show?.id)return
- show={id:v.id,start:v.start,caption:v.caption,actor:v.actor,name:token(v.actor)?title(v.actor):'',preset:v.preset,bed:v.bed,layers:weatherSpec(v)?.layers,onlyEffect:v.onlyEffect===true,effect:motifs.includes(v.effect)?v.effect:''}
+ show={lead:v.lead||'',signature:motifs.includes(v.signature)?v.signature:'',front:skyConfig(v.front),id:v.id,start:v.start,caption:v.caption,actor:v.actor,name:token(v.actor)?title(v.actor):'',preset:v.preset,bed:v.bed,layers:weatherSpec(v)?.layers,onlyEffect:v.onlyEffect===true,effect:motifs.includes(v.effect)?v.effect:''}
  }else show=null
- music.setBed(show?.bed||0);climate();paintRole();paintStudio()
+ music.setBed(show?.bed||0);climate();paintRole();paintStudio();inspect()
  }
- async function perform(data,keep=false){
+ async function openBattle(){
+  if(show)return
+  const base=manualBase()
+  await perform({...base,layers:base.layers||[0,0,0,0]},true,false,true)
+ }
+ async function perform(data,keep=false,weather=!keep,begin=false){
  if(!host)throw Error('仅主持人可控制舞台')
+ if(data&&!show&&!begin)throw Error('请先在演出席开战')
+ if(!data&&playing)throw Error('请等待本轮交锋结束')
+ if(!data)stopReel()
  if(data?.actor&&!token(data.actor))throw Error('登场单位已离场，请重新选择')
- let id=epoch,v=data?{...data,id:crypto.randomUUID(),start:Date.now()}:null
- if(v&&!v.layers)delete v.layers;await music.perform(v,keep)
+ let id=epoch,v=data?{...data,lead:data.lead??data.actor,id:crypto.randomUUID(),start:Date.now()}:null
+ if(v){
+  if(!v.layers)delete v.layers
+  v.front=skyConfig(v.front)
+  if(v.front&&!v.front.screen&&fronts&&!fronts.choices().some(([id])=>!v.front.map||id===v.front.map))throw Error('未找到对应底图，请改选地图或使用画面天气')
+ }
+ if(weather&&obr)await publishSky(obr,v?.front)
+ if(epoch!==id)throw Error('场景已切换')
+ await music.perform(v,keep)
  if(epoch!==id)throw Error('已切换场景，演出未继续');hideWeather=false;readShow({[showKey]:v});climate()
  }
  $('directorDesk').onclick=()=>openDirector(0)
@@ -1302,7 +1438,7 @@ function squad(obr,buildLabel,curve,legacy,buildImage){
  stage.vitals?.(root.hidden?[]:state.units.filter(u=>token(u.id)).map(u=>pawnVitals(u,u.id===lastSelected)))
  root.querySelectorAll(".unit").forEach(row=>row.classList.toggle("mapSelected",row.dataset.id===inspected))
  let u=unit(inspected)
- dock.set({host,skin:styleIndex(),booth:host?boothState():null,prefix:uid?key+'/private/'+uid+'/':'',choices:controlled().map(u=>[u.id,title(u.id)+' · '+u.id.slice(-4),personalInfo(u)]),mine:own()?.id,name:token(inspected)?title(inspected):'',detail:!token(inspected)?'':u?tactical.label(u)+(u.durability?' · 耐久 '+u.durability:'')+' · 拼点 '+sign(u.mod)+'　'+(token(u.target)?'→ '+title(u.target):'待命')+'\n'+(intentOf(u)?intentOf(u)+'\n':'')+(u.skill||'未记录公开能力')+'\n效果 · '+(u.fx||'无')+(unitCondition(u)?'\n'+unitCondition(u):''):'尚未编队',log:trials.length?trials.map(l=>"试掷 · "+l.summary):state.log.map(report),involved:state.log.map(l=>l.ids),match:focus.map(title).join(' / ')})
+ dock.set({host,watching:remote,skin:styleIndex(),booth:host?boothState():null,prefix:uid?key+'/private/'+uid+'/':'',choices:controlled().map(u=>[u.id,title(u.id)+' · '+u.id.slice(-4),personalInfo(u)]),mine:own()?.id,name:token(inspected)?title(inspected):'',detail:!token(inspected)?'':u?tactical.label(u)+(u.durability?' · 耐久 '+u.durability:'')+' · 拼点 '+sign(u.mod)+'　'+(token(u.target)?'→ '+title(u.target):'待命')+'\n'+(intentOf(u)?intentOf(u)+'\n':'')+(u.skill||'未记录公开能力')+'\n效果 · '+(u.fx||'无')+(unitCondition(u)?'\n'+unitCondition(u):''):'尚未编队',log:trials.length?trials.map(l=>"试掷 · "+l.summary):state.log.map(report),involved:state.log.map(l=>l.ids),match:focus.map(title).join(' / ')})
  }
  let lastSelected='',deselectTimer
  function mapSelect(ids,explicit=false){
@@ -1644,6 +1780,8 @@ function squad(obr,buildLabel,curve,legacy,buildImage){
  if(trials.length)await clearPractice()
  stage.report?.([])
  if(write){
+  await openBattle()
+  if(id!==epoch||run!==animation)return
   original=structuredClone(state);undo=original
   state.past=turns.archive(state);state.log=[];state.round=turns.next(state)
  }
@@ -1697,10 +1835,12 @@ function squad(obr,buildLabel,curve,legacy,buildImage){
  }
  function visible(it){return (it.type==='IMAGE'||it.type==='LABEL'&&it.metadata?.[key+'/stand-in'])&&it.visible!==false&&!['MAP','FOG'].includes(it.layer)}
  function sceneItems(all){
+ fronts?.collect(all)
  tactical.collect(all)
  items=all.filter(visible);render()
  }
  async function init(){
+ fronts?.reset()
  stopReel()
  resetBusy=false;root.inert=false;clearTimeout(deselectTimer);stage.report?.([])
  orders.clear();lastSelected='';targetPick='';drafts.clear();revision=0;pending=new Set();dirty=false;proceed?.();armed=false;boothBusy=false;boothMessage='';show=null;music.reset();let id=++epoch;animation++;aimActive=false;stage.climate(null);resume?.();resume=null;exchange.reset();playerId=connection='';undo=null;sounds.forEach(clearTimeout);sounds=[];remote=hold=fast=false;stage.stop();clearTimeout(timer);unsub?.();unsub=null
@@ -1766,7 +1906,7 @@ function squad(obr,buildLabel,curve,legacy,buildImage){
  
  }
  $('backPair').textContent=offline?'返回轮战':'双人模式'
- $('backPair').onclick=()=>{if(arena){location.search='?team';return}stopReel();orders.clear();root.hidden=true;stage.vitals?.([]);stage.report?.([]);stage.climate(null);stage.stop();legacy.hidden=false}
+ $('backPair').onclick=()=>{if(arena){location.search='?team';return}stopReel();orders.clear();root.hidden=true;fronts?.set(null);stage.vitals?.([]);stage.report?.([]);stage.climate(null);stage.stop();legacy.hidden=false}
  let go=act('群战',()=>{if(offline)seek(t,false);legacy.hidden=true;root.hidden=false;climate();render()})
  ;(offline?document.querySelector('.tools'):legacy.querySelector('.top')).append(go)
  legacy.hidden=true;init()

@@ -25,7 +25,7 @@ function stationBuffer(ac,index){
  })
  return buffer
 }
-function conductor({obr,host,box,act,root,owner}){
+function conductor({obr,host,inBattle=()=>true,box,act,root,owner}){
  const key='cn.westmarch/score1'
  let ac,bus,source,player,track,enabled=false,level=.34,session=0,playingId='',localUrl='',permit='',message='',cache=new Map()
  try{let v=localStorage.getItem('wm:gain');if(v!==null&&Number.isFinite(+v))level=clamp(+v)}catch{}
@@ -93,6 +93,7 @@ function conductor({obr,host,box,act,root,owner}){
  }
  async function send(data,extras={}){
  if(!host())throw Error('仅主持人可以播放')
+ if(!inBattle()&&data.kind!=='stop'&&!extras[showKey])throw Error('请先在演出席开战')
  let era=session
  let x={...data,id:crypto.randomUUID(),start:Date.now(),offset:data.offset||0,paused:!!data.paused}
  if(x.kind!=='web')delete x.url

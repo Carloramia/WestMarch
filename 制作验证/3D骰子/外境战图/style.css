@@ -237,6 +237,36 @@ body.panelBody,body.dockOnly,body:has(>#squad.solo:not([hidden])){place-items:no
 .booth .ruling .damage{max-width:112px}
 .booth .ruling input[type=checkbox]{width:auto;accent-color:#ecb565}
 .booth .ruling button[data-op=damage]{color:#ffd384;border-color:#a17747}
+.booth .windBank:not([hidden]){display:grid;gap:4px;padding:6px 8px;background:#15100d;border-left:2px solid #d59e5e}
+.booth .windBank label{display:grid;grid-template-columns:36px 1fr 40px;align-items:center;font-size:12px;color:#e3ceab}
+.booth .windBank input{min-width:0;accent-color:#e7ac54}
+.booth .windBank output{text-align:right}
+.studio [hidden]{display:none!important}
+.studioNav,.skyLevels{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px}
+.studioNav button{height:36px;padding-inline:2px}
+.studioNav{grid-template-columns:repeat(4,minmax(0,1fr))}
+.studio .skyTab{color:#ffcf7a;border-color:#bd9055}
+.studio .skyTab[aria-pressed=true]{color:#241505}
+.skyKinds{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px;margin-bottom:9px}
+.skyKinds button{min-height:38px}
+.skyState{flex:1}
+.booth .encounterBar{border-left:3px solid #d2a461;background:#302319;padding:6px;gap:5px}
+.booth .encounterBar select{flex:1;min-width:0}
+.booth .encounterBar[hidden]{display:none!important}
+.battleBar,.hitActions{flex-wrap:wrap;padding:5px 0;border-block:1px solid #8b643a}
+.battleBar strong{flex:1;font-size:12px;color:#f4cd8d}
+.hitActions button{flex:auto}
+.battleBar [hidden],.hitActions [hidden]{display:none!important}
+.studio button[aria-pressed=true],.studioPublish [data-op=scene]{color:#241505;background:#dfb46d;font-weight:bold}
+.studio section,.stageFile,.stageConfirm{border:1px solid #775a38;background:#191512;padding:8px;margin:7px 0}
+.studio h4{margin:6px 0 9px;padding:5px 8px;border-left:3px solid #e3ae56;background:#34291d;color:#efcc91}
+.studio .boothRow{flex-wrap:wrap}
+.studio .stageName,.studio .layerStack button:first-of-type{flex:1;min-width:0;text-align:left}
+.studio small,.studio .route{display:block;color:#e1c694;line-height:1.6;overflow-wrap:anywhere}
+.studio .skyLevels label{display:grid;gap:4px;color:#e6bd77}
+.studio .skyLevels select{width:100%;min-width:0}
+.studioPublish{padding-top:5px;border-top:1px solid #b08149}
+.stageConfirm{border-color:#db7548}
 .booth .editVitals .barPresets{flex:0 1 94px}
 .booth .editVitals .durability{flex:1 1 125px;font-variant-numeric:tabular-nums}
 .booth .markChoices:not([hidden]){display:grid;grid-template-columns:repeat(auto-fit,minmax(76px,1fr));gap:4px;margin:6px 0}

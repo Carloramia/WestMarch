@@ -137,6 +137,7 @@ function stageWindow(){
  canvas.style='position:fixed;inset:0;width:100%;height:100%;pointer-events:none'
  let channel=new BroadcastChannel('cn.westmarch.stage.'+stageToken)
  let badges=[],health=[]
+ const pulses=vitalFeedback()
  let state=null,raf=0,sky=null,last=0,intro=null,spot=null
  function tick(){
  raf=0
@@ -148,20 +149,21 @@ function stageWindow(){
  canvas.width=Math.round(innerWidth*ratio);canvas.height=Math.round(innerHeight*ratio)
  }
  ctx.setTransform(ratio,0,0,ratio,0,0);ctx.clearRect(0,0,innerWidth,innerHeight)
- if(sky)paintVillage(ctx,innerWidth,innerHeight,sky,Date.now()%3600000)
+ if(sky){paintVillage(ctx,innerWidth,innerHeight,sky,Date.now()%3600000);paintFront(ctx,innerWidth,innerHeight,sky.front,Date.now()%3600000)}
  if(intro)stageTitle(ctx,innerWidth,innerHeight,intro,spot)
  if(state?.preview)drawEncounter(ctx,state,Math.min(age,420),innerWidth,innerHeight)
  const reserved=drawVitals(ctx,health,innerWidth,innerHeight)
  if(badges.length&&(!state||state.preview||age>=2500))drawOrderBadges(ctx,badges,innerWidth,innerHeight,reserved)
- if(age>=2500&&!sky&&!state?.preview)return
- if(state&&!state.preview&&age<2500)drawEncounter(ctx,state,age,innerWidth,innerHeight)
- if(state?.preview&&age>400&&!sky)return
+ const moving=pulses(ctx,health,innerWidth,innerHeight)
+ if(age>=2500&&!sky&&!state?.preview&&!moving)return
+ if(state&&!state.preview&&age<2500)drawEncounter(ctx,state,age,innerWidth,innerHeight,health)
+ if(state?.preview&&age>400&&!sky&&!moving)return
  raf=requestAnimationFrame(tick)
  }
  channel.onmessage=({data})=>{
  if(data?.badges){badges=data.badges;health=data.vitals||[];if(!raf)tick();return}
  if(data?.spot){spot=data.spot;return}
- if(data&&'sky' in data){intro=data.sky?.show;spot=null;sky=weatherSpec(data.sky);if(!raf)tick();return}
+ if(data&&'sky' in data){intro=data.sky?.show;spot=null;sky=weatherSpec(data.sky);if(sky)sky.front=skyConfig(data.sky.front);if(!raf)tick();return}
  if(!data){state=null;if(!raf)tick();return}
  if(state?.event!==data.event)state={...data,roll:data.preview?{win:-1}:reviewedRoll(data.pools,data.mods,data.broken,data.override)}
  else Object.assign(state,data)
@@ -206,13 +208,14 @@ function drawOrderBadges(ctx,badges,width,height,reserved=[]){
  }
  ctx.restore()
 }
-function drawEncounter(c,s,t,w,h){
+function drawEncounter(c,s,t,w,h,units=[]){
  if(!s.preview)atmosphere(c,w,h,t,s.theme)
  const r=s.roll,colors=['#ffd26e','#ff7452'],[a,b]=s.points
  const dx=b.x-a.x,dy=b.y-a.y,len=Math.hypot(dx,dy)||1,nx=dx/len,ny=dy/len
  const bend=Math.min(100,len*.19)*(nx>=0?1:-1)
  const at=u=>[a.x+u*dx+ny*4*bend*u*(1-u),a.y+u*dy-nx*4*bend*u*(1-u)]
  const hit=t-1430,shock=clamp((hit-62)/320),won=r.win
+ if(!s.preview&&won>=0)paintImpact(c,s.points[1-won],s.arts?.[won]?.motif,hit)
  s.points.forEach((p,i)=>traceArt(c,p,s.points[1-i],s.arts?.[i],t,colors[i]))
  function path(points,color,width,fill=false){
  c.beginPath();points.forEach(([x,y],j)=>j?c.lineTo(x,y):c.moveTo(x,y))
@@ -272,13 +275,33 @@ function drawEncounter(c,s,t,w,h){
  let cards=s.points.map(({x,y},i)=>{
  let dir=(i?1:-1)*(vertical?(dy>=0?1:-1):(dx>=0?1:-1))
  let X=x+(vertical?0:dir*(half+54)),Y=y+(vertical?dir*(dir===1?155:114):0)
- if(!vertical&&(X<half+5||X>w-half-5)){X=x;Y=y+(y>h/2?-108:153)}
- if(vertical&&(Y<60||Y>h-60)){Y=y;X=x+(x>w/2?-1:1)*(half+39)}
+ if(!vertical&&(X<half+5||X>w-half-5)){X=x;Y=y+(y>170?-121:164)}
+ if(vertical&&(Y<85||Y>h-60)){Y=y;X=x+(x>w/2?-1:1)*(half+55)}
  return [Math.min(w-half-5,Math.max(half+5,X)),Math.min(h-59,Math.max(85,Y))]
  })
  if(Math.abs(cards[0][0]-cards[1][0])<half*2+6&&Math.abs(cards[0][1]-cards[1][1])<112){
  let middle=Math.min(h-153,Math.max(153,(a.y+b.y)/2)),top=dy>=0?0:1
  cards[top][1]=middle-94;cards[1-top][1]=middle+94
+ }
+ // Compare candidate positions for both cards together, including other pawns and bars.
+ const spots=s.points.map(({x,y},i)=>{
+  const dx=half+55
+  return [cards[i],[x,y-126],[x-dx,y],[x+dx,y],[x,y+176],[x-dx,y-110],[x+dx,y-110]].map(([u,v],index)=>{
+   const X=Math.max(half+5,Math.min(w-half-5,u)),Y=Math.max(86,Math.min(h-64,v))
+   let score=index*5+Math.hypot(X-u,Y-v)+Math.max(0,Y-h+168)
+   for(const p of units.length?units:s.points){
+    const left=Math.abs(X-p.x)-half
+    if(left<(p.rx||32)+9&&Y>p.y-(p.ry||32)-64*scale&&Y<p.y+(p.ry||32)+85*scale)score+=500
+    if(left<58&&Y>p.y+(p.ry||32)-45*scale&&Y<p.y+(p.ry||32)+160*scale)score+=160
+   }
+   return {X,Y,score}
+  })
+ })
+ let best=Infinity
+ for(const l of spots[0])for(const r of spots[1]){
+  const overlap=Math.abs(l.X-r.X)<half*2+8&&Math.abs(l.Y-r.Y)<145*scale
+  const score=l.score+r.score+(overlap?3000:0)
+  if(score<best){best=score;cards=[[l.X,l.Y],[r.X,r.Y]]}
  }
  let old=g;g=c;trayMaterial=true
  try{
@@ -286,6 +309,10 @@ function drawEncounter(c,s,t,w,h){
  let {x,y}=s.points[i],color=colors[i],lose=won===1-i
  let [X,Y]=cards[i],kick=hit>=0&&hit<155?Math.sin(hit*.19)*(1-hit/155)*(lose?7:2):0
  let art=s.arts?.[i]
+ if(lose){
+  const [ox,oy]=recoilOffset(s.points[1-i],s.points[i],t)
+  x+=ox;y+=oy
+ }
  banner(c,x,y,i,color,t,lose,art)
  c.save();c.translate(x,y)
  c.shadowColor='#110c09';c.shadowBlur=4;c.strokeStyle=color;c.lineWidth=3
@@ -339,7 +366,7 @@ function drawEncounter(c,s,t,w,h){
  c.restore()
  }
  }finally{g=old;trayMaterial=false}
- if(t>=1200){
+ if(t>=1200&&t<1640){
  if(t<1430&&len>=175)my+=my>h/2?-33:33
  c.save();c.translate(mx,my);c.scale(scale,scale)
  path([[-62,0],[-47,-19],[47,-19],[62,0],[47,19],[-47,19],[-62,0]],'#efbb70',2,true)
@@ -355,15 +382,15 @@ function drawEncounter(c,s,t,w,h){
  c.restore()
  }
  // Keep the score legible between the two control panels even at the map edge.
- if(t>=1430&&!s.preview&&h>300){
- c.save();c.translate(w/2,h-114);let z=Math.min(1,(w-24)/462);c.scale(z,z)
- c.globalAlpha=clamp((t-1430)/85)
+ if(t>=1640&&!s.preview&&h>300){
+ c.save();c.translate(w/2,h-65);let z=Math.min(1,(w-24)/462);c.scale(z,z)
+ c.globalAlpha=clamp((t-1640)/85)
  path([[-226,0],[-207,-30],[207,-30],[226,0],[207,30],[-207,30],[-226,0]],'#c79c60',1.5,true)
  path([[-223,0],[-205,-28],[205,-28],[223,0],[205,28],[-205,28],[-223,0]],'#161115',1,true)
  for(let i of [0,1]){
  let x=i?122:-122
  label(s.labels[i]+' · '+(won<0?'平局':won===i?'胜出':s.direct===i?'受击':'失败'),x,-10,16,colors[i],155)
- label(s.hits?.[i]?outcomeText(s.hits[i]):equation(r,i,2000),x,12,15,'#fff0d3',155)
+ label(s.hits?.[i]?outcomeText(s.hits[i]):s.arts?.[i]?.label||'交锋',x,12,15,'#fff0d3',155)
  }
  label(s.direct!=null?'命中':r.tot[0]+(r.override!=null?' 判 ':won<0?' = ':won===0?' > ':' < ')+r.tot[1],0,1,21,'#ffdfa1',88)
  c.restore()
@@ -403,7 +430,7 @@ function rehearsalStage(token,enabled){
  sky=value;cancelAnimationFrame(skyFrame);skyCanvas?.remove();if(!value)return
  skyCanvas=document.createElement('canvas');skyCanvas.className='deskSky';document.body.append(skyCanvas)
  let pen=skyCanvas.getContext('2d'),last=0
- function draw(t){if(t-last>39){last=t;if(skyCanvas.width!==innerWidth||skyCanvas.height!==innerHeight){skyCanvas.width=innerWidth;skyCanvas.height=innerHeight}pen.clearRect(0,0,innerWidth,innerHeight);paintVillage(pen,innerWidth,innerHeight,value,t);if(value.show)stageTitle(pen,innerWidth,innerHeight,value.show)}skyFrame=requestAnimationFrame(draw)}
+ function draw(t){if(t-last>39){last=t;if(skyCanvas.width!==innerWidth||skyCanvas.height!==innerHeight){skyCanvas.width=innerWidth;skyCanvas.height=innerHeight}pen.clearRect(0,0,innerWidth,innerHeight);paintVillage(pen,innerWidth,innerHeight,value,t);paintFront(pen,innerWidth,innerHeight,value.front,t);if(value.show)stageTitle(pen,innerWidth,innerHeight,value.show)}skyFrame=requestAnimationFrame(draw)}
  skyFrame=requestAnimationFrame(draw)
  }
  function stop(){

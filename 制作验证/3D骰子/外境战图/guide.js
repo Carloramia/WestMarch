@@ -90,17 +90,18 @@ function guideBooth(box,groups){
  scene.innerHTML='<canvas width="840" height="246"></canvas><div><small>STAGE　/　本机预览</small><b></b></div>'
  groups[0].querySelector('summary').after(scene)
  const canvas=scene.querySelector('canvas'),pen=canvas.getContext('2d'),weather=box.querySelector('.weather')
- const ranges=[...box.querySelectorAll('.faders input')]
+ const ranges=()=>[...box.querySelectorAll('.faders input')]
  let timer=0
  function draw(){
- scene.querySelector('b').textContent=weather.value
+ scene.querySelector('b').textContent=box.querySelector('.stageName')?.value||weather.value
  pen.clearRect(0,0,840,246)
- paintVillage(pen,840,246,{layers:ranges.map(x=>Number(x.value)),speed:1},performance.now())
+ paintVillage(pen,840,246,{layers:box.layers?.()||ranges().map(x=>Number(x.value)),speed:1},performance.now())
+ paintFront(pen,840,246,box.front(),performance.now())
  }
  const visible=new IntersectionObserver(([e])=>{
  clearInterval(timer);if(e.isIntersecting){draw();if(!matchMedia('(prefers-reduced-motion: reduce)').matches)timer=setInterval(draw,80)}
  })
- visible.observe(scene);weather.addEventListener('change',draw);ranges.forEach(x=>x.addEventListener('input',draw))
+ box.addEventListener('input',draw);visible.observe(scene);weather.addEventListener('change',draw)
  window.addEventListener('pagehide',()=>{clearInterval(timer);visible.disconnect()},{once:true})
  return {
  layout(){

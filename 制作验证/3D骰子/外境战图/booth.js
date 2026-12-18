@@ -5,22 +5,40 @@ function makeBooth(node,send){
  node.querySelector('.personal').before(box)
  box.innerHTML=`<div class="boothBar"><b>当前</b><span class="liveName"></span><button data-op="layout">布局</button></div>
  <div class="layoutOpts" hidden><div>骰池 <select class="poolMode"><option value="mini">简报</option><option value="full">完整</option><option value="off">收起</option></select></div><div class="choices"></div></div>
+ <div class="battleBar boothRow"><strong></strong><button data-op="editEncounter">遭遇编排</button><button data-op="pauseGroup">组后暂停</button><button data-op="skipGroup">快进</button><button class="goCue" data-op="beginBattle">开战</button><button data-op="end">结束战斗</button></div>
+ <div class="boothRow encounterBar" hidden><select class="encounterSteps" aria-label="遭遇步骤"></select><button data-op="previewStep">试演</button><button class="goCue" data-op="playStep">执行</button></div>
  <div class="onAir" role="status"></div>
  <details open><summary>舞台　/　手动</summary>
  <div class="boothRow"><select class="weather"></select><button data-op="scene">布景</button><button data-op="clear">清景</button></div>
+ <div class="boothRow weatherShortcuts"></div>
  <div class="faders"></div>
+ <div class="boothRow"><select class="frontType" aria-label="天气类型"></select><select class="frontMap" aria-label="天气范围"></select></div>
+ <div class="windBank" hidden></div>
  <div class="boothRow"><select class="actor"></select><button data-op="follow">取选中</button></div>
  <div class="boothRow"><input class="caption" maxlength="44" placeholder="全桌字幕，可留空"><button data-op="intro">登场</button></div>
- <div class="fxKeys"></div></details>
+ <div class="fxKeys"></div>
+ <div class="boothRow embersRow"><select class="emberMode" aria-label="Embers 效果"></select><select class="emberTarget" aria-label="特效目标"></select><button data-op="embers" title="以上方人物为起点，需启用 Embers">联动播放</button></div></details>
  <details open><summary>留声机　/　环境声</summary>
  <div class="boothRow"><select class="songs"></select><button data-op="song">播放</button><button data-op="pause">暂停</button><button data-op="stop">停止</button></div>
  <div class="boothRow"><select class="ambience"></select><button data-op="bed">换环境声</button><button data-op="mix">音量 / 曲库</button></div></details>
  <details open><summary>预设　/　场次</summary>
  <div class="boothRow"><select class="slots"></select><button data-op="next">下一场</button><button class="goCue" data-op="fire">开演</button></div>
- <div class="cueInfo"></div><div class="boothRow">另存开场效果<select class="opening"><option value="">无特效</option></select></div><div class="boothRow"><button data-op="store">存为新场次</button><button data-op="edit">编辑场次</button><button data-op="end">收场</button></div></details>
+ <div class="cueInfo"></div><div class="boothRow">另存开场效果<select class="opening"><option value="">无特效</option></select></div><div class="boothRow"><button data-op="store">存为新场次</button><button data-op="edit">编辑场次</button></div></details>
  <details open class="review"><summary>对拼干涉　/　试验</summary><button data-op="arm">下一组复核</button><div class="reviewDice"></div></details>`
  const ruling=outcomeDesk(box,sendOp)
  const q=s=>box.querySelector(s),groups=[...box.querySelectorAll('details:not(.ruling)'),box.querySelector('.ruling')]
+ const controls=q('.windBank'),kind=q('.frontType'),region=q('.frontMap')
+ for(const v of climateTypes)kind.add(new Option(v==='关闭'?'天气关':v,v))
+ for(const v of Object.keys(emberModes))q('.emberMode').add(new Option('Embers · '+v,v))
+ const wind={}
+ for(const [id,label,max,n] of [['angle','风向',360,95],['wind','风速',100,45],['density','密度',100,55]]){
+  const row=document.createElement('label'),r=document.createElement('input'),o=document.createElement('output')
+  r.type='range';r.max=max;r.value=n;r.setAttribute('aria-label',label);wind[id]=r
+  r.oninput=()=>o.textContent=r.value+(max===360?'°':'%');r.oninput()
+  row.append(label,r,o);controls.append(row)
+ }
+ kind.onchange=()=>controls.hidden=kind.value==='关闭'
+ box.front=()=>skyConfig({kind:kind.value,map:region.value==='@screen'?'':region.value,screen:region.value==='@screen',angle:wind.angle.value,wind:wind.wind.value,density:wind.density.value})
  const navigatorPanel=guideBooth(box,groups)
  let view,owner='',layout={},rev='',locked=false
  const prefs=()=>{try{localStorage.setItem('wm:booth/'+owner,JSON.stringify(layout))}catch{}}
@@ -64,24 +82,43 @@ function makeBooth(node,send){
  label.append(name,r,n);q('.faders').append(label);return r
  })
  q('.weather').onchange=()=>faders(villagePresets[q('.weather').value])
+ for(const [name,preset,type,angle,speed,density] of [
+  ['村口细雨','村口 · 暮霭','雨幕',104,36,44],
+  ['祭场花潮','五界分株礼','花潮',308,59,48],
+  ['余烬逆风','祭典之后','灰烬',254,42,64]
+ ]){
+  const button=document.createElement('button');button.textContent=name
+  button.title='填入预览，点布景后同步'
+  button.onclick=()=>{
+   q('.weather').value=preset;q('.weather').onchange()
+   kind.value=type;kind.onchange()
+   wind.angle.value=angle;wind.wind.value=speed;wind.density.value=density
+   for(const r of Object.values(wind))r.oninput()
+   kind.dispatchEvent(new Event('input',{bubbles:true}))
+  }
+  q('.weatherShortcuts').append(button)
+ }
  q('.weather').onchange()
  for(let fx of ['雷霆','余音','墨迹','烛火','蝶翼']){
  q('.opening').add(new Option(fx,fx));let b=document.createElement('button');b.textContent=fx;b.dataset.op='fx';b.dataset.fx=fx;q('.fxKeys').append(b)
  }
+ const studio=mountStageEditor(box,groups[0],sliders,wind)
  function describe(){
  let p=view?.slots[q('.slots').selectedIndex]
  q('.cueInfo').textContent=p?p.detail:''
  }
  q('.slots').onchange=describe
  function sendOp(op,extra={}){
- box.dataset.sent=crypto.randomUUID();send({type:'booth',request:box.dataset.sent,op,...extra,effect:q('.opening').value,slot:q('.slots').value,actor:q('.actor').value,caption:q('.caption').value,preset:q('.weather').value,layers:sliders.map(r=>+r.value),song:q('.songs').value,bed:+q('.ambience').value})
+ box.dataset.sent=crypto.randomUUID();send({type:'booth',encounter:view?.encounter?.id,step:q('.encounterSteps').value,request:box.dataset.sent,op,...extra,front:box.front(),mode:q('.emberMode').value,target:q('.emberTarget').value,effect:q('.opening').value,slot:q('.slots').value,actor:q('.actor').value,caption:q('.caption').value,preset:q('.weather').value,layers:box.layers(),song:q('.songs').value,bed:+q('.ambience').value})
  }
  box.onclick=e=>{
  let b=e.target.closest('button[data-op]');if(!b||!view)return
  let op=b.dataset.op
  if(b.closest('.ruling'))return ruling.act(op)
+ if(['intro','fx'].includes(op)&&q('.castMode').value==='test')op='previewCast'
  if(op==='layout'){q('.layoutOpts').hidden=!q('.layoutOpts').hidden;return}
- if(op==='follow'){q('.actor').value=view.pick||'';return}
+ if(op==='follow')return studio.take()
+ if(['store','scene','previewStage'].includes(op)&&!studio.valid())return
  if(op==='next'){let s=q('.slots');s.selectedIndex=(s.selectedIndex+1)%s.length;describe();return}
  if(locked&&!['arm','break','confirm','undo'].includes(op)){q('.onAir').textContent='上一条演出尚未完成，请稍候重试';return}
  sendOp(op,{fx:b.dataset.fx,value:b.dataset.value,die:b.dataset.die,nonce:view.review?.nonce})
@@ -98,9 +135,34 @@ function makeBooth(node,send){
  locked=view.busy;for(let btn of box.querySelectorAll('button[data-op]'))btn.disabled=locked&&!['layout','next','follow','arm','break','confirm','undo'].includes(btn.dataset.op);box.dataset.reply=view.reply||''
  ruling.update(view.ruling,data.prefix);navigatorPanel.update(view)
  q('.onAir').textContent=view.message||''
- q('.liveName').textContent=view.label
+ const plan=view.encounter,steps=q('.encounterSteps')
+ q('.encounterBar').hidden=!plan
+ options(steps,(plan?.steps||[]).map((label,i)=>[String(i),plan.name+' · '+(i+1)+' '+label]))
+ if(steps.dataset.plan!==plan?.id){steps.dataset.plan=plan?.id||'';steps.selectedIndex=0}
+ q('[data-op=playStep]').disabled=locked||!view.battle||!!view.ruling.block
+ q('[data-op=playStep]').title=!view.battle?'请先开战':view.ruling.block||'切换至选定步骤'
+ q('.encounterBar').title=q('[data-op=playStep]').title
+ q('[data-op=previewStep]').disabled=locked||view.ruling.playing
+ q('[data-op=editEncounter]').disabled=locked||view.ruling.playing
+ q('.liveName').textContent=view.battle?view.label:'备战'
+ q('.battleBar strong').textContent=view.battle?'战斗中 · 换轮保留舞台':'备战 · 仅本机试演'
+ q('[data-op=beginBattle]').hidden=view.battle
+ q('[data-op=end]').hidden=!view.battle
+ q('[data-op=end]').disabled=locked||view.ruling.playing
+ q('[data-op=pauseGroup]').hidden=q('[data-op=skipGroup]').hidden=!view.ruling.playing
+ q('[data-op=pauseGroup]').textContent=view.pausedGroup?'继续交锋':view.hold?'取消暂停':'组后暂停'
+ q('[data-op=skipGroup]').disabled=locked||view.pausedGroup
+ for(const op of ['scene','fire','clear','bed','song','pause','embers']){
+  const control=q('[data-op='+op+']')
+  control.disabled=locked||!view.battle
+  control.title=view.battle?'':'开战后可用'
+ }
  q('[data-op=pause]').textContent=view.paused?'继续':'暂停'
+ options(region,[...(view.maps||[]).map(([id,name,,layer])=>[id,(layer==='FOG'?'雾区 · ':'地图 · ')+name]),['@screen','画面 · 全屏']])
+ q('.embersRow').hidden=!view.native
+ options(q('.emberTarget'),[['','选择目标'],...data.choices.map(([id,name])=>[id,name])])
  options(q('.actor'),[['','无指定人物'],...data.choices.map(([id,name])=>[id,name])])
+ studio.update(view,owner)
  options(q('.songs'),view.songs)
  let appended=q('.slots').length>0&&q('.slots').length<view.slots.length
  options(q('.slots'),view.slots.map((v,i)=>[v.key,(i+1)+'　'+v.name]))

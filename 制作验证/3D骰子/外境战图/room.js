@@ -13105,6 +13105,184 @@ exports.WheelInfo = WheelInfo;
 exports.World = World;
 
 return exports})({},()=>({performance:globalThis.performance}));
+// Original scene effects. Only parameters travel between clients.
+const climateTypes=['关闭','雨幕','落雪','灰烬','花潮','尘风','云影']
+function skyConfig(v){
+ if(!v||!climateTypes.includes(v.kind)||v.kind==='关闭')return null
+ const limit=(n,max)=>Math.max(0,Math.min(max,Number(n)||0))
+ return {official:!!(v.official&&v.map&&!v.screen),kind:v.kind,angle:limit(v.angle,360),wind:limit(v.wind,100),density:limit(v.density,100),
+  map:typeof v.map==='string'?v.map.slice(0,80):'',screen:!!v.screen}
+}
+function weatherVector(s){
+ const a=s.angle*Math.PI/180
+ return [Math.cos(a),Math.sin(a)]
+}
+function paintFront(c,w,h,s,now){
+ if(!s?.density||!w||!h)return
+ const [dx,dy]=weatherVector(s),kind=climateTypes.indexOf(s.kind),t=now*.001*s.wind/50
+ const wrap=(a,b)=>a-b*Math.floor(a/b)
+ c.save()
+ if(kind===6){
+  for(let j=0;j<9;j++){
+   const x=wrap(j*531+t*dx*42,w*2)-w*.5,y=wrap(j*247+t*dy*42,h*2)-h*.5
+   const g=c.createRadialGradient(x,y,0,x,y,w*.36)
+   g.addColorStop(0,'#10172b');g.addColorStop(1,'#10172b00')
+   c.globalAlpha=s.density*.006;c.fillStyle=g;c.fillRect(0,0,w,h)
+  }
+ }else{
+  const count=Math.min(960,Math.ceil(w*h/2900*s.density/65))
+  for(let j=1;j<=count;j++){
+   const z=.35+wrap(Math.sin(j*73)*751,1),v=t*z*[0,540,62,91,84,170][kind]
+   const x=wrap(Math.sin(132*j)*18333+dx*v+(kind===1?0:12*Math.sin(j+t)),w+32)-16
+   const y=wrap(Math.cos(j*39)*16273+dy*v,h+32)-16
+   c.globalAlpha=z*(kind===1?.31:.58)
+   c.fillStyle=c.strokeStyle=['','#c6e1ff','#f5f9ff','#ff9148','#f2baba','#e9c18f'][kind]
+   c.beginPath()
+   if(kind===1){c.lineWidth=z;c.moveTo(x,y);c.lineTo(x+dx*z*17,y+dy*z*17);c.stroke()}
+   else{c.ellipse(x,y,z*(kind===4?5:2.2),z*(kind===5?.75:1.8),j+t,0,Math.PI*2);c.fill()}
+  }
+ }
+ c.restore()
+}
+// SkSL attachment, in map coordinates. Output is premultiplied.
+const frontShader=`
+uniform float time;
+uniform float2 size;
+uniform float2 drift;
+uniform float power;
+uniform float cover;
+uniform float mode;
+float salt(float2 p){return fract(sin(dot(p,float2(27.13,67.81)))*9137.21);}
+float grain(float2 uv,float depth){
+ float2 cell=uv*depth-drift*time*power*depth;
+ float2 id=floor(cell);
+ float u=salt(id);
+ float2 q=fract(cell)-0.5;
+ if(mode>5.5)return 0.45+0.25*sin(uv.x*depth+sin(uv.y*1.4)-time*power*drift.x)+0.25*cos(uv.y*depth-time*power*drift.y);
+ q-=float2(u-.5,salt(id+6.1)-.5)*.55;
+ if(mode>1.5)q.x+=0.1*sin(time*power+u*60.);
+ float2 axis=mode>3.5&&mode<4.5?float2(cos(time*power+u*20.),sin(time*power+u*20.)):drift;
+ float2 r=float2(dot(q,axis),dot(q,float2(-axis.y,axis.x)));
+ float2 reach=mode<1.5?float2(.198,.012):mode>3.5?float2(.072,.026):float2(.033);
+ return (1.-smoothstep(.45,1.,length(r/reach)))*step(u,cover)*(.52+.48*salt(id+3.));
+}
+half4 main(float2 coord){
+ float2 p=coord/(mode>5.5?560.:min(180.,max(65.,size.y*.044)));
+ float a=grain(p,.87)+grain(p+7.,1.52);
+ float3 ink=mode<1.5?float3(.72,.86,1.):mode<2.5?float3(.97,.99,1.):mode<3.5?float3(1.,.48,.19):mode<4.5?float3(1.,.69,.71):mode<5.5?float3(.92,.71,.47):float3(.05,.06,.14);
+ a=clamp(a*(mode>5.5?.38*cover:mode<1.5?.55:.9),0.,1.);
+ return half4(ink*a,a);
+}`
+function localClimate(obr,buildEffect,warn){
+ const key='cn.westmarch/front',api=obr.scene.local
+ let regions=[],maps=[],wanted=null,last='',queue=Promise.resolve(),revision=0
+ function sync(force=false){
+  const s=wanted,m=s?.map?maps.find(t=>t.id===s.map):maps[0]
+  const active=!!(s?.density&&!s.official&&!s.screen&&m)
+  const sig=JSON.stringify(active?[s,m.id,m.position,m.rotation]:null)
+  if(!force&&sig===last)return queue
+  last=sig
+  const rev=++revision
+  queue=queue.then(async()=>{
+   if(rev!==revision||!await obr.scene.isReady())return
+   const old=(await api.getItems()).filter(t=>t.metadata?.[key]===true)
+   if(rev!==revision)return
+   if(old.length)await api.deleteItems(old.map(t=>t.id))
+   if(!active||rev!==revision)return
+   const [x,y]=weatherVector(s),mode=climateTypes.indexOf(s.kind)
+   const effect=buildEffect().attachedTo(m.id).effectType('ATTACHMENT').position(m.position)
+    .rotation(m.rotation||0).locked(true).disableHit(true).disableAttachmentBehavior(['COPY'])
+    .disableAutoZIndex(true).layer('RULER').zIndex(0).metadata({[key]:true}).sksl(frontShader)
+    .uniforms([{name:'drift',value:{x,y}},{name:'power',value:s.wind/50*[0,4,.48,.71,.59,1.3,.16][mode]},
+      {name:'cover',value:s.density/100},{name:'mode',value:mode}]).build()
+   await api.addItems([effect])
+  }).catch(()=>{last='';warn('地图天气加载失败，可切换到「画面」再布景')})
+  return queue
+ }
+ function collect(items){
+  regions=items.filter(t=>t.layer==='FOG'&&t.visible!==false)
+  maps=items.filter(t=>t.type==='IMAGE'&&t.layer==='MAP'&&t.visible!==false).sort((a,b)=>(b.zIndex||0)-(a.zIndex||0)||a.id.localeCompare(b.id))
+  sync()
+ }
+ window.addEventListener('pagehide',()=>{wanted=null;sync(true)})
+ return {collect,choices:()=>[...maps,...regions].map(m=>[m.id,m.name||'地图',m.metadata?.[nativeSkyKey],m.layer]),set(s){wanted=skyConfig(s);return sync()},reset(){regions=[];maps=[];wanted=null;return sync(true)}}
+}
+const emberModes={'火矢':'fire_bolt','雷震':'thunderwave','焰爆':'fireball.explosion'}
+function emberPacket(mode,actor,target){
+ const point=p=>({x:p.x,y:p.y})
+ if(!Object.hasOwn(emberModes,mode)||!Number.isFinite(target?.x+target?.y))throw Error('请指定目标棋子')
+ const bolt=mode==='火矢'
+ if(bolt&&(!Number.isFinite(actor?.x+actor?.y)||actor.x===target.x&&actor.y===target.y))throw Error('火矢需要不同的起点和目标')
+ return {instructions:[{type:'effect',id:emberModes[mode],loops:1,duration:bolt?1200:1450,
+  effectProperties:bolt?{source:point(actor),destination:point(target),copies:1}:{source:point(target),size:3,rotation:0}}]}
+}
+// A short recoil on the local banner. Never move a shared scene item.
+function recoilOffset(a,b,age){
+ const t=(age-1430)/420
+ if(t<=0||t>=1||globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches)return [0,0]
+ const dx=b.x-a.x,dy=b.y-a.y,len=Math.hypot(dx,dy)||1
+ const d=Math.min(19,len*.14)*Math.sin(t*Math.PI)*(1-t)**3*3.9
+ return [dx/len*d,dy/len*d]
+}
+function impactGlyph(c,m,k){
+ const tau=2*Math.PI
+ if(m==='余音'){
+  for(let i=0;i<4;i++){
+   const p=k*1.5-i*.16
+   if(p<=0||p>=1)continue
+   c.save();c.globalAlpha*=1-p;c.lineWidth=3.5-2*p
+   c.beginPath();c.ellipse(0,0,24+p*139,15+p*80,-.22,0,tau);c.stroke();c.restore()
+  }
+  c.beginPath()
+  for(let x=-114;x<=114;x+=2)c.lineTo(x,Math.sin(x*.28-k*35)*22*Math.exp(-Math.abs(x)/59))
+  c.stroke();return
+ }
+ c.fillStyle=c.strokeStyle
+ for(let i=0;i<({烛火:20,墨迹:26,蝶翼:10})[m];i++){
+  const a=i*2.4,r=24+Math.sin(i*61)**2*83
+  c.save()
+  if(m==='烛火'){
+   c.translate(Math.cos(a)*r*(.5+k*.34),28-k*(72+r)+Math.sin(a)*17)
+   c.rotate(.23*Math.cos(a+k*8));c.scale(.7+Math.sin(i)**2,.75)
+   c.beginPath();c.moveTo(0,0);c.bezierCurveTo(-14,-8,2,-16,-2,-34);c.bezierCurveTo(4,-20,12,-7,0,0);c.fill()
+  }else if(m==='墨迹'){
+   c.rotate(a);c.translate(14+r*(1-(1-k)**4),0)
+   c.beginPath();c.ellipse(0,0,4+i%7*2,2+i%5,.2,0,tau);c.fill()
+   c.beginPath();c.moveTo(-r*.65,0);c.lineTo(0,0);c.lineWidth=1+i%4;c.stroke()
+  }else{
+   c.translate(Math.cos(a)*(28+r*k),Math.sin(a)*(29+75*k)-52*k)
+   c.rotate(a*.32);c.scale(.3+.7*Math.abs(Math.sin(i+13*k)),1)
+   for(const sign of [-1,1]){
+    c.beginPath();c.moveTo(0,1);c.bezierCurveTo(14*sign,-20,19*sign,-6,7*sign,1)
+    c.bezierCurveTo(15*sign,9,6*sign,14,0,1);c.fill()
+   }
+  }
+  c.restore()
+ }
+}
+function paintImpact(c,p,m,t){
+ if(!p||t<0||t>820||!['雷霆','余音','烛火','墨迹','蝶翼'].includes(m))return
+ const k=t/820,angle=Math.PI*2
+ c.save();c.translate(p.x,p.y);c.globalAlpha=(1-k)**1.5
+ c.strokeStyle=({雷霆:'#f9ec9c',余音:'#93edff',烛火:'#ff9d51',墨迹:'#d6a6f1',蝶翼:'#ecadc0'})[m]
+ c.shadowColor=c.strokeStyle;c.shadowBlur=7
+ if(m!=='雷霆'){impactGlyph(c,m,k);c.restore();return}
+ if(t<350){
+  c.beginPath();c.moveTo(25,-280)
+  for(let i=13;i>=0;i--)c.lineTo(i*2+Math.sin(i*25.5+Math.floor(t/80))*i*2,-i*20)
+  c.lineWidth=4;c.stroke()
+ }
+ for(let i=0;i<2;i++){
+  const r=40+Math.max(0,k-i*.1)**.55*105
+  c.beginPath();c.ellipse(0,0,r,r*.62,0,0,angle);c.lineWidth=3-i*.5;c.stroke()
+ }
+ for(let i=0;i<22;i++){
+  const a=i*2.4,r=26+(1-(1-k)**3)*(40+i%7*11)
+  c.beginPath();c.moveTo(Math.cos(a)*r,Math.sin(a)*r*.76);c.lineTo(Math.cos(a)*(r+14),Math.sin(a)*(r+14)*.76);c.stroke()
+ }
+ c.restore()
+}
+
 const floatKey=new URLSearchParams(location.search).get('wmLeft')
 function panelRail(node,side,send){
  let bar=document.createElement('div');bar.className='panelRail'
@@ -13188,7 +13366,9 @@ function floatingController(obr,root,mainSize,rightMove){
  new MutationObserver(update).observe(root,{childList:true,subtree:true,characterData:true,attributes:true,attributeFilter:['hidden','disabled','class']})
  root.addEventListener('change',update)
  async function fit(){
- let compact=float&&!sheet.open
+ const watch=root.classList.contains('watchClash')&&!float&&!sheet.open
+ let compact=(float||watch)&&!sheet.open
+ pin.textContent=watch?'交锋中 · 展开':'↤ 调度台归位'
  pin.hidden=!compact;root.classList.toggle('parked',compact);rail.hidden=float||root.hidden
  if(!root.hidden){
  let size=mainSize()
@@ -13200,7 +13380,7 @@ function floatingController(obr,root,mainSize,rightMove){
  let had=!!bc;bc?.close();bc=null;float=false
  await fit();if(had)await obr.popover.close(key).catch(()=>{})
  }
- pin.onclick=restore
+ pin.onclick=()=>root.classList.contains('watchClash')&&!float?root.dispatchEvent(new Event('leaveWatch')):restore
  async function move(d){
  if(d.home)return restore()
  let size=mainSize()
@@ -13227,7 +13407,7 @@ function floatingController(obr,root,mainSize,rightMove){
  }catch{restore()}
  }
  window.addEventListener('pagehide',restore)
- return {restore,fit}
+ return {restore,fit,floating:()=>float}
 }
 
 // Public token HUD. The entered text is authoritative. No HP is inferred from rolls.
@@ -13245,6 +13425,15 @@ function readDurability(input){
  }
  const value=cells.reduce((sum,s)=>sum+s.n,0),total=cells.reduce((sum,s)=>sum+s.max,0)
  return {cells,value,total}
+}
+function spendDurability(text,amount){
+ const hp=readDurability(text)
+ if(!hp||!Number.isSafeInteger(amount)||amount<0)return null
+ for(let i=hp.cells.length-1;i>=0&&amount;i--){
+  const cell=hp.cells[i],loss=Math.min(cell.n,amount)
+  cell.n-=loss;amount-=loss
+ }
+ return hp.cells.map(s=>s.explicit?s.n+'/'+s.max:String(s.n)).join('｜')
 }
 function editDurability(text,op){
  const hp=readDurability(text)
@@ -13354,6 +13543,36 @@ function paintMark(c,m,x,y,size){
   c.strokeText(m.stack,x+size*.36,y+size*.31,size*.86);c.fillText(m.stack,x+size*.36,y+size*.31,size*.86);c.restore()
  }
 }
+// Keep the animation local. Never infer HP or a knockdown from a dice result.
+function vitalFeedback(){
+ let previous=new Map()
+ return (c,units,w,h)=>{
+  const now=performance.now(),next=new Map()
+  let moving=false
+  for(const p of units){
+   const old=previous.get(p.id),hp=p.hp
+   let pulse=old?.pulse
+   if(old?.hp&&hp&&old.hp.total===hp.total&&old.hp.value!==hp.value){
+    pulse={at:now,delta:hp.value-old.hp.value,down:p.down&&!old.down}
+   }else if(old&&p.down&&!old.down)pulse={at:now,delta:0,down:true}
+   if(pulse&&now-pulse.at<1050){
+    moving=true
+    const t=(now-pulse.at)/1050
+    const x=Math.max(56,Math.min(w-56,p.x)),y=Math.max(25,Math.min(h-25,p.y-p.ry-34-38*(1-(1-t)**3)))
+    const value=pulse.delta>0?'+'+pulse.delta:pulse.delta||''
+    const text=value+(pulse.down?' 击倒':'')
+    c.save();c.translate(x,y);c.globalAlpha=Math.min(1,(1-t)*4)
+    c.textAlign='center';c.textBaseline='middle';c.font='bold 25px Georgia,SimSun,serif'
+    c.lineWidth=6;c.lineJoin='round';c.strokeStyle='#180f0d';c.strokeText(text,0,0,106)
+    c.fillStyle=pulse.down?'#ffc564':pulse.delta>0?'#86f3ce':'#ff8867';c.fillText(text,0,0,106)
+    c.restore()
+   }else pulse=null
+   next.set(p.id,{hp,down:p.down,pulse})
+  }
+  previous=next
+  return moving
+ }
+}
 function drawVitals(c,units,w,h){
  const placed=vitalLayout(units,w,h)
  c.save()
@@ -13436,7 +13655,8 @@ function outcomeDesk(box,send){
  <div class="boothRow"><select class="pairLog" aria-label="交锋记录"></select><button data-op="replay">地图回放</button></div>
  <div class="scoreStrip"></div><div class="rollRead"></div>
  <small class="estimate"></small>
- <div class="boothRow"><button data-op="lessDamage" aria-label="减少伤害">−</button><input class="damage" inputmode="decimal" maxlength="12" placeholder="所受伤害" aria-label="本次所受伤害"><button data-op="moreDamage" aria-label="增加伤害">＋</button><label><input type="checkbox" class="knock"> 此次击倒</label><button data-op="damage">记入战报</button></div>
+ <div class="boothRow"><button data-op="lessDamage" aria-label="减少伤害">−</button><input class="damage" inputmode="decimal" maxlength="12" placeholder="所受伤害" aria-label="本次所受伤害"><button data-op="moreDamage" aria-label="增加伤害">＋</button><label><input type="checkbox" class="knock"> 此次击倒</label></div>
+ <div class="boothRow hitActions"><button data-op="applyHit" class="goCue">扣耐久并记录</button><button data-op="damage" aria-label="记入战报">仅记入战报</button></div>
  <small class="rulingTip"></small>`
  box.querySelector('.onAir').after(panel)
  const q=s=>panel.querySelector(s),who=q('.subject'),pair=q('.pairLog')
@@ -13448,6 +13668,7 @@ function outcomeDesk(box,send){
   toggle.setAttribute('aria-expanded',String(show));choices.hidden=!show
  }
  function previewVitals(){
+  q('.damage').oninput?.()
   const disabled=hp.disabled||!!model?.busy,names=splitConditions(conditions.value).map(s=>conditionMark(s).key)
   preset.disabled=toggle.disabled=disabled
   preset.querySelector('[value=full]').disabled=!readDurability(hp.value)
@@ -13529,8 +13750,18 @@ function outcomeDesk(box,send){
  }
  q('.rollRead').textContent=l?.summary||'暂无该棋子的正式交锋'
  q('.estimate').textContent=l?l.names[idx]+' · '+(hit?'已记录 '+outcomeText(hit):estimate?'预计受伤 '+estimate.damage+' · 待裁定':'未预计受伤 · 可手动指定'):''
- q('.rulingTip').textContent=model.block||(u?.gone?'已离场。仅补记战报，不改变地图。':'确认后同步全桌。耐久由主持人调整，勾选击倒会同步当前倒地。')
+ q('.rulingTip').textContent=model.block||(u?.gone?'已离场。仅补记战报，不改变地图。':'扣耐久从右侧开始。仅记录不扣血，击倒需手动勾选。')
  for(const op of ['damage','lessDamage','moreDamage','status','profile','replay'])q('[data-op='+op+']').disabled=model.busy||!u||(op==='replay'?model.playing||!l||l.old:!!model.block||!['status','profile'].includes(op)&&!l)
+ const commit=q('[data-op=applyHit]')
+ commit.hidden=!!u?.gone||!!hit
+ function cost(){
+  const value=q('.damage').value.trim()
+  const next=value?spendDurability(u?.durability,Number(value)):null
+  const stale=hp.value!==(u?.durability||'')
+  commit.disabled=!!model.block||model.busy||!l||!!hit||next==null||stale
+  commit.textContent=stale?'请先更新棋子':!readDurability(u?.durability)?'未设耐久':next==null?'请输入整数伤害':'扣耐久并记录 · '+readDurability(u.durability).value+' → '+readDurability(next).value
+ }
+ q('.damage').oninput=cost;cost()
  if(u?.gone)for(const op of ['status','profile','replay'])q('[data-op='+op+']').disabled=true
  }
  who.onchange=pair.onchange=()=>refresh()
@@ -13561,6 +13792,7 @@ function outcomeDesk(box,send){
  if(op==='lessDamage'||op==='moreDamage'){
   const value=Number(q('.damage').value||0)
   if(Number.isFinite(value))q('.damage').value=String(Math.max(0,value+(op==='moreDamage'?1:-1)))
+  q('.damage').oninput?.()
   return
  }
  if(op==='defer'){
@@ -13574,7 +13806,7 @@ function outcomeDesk(box,send){
  else q('.rulingTip').textContent='请先在地图上选中已编队棋子'
  return
  }
- send(op,{subject:who.value,record:pair.value,profile:profiles.value,durability:q('.durability').value.trim(),phase:q('.phase').value.trim(),condition:q('.condition').value.trim(),down:q('.down').checked,damage:q('.damage').value.trim(),knock:q('.knock').checked})
+ send(op==='applyHit'?'damage':op,{deduct:op==='applyHit',subject:who.value,record:pair.value,profile:profiles.value,durability:q('.durability').value.trim(),phase:q('.phase').value.trim(),condition:q('.condition').value.trim(),down:q('.down').checked,damage:q('.damage').value.trim(),knock:q('.knock').checked})
  }
  }
 }
@@ -13671,17 +13903,18 @@ function guideBooth(box,groups){
  scene.innerHTML='<canvas width="840" height="246"></canvas><div><small>STAGE　/　本机预览</small><b></b></div>'
  groups[0].querySelector('summary').after(scene)
  const canvas=scene.querySelector('canvas'),pen=canvas.getContext('2d'),weather=box.querySelector('.weather')
- const ranges=[...box.querySelectorAll('.faders input')]
+ const ranges=()=>[...box.querySelectorAll('.faders input')]
  let timer=0
  function draw(){
- scene.querySelector('b').textContent=weather.value
+ scene.querySelector('b').textContent=box.querySelector('.stageName')?.value||weather.value
  pen.clearRect(0,0,840,246)
- paintVillage(pen,840,246,{layers:ranges.map(x=>Number(x.value)),speed:1},performance.now())
+ paintVillage(pen,840,246,{layers:box.layers?.()||ranges().map(x=>Number(x.value)),speed:1},performance.now())
+ paintFront(pen,840,246,box.front(),performance.now())
  }
  const visible=new IntersectionObserver(([e])=>{
  clearInterval(timer);if(e.isIntersecting){draw();if(!matchMedia('(prefers-reduced-motion: reduce)').matches)timer=setInterval(draw,80)}
  })
- visible.observe(scene);weather.addEventListener('change',draw);ranges.forEach(x=>x.addEventListener('input',draw))
+ box.addEventListener('input',draw);visible.observe(scene);weather.addEventListener('change',draw)
  window.addEventListener('pagehide',()=>{clearInterval(timer);visible.disconnect()},{once:true})
  return {
  layout(){
@@ -13700,6 +13933,387 @@ function guideBooth(box,groups){
  }
 }
 
+function mountStageEditor(box,pane,sliders,wind){
+ const q=s=>box.querySelector(s),kind=q('.frontType'),region=q('.frontMap'),actor=q('.actor'),target=q('.emberTarget')
+ const root=document.createElement('div');root.className='studio'
+ root.innerHTML=`
+ <div class="studioNav"><button>预设库</button><button>效果层</button><button>棋子演出</button><button class="skyTab">天气</button></div>
+ <div class="stageFile">
+ <div class="boothRow"><input class="stageName" placeholder="舞台名称" maxlength="36"><button class="saveStage">保存</button><button class="copyStage">另存为</button></div>
+ <small class="fileState" role="status"></small></div>
+ <section><h4>我的舞台　/　本机保存</h4>
+ <div class="boothRow"><select class="stageList"></select><button class="loadStage">编辑</button><button class="deleteStage">删除</button></div>
+ <div class="boothRow"><button class="blankStage">新建空白</button><button class="readLive">读取现场</button></div>
+ <h4>病村模板　/　复制到草稿</h4><div class="templates boothRow"><button>使用模板</button></div></section>
+ <section><h4>持续效果　/　单击图层编辑</h4>
+ <div class="boothRow"><select class="layerPick"></select><button class="addLayer">＋ 添加效果</button></div>
+ <div class="layerStack"></div><div class="layerProps"><h4></h4>
+ <div class="skyProps"><div class="boothRow"><select class="engine"><option value="native">原版 Weather</option><option value="local">外境天气</option></select><button class="readSky">读取地图天气</button></div>
+ <div class="skyLevels"></div><small class="skyNote"></small></div></div></section>
+ <section class="castPane"><h4>01　起点　/　登场棋子</h4>
+ <div class="boothRow castSource"><button data-op="locate">定位起点</button><button class="swapCast">互换</button></div>
+ <h4>02　目标　/　Embers 落点</h4><div class="boothRow castDest"><button>选中作目标</button></div>
+ <b class="route"></b><h4>03　临时演出　/　登场与短时特效</h4><div class="boothRow"><select class="castMode"><option value="live">正式 · 全桌</option><option value="test">排练 · 仅本机</option></select><button data-op="stopPreview">停试演</button></div><small>Embers 仅支持全桌播放，排练时禁用。</small></section>
+ <section class="weatherPage"><h4>地图天气　/　选择后加入草稿</h4>
+ <div class="skyKinds"></div><div class="boothRow"><strong class="skyState"></strong><button class="skyToggle">暂停</button><button class="skyRemove">移除天气</button></div>
+ <small class="skyHelp">选择上方天气，再点「布景 · 全桌」同步。</small></section>
+ <div class="boothRow studioPublish"><button data-op="previewStage">本机试演 6 秒</button><button data-op="stopPreview">停试演</button></div>`
+ pane.append(root)
+ const tabs=[...root.querySelectorAll('.studioNav button')],pages=[...root.querySelectorAll('section')]
+ let activePage=0
+ function tab(index){
+  activePage=index
+  if(index===3)q('.weatherPage').append(q('.skyProps'))
+  else q('.layerProps h4').after(q('.skyProps'))
+
+  if(view)render()
+  tabs.forEach((b,i)=>{b.setAttribute('aria-pressed',i===index);pages[i].hidden=i!==index})
+  for(const el of [q('.stageFile'),q('.sceneWindow'),q('.studioPublish')])el.hidden=index===2
+ }
+ tabs.forEach((b,i)=>b.onclick=()=>tab(i))
+ const template=q('.weather').parentElement
+ const templates=q('.weather').cloneNode(true);templates.className='templateOptions'
+ q('.weather').add(new Option('自定义舞台','无动效'));q('.weather').hidden=true;q('.templates').prepend(templates,q('.weather'));pages[0].append(q('.weatherShortcuts'))
+ q('.studioPublish').append(q('[data-op=scene]'),q('[data-op=clear]'));template.remove()
+ q('[data-op=scene]').textContent='布景 · 全桌'
+ q('.layerProps').append(q('.faders'))
+ q('.skyLevels').before(kind.parentElement,q('.windBank'))
+ const source=actor.parentElement
+ q('.castSource').before(source);q('[data-op=follow]').textContent='选中作起点'
+ q('.castDest').prepend(target)
+ pages[2].append(q('.caption').parentElement,q('.fxKeys'),q('.embersRow'))
+ const name=q('.stageName'),list=q('.stageList'),engine=q('.engine'),pick=q('.layerPick'),status=q('.fileState')
+ const labels=['雾','干花','余火','血色','天气']
+ const levels=[['angle','风向',['东 →','东南 ↘','南 ↓','西南 ↙','西 ←','西北 ↖','北 ↑','东北 ↗']],['wind','风速',['低','中','高','最大']],['density','密度',['低','中','高','最大']]]
+ let key='',files=[],id='',flags=[],selected=-1,view,dirty=false,missing=''
+ const say=t=>status.textContent=t
+ for(const type of climateTypes.slice(1)){
+  const button=document.createElement('button')
+  button.textContent=type
+  button.onclick=()=>{
+   if(flags[4]==null)setSky(null)
+   kind.value=type;flags[4]=true;selected=4;changed();render()
+  }
+  q('.skyKinds').append(button)
+ }
+ q('.skyToggle').onclick=()=>{flags[4]=!flags[4];changed();render()}
+ q('.skyRemove').onclick=()=>{flags[4]=null;selected=flags.findIndex(x=>x!=null);changed();render()}
+ tab(0)
+ function changed(){dirty=true;say('● 未保存 · 仅预览，布景后同步')}
+ function check(text,action){
+  const row=document.createElement('div');row.className='stageConfirm'
+  const yes=document.createElement('button'),no=document.createElement('button')
+  yes.textContent='确认';no.textContent='取消';row.append(text,yes,no)
+  yes.onclick=()=>{row.remove();action()};no.onclick=()=>row.remove()
+  q('.stageConfirm')?.remove();q('.stageFile').after(row)
+ }
+ const replaceDraft=fn=>dirty?check('丢弃当前未保存的修改？',fn):fn()
+ function weatherUI(){
+  const native=engine.value==='native'
+  q('.windBank').hidden=native
+  q('.skyLevels').hidden=!native
+  q('.skyNote').textContent=missing?'原地图缺失，请重新选择范围':native?'需在房间启用 Weather。小窗为示意，布景后由官方渲染。':'外境自带效果，支持全屏和连续调节。'
+  for(const [k] of levels){
+   const n=k==='angle'?Math.round(wind[k].value/45)%8:Math.max(0,Math.round(wind[k].value/25)-1)
+   q('.level-'+k).selectedIndex=n
+  }
+ }
+ for(const [k,label,values] of levels){
+  const field=document.createElement('label'),s=document.createElement('select')
+  s.className='level-'+k
+  values.forEach(v=>s.add(new Option(v)))
+  s.onchange=()=>{wind[k].value=k==='angle'?s.selectedIndex*45:(s.selectedIndex+1)*25;wind[k].oninput();changed()}
+  field.append(label,s);q('.skyLevels').append(field)
+ }
+ function setSky(s){
+  kind.value=s?.kind||'落雪'
+  engine.value=s?s.official?'native':'local':view?.maps?.length?'native':'local'
+  const map=s?.screen?'@screen':s?.map||view?.maps?.[0]?.[0]||'@screen'
+  box.skyRegion=map==='@screen'?'':map;region.value=map;missing=region.value?'':map
+  for(const [k,r] of Object.entries(wind)){r.value=s?.[k]??({angle:135,wind:25,density:75})[k];r.oninput()}
+  weatherUI()
+ }
+ function render(){
+  const stack=q('.layerStack');stack.replaceChildren();pick.replaceChildren()
+  labels.forEach((label,i)=>{
+   if(flags[i]==null){pick.add(new Option(label,i));return}
+   const row=document.createElement('div'),toggle=document.createElement('input'),edit=document.createElement('button'),remove=document.createElement('button')
+   row.className='boothRow';toggle.type='checkbox';toggle.checked=flags[i];toggle.title='启用或暂停'
+   toggle.onchange=()=>{flags[i]=toggle.checked;changed();render()}
+   edit.textContent=label+'　'+(i===4?kind.value:sliders[i].value+'%')+(flags[i]?'':'　已暂停')
+   edit.setAttribute('aria-pressed',i===selected);edit.onclick=()=>{selected=i;render()}
+   remove.textContent='移除';remove.onclick=()=>{flags[i]=null;if(i===selected)selected=flags.findIndex(x=>x!=null);changed();render()}
+   row.append(toggle,edit,remove);stack.append(row)
+  })
+  pick.parentElement.hidden=!pick.length
+  q('.layerProps').hidden=selected<0
+  q('.layerProps h4').textContent=(labels[selected]||'')+'　/　属性'
+  sliders.forEach((r,i)=>r.parentElement.hidden=i!==selected)
+  q('.faders').hidden=selected===4;q('.skyProps').hidden=activePage===3?flags[4]==null:selected!==4
+  q('.skyToggle').hidden=q('.skyRemove').hidden=flags[4]==null
+  q('.skyToggle').textContent=flags[4]?'暂停':'恢复'
+  q('.skyState').textContent=flags[4]==null?'未添加天气':kind.value+(flags[4]?' · 已启用':' · 已暂停')
+  q('.skyHelp').hidden=flags[4]!=null
+  for(const b of q('.skyKinds').children)b.setAttribute('aria-pressed',flags[4]!=null&&kind.value===b.textContent)
+  weatherUI()
+ }
+ function refresh(){
+  list.replaceChildren();files.forEach(f=>list.add(new Option(f.name,f.id)))
+  list.value=id||files[0]?.id||''
+  q('.loadStage').disabled=q('.deleteStage').disabled=!files.length
+ }
+ function load(f){
+  id=f.id||'';name.value=f.name||'';q('.weather').value=f.preset||'无动效'
+  const values=f.layers||villagePresets[f.preset]||[0,0,0,0]
+  sliders.forEach((r,i)=>{r.value=values[i];r.oninput()})
+  flags=f.flags?.slice()||[...values.map(v=>v?true:null),f.front?true:null]
+  selected=flags[4]!=null?4:flags.findIndex(x=>x!=null)
+  setSky(f.front);refresh();render();dirty=false;say(id?'已打开 · '+f.name:'新草稿 · 保存到本机')
+ }
+ function write(next){
+  try{localStorage.setItem(key,JSON.stringify(next));files=next;return true}catch{say('保存失败，请检查浏览器存储');return false}
+ }
+ function save(copy){
+  if(!name.value.trim()){say('请填写舞台名称');name.focus();return}
+  let title=name.value.trim()
+  if(copy&&files.some(f=>f.name===title))title+=' 副本'
+  if(files.some(f=>f.name===title&&(copy||f.id!==id)))return say('名称已存在，请修改名称')
+  if(flags[4]!=null&&(missing||!region.value||engine.value==='native'&&region.value==='@screen'))return say('请重新选择天气区域')
+  const f={id:copy||!id?crypto.randomUUID():id,name:title,preset:q('.weather').value,flags,layers:sliders.map(r=>+r.value),front:flags[4]!=null?box.front(true):null}
+  if(write(files.filter(v=>v.id!==f.id).concat(f))){load(f);say('已保存 · '+title)}
+ }
+ q('.saveStage').onclick=()=>save(false);q('.copyStage').onclick=()=>save(true)
+ q('.loadStage').onclick=()=>replaceDraft(()=>{load(files.find(f=>f.id===list.value));tab(1)})
+ q('.deleteStage').onclick=()=>{
+  const f=files.find(f=>f.id===list.value)
+  check('删除「'+f.name+'」？',()=>{if(write(files.filter(v=>v!==f))){if(id===f.id){id='';dirty=true}refresh();say('已删除，现场保持不变')}})
+ }
+ q('.blankStage').onclick=()=>replaceDraft(()=>{load({});tab(1)})
+ q('.readLive').onclick=()=>replaceDraft(()=>{load({...view.base,name:'现场副本'});tab(1)})
+ q('.templates button').onclick=()=>replaceDraft(()=>{load({preset:templates.value,name:templates.value});tab(1)})
+ for(const b of q('.weatherShortcuts').children){
+  const fill=b.onclick
+  b.onclick=()=>replaceDraft(()=>{setSky(null);fill();load({name:b.textContent,preset:q('.weather').value,front:box.front(true)});tab(1)})
+ }
+ q('.addLayer').onclick=()=>{
+  selected=+pick.value;flags[selected]=true
+  if(selected===4)setSky(null)
+  else{sliders[selected].value=50;sliders[selected].oninput()}
+  changed();render()
+ }
+ q('.readSky').onclick=()=>{
+  const s=importSky(view.maps.find(m=>m[0]===region.value)?.[2],region.value)
+  if(!s)return say('该区域没有原版天气')
+  setSky(s);changed();render()
+ }
+ engine.onchange=()=>{if(engine.value==='native'&&region.value==='@screen'&&view.maps.length)region.value=view.maps[0][0];box.skyRegion=region.value==='@screen'?'':region.value;weatherUI();changed()}
+ region.onchange=()=>{box.skyRegion=region.value==='@screen'?'':region.value;missing='';if(region.value==='@screen')engine.value='local'
+  if(view.maps.find(m=>m[0]===region.value)?.[3]==='FOG')engine.value='native'
+  weatherUI();changed()}
+ kind.options[0].disabled=true;kind.onchange=()=>{changed();render()}
+ name.oninput=changed
+ for(const r of [...sliders,...Object.values(wind)])r.addEventListener('input',()=>{changed();render()})
+ const route=()=>q('.route').textContent=(actor.selectedOptions[0]?.textContent||'')+'　→　'+(target.selectedOptions[0]?.textContent||'')
+ actor.onchange=target.onchange=route
+ function take(s){
+  if(!view.mapPick||![...s.options].some(o=>o.value===view.mapPick))return q('.route').textContent='请先在地图上选中一枚可用棋子'
+  s.value=view.mapPick;route()
+ }
+ q('.castMode').onchange=()=>{q('.embersRow').hidden=!view.native||q('.castMode').value==='test'}
+ q('.castDest button').onclick=()=>take(target)
+ q('.swapCast').onclick=()=>{const a=actor.value;actor.value=target.value;target.value=a;route()}
+ const raw=box.front
+ box.front=force=>{
+  if(!force&&!flags[4])return null
+  const s=raw();if(!s||engine.value!=='native')return s
+  return importSky(nativeSky(s),region.value)
+ }
+ box.layers=()=>sliders.map((r,i)=>flags[i]?+r.value:0)
+ return {take:()=>take(actor),valid(){
+  if(!flags[4])return true
+  if(!region.value||missing||engine.value==='native'&&region.value==='@screen'||engine.value==='local'&&view.maps.find(m=>m[0]===region.value)?.[3]==='FOG'){
+   say('请选择兼容的地图区域，原版天气需要地图或雾区');return false
+  }
+  return true
+ },update(v,owner){
+  view=v;route();q('.castMode').onchange()
+  if(flags[4]!=null&&box.skyRegion&&!v.maps.some(m=>m[0]===box.skyRegion)){
+   missing=box.skyRegion;region.value='';weatherUI()
+  }else if(missing&&v.maps.some(m=>m[0]===missing)){region.value=missing;missing='';weatherUI()}
+  if(key!==owner+'stages'){
+   key=owner+'stages'
+   try{files=JSON.parse(localStorage.getItem(key)||'[]');if(!Array.isArray(files))files=[]}catch{files=[]}
+   load(v.base?.layers||v.base?.front?v.base:{preset:Object.keys(villagePresets)[0]})
+  }
+ }}
+}
+
+// Weather v1 metadata interoperability. Only the GM publishes changes.
+const nativeSkyKey='rodeo.owlbear.weather/weather',skyBackup='cn.westmarch/weather-backup'
+const nativeKinds=['','RAIN','SNOW','FIRE','BLOOM','SAND','CLOUD']
+function nativeSky(s){
+ const a=Math.round(s.angle/45)*Math.PI/4
+ const level=v=>Math.max(1,Math.min(4,Math.round(v/25)))
+ return {type:nativeKinds[climateTypes.indexOf(s.kind)],speed:level(s.wind),density:level(s.density),direction:{x:Math.round(Math.cos(a)),y:-Math.round(Math.sin(a))}}
+}
+function importSky(config,map){
+ const kind=climateTypes[nativeKinds.indexOf(config?.type)]
+ if(!kind)return null
+ const {x,y}=config.direction||{x:-1,y:-1}
+ return skyConfig({kind,map,official:true,angle:(Math.round(Math.atan2(-y,x)*4/Math.PI)*45+360)%360,wind:(config.speed??1)*25,density:(config.density??3)*25})
+}
+async function publishSky(obr,front){
+ const target=front?.official?front.map:''
+ const maps=await obr.scene.items.getItems(t=>t.id===target||!!t.metadata?.[skyBackup])
+ if(target&&!maps.some(m=>m.id===target&&['MAP','FOG'].includes(m.layer)))throw Error('天气区域已失效，请重新选择')
+ if(!maps.length)return
+ if(await obr.player.getRole()!=='GM')throw Error('需要主持人权限')
+ const matches=(a,b)=>a&&b&&a.type===b.type&&a.speed===b.speed&&a.density===b.density&&a.direction?.x===b.direction?.x&&a.direction?.y===b.direction?.y
+ await obr.scene.items.updateItems(maps,items=>{
+  for(const m of items){
+   const meta=m.metadata,prev=meta[skyBackup],now=meta[nativeSkyKey]
+   const owns=matches(prev?.sent,now)
+   if(m.id===target){
+    meta[skyBackup]={before:owns?prev.before:now||null,sent:nativeSky(front)}
+    meta[nativeSkyKey]=nativeSky(front)
+   }else if(prev){
+    if(owns){
+     if(prev.before)meta[nativeSkyKey]=prev.before
+     else delete meta[nativeSkyKey]
+    }
+    delete meta[skyBackup]
+   }
+  }
+ })
+}
+
+// The GM owns the plan. Only the current public cue and phase are published.
+function encounterEditor({work,control,field,book,save,units,stages,slots,motifs,resolve,inspect,initial}){
+ const {area,button,status}=work('战斗遭遇 · 编排')
+ area.dataset.private='true'
+ const plans=[...(book.encounters||[])]
+ const choose=field(area,'遭遇库',[['','新建遭遇'],...plans.map(p=>[p.id,p.name])],initial)
+ const name=control(area,'遭遇名','',32)
+ const menu=document.createElement('div'),sequence=document.createElement('div')
+ area.append(menu,sequence)
+ const title=control(area,'步骤名','',26)
+ const who=field(area,'主角',[['','无指定棋子'],...units])
+ const phase=field(area,'阶段档案',[])
+ const source=field(area,'布景来源',[['','保持当前'],...stages.map((v,i)=>['s'+i,'舞台 · '+v.name]),...slots.map((v,i)=>['c'+i,'场次 · '+v.name])])
+ const fx=field(area,'登场效果',[['','沿用场次'],...motifs.slice(1)])
+ const motif=field(area,'主角命中特效',[['','沿用招式'],...motifs.slice(1)])
+ const caption=control(area,'登场字幕','',44)
+ const tip=document.createElement('small')
+ tip.textContent='舞台或场次保存为快照，阶段按档案关联，忽略档案原有的场次联动。主角命中特效仅在本步骤生效。'
+ area.append(tip)
+ let draft=[],index=-1,active='',dirty=false
+ function phases(value=''){
+  phase.replaceChildren(new Option('不改变阶段',''))
+  for(const p of book.profiles||[])if(p.id===who.value)phase.add(new Option(p.phase,p.key))
+  select(phase,value)
+ }
+ function select(s,value){
+  if(value&&![...s.options].some(o=>o.value===value))s.add(new Option('已失效 · 请重选',value))
+  s.value=value||''
+ }
+ who.onchange=()=>phases()
+ function edit(i){
+  index=i
+  const entry=draft[i]||{}
+  title.value=entry.title||'';select(who,entry.actor);phases(entry.profile)
+  fx.value=entry.fx||'';motif.value=entry.motif||'';caption.value=entry.caption||''
+  source.querySelector('[value="keep"]')?.remove()
+  if(entry.cue)source.add(new Option('保留快照 · '+entry.cue.name,'keep'))
+  source.value=entry.cue?'keep':''
+  sequence.replaceChildren()
+  draft.forEach((line,j)=>{
+   const row=button((j+1)+'　'+line.title,()=>{if(dirty)capture();edit(j);return '正在编辑 '+line.title})
+   row.classList.toggle('goCue',j===index);sequence.append(row)
+  })
+  update.textContent=i<0?'添加步骤':'更新步骤'
+  dirty=false
+ }
+ function load(id){
+  active=id;choose.value=id
+  const p=plans.find(x=>x.id===id)
+  name.value=p?.name||'';draft=structuredClone(p?.steps||[])
+  edit(draft.length?0:-1)
+ }
+ area.oninput=e=>{if(e.target!==choose&&e.target!==name)dirty=true}
+ function confirmAction(text,run){
+  const row=document.createElement('div')
+  row.className='stageConfirm'
+  const yes=button('确认',()=>{row.remove();run()}),no=button('取消',()=>row.remove())
+  row.append(text,yes,no);menu.querySelector('.stageConfirm')?.remove();menu.append(row)
+ }
+ choose.onchange=()=>{
+  const next=choose.value
+  if(changed()){choose.value=active;confirmAction('放弃当前遭遇的未保存修改？',()=>load(next))}
+  else load(next)
+ }
+ function changed(){
+  const p=plans.find(v=>v.id===active)
+  return dirty||name.value!==(p?.name||'')||JSON.stringify(draft)!==JSON.stringify(p?.steps||[])
+ }
+ function capture(){
+  const src=source.value
+  let cue=null
+  if(src==='keep')cue=draft[index].cue
+  else if(src){
+   const stage=src.startsWith('s'),s=(stage?stages:slots)[Number(src.slice(1))]
+   cue={name:s.name,preset:s.preset||'无动效',layers:s.layers?.map((n,i)=>s.flags&&!s.flags[i]?0:n),
+    front:s.flags&&!s.flags[4]?null:skyConfig(s.front),stage}
+   if(!stage)Object.assign(cue,{actor:s.actor,caption:s.caption,effect:s.effect,slot:s.slot,bed:s.bed,link:s.link})
+  }
+  const step={title:title.value.trim()||phase.selectedOptions[0]?.value&&phase.selectedOptions[0].text||cue?.name||'步骤 '+(index<0?draft.length+1:index+1),
+   actor:who.value,profile:phase.value,fx:fx.value,motif:motif.value,caption:caption.value.trim(),cue}
+  if(step.motif&&!step.actor)throw Error('请为命中特效指定棋子')
+  if(!step.actor&&!step.cue&&!step.fx&&!step.caption)throw Error('请先选择棋子或布景')
+  if(index<0)index=draft.length
+  draft[index]=step;edit(index)
+ }
+ const update=button('添加步骤',()=>{capture();return '步骤已写入草稿，请保存遭遇'})
+ function move(n){
+  if(index<0||!draft[index+n])return
+  if(dirty)capture()
+  const [entry]=draft.splice(index,1);draft.splice(index+n,0,entry);edit(index+n)
+ }
+ function check(){
+  if(!draft.length)throw Error('请添加至少一个步骤')
+  const problems=[]
+  draft.forEach((s,i)=>{try{resolve(s)}catch(e){problems.push((i+1)+' · '+e.message)}})
+  return problems.join(' / ')||'检查通过 · '+draft.length+' 步'
+ }
+ function commit(copy){
+  if(!name.value.trim())throw Error('请填写遭遇名')
+  if(dirty||!draft.length)capture()
+  const p={id:copy||!active?crypto.randomUUID():active,name:name.value.trim(),steps:structuredClone(draft)}
+  if(copy&&plans.some(v=>v.name===p.name))p.name+=' 副本'
+  if(plans.some(v=>v.name===p.name&&v.id!==p.id))throw Error('请换一个遭遇名')
+  const next=plans.filter(v=>v.id!==p.id).concat(p)
+  save(next,p.id);plans.splice(0,plans.length,...next)
+  refresh(p.id);return '已保存 · '+check()
+ }
+ function refresh(id){
+  choose.replaceChildren(new Option('新建遭遇',''))
+  plans.forEach(p=>choose.add(new Option(p.name,p.id)))
+  load(id);inspect()
+ }
+ menu.append(button('保存遭遇',()=>commit(false)),button('另存副本',()=>commit(true)),button('删除遭遇',()=>{
+  if(!active)return '请先选择遭遇'
+  const id=active
+  confirmAction('删除所选遭遇？已播放的舞台将保留。',()=>{
+  if(active!==id)return
+  const next=plans.filter(p=>p.id!==active)
+  save(next,'');plans.splice(0,plans.length,...next);refresh('');status.textContent='已删除'})
+ }))
+ area.append(document.createElement('br'),update,button('＋ 下一步',()=>{if(dirty)capture();edit(-1);return '填写下一步后保存'}),button('上移',()=>move(-1)),button('下移',()=>move(1)),
+  button('移除步骤',()=>{if(index>=0){draft.splice(index,1);edit(draft.length?0:-1)}}),
+  button('检查遭遇',()=>{if(dirty)capture();return check()}))
+ load(initial||'')
+ status.textContent='编排只在本机保存。战斗中从右栏选择步骤执行。'
+}
+
 // Local inspector view. The room controller validates and executes every command.
 function makeBooth(node,send){
  const box=document.createElement('div')
@@ -13707,22 +14321,40 @@ function makeBooth(node,send){
  node.querySelector('.personal').before(box)
  box.innerHTML=`<div class="boothBar"><b>当前</b><span class="liveName"></span><button data-op="layout">布局</button></div>
  <div class="layoutOpts" hidden><div>骰池 <select class="poolMode"><option value="mini">简报</option><option value="full">完整</option><option value="off">收起</option></select></div><div class="choices"></div></div>
+ <div class="battleBar boothRow"><strong></strong><button data-op="editEncounter">遭遇编排</button><button data-op="pauseGroup">组后暂停</button><button data-op="skipGroup">快进</button><button class="goCue" data-op="beginBattle">开战</button><button data-op="end">结束战斗</button></div>
+ <div class="boothRow encounterBar" hidden><select class="encounterSteps" aria-label="遭遇步骤"></select><button data-op="previewStep">试演</button><button class="goCue" data-op="playStep">执行</button></div>
  <div class="onAir" role="status"></div>
  <details open><summary>舞台　/　手动</summary>
  <div class="boothRow"><select class="weather"></select><button data-op="scene">布景</button><button data-op="clear">清景</button></div>
+ <div class="boothRow weatherShortcuts"></div>
  <div class="faders"></div>
+ <div class="boothRow"><select class="frontType" aria-label="天气类型"></select><select class="frontMap" aria-label="天气范围"></select></div>
+ <div class="windBank" hidden></div>
  <div class="boothRow"><select class="actor"></select><button data-op="follow">取选中</button></div>
  <div class="boothRow"><input class="caption" maxlength="44" placeholder="全桌字幕，可留空"><button data-op="intro">登场</button></div>
- <div class="fxKeys"></div></details>
+ <div class="fxKeys"></div>
+ <div class="boothRow embersRow"><select class="emberMode" aria-label="Embers 效果"></select><select class="emberTarget" aria-label="特效目标"></select><button data-op="embers" title="以上方人物为起点，需启用 Embers">联动播放</button></div></details>
  <details open><summary>留声机　/　环境声</summary>
  <div class="boothRow"><select class="songs"></select><button data-op="song">播放</button><button data-op="pause">暂停</button><button data-op="stop">停止</button></div>
  <div class="boothRow"><select class="ambience"></select><button data-op="bed">换环境声</button><button data-op="mix">音量 / 曲库</button></div></details>
  <details open><summary>预设　/　场次</summary>
  <div class="boothRow"><select class="slots"></select><button data-op="next">下一场</button><button class="goCue" data-op="fire">开演</button></div>
- <div class="cueInfo"></div><div class="boothRow">另存开场效果<select class="opening"><option value="">无特效</option></select></div><div class="boothRow"><button data-op="store">存为新场次</button><button data-op="edit">编辑场次</button><button data-op="end">收场</button></div></details>
+ <div class="cueInfo"></div><div class="boothRow">另存开场效果<select class="opening"><option value="">无特效</option></select></div><div class="boothRow"><button data-op="store">存为新场次</button><button data-op="edit">编辑场次</button></div></details>
  <details open class="review"><summary>对拼干涉　/　试验</summary><button data-op="arm">下一组复核</button><div class="reviewDice"></div></details>`
  const ruling=outcomeDesk(box,sendOp)
  const q=s=>box.querySelector(s),groups=[...box.querySelectorAll('details:not(.ruling)'),box.querySelector('.ruling')]
+ const controls=q('.windBank'),kind=q('.frontType'),region=q('.frontMap')
+ for(const v of climateTypes)kind.add(new Option(v==='关闭'?'天气关':v,v))
+ for(const v of Object.keys(emberModes))q('.emberMode').add(new Option('Embers · '+v,v))
+ const wind={}
+ for(const [id,label,max,n] of [['angle','风向',360,95],['wind','风速',100,45],['density','密度',100,55]]){
+  const row=document.createElement('label'),r=document.createElement('input'),o=document.createElement('output')
+  r.type='range';r.max=max;r.value=n;r.setAttribute('aria-label',label);wind[id]=r
+  r.oninput=()=>o.textContent=r.value+(max===360?'°':'%');r.oninput()
+  row.append(label,r,o);controls.append(row)
+ }
+ kind.onchange=()=>controls.hidden=kind.value==='关闭'
+ box.front=()=>skyConfig({kind:kind.value,map:region.value==='@screen'?'':region.value,screen:region.value==='@screen',angle:wind.angle.value,wind:wind.wind.value,density:wind.density.value})
  const navigatorPanel=guideBooth(box,groups)
  let view,owner='',layout={},rev='',locked=false
  const prefs=()=>{try{localStorage.setItem('wm:booth/'+owner,JSON.stringify(layout))}catch{}}
@@ -13766,24 +14398,43 @@ function makeBooth(node,send){
  label.append(name,r,n);q('.faders').append(label);return r
  })
  q('.weather').onchange=()=>faders(villagePresets[q('.weather').value])
+ for(const [name,preset,type,angle,speed,density] of [
+  ['村口细雨','村口 · 暮霭','雨幕',104,36,44],
+  ['祭场花潮','五界分株礼','花潮',308,59,48],
+  ['余烬逆风','祭典之后','灰烬',254,42,64]
+ ]){
+  const button=document.createElement('button');button.textContent=name
+  button.title='填入预览，点布景后同步'
+  button.onclick=()=>{
+   q('.weather').value=preset;q('.weather').onchange()
+   kind.value=type;kind.onchange()
+   wind.angle.value=angle;wind.wind.value=speed;wind.density.value=density
+   for(const r of Object.values(wind))r.oninput()
+   kind.dispatchEvent(new Event('input',{bubbles:true}))
+  }
+  q('.weatherShortcuts').append(button)
+ }
  q('.weather').onchange()
  for(let fx of ['雷霆','余音','墨迹','烛火','蝶翼']){
  q('.opening').add(new Option(fx,fx));let b=document.createElement('button');b.textContent=fx;b.dataset.op='fx';b.dataset.fx=fx;q('.fxKeys').append(b)
  }
+ const studio=mountStageEditor(box,groups[0],sliders,wind)
  function describe(){
  let p=view?.slots[q('.slots').selectedIndex]
  q('.cueInfo').textContent=p?p.detail:''
  }
  q('.slots').onchange=describe
  function sendOp(op,extra={}){
- box.dataset.sent=crypto.randomUUID();send({type:'booth',request:box.dataset.sent,op,...extra,effect:q('.opening').value,slot:q('.slots').value,actor:q('.actor').value,caption:q('.caption').value,preset:q('.weather').value,layers:sliders.map(r=>+r.value),song:q('.songs').value,bed:+q('.ambience').value})
+ box.dataset.sent=crypto.randomUUID();send({type:'booth',encounter:view?.encounter?.id,step:q('.encounterSteps').value,request:box.dataset.sent,op,...extra,front:box.front(),mode:q('.emberMode').value,target:q('.emberTarget').value,effect:q('.opening').value,slot:q('.slots').value,actor:q('.actor').value,caption:q('.caption').value,preset:q('.weather').value,layers:box.layers(),song:q('.songs').value,bed:+q('.ambience').value})
  }
  box.onclick=e=>{
  let b=e.target.closest('button[data-op]');if(!b||!view)return
  let op=b.dataset.op
  if(b.closest('.ruling'))return ruling.act(op)
+ if(['intro','fx'].includes(op)&&q('.castMode').value==='test')op='previewCast'
  if(op==='layout'){q('.layoutOpts').hidden=!q('.layoutOpts').hidden;return}
- if(op==='follow'){q('.actor').value=view.pick||'';return}
+ if(op==='follow')return studio.take()
+ if(['store','scene','previewStage'].includes(op)&&!studio.valid())return
  if(op==='next'){let s=q('.slots');s.selectedIndex=(s.selectedIndex+1)%s.length;describe();return}
  if(locked&&!['arm','break','confirm','undo'].includes(op)){q('.onAir').textContent='上一条演出尚未完成，请稍候重试';return}
  sendOp(op,{fx:b.dataset.fx,value:b.dataset.value,die:b.dataset.die,nonce:view.review?.nonce})
@@ -13800,9 +14451,34 @@ function makeBooth(node,send){
  locked=view.busy;for(let btn of box.querySelectorAll('button[data-op]'))btn.disabled=locked&&!['layout','next','follow','arm','break','confirm','undo'].includes(btn.dataset.op);box.dataset.reply=view.reply||''
  ruling.update(view.ruling,data.prefix);navigatorPanel.update(view)
  q('.onAir').textContent=view.message||''
- q('.liveName').textContent=view.label
+ const plan=view.encounter,steps=q('.encounterSteps')
+ q('.encounterBar').hidden=!plan
+ options(steps,(plan?.steps||[]).map((label,i)=>[String(i),plan.name+' · '+(i+1)+' '+label]))
+ if(steps.dataset.plan!==plan?.id){steps.dataset.plan=plan?.id||'';steps.selectedIndex=0}
+ q('[data-op=playStep]').disabled=locked||!view.battle||!!view.ruling.block
+ q('[data-op=playStep]').title=!view.battle?'请先开战':view.ruling.block||'切换至选定步骤'
+ q('.encounterBar').title=q('[data-op=playStep]').title
+ q('[data-op=previewStep]').disabled=locked||view.ruling.playing
+ q('[data-op=editEncounter]').disabled=locked||view.ruling.playing
+ q('.liveName').textContent=view.battle?view.label:'备战'
+ q('.battleBar strong').textContent=view.battle?'战斗中 · 换轮保留舞台':'备战 · 仅本机试演'
+ q('[data-op=beginBattle]').hidden=view.battle
+ q('[data-op=end]').hidden=!view.battle
+ q('[data-op=end]').disabled=locked||view.ruling.playing
+ q('[data-op=pauseGroup]').hidden=q('[data-op=skipGroup]').hidden=!view.ruling.playing
+ q('[data-op=pauseGroup]').textContent=view.pausedGroup?'继续交锋':view.hold?'取消暂停':'组后暂停'
+ q('[data-op=skipGroup]').disabled=locked||view.pausedGroup
+ for(const op of ['scene','fire','clear','bed','song','pause','embers']){
+  const control=q('[data-op='+op+']')
+  control.disabled=locked||!view.battle
+  control.title=view.battle?'':'开战后可用'
+ }
  q('[data-op=pause]').textContent=view.paused?'继续':'暂停'
+ options(region,[...(view.maps||[]).map(([id,name,,layer])=>[id,(layer==='FOG'?'雾区 · ':'地图 · ')+name]),['@screen','画面 · 全屏']])
+ q('.embersRow').hidden=!view.native
+ options(q('.emberTarget'),[['','选择目标'],...data.choices.map(([id,name])=>[id,name])])
  options(q('.actor'),[['','无指定人物'],...data.choices.map(([id,name])=>[id,name])])
+ studio.update(view,owner)
  options(q('.songs'),view.songs)
  let appended=q('.slots').length>0&&q('.slots').length<view.slots.length
  options(q('.slots'),view.slots.map((v,i)=>[v.key,(i+1)+'　'+v.name]))
@@ -13957,7 +14633,8 @@ function makeInspector(node,send){
  get('.inspect pre').textContent=data.detail||'点左侧头像，或在原地图上选择一个棋子'
  current=data;logs()
  get('.rollbox span').textContent=data.match||(node.dataset.pool==='mini'&&data.log.at(-1))||'等待拼点'
- if(data.roll&&rid!==data.roll.key){rid=data.roll.key;drawRoll(data.roll)}
+ if(data.roll&&rid!==data.roll.key){if(!data.host)get('.rollbox').hidden=false;rid=data.roll.key;drawRoll(data.roll)}
+ if(!data.host&&!data.roll)get('.rollbox').hidden=true
  if(!data.roll){turn++;rid='';paper.clearRect(0,0,900,920);paper.fillStyle='#c9ab84';paper.font='36px serif';paper.textAlign='center';paper.fillText('投骰后显示双方骰池',450,460)}
  }
 }
@@ -13979,6 +14656,29 @@ function splitView(obr,root,edit,command){
  let opened=false,connected=false,view=null,active=true,roll=null,auto=true
  let inline=document.createElement('aside');root.append(inline)
  let button=document.createElement('button');button.textContent='双侧';root.querySelector('.bar').append(button)
+ let viewing=false,restoreRight=false,restoreTimer,previousCast=false,closing=Promise.resolve()
+ function exitWatch(){
+  clearTimeout(restoreTimer)
+  if(!viewing)return
+  viewing=false;root.classList.remove('watchClash');leftPanel.fit()
+  const reopen=restoreRight;restoreRight=false
+  if(reopen)closing.then(()=>{if(active&&auto&&!viewing&&!opened)return switchMode(true)})
+ }
+ function followCast(data){
+  const cast=!!data.watching&&!data.host
+  if(previousCast===cast)return
+  previousCast=cast
+  clearTimeout(restoreTimer)
+  if(!cast){if(viewing)restoreTimer=setTimeout(exitWatch,240);return}
+  if(viewing||!leftPanel||!active||leftPanel.floating()||root.querySelector('#sheet').open)return
+  viewing=true;root.classList.add('watchClash');leftPanel.fit()
+  restoreRight=opened
+  if(opened){
+   generation++;opened=connected=false
+   closing=obr.popover.close(id).catch(()=>{restoreRight=false;opened=connected=true;sync()})
+  }
+ }
+ root.addEventListener('leaveWatch',exitWatch)
  function onmsg(data){
  if(data.type==='role'&&active)return command({op:'localRole',id:data.id})
  if(data.type==='booth'&&active)return command(data)
@@ -14041,14 +14741,14 @@ function splitView(obr,root,edit,command){
  else{
  root.classList.add('dockLeft');leftPanel=floatingController(obr,root,()=>size)
  const adjust=()=>{active=!root.hidden;document.body.classList.toggle('panelBody',active);sync()
- if(!active){let restore=auto;switchMode(false);auto=restore;obr.action.setWidth(1050).catch(()=>{});obr.action.setHeight(680).catch(()=>{})}
+ if(!active){exitWatch();let restore=auto;switchMode(false);auto=restore;obr.action.setWidth(1050).catch(()=>{});obr.action.setHeight(680).catch(()=>{})}
  else switchMode(true)}
  new MutationObserver(adjust).observe(root,{attributes:true,attributeFilter:['hidden']})
- if(obr.action.onOpenChange)obr.action.onOpenChange(v=>{if(!v){let restore=auto;switchMode(false);auto=restore}else if(!root.hidden&&auto)switchMode(true)})
+ if(obr.action.onOpenChange)obr.action.onOpenChange(v=>{if(!v){restoreRight=false;exitWatch();let restore=auto;switchMode(false);auto=restore}else if(!root.hidden&&auto)switchMode(true)})
  window.addEventListener('pagehide',()=>{if(opened)obr.popover.close(id).catch(()=>{})})
  switchMode(true)
  }
- return {set(data){view=data;sync()},roll(e,elapsed=0){roll=e?{direct:e.direct,broken:e.broken,labels:e.labels,ids:e.ids,mods:e.mods,pools:e.pools,keep:e.keep,tot:e.tot,win:e.win,key:crypto.randomUUID(),start:Date.now()-elapsed}:null;sync()}}
+ return {set(data){view=data;followCast(data);sync()},roll(e,elapsed=0){roll=e?{direct:e.direct,broken:e.broken,labels:e.labels,ids:e.ids,mods:e.mods,pools:e.pools,keep:e.keep,tot:e.tot,win:e.win,key:crypto.randomUUID(),start:Date.now()-elapsed}:null;sync()}}
 }
 
 function bindSkillDrag(zone,origin,send){
@@ -14670,6 +15370,7 @@ function stageWindow(){
  canvas.style='position:fixed;inset:0;width:100%;height:100%;pointer-events:none'
  let channel=new BroadcastChannel('cn.westmarch.stage.'+stageToken)
  let badges=[],health=[]
+ const pulses=vitalFeedback()
  let state=null,raf=0,sky=null,last=0,intro=null,spot=null
  function tick(){
  raf=0
@@ -14681,20 +15382,21 @@ function stageWindow(){
  canvas.width=Math.round(innerWidth*ratio);canvas.height=Math.round(innerHeight*ratio)
  }
  ctx.setTransform(ratio,0,0,ratio,0,0);ctx.clearRect(0,0,innerWidth,innerHeight)
- if(sky)paintVillage(ctx,innerWidth,innerHeight,sky,Date.now()%3600000)
+ if(sky){paintVillage(ctx,innerWidth,innerHeight,sky,Date.now()%3600000);paintFront(ctx,innerWidth,innerHeight,sky.front,Date.now()%3600000)}
  if(intro)stageTitle(ctx,innerWidth,innerHeight,intro,spot)
  if(state?.preview)drawEncounter(ctx,state,Math.min(age,420),innerWidth,innerHeight)
  const reserved=drawVitals(ctx,health,innerWidth,innerHeight)
  if(badges.length&&(!state||state.preview||age>=2500))drawOrderBadges(ctx,badges,innerWidth,innerHeight,reserved)
- if(age>=2500&&!sky&&!state?.preview)return
- if(state&&!state.preview&&age<2500)drawEncounter(ctx,state,age,innerWidth,innerHeight)
- if(state?.preview&&age>400&&!sky)return
+ const moving=pulses(ctx,health,innerWidth,innerHeight)
+ if(age>=2500&&!sky&&!state?.preview&&!moving)return
+ if(state&&!state.preview&&age<2500)drawEncounter(ctx,state,age,innerWidth,innerHeight,health)
+ if(state?.preview&&age>400&&!sky&&!moving)return
  raf=requestAnimationFrame(tick)
  }
  channel.onmessage=({data})=>{
  if(data?.badges){badges=data.badges;health=data.vitals||[];if(!raf)tick();return}
  if(data?.spot){spot=data.spot;return}
- if(data&&'sky' in data){intro=data.sky?.show;spot=null;sky=weatherSpec(data.sky);if(!raf)tick();return}
+ if(data&&'sky' in data){intro=data.sky?.show;spot=null;sky=weatherSpec(data.sky);if(sky)sky.front=skyConfig(data.sky.front);if(!raf)tick();return}
  if(!data){state=null;if(!raf)tick();return}
  if(state?.event!==data.event)state={...data,roll:data.preview?{win:-1}:reviewedRoll(data.pools,data.mods,data.broken,data.override)}
  else Object.assign(state,data)
@@ -14739,13 +15441,14 @@ function drawOrderBadges(ctx,badges,width,height,reserved=[]){
  }
  ctx.restore()
 }
-function drawEncounter(c,s,t,w,h){
+function drawEncounter(c,s,t,w,h,units=[]){
  if(!s.preview)atmosphere(c,w,h,t,s.theme)
  const r=s.roll,colors=['#ffd26e','#ff7452'],[a,b]=s.points
  const dx=b.x-a.x,dy=b.y-a.y,len=Math.hypot(dx,dy)||1,nx=dx/len,ny=dy/len
  const bend=Math.min(100,len*.19)*(nx>=0?1:-1)
  const at=u=>[a.x+u*dx+ny*4*bend*u*(1-u),a.y+u*dy-nx*4*bend*u*(1-u)]
  const hit=t-1430,shock=clamp((hit-62)/320),won=r.win
+ if(!s.preview&&won>=0)paintImpact(c,s.points[1-won],s.arts?.[won]?.motif,hit)
  s.points.forEach((p,i)=>traceArt(c,p,s.points[1-i],s.arts?.[i],t,colors[i]))
  function path(points,color,width,fill=false){
  c.beginPath();points.forEach(([x,y],j)=>j?c.lineTo(x,y):c.moveTo(x,y))
@@ -14805,13 +15508,33 @@ function drawEncounter(c,s,t,w,h){
  let cards=s.points.map(({x,y},i)=>{
  let dir=(i?1:-1)*(vertical?(dy>=0?1:-1):(dx>=0?1:-1))
  let X=x+(vertical?0:dir*(half+54)),Y=y+(vertical?dir*(dir===1?155:114):0)
- if(!vertical&&(X<half+5||X>w-half-5)){X=x;Y=y+(y>h/2?-108:153)}
- if(vertical&&(Y<60||Y>h-60)){Y=y;X=x+(x>w/2?-1:1)*(half+39)}
+ if(!vertical&&(X<half+5||X>w-half-5)){X=x;Y=y+(y>170?-121:164)}
+ if(vertical&&(Y<85||Y>h-60)){Y=y;X=x+(x>w/2?-1:1)*(half+55)}
  return [Math.min(w-half-5,Math.max(half+5,X)),Math.min(h-59,Math.max(85,Y))]
  })
  if(Math.abs(cards[0][0]-cards[1][0])<half*2+6&&Math.abs(cards[0][1]-cards[1][1])<112){
  let middle=Math.min(h-153,Math.max(153,(a.y+b.y)/2)),top=dy>=0?0:1
  cards[top][1]=middle-94;cards[1-top][1]=middle+94
+ }
+ // Compare candidate positions for both cards together, including other pawns and bars.
+ const spots=s.points.map(({x,y},i)=>{
+  const dx=half+55
+  return [cards[i],[x,y-126],[x-dx,y],[x+dx,y],[x,y+176],[x-dx,y-110],[x+dx,y-110]].map(([u,v],index)=>{
+   const X=Math.max(half+5,Math.min(w-half-5,u)),Y=Math.max(86,Math.min(h-64,v))
+   let score=index*5+Math.hypot(X-u,Y-v)+Math.max(0,Y-h+168)
+   for(const p of units.length?units:s.points){
+    const left=Math.abs(X-p.x)-half
+    if(left<(p.rx||32)+9&&Y>p.y-(p.ry||32)-64*scale&&Y<p.y+(p.ry||32)+85*scale)score+=500
+    if(left<58&&Y>p.y+(p.ry||32)-45*scale&&Y<p.y+(p.ry||32)+160*scale)score+=160
+   }
+   return {X,Y,score}
+  })
+ })
+ let best=Infinity
+ for(const l of spots[0])for(const r of spots[1]){
+  const overlap=Math.abs(l.X-r.X)<half*2+8&&Math.abs(l.Y-r.Y)<145*scale
+  const score=l.score+r.score+(overlap?3000:0)
+  if(score<best){best=score;cards=[[l.X,l.Y],[r.X,r.Y]]}
  }
  let old=g;g=c;trayMaterial=true
  try{
@@ -14819,6 +15542,10 @@ function drawEncounter(c,s,t,w,h){
  let {x,y}=s.points[i],color=colors[i],lose=won===1-i
  let [X,Y]=cards[i],kick=hit>=0&&hit<155?Math.sin(hit*.19)*(1-hit/155)*(lose?7:2):0
  let art=s.arts?.[i]
+ if(lose){
+  const [ox,oy]=recoilOffset(s.points[1-i],s.points[i],t)
+  x+=ox;y+=oy
+ }
  banner(c,x,y,i,color,t,lose,art)
  c.save();c.translate(x,y)
  c.shadowColor='#110c09';c.shadowBlur=4;c.strokeStyle=color;c.lineWidth=3
@@ -14872,7 +15599,7 @@ function drawEncounter(c,s,t,w,h){
  c.restore()
  }
  }finally{g=old;trayMaterial=false}
- if(t>=1200){
+ if(t>=1200&&t<1640){
  if(t<1430&&len>=175)my+=my>h/2?-33:33
  c.save();c.translate(mx,my);c.scale(scale,scale)
  path([[-62,0],[-47,-19],[47,-19],[62,0],[47,19],[-47,19],[-62,0]],'#efbb70',2,true)
@@ -14888,15 +15615,15 @@ function drawEncounter(c,s,t,w,h){
  c.restore()
  }
  // Keep the score legible between the two control panels even at the map edge.
- if(t>=1430&&!s.preview&&h>300){
- c.save();c.translate(w/2,h-114);let z=Math.min(1,(w-24)/462);c.scale(z,z)
- c.globalAlpha=clamp((t-1430)/85)
+ if(t>=1640&&!s.preview&&h>300){
+ c.save();c.translate(w/2,h-65);let z=Math.min(1,(w-24)/462);c.scale(z,z)
+ c.globalAlpha=clamp((t-1640)/85)
  path([[-226,0],[-207,-30],[207,-30],[226,0],[207,30],[-207,30],[-226,0]],'#c79c60',1.5,true)
  path([[-223,0],[-205,-28],[205,-28],[223,0],[205,28],[-205,28],[-223,0]],'#161115',1,true)
  for(let i of [0,1]){
  let x=i?122:-122
  label(s.labels[i]+' · '+(won<0?'平局':won===i?'胜出':s.direct===i?'受击':'失败'),x,-10,16,colors[i],155)
- label(s.hits?.[i]?outcomeText(s.hits[i]):equation(r,i,2000),x,12,15,'#fff0d3',155)
+ label(s.hits?.[i]?outcomeText(s.hits[i]):s.arts?.[i]?.label||'交锋',x,12,15,'#fff0d3',155)
  }
  label(s.direct!=null?'命中':r.tot[0]+(r.override!=null?' 判 ':won<0?' = ':won===0?' > ':' < ')+r.tot[1],0,1,21,'#ffdfa1',88)
  c.restore()
@@ -14936,7 +15663,7 @@ function rehearsalStage(token,enabled){
  sky=value;cancelAnimationFrame(skyFrame);skyCanvas?.remove();if(!value)return
  skyCanvas=document.createElement('canvas');skyCanvas.className='deskSky';document.body.append(skyCanvas)
  let pen=skyCanvas.getContext('2d'),last=0
- function draw(t){if(t-last>39){last=t;if(skyCanvas.width!==innerWidth||skyCanvas.height!==innerHeight){skyCanvas.width=innerWidth;skyCanvas.height=innerHeight}pen.clearRect(0,0,innerWidth,innerHeight);paintVillage(pen,innerWidth,innerHeight,value,t);if(value.show)stageTitle(pen,innerWidth,innerHeight,value.show)}skyFrame=requestAnimationFrame(draw)}
+ function draw(t){if(t-last>39){last=t;if(skyCanvas.width!==innerWidth||skyCanvas.height!==innerHeight){skyCanvas.width=innerWidth;skyCanvas.height=innerHeight}pen.clearRect(0,0,innerWidth,innerHeight);paintVillage(pen,innerWidth,innerHeight,value,t);paintFront(pen,innerWidth,innerHeight,value.front,t);if(value.show)stageTitle(pen,innerWidth,innerHeight,value.show)}skyFrame=requestAnimationFrame(draw)}
  skyFrame=requestAnimationFrame(draw)
  }
  function stop(){
@@ -15032,7 +15759,7 @@ function noiseLoop(ac,kind){
 function stageTitle(ctx,w,h,info,point){
  const age=Date.now()-info.start
  if(info.effect){
- if(age>=0&&age<1700){let p=point||{x:w*.5,y:h*.5};let q={x:p.x+w*.25,y:p.y-h*.22};traceArt(ctx,p,q,{motif:info.effect},age+200,'#ffd67a')}
+ if(age>=0&&age<1700){let p=point||{x:w*.5,y:h*.5};let q={x:p.x+w*.25,y:p.y-h*.22};paintImpact(ctx,p,info.effect,age-230);traceArt(ctx,p,q,{motif:info.effect},age+200,'#ffd67a')}
  if(info.onlyEffect)return
  }
  if(age<0||age>7500||(!info.caption&&!info.name))return
@@ -15078,7 +15805,7 @@ function showDesk({initial=0,owner,actors,title,box,act,field,run,current}){
  let caption=document.createElement('input');caption.maxLength=44;caption.placeholder='全桌字幕 · 留空不显示';fields.append(caption)
  let name=get('details input'),memo=get('textarea'),status=get('.cueNotice'),nav=get('.stops'),buttons=get('.showButtons'),slot=0
  function collect(){
- slots[slot]={effect:effect.value,layers:slots[slot]?.preset===preset.value?slots[slot].layers:undefined,name:name.value.trim()||'场次 '+(slot+1),preset:preset.value,slot:link()?-1:+song.value,link:link()?.url||'',bed:+bed.value,actor:who.value,caption:caption.value.trim(),memo:memo.value}
+ slots[slot]={front:slots[slot]?.front,effect:effect.value,layers:slots[slot]?.preset===preset.value?slots[slot].layers:undefined,name:name.value.trim()||'场次 '+(slot+1),preset:preset.value,slot:link()?-1:+song.value,link:link()?.url||'',bed:+bed.value,actor:who.value,caption:caption.value.trim(),memo:memo.value}
  }
  function save(){
  collect()
@@ -15106,6 +15833,7 @@ function showDesk({initial=0,owner,actors,title,box,act,field,run,current}){
  last=t;ctx.clearRect(0,0,720,182)
  let layers=slots[slot]?.preset===preset.value&&slots[slot].layers||villagePresets[preset.value]
  if(layers)paintVillage(ctx,720,182,{layers,speed:1},t)
+ paintFront(ctx,720,182,skyConfig(slots[slot]?.front),t)
  ctx.save();ctx.translate(0,14)
  stageTitle(ctx,720,182,{start:Date.now()-1100,effect:effect.value,caption:caption.value,name:who.value?title(who.value):''});ctx.restore()
  }
@@ -15119,7 +15847,7 @@ function showDesk({initial=0,owner,actors,title,box,act,field,run,current}){
  let v=slots[slot];busy=true
  status.textContent='正在切换…';sheet.querySelectorAll('button,select,input,textarea').forEach(n=>n.disabled=true)
  try{
- let source=link();await run(clear?null:{effect:v.effect,layers:v.layers,preset:v.preset,slot:v.slot,bed:v.bed,actor:v.actor,caption:v.caption,source:source?{title:source.title,url:source.url}:null})
+ let source=link();await run(clear?null:{front:v.front,effect:v.effect,layers:v.layers,preset:v.preset,slot:v.slot,bed:v.bed,actor:v.actor,caption:v.caption,source:source?{title:source.title,url:source.url}:null})
  get('.marquee').textContent=clear?'已收场':'舞台进行中　·　'+v.name
  status.textContent=clear?'已停止配乐和环境声，恢复原场景。':'已开演　·　'+v.name
  tabs()
@@ -15156,7 +15884,7 @@ function stationBuffer(ac,index){
  })
  return buffer
 }
-function conductor({obr,host,box,act,root,owner}){
+function conductor({obr,host,inBattle=()=>true,box,act,root,owner}){
  const key='cn.westmarch/score1'
  let ac,bus,source,player,track,enabled=false,level=.34,session=0,playingId='',localUrl='',permit='',message='',cache=new Map()
  try{let v=localStorage.getItem('wm:gain');if(v!==null&&Number.isFinite(+v))level=clamp(+v)}catch{}
@@ -15224,6 +15952,7 @@ function conductor({obr,host,box,act,root,owner}){
  }
  async function send(data,extras={}){
  if(!host())throw Error('仅主持人可以播放')
+ if(!inBattle()&&data.kind!=='stop'&&!extras[showKey])throw Error('请先在演出席开战')
  let era=session
  let x={...data,id:crypto.randomUUID(),start:Date.now(),offset:data.offset||0,paused:!!data.paused}
  if(x.kind!=='web')delete x.url
@@ -15396,6 +16125,17 @@ function validateArchive(data,gm){
  check(list(b.cards||[],x=>fields(x,'id name rank resource skills rituals aspect notes')&&str(x.id)&&str(x.name)))
  check(obj(b.links||{})&&Object.values(b.links||{}).every(str))
  if(!gm)return {book:{cards:b.cards||[],links:b.links||{}},notes:data.notes}
+ check(b.encounterId==null||str(b.encounterId))
+ check(list(b.encounters||[],p=>obj(p)&&str(p.id)&&str(p.name)&&list(p.steps,s=>{
+  if(!fields(s,'title actor profile fx motif caption')||!str(s.title)||!str(s.actor)||!str(s.caption)||s.caption.length>44)return false
+  const c=s.cue
+  if(!c)return true
+  return fields(c,'name preset link actor caption effect')&&str(c.name)&&typeof c.stage==='boolean'&&
+   (c.preset==='无动效'||Object.hasOwn(villagePresets,c.preset))&&
+   (!c.layers||list(c.layers,Number.isFinite)&&c.layers.length===4)&&
+   (!c.front||obj(c.front)&&str(c.front.kind)&&str(c.front.map))&&
+   (c.stage||Number.isInteger(c.slot)&&c.slot>=-1&&c.slot<stationCues.length&&Number.isInteger(c.bed)&&c.bed>=0&&c.bed<soundscapes.length)
+ })))
  check(list(b.profiles||[],u=>fields(u,'id phase key condition alias skill fx face size cue')&&str(u.id)&&str(u.key)&&Number.isInteger(u.mod)&&Math.abs(u.mod)<100))
  check(list(b.reels||[],v=>obj(v)&&str(v.name)&&list(v.lines,l=>obj(l)&&str(l.actor)&&str(l.key)&&Number.isFinite(l.delay)&&l.delay>=0)))
  check(list(b.history||[],h=>obj(h)&&str(h.id)&&str(h.damage)))
@@ -15882,6 +16622,7 @@ function orderAnchor(p,others,w,h,room=false){
 
 // Local rehearsal. No SDK, network, scene writes or room data.
 function practiceMap({root,read,token,title,select,refresh,enabled}){
+ const pulses=vitalFeedback()
  document.body.classList.add('arenaMode')
  document.title='外境 · 阵线演练'
  const board=document.createElement('section')
@@ -15923,7 +16664,7 @@ function practiceMap({root,read,token,title,select,refresh,enabled}){
   }
   const now=Date.now()
   if(sky){
-   paintVillage(ctx,w,h,sky,now%3600000)
+   paintVillage(ctx,w,h,sky,now%3600000);paintFront(ctx,w,h,sky.front,now%3600000)
    if(sky.show)stageTitle(ctx,w,h,sky.show,token(sky.show.actor)?position(sky.show.actor):null)
   }
   const health=read().state.units.filter(u=>token(u.id)).map(u=>({
@@ -15933,11 +16674,17 @@ function practiceMap({root,read,token,title,select,refresh,enabled}){
   const reserved=drawVitals(ctx,health,w,h)
   if(cast&&!cast.preview&&cast.ids.every(token)){
    const age=Math.max(0,now-cast.start)
+   const winner=cast.roll.win
+   if(winner===0||winner===1){
+    const loser=cast.ids[1-winner],btn=buttons.get(loser)
+    const [dx,dy]=recoilOffset(position(cast.ids[winner]),position(loser),age)
+    if(btn)btn.style.translate=dx+'px '+dy+'px'
+   }
    if(age>2500)cast=null
-   else drawEncounter(ctx,{...cast,points:cast.ids.map(position),arrows:enabled()},age,w,h)
+   else drawEncounter(ctx,{...cast,points:cast.ids.map(position),arrows:enabled()},age,w,h,health)
   }
   if(badges.length)drawOrderBadges(ctx,badges.filter(b=>token(b.id)).map(b=>({...b,...position(b.id)})),w,h,reserved)
-  if(sky||cast&&(!cast.preview||now-cast.start<420))redraw()
+  if(pulses(ctx,health,w,h)||sky||cast&&(!cast.preview||now-cast.start<420))redraw()
  }
  function redraw(){if(!frame)frame=requestAnimationFrame(draw)}
  function place(){
@@ -16015,7 +16762,7 @@ function practiceMap({root,read,token,title,select,refresh,enabled}){
  new ResizeObserver(place).observe(court)
  return {localCard,showCard,hideCard,sync,open:async()=>{},
   play(data){cast={...data,roll:data.preview?{win:-1}:reviewedRoll(data.pools,data.mods,data.broken,data.override)};redraw()},
-  stop(){cast=null;redraw()},
+  stop(){cast=null;for(const b of buttons.values())b.style.translate='';redraw()},
   climate(value){sky=value;redraw()},
   badges(next){badges=next;redraw()}
  }
@@ -16349,7 +17096,7 @@ function actionExchange({obr,tools,context,channel,update,note}){
  return {inbox,sent,remove,issue,name,roster,connect,send,sync,reset,clear,changed,afterPublish,closeRound}
 }
 
-function squad(obr,buildLabel,curve,legacy,buildImage){
+function squad(obr,buildLabel,curve,legacy,buildImage,buildEffect){
  const params=new URLSearchParams(location.search),arena=!obr&&params.has('arena')&&!params.has('learn')
  const offline=!obr,passengerDemo=offline&&params.has('player'),root=document.createElement('article'),key=arena?'cn.westmarch/arena':'cn.westmarch/formation2',marker=key+'/result',tag=key+'/arrows'
  const learning=offline&&!passengerDemo&&new URLSearchParams(location.search).has('learn')
@@ -16372,9 +17119,18 @@ function squad(obr,buildLabel,curve,legacy,buildImage){
    :offline?rehearsalStage(token,()=>preview):mapStage(obr,token,()=>preview,note)
  let inspected='',trials=[],hideWeather=false,aimKey='',aimActive=false
  let show=null
+ const fronts=obr&&buildEffect?localClimate(obr,buildEffect,note):null
+ let rehearsalTimer
  function climate(){
- let visual=show?{layers:show.layers||villagePresets[show.preset]||[0,0,0,0],speed:1,show}:weatherSpec(state.weather)
- stage.climate(hideWeather||root.hidden?null:visual)
+ clearTimeout(rehearsalTimer)
+ let visual=show?{layers:show.layers||villagePresets[show.preset]||[0,0,0,0],speed:1,show}:null
+ const front=skyConfig(show?.front)
+ fronts?.set(hideWeather||root.hidden?null:front)
+ if(visual&&front&&(front.screen||!fronts))visual.front=front
+ const intro=show&&(show.actor||show.caption||show.effect)&&Date.now()-show.start<7500
+ const animated=visual?.front||visual?.layers.some(n=>n>0)
+ stage.climate(hideWeather||root.hidden||!animated&&!intro?null:visual)
+ if(intro&&!animated)rehearsalTimer=setTimeout(climate,Math.max(50,show.start+7510-Date.now()))
  }
  function hintArrow(from,to='',explicit){
  if(playing||remote||trials.length&&!explicit?.range)return
@@ -16451,7 +17207,7 @@ function squad(obr,buildLabel,curve,legacy,buildImage){
  }
  function castArt(ids){
  return {theme:['','聚巢','月夜','干花'][styleIndex()]||state.theme||themes[0],arts:ids.map(id=>{
- let u=unit(id);if(!u?.target||!ids.includes(u.target))return {label:'应对',kind:'应对',motif:'素描'};return {label:(u?.move||u?.kind||'交锋').slice(0,22),motif:u?.motif||'素描',kind:u?.kind||'交锋'}
+ let u=unit(id);if(!u?.target||!ids.includes(u.target))return {label:'应对',kind:'应对',motif:'素描'};return {label:(u?.move||u?.kind||'交锋').slice(0,22),motif:(show?.lead===id&&show.signature)||u?.motif||'素描',kind:u?.kind||'交锋'}
  })}
  }
  function updateBoard(){
@@ -16718,11 +17474,11 @@ function squad(obr,buildLabel,curve,legacy,buildImage){
  $('release').onclick=()=>{if(proceed){Object.assign(review,review.initial);proceed();inspect()}}
  $('skipFilm').onclick=()=>fast=true
  $('scenery').onclick=()=>{
- let area=box('场景 · 演出与标记');if(show)area.append('导演台正在演出，收场后恢复这里设置的持续动效。')
+ let area=box('场景 · 演出与标记');area.append('这里设置下次开战的初始氛围。战斗中请使用右栏舞台布景。')
  villageDesk(area,host,state.weather,v=>{
  revision++;dirty=true;state.weather=v;hideWeather=false;climate();$('sheet').close();updateBoard()
  if($('live').checked)publish().catch(e=>note(e.message))
- else note((v?'病村动效已开启':'持续动效已关闭')+' · 发布编队后同步')
+ else note((v?'已备好开战氛围':'已取消开战氛围')+' · 发布编队后同步')
  },()=>{hideWeather=!hideWeather;climate();$('sheet').close();note(hideWeather?'已隐藏本机动效':'已恢复本机动效')})
  let theme=field(area,'交锋氛围',themes,state.theme)
  theme.disabled=!host
@@ -16789,7 +17545,7 @@ function squad(obr,buildLabel,curve,legacy,buildImage){
   if(p)declare(p.actor,p.target,p)
  })
  roles.querySelector('.myTicket').append(revise,withdraw)
- const music=conductor({obr,host:()=>host,box,act,root,owner:()=>uid})
+ const music=conductor({obr,inBattle:()=>!!show,host:()=>host,box,act,root,owner:()=>uid})
  let boothReply="",boothBusy=false,boothMessage='',armed=false,review=null,proceed=null
  function library(){
  let prefix=uid,external=[],slots=Object.keys(villagePresets).map((preset,i)=>({name:preset,preset,slot:[0,1,2,2,3][i],bed:[1,2,3,1,3][i],caption:'',actor:'',memo:''}))
@@ -16872,6 +17628,7 @@ function squad(obr,buildLabel,curve,legacy,buildImage){
  if(!host||!p||!token(p.id)||!unit(p.id))throw Error('请检查阶段绑定与棋子')
  if(blockRuling())throw Error(blockRuling())
  let u=unit(p.id),old={...u},version=epoch
+ if(!show&&p.cue!==''&&p.cue!=null)throw Error('阶段带有演出，请先开战')
  const {alias,phase,condition,mod,skill,fx,face,size}=p
  Object.assign(u,{alias,phase,condition,mod,skill,fx,face,size})
  try{await publish()}catch(err){for(let key of Object.keys(u))if(!(key in old))delete u[key];Object.assign(u,old);throw err}
@@ -16885,7 +17642,7 @@ function squad(obr,buildLabel,curve,legacy,buildImage){
  if(!s)throw Error('场次已移除')
  let source=s.link?external.find(x=>x.url===s.link):null
  if(s.link&&!source)throw Error('曲库中缺少该曲目')
- await perform({preset:s.preset,slot:s.slot,bed:s.bed,actor:s.actor,caption:s.caption,effect:s.effect||'',layers:s.layers,source})
+ await perform({preset:s.preset,slot:s.slot,bed:s.bed,actor:s.actor,caption:s.caption,effect:s.effect||'',layers:s.layers,front:s.front,source})
  }
  let reel=null
  function stopReel(){
@@ -16901,6 +17658,7 @@ function squad(obr,buildLabel,curve,legacy,buildImage){
  async function advanceReel(){
  const r=reel
  if(!r||r.busy||!host)return
+ if(!show){stopReel();note('时间轴仅在战斗中可用');return}
  clearTimeout(r.timer);r.paused=false
  if(!r.lines[r.index]){stopReel();note('时间轴结束 · 保持当前舞台');return}
  const line=r.lines[r.index]
@@ -17117,11 +17875,12 @@ function squad(obr,buildLabel,curve,legacy,buildImage){
  let lastSting=0
  async function strike(i){
  if(!host||!stings[i])return
+ if(!show)throw Error('请先在演出席开战')
  if(obr)await obr.broadcast.sendMessage(strikeChannel,{i},{destination:'REMOTE'})
  music.sting(i,true)
  }
  if(obr)obr.broadcast.onMessage(strikeChannel,({data})=>{
- if(!Number.isInteger(data?.i)||!stings[data.i]||Date.now()-lastSting<350)return
+ if(!show||!Number.isInteger(data?.i)||!stings[data.i]||Date.now()-lastSting<350)return
  lastSting=Date.now();music.sting(data.i,false)
  })
  function accentsDesk(){
@@ -17435,6 +18194,13 @@ function squad(obr,buildLabel,curve,legacy,buildImage){
  }else{
  if(!b.damage&&!b.knock)throw Error('请填写实际伤害，零伤害填 0，稍后再记可点「暂缓」')
  if(b.damage!==''&&!/^\d+(?:\.\d+)?$/.test(b.damage))throw Error('请填写非负伤害值，或留空表示未定')
+ if(b.deduct){
+  if(!u||old?.[k])throw Error('此项已裁定或目标已离场，未重复扣血')
+  if((u.durability||'').trim()!==b.durability)throw Error('耐久已变化，请核对再提交')
+  const next=spendDurability(u.durability,Number(b.damage))
+  if(next==null||!b.damage)throw Error('需要有效血条与整数伤害')
+  u.durability=next
+ }
  l.hits=old?old.slice():[null,null]
  l.hits[k]={damage:b.damage,down:!!b.knock}
  if(b.knock&&u)u.down=true
@@ -17451,19 +18217,77 @@ function squad(obr,buildLabel,curve,legacy,buildImage){
  try{await marks(false,id)}catch{return '已保存，地图标签更新失败，请重试'}
  return offline?'战况已保存在本机':'已同步战况与地图标记'
  }
+ function selectedEncounter(){
+  return sessionBook.encounters?.find(p=>p.id===sessionBook.encounterId)
+ }
+ function editEncounter(){
+  let stages=[]
+  try{stages=JSON.parse(localStorage.getItem(key+'/private/'+uid+'/stages')||'[]')}catch{}
+  encounterEditor({work,control,field,book:sessionBook,units:optionList(state.units.filter(u=>token(u.id))),
+   stages,slots:library().slots,motifs,initial:sessionBook.encounterId,
+   save:(encounters,encounterId)=>persistBook({...sessionBook,encounters,encounterId}),
+   inspect,resolve:resolveStep})
+ }
+ function resolveStep(step){
+  if(!step)throw Error('请重新选择遭遇步骤')
+  if(step.motif&&!motifs.includes(step.motif))throw Error('命中特效不可用')
+  const p=step.profile?sessionBook.profiles?.find(v=>v.key===step.profile&&v.id===step.actor):null
+  if(step.profile&&!p)throw Error('阶段档案失效，请重新绑定')
+  if(p?.face&&!token(p.face))throw Error('阶段头像已离场')
+  if(step.actor&&(!token(step.actor)||!unit(step.actor)))throw Error('主角未编队或已离场')
+  const s=step.cue,live=manualBase(),keep=!s||s.stage
+  const actor=step.actor||s?.actor||''
+  if(actor&&!token(actor))throw Error('登场棋子已离场')
+  const front=skyConfig(s?s.front:live.front)
+  if(front&&!front.screen&&(!fronts||!fronts.choices().some(([id])=>id===front.map)))throw Error('天气地图已失效，请重新绑定')
+  const source=s?.link?library().external.find(v=>v.url===s.link):null
+  if(s?.link&&!source)throw Error('曲库中缺少该曲目')
+  if(!keep&&!source&&s.slot>=0&&!stationCues[s.slot])throw Error('曲目不可用')
+  const data={actor,front,source,preset:s?s.preset:live.preset,layers:s?s.layers:live.layers,bed:keep?live.bed:s.bed,slot:keep?-1:s.slot,
+   caption:step.caption||s?.caption||'',effect:step.fx||s?.effect||'',signature:step.motif||''}
+  return {data,keep,p}
+ }
+ async function runEncounter(b){
+  const plan=selectedEncounter()
+  if(!plan||plan.id!==b.encounter)throw Error('请重新选择遭遇')
+  const step=plan.steps[Number(b.step)],{data,keep,p}=resolveStep(step)
+  if(b.op==='previewStep'){
+   if(playing)throw Error('请等待交锋结束')
+   climate()
+   stage.climate({layers:data.layers||villagePresets[data.preset]||[0,0,0,0],speed:1,front:data.front,
+    show:{...data,effect:data.effect||data.signature,start:Date.now(),name:p?.alias||(data.actor?title(data.actor):'')}})
+   rehearsalTimer=setTimeout(climate,6000)
+   return '本机试演 · 仅画面，6 秒后恢复'
+  }
+  if(!show)throw Error('请先开战')
+  if(blockRuling())throw Error(blockRuling())
+  const version=epoch
+  if(p)await applyPhase({...p,cue:''})
+  if(version!==epoch||!show)throw Error('战斗已结束或地图已切换')
+  try{await perform(data,keep,!!step.cue)}catch(e){
+   throw Error((p?'阶段已更新，演出未完成 · ':'')+e.message)
+  }
+  return plan.name+' · 已执行 '+step.title
+ }
  function boothState(){
+ const plan=selectedEncounter()
+ const encounter=plan?{id:plan.id,name:plan.name,steps:plan.steps.map(s=>s.title)}:null
  let {slots,external}=library(),m=music.current()
- return {ruling:rulingState(),slots:slots.map((s,j)=>({key:String(j),name:s.name,detail:[s.preset,s.effect,s.link?external.find(v=>v.url===s.link)?.title||'曲目已移除':stationCues[s.slot]?.[0]||'无音乐',soundscapes[s.bed],s.actor&&token(s.actor)?title(s.actor):'',s.caption].filter(Boolean).join(' · ')})),
+ return {encounter,battle:!!show,hold,pausedGroup:!!resume,mapPick:lastSelected,base:manualBase(),maps:fronts?.choices()||[],native:!!fronts,front:show?.front,ruling:rulingState(),slots:slots.map((s,j)=>({key:String(j),name:s.name,detail:[s.preset,s.front?.kind,s.effect,s.link?external.find(v=>v.url===s.link)?.title||'曲目已移除':stationCues[s.slot]?.[0]||'无音乐',soundscapes[s.bed],s.actor&&token(s.actor)?title(s.actor):'',s.caption].filter(Boolean).join(' · ')})),
  songs:[...stationCues.map(([name],i)=>[String(i),name]),...external.map((v,i)=>['web'+i,'外链 · '+v.title])],
- reply:boothReply,review,arm:armed,pick:inspected,busy:boothBusy,message:boothMessage,paused:m.paused,label:[show?.preset||state.weather?.preset||'常态',m.title,show?.bed?soundscapes[show.bed]:''].filter(Boolean).join(' / ')}
+ reply:boothReply,review,arm:armed,pick:inspected,busy:boothBusy,message:boothMessage,paused:m.paused,label:[show?.preset||state.weather?.preset||'常态',show?.front?.kind,m.title,show?.bed?soundscapes[show.bed]:''].filter(Boolean).join(' / ')}
  }
  function manualBase(){
- return {preset:show?.preset||state.weather?.preset||'无动效',layers:show?.layers||state.weather?.layers,bed:show?.bed||0,slot:-1,caption:'',actor:''}
+ return {lead:show?.lead,signature:show?.signature,front:show?.front||null,preset:show?.preset||state.weather?.preset||'无动效',layers:show?.layers||state.weather?.layers,bed:show?.bed||0,slot:-1,caption:'',actor:''}
  }
  async function command(b){
  if(b.op==='localRole'&&!host&&!resetBusy){render();return}
  if(!host||root.hidden||resetBusy)return
  const {op}=b
+ if(op==='pauseGroup'||op==='skipGroup'){
+  if(playing)$(op==='pauseGroup'?'hold':'skipFilm').click()
+  boothReply=b.request;inspect();return
+ }
  if(op==='arm'){boothReply=b.request;armed=!armed;note(armed?'下一组等待复核':'已取消下一组复核');paintStudio();inspect();return}
  if(['break','undo','confirm','mode','delta','extra','override','step','interrupt'].includes(op)){
  if(!review||review.nonce!==b.nonce)return
@@ -17494,6 +18318,49 @@ function squad(obr,buildLabel,curve,legacy,buildImage){
  try{
  if(['status','damage','replay','profile'].includes(op)){boothMessage=await adjudicate(b);return}
  let {slots,external}=library(),s=slots[Number(b.slot)],link=String(b.song).startsWith('web')?external[Number(b.song.slice(3))]:null,base=manualBase()
+ if(op==='editEncounter'){editEncounter();boothMessage='已打开遭遇编排';return}
+ if(op==='playStep'||op==='previewStep'){boothMessage=await runEncounter(b);return}
+ if(op==='beginBattle'){
+  if(show)throw Error('战斗已开始')
+  await openBattle()
+  boothMessage='战斗中 · 可布景或播放场次';return
+ }
+ if(['scene','fire','bed','fx','intro','embers','clear'].includes(op)&&!show)throw Error('请先开战，备场可使用本机试演')
+ if(op==='previewCast'){
+  if(b.actor&&!token(b.actor))throw Error('起点已离场')
+  if(!b.actor&&!b.caption&&!b.fx)throw Error('请指定登场棋子或填写字幕')
+  const live=manualBase()
+  stage.climate({layers:live.layers||villagePresets[live.preset]||[0,0,0,0],speed:1,front:live.front?.screen?live.front:null,
+   show:{actor:b.actor,name:b.actor?title(b.actor):'',caption:b.caption,effect:b.fx,onlyEffect:!!b.fx,start:Date.now()}})
+  boothMessage='排练中 · 仅主持人可见'
+  clearTimeout(rehearsalTimer)
+  rehearsalTimer=setTimeout(()=>{if(version===epoch){climate();boothMessage='排练结束';inspect()}},b.fx?1900:7600)
+  return
+ }
+ if(op==='previewStage'||op==='stopPreview'){
+  climate()
+  if(op==='stopPreview'){boothMessage='本机已恢复现场';return}
+  const front=skyConfig(b.front)
+  fronts?.set(null)
+  stage.climate({layers:b.layers,speed:1,front:front?{...front,screen:true,official:false}:null})
+  boothMessage='本机试演 · 天气为示意，6 秒后恢复'
+  rehearsalTimer=setTimeout(()=>{if(version===epoch){climate();boothMessage='本机已恢复现场';inspect()}},6000)
+  return
+ }
+ if(op==='locate'){
+  if(!token(b.actor))throw Error('请先选择起点棋子')
+  const p=token(b.actor).position
+  if(obr)await obr.viewport.animateToBounds({min:{x:p.x-480,y:p.y-480},max:{x:p.x+480,y:p.y+480},center:p,width:960,height:960})
+  inspected=b.actor;markFocus([b.actor])
+  boothMessage='已定位 '+title(b.actor);return
+ }
+ if(op==='embers'){
+  const packet=emberPacket(b.mode,token(b.actor)?.position,token(b.target)?.position)
+  if(!obr)throw Error('Embers 需要在猫头鹰房间中启用')
+  if(await obr.player.getRole()!=='GM'||version!==epoch)throw Error('请检查主持人权限')
+  await obr.broadcast.sendMessage('eu.armindo.embers/effects',packet,{destination:'ALL'})
+  boothMessage='已发出 '+b.mode+' · Embers 无播放回执';return
+ }
  if(op==='edit'){openDirector(Number(b.slot));boothMessage='已打开场次编辑';return}
  if(op==='mix'){music.open();boothMessage='已打开留声机';return}
  if(op==='end')await perform(null)
@@ -17501,23 +18368,23 @@ function squad(obr,buildLabel,curve,legacy,buildImage){
  if(!s)throw Error('请重新选择场次')
  let source=s.link?external.find(x=>x.url===s.link):null
  if(s.link&&!source)throw Error('该外链已从曲库移除')
- await perform({effect:s.effect||"",preset:s.preset,layers:s.layers,slot:s.slot,bed:s.bed,caption:s.caption,actor:s.actor,source})
+ await perform({effect:s.effect||"",preset:s.preset,layers:s.layers,front:s.front,slot:s.slot,bed:s.bed,caption:s.caption,actor:s.actor,source})
  }else if(op==='store'){
  let name='手动 '+(slots.length+1)+' · '+b.preset
- slots.push({name,effect:b.effect||'',preset:b.preset,layers:b.layers,slot:link?-1:Number(b.song),link:link?.url||'',bed:b.bed,actor:b.actor,caption:b.caption,memo:''})
+ slots.push({name,effect:b.effect||'',preset:b.preset,layers:b.layers,front:skyConfig(b.front),slot:link?-1:Number(b.song),link:link?.url||'',bed:b.bed,actor:b.actor,caption:b.caption,memo:''})
  localStorage.setItem('wm:cue-sheet/'+uid,JSON.stringify(slots));boothMessage='已另存　'+name;return
  }else if(['song','pause','stop'].includes(op)){
  await music.manual(op,b.song,link)
  }else{
- if(op==='scene'){base.preset=b.preset;base.layers=b.layers}
- else if(op==='clear'){base.preset='无动效';base.layers=[0,0,0,0]}
+ if(op==='scene'){base.preset=b.preset;base.layers=b.layers;base.front=skyConfig(b.front)}
+ else if(op==='clear'){base.preset='无动效';base.front=null;base.layers=[0,0,0,0]}
  else if(op==='bed'){base.bed=b.bed}
  else if(op==='intro'){base.caption=b.caption;base.actor=b.actor;if(!base.caption&&!base.actor)throw Error('请选择登场人物或填写字幕')}
  else if(op==='fx'){base.effect=b.fx;base.onlyEffect=true;base.actor=b.actor}
  else return
- await perform(base,true)
+ await perform(base,true,['scene','clear'].includes(op))
  }
- boothMessage=offline?'已应用 · 单机':'已发送至当前场景'
+ boothMessage=op==='end'?'战斗结束 · 已撤下舞台，保留战况':offline?'已应用 · 单机':'已发送至当前场景'
  }catch(e){boothMessage=e.message||'操作失败，请检查连接'}
  finally{if(version===epoch){boothReply=b.request;boothBusy=false;inspect()}}
  }
@@ -17553,7 +18420,7 @@ function squad(obr,buildLabel,curve,legacy,buildImage){
  root.classList.toggle('passenger',!host)
  root.classList.toggle('director',host)
  root.classList.toggle('hasInbox',!!proposals.length);root.querySelector('.bar b').textContent=host?'外境　/　调度台':'外境　/　乘客席'
- $('localWeather').hidden=host||!(state.weather||show);$('localWeather').textContent=hideWeather?'恢复动效':'隐藏动效'
+ $('localWeather').hidden=host||!show;$('localWeather').textContent=hideWeather?'恢复动效':'隐藏动效'
  $('workbench').hidden=$('directorDesk').hidden=!host
  $('directorDesk').textContent=show?'导演台 · 演出中':'导演台'
  roles.querySelector('.gmCue').hidden=!host||!!layout.noCue
@@ -17590,18 +18457,34 @@ function squad(obr,buildLabel,curve,legacy,buildImage){
  function readShow(meta){
  if(!meta||!Object.hasOwn(meta,showKey))return
  let v=meta[showKey]
+ if(v===null&&!show)return
  if(v!==null){
  if(!v||typeof v.id!=='string'||!Number.isFinite(v.start)||typeof v.caption!=='string'||v.caption.length>44||typeof v.actor!=='string'||!Number.isInteger(v.bed)||v.bed<0||v.bed>3||![...Object.keys(villagePresets),'无动效'].includes(v.preset))return
  if(v.id===show?.id)return
- show={id:v.id,start:v.start,caption:v.caption,actor:v.actor,name:token(v.actor)?title(v.actor):'',preset:v.preset,bed:v.bed,layers:weatherSpec(v)?.layers,onlyEffect:v.onlyEffect===true,effect:motifs.includes(v.effect)?v.effect:''}
+ show={lead:v.lead||'',signature:motifs.includes(v.signature)?v.signature:'',front:skyConfig(v.front),id:v.id,start:v.start,caption:v.caption,actor:v.actor,name:token(v.actor)?title(v.actor):'',preset:v.preset,bed:v.bed,layers:weatherSpec(v)?.layers,onlyEffect:v.onlyEffect===true,effect:motifs.includes(v.effect)?v.effect:''}
  }else show=null
- music.setBed(show?.bed||0);climate();paintRole();paintStudio()
+ music.setBed(show?.bed||0);climate();paintRole();paintStudio();inspect()
  }
- async function perform(data,keep=false){
+ async function openBattle(){
+  if(show)return
+  const base=manualBase()
+  await perform({...base,layers:base.layers||[0,0,0,0]},true,false,true)
+ }
+ async function perform(data,keep=false,weather=!keep,begin=false){
  if(!host)throw Error('仅主持人可控制舞台')
+ if(data&&!show&&!begin)throw Error('请先在演出席开战')
+ if(!data&&playing)throw Error('请等待本轮交锋结束')
+ if(!data)stopReel()
  if(data?.actor&&!token(data.actor))throw Error('登场单位已离场，请重新选择')
- let id=epoch,v=data?{...data,id:crypto.randomUUID(),start:Date.now()}:null
- if(v&&!v.layers)delete v.layers;await music.perform(v,keep)
+ let id=epoch,v=data?{...data,lead:data.lead??data.actor,id:crypto.randomUUID(),start:Date.now()}:null
+ if(v){
+  if(!v.layers)delete v.layers
+  v.front=skyConfig(v.front)
+  if(v.front&&!v.front.screen&&fronts&&!fronts.choices().some(([id])=>!v.front.map||id===v.front.map))throw Error('未找到对应底图，请改选地图或使用画面天气')
+ }
+ if(weather&&obr)await publishSky(obr,v?.front)
+ if(epoch!==id)throw Error('场景已切换')
+ await music.perform(v,keep)
  if(epoch!==id)throw Error('已切换场景，演出未继续');hideWeather=false;readShow({[showKey]:v});climate()
  }
  $('directorDesk').onclick=()=>openDirector(0)
@@ -17653,7 +18536,7 @@ function squad(obr,buildLabel,curve,legacy,buildImage){
  stage.vitals?.(root.hidden?[]:state.units.filter(u=>token(u.id)).map(u=>pawnVitals(u,u.id===lastSelected)))
  root.querySelectorAll(".unit").forEach(row=>row.classList.toggle("mapSelected",row.dataset.id===inspected))
  let u=unit(inspected)
- dock.set({host,skin:styleIndex(),booth:host?boothState():null,prefix:uid?key+'/private/'+uid+'/':'',choices:controlled().map(u=>[u.id,title(u.id)+' · '+u.id.slice(-4),personalInfo(u)]),mine:own()?.id,name:token(inspected)?title(inspected):'',detail:!token(inspected)?'':u?tactical.label(u)+(u.durability?' · 耐久 '+u.durability:'')+' · 拼点 '+sign(u.mod)+'　'+(token(u.target)?'→ '+title(u.target):'待命')+'\n'+(intentOf(u)?intentOf(u)+'\n':'')+(u.skill||'未记录公开能力')+'\n效果 · '+(u.fx||'无')+(unitCondition(u)?'\n'+unitCondition(u):''):'尚未编队',log:trials.length?trials.map(l=>"试掷 · "+l.summary):state.log.map(report),involved:state.log.map(l=>l.ids),match:focus.map(title).join(' / ')})
+ dock.set({host,watching:remote,skin:styleIndex(),booth:host?boothState():null,prefix:uid?key+'/private/'+uid+'/':'',choices:controlled().map(u=>[u.id,title(u.id)+' · '+u.id.slice(-4),personalInfo(u)]),mine:own()?.id,name:token(inspected)?title(inspected):'',detail:!token(inspected)?'':u?tactical.label(u)+(u.durability?' · 耐久 '+u.durability:'')+' · 拼点 '+sign(u.mod)+'　'+(token(u.target)?'→ '+title(u.target):'待命')+'\n'+(intentOf(u)?intentOf(u)+'\n':'')+(u.skill||'未记录公开能力')+'\n效果 · '+(u.fx||'无')+(unitCondition(u)?'\n'+unitCondition(u):''):'尚未编队',log:trials.length?trials.map(l=>"试掷 · "+l.summary):state.log.map(report),involved:state.log.map(l=>l.ids),match:focus.map(title).join(' / ')})
  }
  let lastSelected='',deselectTimer
  function mapSelect(ids,explicit=false){
@@ -17995,6 +18878,8 @@ function squad(obr,buildLabel,curve,legacy,buildImage){
  if(trials.length)await clearPractice()
  stage.report?.([])
  if(write){
+  await openBattle()
+  if(id!==epoch||run!==animation)return
   original=structuredClone(state);undo=original
   state.past=turns.archive(state);state.log=[];state.round=turns.next(state)
  }
@@ -18048,10 +18933,12 @@ function squad(obr,buildLabel,curve,legacy,buildImage){
  }
  function visible(it){return (it.type==='IMAGE'||it.type==='LABEL'&&it.metadata?.[key+'/stand-in'])&&it.visible!==false&&!['MAP','FOG'].includes(it.layer)}
  function sceneItems(all){
+ fronts?.collect(all)
  tactical.collect(all)
  items=all.filter(visible);render()
  }
  async function init(){
+ fronts?.reset()
  stopReel()
  resetBusy=false;root.inert=false;clearTimeout(deselectTimer);stage.report?.([])
  orders.clear();lastSelected='';targetPick='';drafts.clear();revision=0;pending=new Set();dirty=false;proceed?.();armed=false;boothBusy=false;boothMessage='';show=null;music.reset();let id=++epoch;animation++;aimActive=false;stage.climate(null);resume?.();resume=null;exchange.reset();playerId=connection='';undo=null;sounds.forEach(clearTimeout);sounds=[];remote=hold=fast=false;stage.stop();clearTimeout(timer);unsub?.();unsub=null
@@ -18117,7 +19004,7 @@ function squad(obr,buildLabel,curve,legacy,buildImage){
  
  }
  $('backPair').textContent=offline?'返回轮战':'双人模式'
- $('backPair').onclick=()=>{if(arena){location.search='?team';return}stopReel();orders.clear();root.hidden=true;stage.vitals?.([]);stage.report?.([]);stage.climate(null);stage.stop();legacy.hidden=false}
+ $('backPair').onclick=()=>{if(arena){location.search='?team';return}stopReel();orders.clear();root.hidden=true;fronts?.set(null);stage.vitals?.([]);stage.report?.([]);stage.climate(null);stage.stop();legacy.hidden=false}
  let go=act('群战',()=>{if(offline)seek(t,false);legacy.hidden=true;root.hidden=false;climate();render()})
  ;(offline?document.querySelector('.tools'):legacy.querySelector('.top')).append(go)
  legacy.hidden=true;init()
@@ -18460,11 +19347,11 @@ else if(window.parent!==window&&new URLSearchParams(location.search).has('obrref
  root.querySelector('p').textContent=msg
  root.querySelector('button').onclick=()=>location.reload()
  }
- wait('正在连接 Owlbear · 本机版 3.10.0')
+ wait('正在连接 Owlbear · 本机版 3.14.0')
  let timer=setTimeout(()=>wait('未收到 Owlbear 房间握手，请刷新整个房间页面。'),7000)
  try{
- const {OBR,buildLabel,buildCurve,buildImage}=localSDK()
- OBR.onReady(()=>{clearTimeout(timer);try{startMap(OBR,buildLabel,buildCurve);attachRoom(OBR,buildLabel);squad(OBR,buildLabel,buildCurve,root,buildImage)}catch(err){wait(err.message)}})
+ const {OBR,buildLabel,buildCurve,buildImage,buildEffect}=localSDK()
+ OBR.onReady(()=>{clearTimeout(timer);try{startMap(OBR,buildLabel,buildCurve);attachRoom(OBR,buildLabel);squad(OBR,buildLabel,buildCurve,root,buildImage,buildEffect)}catch(err){wait(err.message)}})
  }catch(err){clearTimeout(timer);wait(err.message)}
 }
 
@@ -18501,4 +19388,4 @@ Emitted 'error' event${s} at:
 `,r=(e.stack||"").split(`
 `).slice(1);return t.stack+i+r.join(`
 `)}function ee(t,e,s,i){let r,n,o;if(n=t._events,n===void 0?(n=t._events={__proto__:null},t._eventsCount=0):(n.newListener!==void 0&&(t.emit("newListener",e,s.listener??s),n=t._events),o=n[e]),o===void 0)n[e]=s,++t._eventsCount;else if(typeof o=="function"?o=n[e]=i?[s,o]:[o,s]:i?o.unshift(s):o.push(s),r=It(t),r>0&&o.length>r&&!o.warned){o.warned=!0;let h=new je(`Possible EventEmitter memory leak detected. ${o.length} ${String(e)} listeners added to ${ne(t,{depth:-1})}. MaxListeners is ${r}. Use emitter.setMaxListeners() to increase limit`,{name:"MaxListenersExceededWarning",emitter:t,type:e,count:o.length});console.warn(h)}return t}function es(){if(!this.fired)return this.target.removeListener(this.type,this.wrapFn),this.fired=!0,arguments.length===0?this.listener.call(this.target):this.listener.apply(this.target,arguments)}function se(t,e,s){let i={fired:!1,wrapFn:void 0,target:t,type:e,listener:s},r=es.bind(i);return r.listener=s,i.wrapFn=r,r}function ie(t,e,s){let i=t._events;if(i===void 0)return[];let r=i[e];return r===void 0?[]:typeof r=="function"?s?[r.listener||r]:[r]:s?ss(r):Nt(r)}function Nt(t){switch(t.length){case 2:return[t[0],t[1]];case 3:return[t[0],t[1],t[2]];case 4:return[t[0],t[1],t[2],t[3]];case 5:return[t[0],t[1],t[2],t[3],t[4]];case 6:return[t[0],t[1],t[2],t[3],t[4],t[5]]}return Array.prototype.slice.call(t)}function ss(t){let e=Nt(t);for(let s=0;s<e.length;++s){let i=e[s].listener;typeof i=="function"&&(e[s]=i)}return e}function At(t,e){return{value:t,done:e}}function tt(t,e,s,i){if(typeof t.removeListener=="function")t.removeListener(e,s);else if(typeof t.removeEventListener=="function")t.removeEventListener(e,s,i);else throw new G("emitter","EventEmitter",t)}function St(t,e,s,i){if(typeof t.on=="function")i?.once?t.once(e,s):t.on(e,s);else if(typeof t.addEventListener=="function")t.addEventListener(e,s,i);else throw new G("emitter","EventEmitter",t)}function is(){let t=[];return{addEventListener(e,s,i,r){St(e,s,i,r),Array.prototype.push(t,[e,s,i,r])},removeAll(){for(;t.length>0;)Reflect.apply(tt,void 0,t.pop())}}}function ns(t,e){for(;e+1<t.length;e++)t[e]=t[e+1];t.pop()}var _n=Ct("node:events.setMaxListeners"),fn=Ct("node:events.listenerCount"),yn=Ct("node:events.init");var S=function(t,e,s,i){function r(n){return n instanceof s?n:new s(function(o){o(n)})}return new(s||(s=Promise))(function(n,o){function h(l){try{a(i.next(l))}catch(u){o(u)}}function c(l){try{a(i.throw(l))}catch(u){o(u)}}function a(l){l.done?n(l.value):r(l.value).then(h,c)}a((i=i.apply(t,e||[])).next())})},rs=class{constructor(t){this.messageBus=t}get id(){if(!this.messageBus.userId)throw Error("Unable to get user ID: not ready");return this.messageBus.userId}getSelection(){return S(this,void 0,void 0,function*(){let{selection:t}=yield this.messageBus.sendAsync("OBR_PLAYER_GET_SELECTION",{});return t})}select(t,e){return S(this,void 0,void 0,function*(){yield this.messageBus.sendAsync("OBR_PLAYER_SELECT",{items:t,replace:e})})}deselect(t){return S(this,void 0,void 0,function*(){yield this.messageBus.sendAsync("OBR_PLAYER_DESELECT",{items:t})})}getName(){return S(this,void 0,void 0,function*(){let{name:t}=yield this.messageBus.sendAsync("OBR_PLAYER_GET_NAME",{});return t})}setName(t){return S(this,void 0,void 0,function*(){yield this.messageBus.sendAsync("OBR_PLAYER_SET_NAME",{name:t})})}getColor(){return S(this,void 0,void 0,function*(){let{color:t}=yield this.messageBus.sendAsync("OBR_PLAYER_GET_COLOR",{});return t})}setColor(t){return S(this,void 0,void 0,function*(){yield this.messageBus.sendAsync("OBR_PLAYER_SET_COLOR",{color:t})})}getSyncView(){return S(this,void 0,void 0,function*(){let{syncView:t}=yield this.messageBus.sendAsync("OBR_PLAYER_GET_SYNC_VIEW",{});return t})}setSyncView(t){return S(this,void 0,void 0,function*(){yield this.messageBus.sendAsync("OBR_PLAYER_SET_SYNC_VIEW",{syncView:t})})}getId(){return S(this,void 0,void 0,function*(){let{id:t}=yield this.messageBus.sendAsync("OBR_PLAYER_GET_ID",{});return t})}getRole(){return S(this,void 0,void 0,function*(){let{role:t}=yield this.messageBus.sendAsync("OBR_PLAYER_GET_ROLE",{});return t})}getMetadata(){return S(this,void 0,void 0,function*(){let{metadata:t}=yield this.messageBus.sendAsync("OBR_PLAYER_GET_METADATA",{});return t})}setMetadata(t){return S(this,void 0,void 0,function*(){yield this.messageBus.sendAsync("OBR_PLAYER_SET_METADATA",{update:t})})}hasPermission(t){return S(this,void 0,void 0,function*(){if((yield this.getRole())==="GM")return!0;let{permissions:e}=yield this.messageBus.sendAsync("OBR_ROOM_GET_PERMISSIONS",{});return e.indexOf(t)>-1})}getConnectionId(){return S(this,void 0,void 0,function*(){let{connectionId:t}=yield this.messageBus.sendAsync("OBR_PLAYER_GET_CONNECTION_ID",{});return t})}onChange(t){let e=s=>{t(s.player)};return this.messageBus.send("OBR_PLAYER_SUBSCRIBE",{}),this.messageBus.on("OBR_PLAYER_EVENT_CHANGE",e),()=>{this.messageBus.send("OBR_PLAYER_UNSUBSCRIBE",{}),this.messageBus.off("OBR_PLAYER_EVENT_CHANGE",e)}}},os=rs,L=function(t,e,s,i){function r(n){return n instanceof s?n:new s(function(o){o(n)})}return new(s||(s=Promise))(function(n,o){function h(l){try{a(i.next(l))}catch(u){o(u)}}function c(l){try{a(i.throw(l))}catch(u){o(u)}}function a(l){l.done?n(l.value):r(l.value).then(h,c)}a((i=i.apply(t,e||[])).next())})},ls=class{constructor(t){this.messageBus=t}reset(){return L(this,void 0,void 0,function*(){let{transform:t}=yield this.messageBus.sendAsync("OBR_VIEWPORT_RESET",{});return t})}animateTo(t){return L(this,void 0,void 0,function*(){yield this.messageBus.sendAsync("OBR_VIEWPORT_ANIMATE_TO",{transform:t})})}animateToBounds(t){return L(this,void 0,void 0,function*(){yield this.messageBus.sendAsync("OBR_VIEWPORT_ANIMATE_TO_BOUNDS",{bounds:t})})}getPosition(){return L(this,void 0,void 0,function*(){let{position:t}=yield this.messageBus.sendAsync("OBR_VIEWPORT_GET_POSITION",{});return t})}setPosition(t){return L(this,void 0,void 0,function*(){yield this.messageBus.sendAsync("OBR_VIEWPORT_SET_POSITION",{position:t})})}getScale(){return L(this,void 0,void 0,function*(){let{scale:t}=yield this.messageBus.sendAsync("OBR_VIEWPORT_GET_SCALE",{});return t})}setScale(t){return L(this,void 0,void 0,function*(){yield this.messageBus.sendAsync("OBR_VIEWPORT_SET_SCALE",{scale:t})})}getWidth(){return L(this,void 0,void 0,function*(){let{width:t}=yield this.messageBus.sendAsync("OBR_VIEWPORT_GET_WIDTH",{});return t})}getHeight(){return L(this,void 0,void 0,function*(){let{height:t}=yield this.messageBus.sendAsync("OBR_VIEWPORT_GET_HEIGHT",{});return t})}transformPoint(t){return L(this,void 0,void 0,function*(){let{point:e}=yield this.messageBus.sendAsync("OBR_VIEWPORT_TRANSFORM_POINT",{point:t});return e})}inverseTransformPoint(t){return L(this,void 0,void 0,function*(){let{point:e}=yield this.messageBus.sendAsync("OBR_VIEWPORT_INVERSE_TRANSFORM_POINT",{point:t});return e})}},as=ls;function us(t){return typeof t.id=="string"}var ct,hs=new Uint8Array(16);function cs(){if(!ct&&(ct=typeof crypto<"u"&&crypto.getRandomValues&&crypto.getRandomValues.bind(crypto),!ct))throw new Error("crypto.getRandomValues() not supported. See https://github.com/uuidjs/uuid#getrandomvalues-not-supported");return ct(hs)}var A=[];for(let t=0;t<256;++t)A.push((t+256).toString(16).slice(1));function ds(t,e=0){return A[t[e+0]]+A[t[e+1]]+A[t[e+2]]+A[t[e+3]]+"-"+A[t[e+4]]+A[t[e+5]]+"-"+A[t[e+6]]+A[t[e+7]]+"-"+A[t[e+8]]+A[t[e+9]]+"-"+A[t[e+10]]+A[t[e+11]]+A[t[e+12]]+A[t[e+13]]+A[t[e+14]]+A[t[e+15]]}var _s=typeof crypto<"u"&&crypto.randomUUID&&crypto.randomUUID.bind(crypto),ae={randomUUID:_s};function fs(t,e,s){if(ae.randomUUID&&!e&&!t)return ae.randomUUID();t=t||{};let i=t.random||(t.rng||cs)();if(i[6]=i[6]&15|64,i[8]=i[8]&63|128,e){s=s||0;for(let r=0;r<16;++r)e[s+r]=i[r];return e}return ds(i)}var ve=fs,ys=class extends xt{constructor(t,e){super(),this.ready=!1,this.userId=null,this.ref=null,this.handleMessage=s=>{let i=s.data;if(s.origin===this.targetOrigin&&us(i)){if(i.id==="OBR_READY"){this.ready=!0;let r=i.data;this.ref=r.ref,this.userId=r.userId}this.emit(i.id,i.data)}},this.send=(s,i,r)=>{var n;if(!this.ref)throw Error("Unable to send message: not ready");(n=window.parent)===null||n===void 0||n.postMessage({id:s,data:i,ref:this.ref,nonce:r},this.targetOrigin)},this.sendAsync=(s,i,r=5e3)=>{let n=`_${ve()}`;return this.send(s,i,n),Promise.race([new Promise((o,h)=>{let c=this;function a(u){c.off(`${s}_RESPONSE${n}`,a),c.off(`${s}_ERROR${n}`,l),o(u)}function l(u){c.off(`${s}_RESPONSE${n}`,a),c.off(`${s}_ERROR${n}`,l),h(u)}this.on(`${s}_RESPONSE${n}`,a),this.on(`${s}_ERROR${n}`,l)}),...r>0?[new Promise((o,h)=>window.setTimeout(()=>h(new Error(`Message ${s} took longer than ${r}ms to get a result`)),r))]:[]])},this.roomId=e,this.targetOrigin=t,window.addEventListener("message",this.handleMessage),this.setMaxListeners(100)}destroy(){window.removeEventListener("message",this.handleMessage)}},Es=ys,ue=function(t,e,s,i){function r(n){return n instanceof s?n:new s(function(o){o(n)})}return new(s||(s=Promise))(function(n,o){function h(l){try{a(i.next(l))}catch(u){o(u)}}function c(l){try{a(i.throw(l))}catch(u){o(u)}}function a(l){l.done?n(l.value):r(l.value).then(h,c)}a((i=i.apply(t,e||[])).next())})},ms=class{constructor(t){this.messageBus=t}show(t,e){return ue(this,void 0,void 0,function*(){let{id:s}=yield this.messageBus.sendAsync("OBR_NOTIFICATION_SHOW",{message:t,variant:e});return s})}close(t){return ue(this,void 0,void 0,function*(){yield this.messageBus.sendAsync("OBR_NOTIFICATION_CLOSE",{id:t})})}},ps=ms,z=function(t,e,s,i){function r(n){return n instanceof s?n:new s(function(o){o(n)})}return new(s||(s=Promise))(function(n,o){function h(l){try{a(i.next(l))}catch(u){o(u)}}function c(l){try{a(i.throw(l))}catch(u){o(u)}}function a(l){l.done?n(l.value):r(l.value).then(h,c)}a((i=i.apply(t,e||[])).next())})},gs=class{constructor(t){this.messageBus=t}getColor(){return z(this,void 0,void 0,function*(){let{color:t}=yield this.messageBus.sendAsync("OBR_SCENE_FOG_GET_COLOR",{});return t})}setColor(t){return z(this,void 0,void 0,function*(){yield this.messageBus.sendAsync("OBR_SCENE_FOG_SET_COLOR",{color:t})})}getStrokeWidth(){return z(this,void 0,void 0,function*(){let{strokeWidth:t}=yield this.messageBus.sendAsync("OBR_SCENE_FOG_GET_STROKE_WIDTH",{});return t})}setStrokeWidth(t){return z(this,void 0,void 0,function*(){yield this.messageBus.sendAsync("OBR_SCENE_FOG_SET_STROKE_WIDTH",{strokeWidth:t})})}getFilled(){return z(this,void 0,void 0,function*(){let{filled:t}=yield this.messageBus.sendAsync("OBR_SCENE_FOG_GET_FILLED",{});return t})}setFilled(t){return z(this,void 0,void 0,function*(){yield this.messageBus.sendAsync("OBR_SCENE_FOG_SET_FILLED",{filled:t})})}onChange(t){let e=s=>{t(s.fog)};return this.messageBus.send("OBR_SCENE_FOG_SUBSCRIBE",{}),this.messageBus.on("OBR_SCENE_FOG_EVENT_CHANGE",e),()=>{this.messageBus.send("OBR_SCENE_FOG_UNSUBSCRIBE",{}),this.messageBus.off("OBR_SCENE_FOG_EVENT_CHANGE",e)}}},Os=gs,v=function(t,e,s,i){function r(n){return n instanceof s?n:new s(function(o){o(n)})}return new(s||(s=Promise))(function(n,o){function h(l){try{a(i.next(l))}catch(u){o(u)}}function c(l){try{a(i.throw(l))}catch(u){o(u)}}function a(l){l.done?n(l.value):r(l.value).then(h,c)}a((i=i.apply(t,e||[])).next())})},Ts=class{constructor(t){this.messageBus=t}getDpi(){return v(this,void 0,void 0,function*(){let{dpi:t}=yield this.messageBus.sendAsync("OBR_SCENE_GRID_GET_DPI",{});return t})}getScale(){return v(this,void 0,void 0,function*(){return yield this.messageBus.sendAsync("OBR_SCENE_GRID_GET_SCALE",{})})}setScale(t){return v(this,void 0,void 0,function*(){yield this.messageBus.sendAsync("OBR_SCENE_GRID_SET_SCALE",{scale:t})})}getColor(){return v(this,void 0,void 0,function*(){let{color:t}=yield this.messageBus.sendAsync("OBR_SCENE_GRID_GET_COLOR",{});return t})}setColor(t){return v(this,void 0,void 0,function*(){yield this.messageBus.sendAsync("OBR_SCENE_GRID_SET_COLOR",{color:t})})}getOpacity(){return v(this,void 0,void 0,function*(){let{opacity:t}=yield this.messageBus.sendAsync("OBR_SCENE_GRID_GET_OPACITY",{});return t})}setOpacity(t){return v(this,void 0,void 0,function*(){yield this.messageBus.sendAsync("OBR_SCENE_GRID_SET_OPACITY",{opacity:t})})}getType(){return v(this,void 0,void 0,function*(){let{type:t}=yield this.messageBus.sendAsync("OBR_SCENE_GRID_GET_TYPE",{});return t})}setType(t){return v(this,void 0,void 0,function*(){yield this.messageBus.sendAsync("OBR_SCENE_GRID_SET_TYPE",{type:t})})}getLineType(){return v(this,void 0,void 0,function*(){let{lineType:t}=yield this.messageBus.sendAsync("OBR_SCENE_GRID_GET_LINE_TYPE",{});return t})}setLineType(t){return v(this,void 0,void 0,function*(){yield this.messageBus.sendAsync("OBR_SCENE_GRID_SET_LINE_TYPE",{lineType:t})})}getMeasurement(){return v(this,void 0,void 0,function*(){let{measurement:t}=yield this.messageBus.sendAsync("OBR_SCENE_GRID_GET_MEASUREMENT",{});return t})}setMeasurement(t){return v(this,void 0,void 0,function*(){yield this.messageBus.sendAsync("OBR_SCENE_GRID_SET_MEASUREMENT",{measurement:t})})}getLineWidth(){return v(this,void 0,void 0,function*(){let{lineWidth:t}=yield this.messageBus.sendAsync("OBR_SCENE_GRID_GET_LINE_WIDTH",{});return t})}setLineWidth(t){return v(this,void 0,void 0,function*(){yield this.messageBus.sendAsync("OBR_SCENE_GRID_SET_LINE_WIDTH",{lineWidth:t})})}snapPosition(t,e,s,i){return v(this,void 0,void 0,function*(){let{position:r}=yield this.messageBus.sendAsync("OBR_SCENE_GRID_SNAP_POSITION",{position:t,snappingSensitivity:e,useCorners:s,useCenter:i});return r})}getDistance(t,e){return v(this,void 0,void 0,function*(){let{distance:s}=yield this.messageBus.sendAsync("OBR_SCENE_GRID_GET_DISTANCE",{from:t,to:e});return s})}onChange(t){let e=s=>{t(s.grid)};return this.messageBus.send("OBR_SCENE_GRID_SUBSCRIBE",{}),this.messageBus.on("OBR_SCENE_GRID_EVENT_CHANGE",e),()=>{this.messageBus.send("OBR_SCENE_GRID_UNSUBSCRIBE",{}),this.messageBus.off("OBR_SCENE_GRID_EVENT_CHANGE",e)}}},vs=Ts,dt=function(t,e,s,i){function r(n){return n instanceof s?n:new s(function(o){o(n)})}return new(s||(s=Promise))(function(n,o){function h(l){try{a(i.next(l))}catch(u){o(u)}}function c(l){try{a(i.throw(l))}catch(u){o(u)}}function a(l){l.done?n(l.value):r(l.value).then(h,c)}a((i=i.apply(t,e||[])).next())})},As=class{constructor(t){this.messageBus=t}undo(){return dt(this,void 0,void 0,function*(){yield this.messageBus.sendAsync("OBR_SCENE_HISTORY_UNDO",{})})}redo(){return dt(this,void 0,void 0,function*(){yield this.messageBus.sendAsync("OBR_SCENE_HISTORY_REDO",{})})}canUndo(){return dt(this,void 0,void 0,function*(){let{canUndo:t}=yield this.messageBus.sendAsync("OBR_SCENE_HISTORY_CAN_UNDO",{});return t})}canRedo(){return dt(this,void 0,void 0,function*(){let{canRedo:t}=yield this.messageBus.sendAsync("OBR_SCENE_HISTORY_CAN_REDO",{});return t})}},Rs=As,Yt=Symbol.for("immer-nothing"),st=Symbol.for("immer-draftable"),N=Symbol.for("immer-state");function B(t,...e){throw new Error(`[Immer] minified error nr: ${t}. Full error at: https://bit.ly/3cXEKWf`)}var Z=Object.getPrototypeOf;function W(t){return!!t&&!!t[N]}function D(t){return t?Ae(t)||Array.isArray(t)||!!t[st]||!!t.constructor?.[st]||q(t)||at(t):!1}var Bs=Object.prototype.constructor.toString(),he=new WeakMap;function Ae(t){if(!t||typeof t!="object")return!1;let e=Object.getPrototypeOf(t);if(e===null||e===Object.prototype)return!0;let s=Object.hasOwnProperty.call(e,"constructor")&&e.constructor;if(s===Object)return!0;if(typeof s!="function")return!1;let i=he.get(s);return i===void 0&&(i=Function.toString.call(s),he.set(s,i)),i===Bs}function nt(t,e,s=!0){V(t)===0?(s?Reflect.ownKeys(t):Object.keys(t)).forEach(i=>{e(i,t[i],t)}):t.forEach((i,r)=>e(r,i,t))}function V(t){let e=t[N];return e?e.type_:Array.isArray(t)?1:q(t)?2:at(t)?3:0}function rt(t,e){return V(t)===2?t.has(e):Object.prototype.hasOwnProperty.call(t,e)}function bt(t,e){return V(t)===2?t.get(e):t[e]}function Re(t,e,s){let i=V(t);i===2?t.set(e,s):i===3?t.add(s):t[e]=s}function Ss(t,e){return t===e?t!==0||1/t===1/e:t!==t&&e!==e}function q(t){return t instanceof Map}function at(t){return t instanceof Set}function U(t){return t.copy_||t.base_}function Dt(t,e){if(q(t))return new Map(t);if(at(t))return new Set(t);if(Array.isArray(t))return Array.prototype.slice.call(t);let s=Ae(t);if(e===!0||e==="class_only"&&!s){let i=Object.getOwnPropertyDescriptors(t);delete i[N];let r=Reflect.ownKeys(i);for(let n=0;n<r.length;n++){let o=r[n],h=i[o];h.writable===!1&&(h.writable=!0,h.configurable=!0),(h.get||h.set)&&(i[o]={configurable:!0,writable:!0,enumerable:h.enumerable,value:t[o]})}return Object.create(Z(t),i)}else{let i=Z(t);if(i!==null&&s)return{...t};let r=Object.create(i);return Object.assign(r,t)}}function zt(t,e=!1){return pt(t)||W(t)||!D(t)||(V(t)>1&&Object.defineProperties(t,{set:_t,add:_t,clear:_t,delete:_t}),Object.freeze(t),e&&Object.values(t).forEach(s=>zt(s,!0))),t}function Cs(){B(2)}var _t={value:Cs};function pt(t){return t===null||typeof t!="object"?!0:Object.isFrozen(t)}var kt={};function H(t){let e=kt[t];return e||B(0,t),e}function xs(t,e){kt[t]||(kt[t]=e)}var ot;function Be(){return ot}function Is(t,e){return{drafts_:[],parent_:t,immer_:e,canAutoFreeze_:!0,unfinalizedDrafts_:0}}function ce(t,e){e&&(H("Patches"),t.patches_=[],t.inversePatches_=[],t.patchListener_=e)}function Gt(t){Ut(t),t.drafts_.forEach(Ns),t.drafts_=null}function Ut(t){t===ot&&(ot=t.parent_)}function de(t){return ot=Is(ot,t)}function Ns(t){let e=t[N];e.type_===0||e.type_===1?e.revoke_():e.revoked_=!0}function _e(t,e){e.unfinalizedDrafts_=e.drafts_.length;let s=e.drafts_[0];return t!==void 0&&t!==s?(s[N].modified_&&(Gt(e),B(4)),D(t)&&(t=Et(e,t),e.parent_||mt(e,t)),e.patches_&&H("Patches").generateReplacementPatches_(s[N].base_,t,e.patches_,e.inversePatches_)):t=Et(e,s,[]),Gt(e),e.patches_&&e.patchListener_(e.patches_,e.inversePatches_),t!==Yt?t:void 0}function Et(t,e,s){if(pt(e))return e;let i=t.immer_.shouldUseStrictIteration(),r=e[N];if(!r)return nt(e,(n,o)=>fe(t,r,e,n,o,s),i),e;if(r.scope_!==t)return e;if(!r.modified_)return mt(t,r.base_,!0),r.base_;if(!r.finalized_){r.finalized_=!0,r.scope_.unfinalizedDrafts_--;let n=r.copy_,o=n,h=!1;r.type_===3&&(o=new Set(n),n.clear(),h=!0),nt(o,(c,a)=>fe(t,r,n,c,a,s,h),i),mt(t,n,!1),s&&t.patches_&&H("Patches").generatePatches_(r,s,t.patches_,t.inversePatches_)}return r.copy_}function fe(t,e,s,i,r,n,o){if(r==null||typeof r!="object"&&!o)return;let h=pt(r);if(!(h&&!o)){if(W(r)){let c=n&&e&&e.type_!==3&&!rt(e.assigned_,i)?n.concat(i):void 0,a=Et(t,r,c);if(Re(s,i,a),W(a))t.canAutoFreeze_=!1;else return}else o&&s.add(r);if(D(r)&&!h){if(!t.immer_.autoFreeze_&&t.unfinalizedDrafts_<1||e&&e.base_&&e.base_[i]===r&&h)return;Et(t,r),(!e||!e.scope_.parent_)&&typeof i!="symbol"&&(q(s)?s.has(i):Object.prototype.propertyIsEnumerable.call(s,i))&&mt(t,r)}}}function mt(t,e,s=!1){!t.parent_&&t.immer_.autoFreeze_&&t.canAutoFreeze_&&zt(e,s)}function bs(t,e){let s=Array.isArray(t),i={type_:s?1:0,scope_:e?e.scope_:Be(),modified_:!1,finalized_:!1,assigned_:{},parent_:e,base_:t,draft_:null,copy_:null,revoke_:null,isManual_:!1},r=i,n=Kt;s&&(r=[i],n=lt);let{revoke:o,proxy:h}=Proxy.revocable(r,n);return i.draft_=h,i.revoke_=o,h}var Kt={get(t,e){if(e===N)return t;let s=U(t);if(!rt(s,e))return Ms(t,s,e);let i=s[e];return t.finalized_||!D(i)?i:i===Mt(t.base_,e)?(Lt(t),t.copy_[e]=Vt(i,t)):i},has(t,e){return e in U(t)},ownKeys(t){return Reflect.ownKeys(U(t))},set(t,e,s){let i=Se(U(t),e);if(i?.set)return i.set.call(t.draft_,s),!0;if(!t.modified_){let r=Mt(U(t),e),n=r?.[N];if(n&&n.base_===s)return t.copy_[e]=s,t.assigned_[e]=!1,!0;if(Ss(s,r)&&(s!==void 0||rt(t.base_,e)))return!0;Lt(t),Wt(t)}return t.copy_[e]===s&&(s!==void 0||e in t.copy_)||Number.isNaN(s)&&Number.isNaN(t.copy_[e])||(t.copy_[e]=s,t.assigned_[e]=!0),!0},deleteProperty(t,e){return Mt(t.base_,e)!==void 0||e in t.base_?(t.assigned_[e]=!1,Lt(t),Wt(t)):delete t.assigned_[e],t.copy_&&delete t.copy_[e],!0},getOwnPropertyDescriptor(t,e){let s=U(t),i=Reflect.getOwnPropertyDescriptor(s,e);return i&&{writable:!0,configurable:t.type_!==1||e!=="length",enumerable:i.enumerable,value:s[e]}},defineProperty(){B(11)},getPrototypeOf(t){return Z(t.base_)},setPrototypeOf(){B(12)}},lt={};nt(Kt,(t,e)=>{lt[t]=function(){return arguments[0]=arguments[0][0],e.apply(this,arguments)}});lt.deleteProperty=function(t,e){return lt.set.call(this,t,e,void 0)};lt.set=function(t,e,s){return Kt.set.call(this,t[0],e,s,t[0])};function Mt(t,e){let s=t[N];return(s?U(s):t)[e]}function Ms(t,e,s){let i=Se(e,s);return i?"value"in i?i.value:i.get?.call(t.draft_):void 0}function Se(t,e){if(!(e in t))return;let s=Z(t);for(;s;){let i=Object.getOwnPropertyDescriptor(s,e);if(i)return i;s=Z(s)}}function Wt(t){t.modified_||(t.modified_=!0,t.parent_&&Wt(t.parent_))}function Lt(t){t.copy_||(t.copy_=Dt(t.base_,t.scope_.immer_.useStrictShallowCopy_))}var Ls=class{constructor(t){this.autoFreeze_=!0,this.useStrictShallowCopy_=!1,this.useStrictIteration_=!0,this.produce=(e,s,i)=>{if(typeof e=="function"&&typeof s!="function"){let n=s;s=e;let o=this;return function(h=n,...c){return o.produce(h,a=>s.call(this,a,...c))}}typeof s!="function"&&B(6),i!==void 0&&typeof i!="function"&&B(7);let r;if(D(e)){let n=de(this),o=Vt(e,void 0),h=!0;try{r=s(o),h=!1}finally{h?Gt(n):Ut(n)}return ce(n,i),_e(r,n)}else if(!e||typeof e!="object"){if(r=s(e),r===void 0&&(r=e),r===Yt&&(r=void 0),this.autoFreeze_&&zt(r,!0),i){let n=[],o=[];H("Patches").generateReplacementPatches_(e,r,n,o),i(n,o)}return r}else B(1,e)},this.produceWithPatches=(e,s)=>{if(typeof e=="function")return(n,...o)=>this.produceWithPatches(n,h=>e(h,...o));let i,r;return[this.produce(e,s,(n,o)=>{i=n,r=o}),i,r]},typeof t?.autoFreeze=="boolean"&&this.setAutoFreeze(t.autoFreeze),typeof t?.useStrictShallowCopy=="boolean"&&this.setUseStrictShallowCopy(t.useStrictShallowCopy),typeof t?.useStrictIteration=="boolean"&&this.setUseStrictIteration(t.useStrictIteration)}createDraft(t){D(t)||B(8),W(t)&&(t=ws(t));let e=de(this),s=Vt(t,void 0);return s[N].isManual_=!0,Ut(e),s}finishDraft(t,e){let s=t&&t[N];(!s||!s.isManual_)&&B(9);let{scope_:i}=s;return ce(i,e),_e(void 0,i)}setAutoFreeze(t){this.autoFreeze_=t}setUseStrictShallowCopy(t){this.useStrictShallowCopy_=t}setUseStrictIteration(t){this.useStrictIteration_=t}shouldUseStrictIteration(){return this.useStrictIteration_}applyPatches(t,e){let s;for(s=e.length-1;s>=0;s--){let r=e[s];if(r.path.length===0&&r.op==="replace"){t=r.value;break}}s>-1&&(e=e.slice(s+1));let i=H("Patches").applyPatches_;return W(t)?i(t,e):this.produce(t,r=>i(r,e))}};function Vt(t,e){let s=q(t)?H("MapSet").proxyMap_(t,e):at(t)?H("MapSet").proxySet_(t,e):bs(t,e);return(e?e.scope_:Be()).drafts_.push(s),s}function ws(t){return W(t)||B(10,t),Ce(t)}function Ce(t){if(!D(t)||pt(t))return t;let e=t[N],s,i=!0;if(e){if(!e.modified_)return e.base_;e.finalized_=!0,s=Dt(t,e.scope_.immer_.useStrictShallowCopy_),i=e.scope_.immer_.shouldUseStrictIteration()}else s=Dt(t,!0);return nt(s,(r,n)=>{Re(s,r,Ce(n))},i),e&&(e.finalized_=!1),s}function Qt(){let t="replace",e="add",s="remove";function i(u,f,E,p){switch(u.type_){case 0:case 2:return n(u,f,E,p);case 1:return r(u,f,E,p);case 3:return o(u,f,E,p)}}function r(u,f,E,p){let{base_:O,assigned_:m}=u,g=u.copy_;g.length<O.length&&([O,g]=[g,O],[E,p]=[p,E]);for(let d=0;d<O.length;d++)if(m[d]&&g[d]!==O[d]){let y=f.concat([d]);E.push({op:t,path:y,value:l(g[d])}),p.push({op:t,path:y,value:l(O[d])})}for(let d=O.length;d<g.length;d++){let y=f.concat([d]);E.push({op:e,path:y,value:l(g[d])})}for(let d=g.length-1;O.length<=d;--d){let y=f.concat([d]);p.push({op:s,path:y})}}function n(u,f,E,p){let{base_:O,copy_:m}=u;nt(u.assigned_,(g,d)=>{let y=bt(O,g),I=bt(m,g),_=d?rt(O,g)?t:e:s;if(y===I&&_===t)return;let R=f.concat(g);E.push(_===s?{op:_,path:R}:{op:_,path:R,value:I}),p.push(_===e?{op:s,path:R}:_===s?{op:e,path:R,value:l(y)}:{op:t,path:R,value:l(y)})})}function o(u,f,E,p){let{base_:O,copy_:m}=u,g=0;O.forEach(d=>{if(!m.has(d)){let y=f.concat([g]);E.push({op:s,path:y,value:d}),p.unshift({op:e,path:y,value:d})}g++}),g=0,m.forEach(d=>{if(!O.has(d)){let y=f.concat([g]);E.push({op:e,path:y,value:d}),p.unshift({op:s,path:y,value:d})}g++})}function h(u,f,E,p){E.push({op:t,path:[],value:f===Yt?void 0:f}),p.push({op:t,path:[],value:u})}function c(u,f){return f.forEach(E=>{let{path:p,op:O}=E,m=u;for(let I=0;I<p.length-1;I++){let _=V(m),R=p[I];typeof R!="string"&&typeof R!="number"&&(R=""+R),(_===0||_===1)&&(R==="__proto__"||R==="constructor")&&B(19),typeof m=="function"&&R==="prototype"&&B(19),m=bt(m,R),typeof m!="object"&&B(18,p.join("/"))}let g=V(m),d=a(E.value),y=p[p.length-1];switch(O){case t:switch(g){case 2:return m.set(y,d);case 3:B(16);default:return m[y]=d}case e:switch(g){case 1:return y==="-"?m.push(d):m.splice(y,0,d);case 2:return m.set(y,d);case 3:return m.add(d);default:return m[y]=d}case s:switch(g){case 1:return m.splice(y,1);case 2:return m.delete(y);case 3:return m.delete(E.value);default:return delete m[y]}default:B(17,O)}}),u}function a(u){if(!D(u))return u;if(Array.isArray(u))return u.map(a);if(q(u))return new Map(Array.from(u.entries()).map(([E,p])=>[E,a(p)]));if(at(u))return new Set(Array.from(u).map(a));let f=Object.create(Z(u));for(let E in u)f[E]=a(u[E]);return rt(u,st)&&(f[st]=u[st]),f}function l(u){return W(u)?a(u):u}xs("Patches",{applyPatches_:c,generatePatches_:i,generateReplacementPatches_:h})}var Ht=new Ls,vn=Ht.produce,$t=Ht.produceWithPatches.bind(Ht),K=function(t,e,s,i){function r(n){return n instanceof s?n:new s(function(o){o(n)})}return new(s||(s=Promise))(function(n,o){function h(l){try{a(i.next(l))}catch(u){o(u)}}function c(l){try{a(i.throw(l))}catch(u){o(u)}}function a(l){l.done?n(l.value):r(l.value).then(h,c)}a((i=i.apply(t,e||[])).next())})};Qt();var Ps=class{constructor(t){this.messageBus=t}getItems(t){return K(this,void 0,void 0,function*(){if(Array.isArray(t)){let{items:e}=yield this.messageBus.sendAsync("OBR_SCENE_ITEMS_GET_ITEMS",{ids:t});return e}else if(t){let{items:e}=yield this.messageBus.sendAsync("OBR_SCENE_ITEMS_GET_ALL_ITEMS",{});return e.filter(t)}else{let{items:e}=yield this.messageBus.sendAsync("OBR_SCENE_ITEMS_GET_ALL_ITEMS",{});return e}})}isItemArray(t){return Array.isArray(t)&&t.every(e=>typeof e!="string")}updateItems(t,e){return K(this,void 0,void 0,function*(){let s;this.isItemArray(t)?s=t:s=yield this.getItems(t);let[i,r]=$t(s,e),n=i.map(h=>({id:h.id,type:h.type}));for(let h of r){let[c,a]=h.path;typeof c=="number"&&typeof a=="string"&&(n[c][a]=i[c][a])}let o=n.filter(h=>Object.keys(h).length>2);o.length!==0&&(yield this.messageBus.sendAsync("OBR_SCENE_ITEMS_UPDATE_ITEMS",{updates:o}))})}addItems(t){return K(this,void 0,void 0,function*(){yield this.messageBus.sendAsync("OBR_SCENE_ITEMS_ADD_ITEMS",{items:t})})}deleteItems(t){return K(this,void 0,void 0,function*(){yield this.messageBus.sendAsync("OBR_SCENE_ITEMS_DELETE_ITEMS",{ids:t})})}getItemAttachments(t){return K(this,void 0,void 0,function*(){let{items:e}=yield this.messageBus.sendAsync("OBR_SCENE_ITEMS_GET_ITEM_ATTACHMENTS",{ids:t});return e})}getItemBounds(t){return K(this,void 0,void 0,function*(){let{bounds:e}=yield this.messageBus.sendAsync("OBR_SCENE_ITEMS_GET_ITEM_BOUNDS",{ids:t});return e})}onChange(t){let e=s=>{t(s.items)};return this.messageBus.send("OBR_SCENE_ITEMS_SUBSCRIBE",{}),this.messageBus.on("OBR_SCENE_ITEMS_EVENT_CHANGE",e),()=>{this.messageBus.send("OBR_SCENE_ITEMS_UNSUBSCRIBE",{}),this.messageBus.off("OBR_SCENE_ITEMS_EVENT_CHANGE",e)}}},Ds=Ps,Q=function(t,e,s,i){function r(n){return n instanceof s?n:new s(function(o){o(n)})}return new(s||(s=Promise))(function(n,o){function h(l){try{a(i.next(l))}catch(u){o(u)}}function c(l){try{a(i.throw(l))}catch(u){o(u)}}function a(l){l.done?n(l.value):r(l.value).then(h,c)}a((i=i.apply(t,e||[])).next())})};Qt();var ks=class{constructor(t){this.messageBus=t}getItems(t){return Q(this,void 0,void 0,function*(){if(Array.isArray(t)){let{items:e}=yield this.messageBus.sendAsync("OBR_SCENE_LOCAL_GET_ITEMS",{ids:t});return e}else if(t){let{items:e}=yield this.messageBus.sendAsync("OBR_SCENE_LOCAL_GET_ALL_ITEMS",{});return e.filter(t)}else{let{items:e}=yield this.messageBus.sendAsync("OBR_SCENE_LOCAL_GET_ALL_ITEMS",{});return e}})}isItemArray(t){return Array.isArray(t)&&t.every(e=>typeof e!="string")}updateItems(t,e,s){return Q(this,void 0,void 0,function*(){let i;this.isItemArray(t)?i=t:i=yield this.getItems(t);let[r,n]=$t(i,e),o=r.map(c=>({id:c.id,type:c.type}));for(let c of n){let[a,l]=c.path;typeof a=="number"&&typeof l=="string"&&(o[a][l]=r[a][l])}let h=o.filter(c=>Object.keys(c).length>2);h.length!==0&&(yield this.messageBus.sendAsync("OBR_SCENE_LOCAL_UPDATE_ITEMS",{updates:h,fastUpdate:s}))})}addItems(t){return Q(this,void 0,void 0,function*(){yield this.messageBus.sendAsync("OBR_SCENE_LOCAL_ADD_ITEMS",{items:t})})}deleteItems(t){return Q(this,void 0,void 0,function*(){yield this.messageBus.sendAsync("OBR_SCENE_LOCAL_DELETE_ITEMS",{ids:t})})}getItemAttachments(t){return Q(this,void 0,void 0,function*(){let{items:e}=yield this.messageBus.sendAsync("OBR_SCENE_LOCAL_GET_ITEM_ATTACHMENTS",{ids:t});return e})}getItemBounds(t){return Q(this,void 0,void 0,function*(){let{bounds:e}=yield this.messageBus.sendAsync("OBR_SCENE_LOCAL_GET_ITEM_BOUNDS",{ids:t});return e})}onChange(t){let e=s=>{t(s.items)};return this.messageBus.send("OBR_SCENE_LOCAL_SUBSCRIBE",{}),this.messageBus.on("OBR_SCENE_LOCAL_EVENT_CHANGE",e),()=>{this.messageBus.send("OBR_SCENE_LOCAL_UNSUBSCRIBE",{}),this.messageBus.off("OBR_SCENE_LOCAL_EVENT_CHANGE",e)}}},Gs=ks,wt=function(t,e,s,i){function r(n){return n instanceof s?n:new s(function(o){o(n)})}return new(s||(s=Promise))(function(n,o){function h(l){try{a(i.next(l))}catch(u){o(u)}}function c(l){try{a(i.throw(l))}catch(u){o(u)}}function a(l){l.done?n(l.value):r(l.value).then(h,c)}a((i=i.apply(t,e||[])).next())})},Us=class{constructor(t){this.messageBus=t,this.grid=new vs(t),this.fog=new Os(t),this.history=new Rs(t),this.items=new Ds(t),this.local=new Gs(t)}isReady(){return wt(this,void 0,void 0,function*(){let{ready:t}=yield this.messageBus.sendAsync("OBR_SCENE_IS_READY",{});return t})}onReadyChange(t){let e=s=>{t(s.ready)};return this.messageBus.send("OBR_SCENE_READY_SUBSCRIBE",{}),this.messageBus.on("OBR_SCENE_EVENT_READY_CHANGE",e),()=>{this.messageBus.send("OBR_SCENE_READY_UNSUBSCRIBE",{}),this.messageBus.off("OBR_SCENE_EVENT_READY_CHANGE",e)}}getMetadata(){return wt(this,void 0,void 0,function*(){let{metadata:t}=yield this.messageBus.sendAsync("OBR_SCENE_GET_METADATA",{});return t})}setMetadata(t){return wt(this,void 0,void 0,function*(){yield this.messageBus.sendAsync("OBR_SCENE_SET_METADATA",{update:t})})}onMetadataChange(t){let e=s=>{t(s.metadata)};return this.messageBus.send("OBR_SCENE_METADATA_SUBSCRIBE",{}),this.messageBus.on("OBR_SCENE_METADATA_EVENT_CHANGE",e),()=>{this.messageBus.send("OBR_SCENE_METADATA_UNSUBSCRIBE",{}),this.messageBus.off("OBR_SCENE_METADATA_EVENT_CHANGE",e)}}},Ws=Us;function xe(t){return t.startsWith("http")?t:`${window.location.origin}${t}`}function it(t){return t.map(e=>Object.assign(Object.assign({},e),{icon:xe(e.icon)}))}function Xt(t){return Object.assign(Object.assign({},t),{url:xe(t.url)})}var ye=function(t,e,s,i){function r(n){return n instanceof s?n:new s(function(o){o(n)})}return new(s||(s=Promise))(function(n,o){function h(l){try{a(i.next(l))}catch(u){o(u)}}function c(l){try{a(i.throw(l))}catch(u){o(u)}}function a(l){l.done?n(l.value):r(l.value).then(h,c)}a((i=i.apply(t,e||[])).next())})},Vs=class{constructor(t){this.contextMenus={},this.handleClick=e=>{var s;let i=this.contextMenus[e.id];i&&((s=i.onClick)===null||s===void 0||s.call(i,e.context,e.elementId))},this.messageBus=t,t.on("OBR_CONTEXT_MENU_EVENT_CLICK",this.handleClick)}create(t){return ye(this,void 0,void 0,function*(){this.messageBus.sendAsync("OBR_CONTEXT_MENU_CREATE",{id:t.id,shortcut:t.shortcut,icons:it(t.icons),embed:t.embed&&Xt(t.embed)}),this.contextMenus[t.id]=t})}remove(t){return ye(this,void 0,void 0,function*(){yield this.messageBus.sendAsync("OBR_CONTEXT_MENU_REMOVE",{id:t}),delete this.contextMenus[t]})}},Hs=Vs,M=function(t,e,s,i){function r(n){return n instanceof s?n:new s(function(o){o(n)})}return new(s||(s=Promise))(function(n,o){function h(l){try{a(i.next(l))}catch(u){o(u)}}function c(l){try{a(i.throw(l))}catch(u){o(u)}}function a(l){l.done?n(l.value):r(l.value).then(h,c)}a((i=i.apply(t,e||[])).next())})},js=class{constructor(t){this.tools={},this.toolActions={},this.toolModes={},this.handleToolClick=e=>{let s=this.tools[e.id];if(s)if(s.onClick){let i=s.onClick(e.context,e.elementId);Promise.resolve(i).then(r=>{r&&this.messageBus.send("OBR_TOOL_ACTIVATE",{id:e.id})})}else this.messageBus.send("OBR_TOOL_ACTIVATE",{id:e.id})},this.handleToolActionClick=e=>{var s;let i=this.toolActions[e.id];i&&((s=i.onClick)===null||s===void 0||s.call(i,e.context,e.elementId))},this.handleToolModeClick=e=>{let s=this.toolModes[e.id];if(s)if(s.onClick){let i=s.onClick(e.context,e.elementId);Promise.resolve(i).then(r=>{r&&this.messageBus.send("OBR_TOOL_MODE_ACTIVATE",{toolId:e.context.activeTool,modeId:e.id})})}else this.messageBus.send("OBR_TOOL_MODE_ACTIVATE",{toolId:e.context.activeTool,modeId:e.id})},this.handleToolModeToolClick=e=>{let s=this.toolModes[e.id];if(s)if(s.onToolClick){let i=s.onToolClick(e.context,e.event);Promise.resolve(i).then(r=>{r&&e.event.target&&!e.event.target.locked&&this.messageBus.sendAsync("OBR_PLAYER_SELECT",{items:[e.event.target.id]})})}else e.event.target&&!e.event.target.locked&&this.messageBus.sendAsync("OBR_PLAYER_SELECT",{items:[e.event.target.id]})},this.handleToolModeToolDoubleClick=e=>{let s=this.toolModes[e.id];if(s)if(s.onToolDoubleClick){let i=s.onToolDoubleClick(e.context,e.event);Promise.resolve(i).then(r=>{r&&e.event.target&&this.messageBus.sendAsync("OBR_PLAYER_SELECT",{items:[e.event.target.id]})})}else e.event.target&&this.messageBus.sendAsync("OBR_PLAYER_SELECT",{items:[e.event.target.id]})},this.handleToolModeToolDown=e=>{var s;let i=this.toolModes[e.id];i&&((s=i.onToolDown)===null||s===void 0||s.call(i,e.context,e.event))},this.handleToolModeToolMove=e=>{var s;let i=this.toolModes[e.id];i&&((s=i.onToolMove)===null||s===void 0||s.call(i,e.context,e.event))},this.handleToolModeToolUp=e=>{var s;let i=this.toolModes[e.id];i&&((s=i.onToolUp)===null||s===void 0||s.call(i,e.context,e.event))},this.handleToolModeToolDragStart=e=>{var s;let i=this.toolModes[e.id];i&&((s=i.onToolDragStart)===null||s===void 0||s.call(i,e.context,e.event))},this.handleToolModeToolDragMove=e=>{var s;let i=this.toolModes[e.id];i&&((s=i.onToolDragMove)===null||s===void 0||s.call(i,e.context,e.event))},this.handleToolModeToolDragEnd=e=>{var s;let i=this.toolModes[e.id];i&&((s=i.onToolDragEnd)===null||s===void 0||s.call(i,e.context,e.event))},this.handleToolModeToolDragCancel=e=>{var s;let i=this.toolModes[e.id];i&&((s=i.onToolDragCancel)===null||s===void 0||s.call(i,e.context,e.event))},this.handleToolModeKeyDown=e=>{var s;let i=this.toolModes[e.id];i&&((s=i.onKeyDown)===null||s===void 0||s.call(i,e.context,e.event))},this.handleToolModeKeyUp=e=>{var s;let i=this.toolModes[e.id];i&&((s=i.onKeyUp)===null||s===void 0||s.call(i,e.context,e.event))},this.handleToolModeActivate=e=>{var s;let i=this.toolModes[e.id];i&&((s=i.onActivate)===null||s===void 0||s.call(i,e.context))},this.handleToolModeDeactivate=e=>{var s;let i=this.toolModes[e.id];i&&((s=i.onDeactivate)===null||s===void 0||s.call(i,e.context))},this.messageBus=t,t.on("OBR_TOOL_EVENT_CLICK",this.handleToolClick),t.on("OBR_TOOL_ACTION_EVENT_CLICK",this.handleToolActionClick),t.on("OBR_TOOL_MODE_EVENT_CLICK",this.handleToolModeClick),t.on("OBR_TOOL_MODE_EVENT_TOOL_CLICK",this.handleToolModeToolClick),t.on("OBR_TOOL_MODE_EVENT_TOOL_DOUBLE_CLICK",this.handleToolModeToolDoubleClick),t.on("OBR_TOOL_MODE_EVENT_TOOL_DOWN",this.handleToolModeToolDown),t.on("OBR_TOOL_MODE_EVENT_TOOL_MOVE",this.handleToolModeToolMove),t.on("OBR_TOOL_MODE_EVENT_TOOL_UP",this.handleToolModeToolUp),t.on("OBR_TOOL_MODE_EVENT_TOOL_DRAG_START",this.handleToolModeToolDragStart),t.on("OBR_TOOL_MODE_EVENT_TOOL_DRAG_MOVE",this.handleToolModeToolDragMove),t.on("OBR_TOOL_MODE_EVENT_TOOL_DRAG_END",this.handleToolModeToolDragEnd),t.on("OBR_TOOL_MODE_EVENT_TOOL_DRAG_CANCEL",this.handleToolModeToolDragCancel),t.on("OBR_TOOL_MODE_EVENT_KEY_DOWN",this.handleToolModeKeyDown),t.on("OBR_TOOL_MODE_EVENT_KEY_UP",this.handleToolModeKeyUp),t.on("OBR_TOOL_MODE_EVENT_ACTIVATE",this.handleToolModeActivate),t.on("OBR_TOOL_MODE_EVENT_DEACTIVATE",this.handleToolModeDeactivate)}create(t){return M(this,void 0,void 0,function*(){yield this.messageBus.sendAsync("OBR_TOOL_CREATE",{id:t.id,shortcut:t.shortcut,defaultMode:t.defaultMode,defaultMetadata:t.defaultMetadata,icons:it(t.icons),disabled:t.disabled}),this.tools[t.id]=t})}remove(t){return M(this,void 0,void 0,function*(){yield this.messageBus.sendAsync("OBR_TOOL_REMOVE",{id:t}),delete this.tools[t]})}activateTool(t){return M(this,void 0,void 0,function*(){yield this.messageBus.sendAsync("OBR_TOOL_ACTIVATE",{id:t})})}getActiveTool(){return M(this,void 0,void 0,function*(){let{id:t}=yield this.messageBus.sendAsync("OBR_TOOL_GET_ACTIVE",{});return t})}onToolChange(t){let e=s=>{t(s.id)};return this.messageBus.send("OBR_TOOL_ACTIVE_SUBSCRIBE",{}),this.messageBus.on("OBR_TOOL_ACTIVE_EVENT_CHANGE",e),()=>{this.messageBus.send("OBR_TOOL_ACTIVE_UNSUBSCRIBE",{}),this.messageBus.off("OBR_TOOL_ACTIVE_EVENT_CHANGE",e)}}getMetadata(t){return M(this,void 0,void 0,function*(){let{metadata:e}=yield this.messageBus.sendAsync("OBR_TOOL_GET_METADATA",{id:t});return e})}setMetadata(t,e){return M(this,void 0,void 0,function*(){yield this.messageBus.sendAsync("OBR_TOOL_SET_METADATA",{toolId:t,update:e})})}createAction(t){return M(this,void 0,void 0,function*(){yield this.messageBus.sendAsync("OBR_TOOL_ACTION_CREATE",{id:t.id,shortcut:t.shortcut,icons:it(t.icons),disabled:t.disabled}),this.toolActions[t.id]=t})}removeAction(t){return M(this,void 0,void 0,function*(){yield this.messageBus.sendAsync("OBR_TOOL_ACTION_REMOVE",{id:t}),delete this.tools[t]})}createMode(t){return M(this,void 0,void 0,function*(){yield this.messageBus.sendAsync("OBR_TOOL_MODE_CREATE",{id:t.id,shortcut:t.shortcut,icons:it(t.icons),preventDrag:t.preventDrag,disabled:t.disabled,cursors:t.cursors}),this.toolModes[t.id]=t})}removeMode(t){return M(this,void 0,void 0,function*(){yield this.messageBus.sendAsync("OBR_TOOL_MODE_REMOVE",{id:t}),delete this.tools[t]})}activateMode(t,e){return M(this,void 0,void 0,function*(){yield this.messageBus.sendAsync("OBR_TOOL_MODE_ACTIVATE",{toolId:t,modeId:e})})}getActiveToolMode(){return M(this,void 0,void 0,function*(){let{id:t}=yield this.messageBus.sendAsync("OBR_TOOL_MODE_GET_ACTIVE",{});return t})}onToolModeChange(t){let e=s=>{t(s.id)};return this.messageBus.send("OBR_TOOL_MODE_ACTIVE_SUBSCRIBE",{}),this.messageBus.on("OBR_TOOL_MODE_ACTIVE_EVENT_CHANGE",e),()=>{this.messageBus.send("OBR_TOOL_MODE_ACTIVE_UNSUBSCRIBE",{}),this.messageBus.off("OBR_TOOL_MODE_ACTIVE_EVENT_CHANGE",e)}}},Fs=js,$=function(t,e,s,i){function r(n){return n instanceof s?n:new s(function(o){o(n)})}return new(s||(s=Promise))(function(n,o){function h(l){try{a(i.next(l))}catch(u){o(u)}}function c(l){try{a(i.throw(l))}catch(u){o(u)}}function a(l){l.done?n(l.value):r(l.value).then(h,c)}a((i=i.apply(t,e||[])).next())})},Ys=class{constructor(t){this.messageBus=t}open(t){return $(this,void 0,void 0,function*(){yield this.messageBus.sendAsync("OBR_POPOVER_OPEN",Object.assign({},Xt(t)))})}close(t){return $(this,void 0,void 0,function*(){yield this.messageBus.sendAsync("OBR_POPOVER_CLOSE",{id:t})})}getWidth(t){return $(this,void 0,void 0,function*(){let{width:e}=yield this.messageBus.sendAsync("OBR_POPOVER_GET_WIDTH",{id:t});return e})}setWidth(t,e){return $(this,void 0,void 0,function*(){yield this.messageBus.sendAsync("OBR_POPOVER_SET_WIDTH",{id:t,width:e})})}getHeight(t){return $(this,void 0,void 0,function*(){let{height:e}=yield this.messageBus.sendAsync("OBR_POPOVER_GET_HEIGHT",{id:t});return e})}setHeight(t,e){return $(this,void 0,void 0,function*(){yield this.messageBus.sendAsync("OBR_POPOVER_SET_HEIGHT",{id:t,height:e})})}},zs=Ys,Ee=function(t,e,s,i){function r(n){return n instanceof s?n:new s(function(o){o(n)})}return new(s||(s=Promise))(function(n,o){function h(l){try{a(i.next(l))}catch(u){o(u)}}function c(l){try{a(i.throw(l))}catch(u){o(u)}}function a(l){l.done?n(l.value):r(l.value).then(h,c)}a((i=i.apply(t,e||[])).next())})},Ks=class{constructor(t){this.messageBus=t}open(t){return Ee(this,void 0,void 0,function*(){yield this.messageBus.sendAsync("OBR_MODAL_OPEN",Object.assign({},Xt(t)))})}close(t){return Ee(this,void 0,void 0,function*(){yield this.messageBus.sendAsync("OBR_MODAL_CLOSE",{id:t})})}},Qs=Ks,C=function(t,e,s,i){function r(n){return n instanceof s?n:new s(function(o){o(n)})}return new(s||(s=Promise))(function(n,o){function h(l){try{a(i.next(l))}catch(u){o(u)}}function c(l){try{a(i.throw(l))}catch(u){o(u)}}function a(l){l.done?n(l.value):r(l.value).then(h,c)}a((i=i.apply(t,e||[])).next())})},$s=class{constructor(t){this.messageBus=t}getWidth(){return C(this,void 0,void 0,function*(){let{width:t}=yield this.messageBus.sendAsync("OBR_ACTION_GET_WIDTH",{});return t})}setWidth(t){return C(this,void 0,void 0,function*(){yield this.messageBus.sendAsync("OBR_ACTION_SET_WIDTH",{width:t})})}getHeight(){return C(this,void 0,void 0,function*(){let{height:t}=yield this.messageBus.sendAsync("OBR_ACTION_GET_HEIGHT",{});return t})}setHeight(t){return C(this,void 0,void 0,function*(){yield this.messageBus.sendAsync("OBR_ACTION_SET_HEIGHT",{height:t})})}getBadgeText(){return C(this,void 0,void 0,function*(){let{badgeText:t}=yield this.messageBus.sendAsync("OBR_ACTION_GET_BADGE_TEXT",{});return t})}setBadgeText(t){return C(this,void 0,void 0,function*(){yield this.messageBus.sendAsync("OBR_ACTION_SET_BADGE_TEXT",{badgeText:t})})}getBadgeBackgroundColor(){return C(this,void 0,void 0,function*(){let{badgeBackgroundColor:t}=yield this.messageBus.sendAsync("OBR_ACTION_GET_BADGE_BACKGROUND_COLOR",{});return t})}setBadgeBackgroundColor(t){return C(this,void 0,void 0,function*(){yield this.messageBus.sendAsync("OBR_ACTION_SET_BADGE_BACKGROUND_COLOR",{badgeBackgroundColor:t})})}getIcon(){return C(this,void 0,void 0,function*(){let{icon:t}=yield this.messageBus.sendAsync("OBR_ACTION_GET_ICON",{});return t})}setIcon(t){return C(this,void 0,void 0,function*(){let e=it([{icon:t}]);yield this.messageBus.sendAsync("OBR_ACTION_SET_ICON",{icon:e[0].icon})})}getTitle(){return C(this,void 0,void 0,function*(){let{title:t}=yield this.messageBus.sendAsync("OBR_ACTION_GET_TITLE",{});return t})}setTitle(t){return C(this,void 0,void 0,function*(){yield this.messageBus.sendAsync("OBR_ACTION_SET_TITLE",{title:t})})}isOpen(){return C(this,void 0,void 0,function*(){let{isOpen:t}=yield this.messageBus.sendAsync("OBR_ACTION_GET_IS_OPEN",{});return t})}open(){return C(this,void 0,void 0,function*(){yield this.messageBus.sendAsync("OBR_ACTION_OPEN",{})})}close(){return C(this,void 0,void 0,function*(){yield this.messageBus.sendAsync("OBR_ACTION_CLOSE",{})})}onOpenChange(t){let e=s=>{t(s.isOpen)};return this.messageBus.send("OBR_ACTION_IS_OPEN_SUBSCRIBE",{}),this.messageBus.on("OBR_ACTION_IS_OPEN_EVENT_CHANGE",e),()=>{this.messageBus.send("OBR_IS_OPEN_ACTION_UNSUBSCRIBE",{}),this.messageBus.off("OBR_ACTION_IS_OPEN_EVENT_CHANGE",e)}}},Xs=$s,Zs=function(t,e,s,i){function r(n){return n instanceof s?n:new s(function(o){o(n)})}return new(s||(s=Promise))(function(n,o){function h(l){try{a(i.next(l))}catch(u){o(u)}}function c(l){try{a(i.throw(l))}catch(u){o(u)}}function a(l){l.done?n(l.value):r(l.value).then(h,c)}a((i=i.apply(t,e||[])).next())})};Qt();var qs=class{constructor(t){this.messageBus=t}startItemInteraction(t){return Zs(this,void 0,void 0,function*(){let{id:e}=yield this.messageBus.sendAsync("OBR_INTERACTION_START_ITEM_INTERACTION",{baseState:t}),s=t;return[i=>{let[r,n]=$t(s,i);return s=r,this.messageBus.send("OBR_INTERACTION_UPDATE_ITEM_INTERACTION",{id:e,patches:n}),r},()=>{this.messageBus.send("OBR_INTERACTION_STOP_ITEM_INTERACTION",{id:e})}]})}},Js=qs,ti=function(t,e,s,i){function r(n){return n instanceof s?n:new s(function(o){o(n)})}return new(s||(s=Promise))(function(n,o){function h(l){try{a(i.next(l))}catch(u){o(u)}}function c(l){try{a(i.throw(l))}catch(u){o(u)}}function a(l){l.done?n(l.value):r(l.value).then(h,c)}a((i=i.apply(t,e||[])).next())})},ei=class{constructor(t){this.messageBus=t}getPlayers(){return ti(this,void 0,void 0,function*(){let{players:t}=yield this.messageBus.sendAsync("OBR_PARTY_GET_PLAYERS",{});return t})}onChange(t){let e=s=>{t(s.players)};return this.messageBus.send("OBR_PARTY_SUBSCRIBE",{}),this.messageBus.on("OBR_PARTY_EVENT_CHANGE",e),()=>{this.messageBus.send("OBR_PARTY_UNSUBSCRIBE",{}),this.messageBus.off("OBR_PARTY_EVENT_CHANGE",e)}}},si=ei,Pt=function(t,e,s,i){function r(n){return n instanceof s?n:new s(function(o){o(n)})}return new(s||(s=Promise))(function(n,o){function h(l){try{a(i.next(l))}catch(u){o(u)}}function c(l){try{a(i.throw(l))}catch(u){o(u)}}function a(l){l.done?n(l.value):r(l.value).then(h,c)}a((i=i.apply(t,e||[])).next())})},ii=class{constructor(t){this.messageBus=t}get id(){return this.messageBus.roomId}getPermissions(){return Pt(this,void 0,void 0,function*(){let{permissions:t}=yield this.messageBus.sendAsync("OBR_ROOM_GET_PERMISSIONS",{});return t})}getMetadata(){return Pt(this,void 0,void 0,function*(){let{metadata:t}=yield this.messageBus.sendAsync("OBR_ROOM_GET_METADATA",{});return t})}setMetadata(t){return Pt(this,void 0,void 0,function*(){yield this.messageBus.sendAsync("OBR_ROOM_SET_METADATA",{update:t})})}onMetadataChange(t){let e=s=>{t(s.metadata)};return this.messageBus.send("OBR_ROOM_METADATA_SUBSCRIBE",{}),this.messageBus.on("OBR_ROOM_METADATA_EVENT_CHANGE",e),()=>{this.messageBus.send("OBR_METADATA_ROOM_UNSUBSCRIBE",{}),this.messageBus.off("OBR_ROOM_METADATA_EVENT_CHANGE",e)}}onPermissionsChange(t){let e=s=>{t(s.permissions)};return this.messageBus.send("OBR_ROOM_PERMISSIONS_SUBSCRIBE",{}),this.messageBus.on("OBR_ROOM_PERMISSIONS_EVENT_CHANGE",e),()=>{this.messageBus.send("OBR_PERMISSIONS_ROOM_UNSUBSCRIBE",{}),this.messageBus.off("OBR_ROOM_PERMISSIONS_EVENT_CHANGE",e)}}},ni=ii,ri=function(t,e,s,i){function r(n){return n instanceof s?n:new s(function(o){o(n)})}return new(s||(s=Promise))(function(n,o){function h(l){try{a(i.next(l))}catch(u){o(u)}}function c(l){try{a(i.throw(l))}catch(u){o(u)}}function a(l){l.done?n(l.value):r(l.value).then(h,c)}a((i=i.apply(t,e||[])).next())})},oi=class{constructor(t){this.messageBus=t}getTheme(){return ri(this,void 0,void 0,function*(){let{theme:t}=yield this.messageBus.sendAsync("OBR_THEME_GET_THEME",{});return t})}onChange(t){let e=s=>{t(s.theme)};return this.messageBus.send("OBR_THEME_SUBSCRIBE",{}),this.messageBus.on("OBR_THEME_EVENT_CHANGE",e),()=>{this.messageBus.send("OBR_THEME_UNSUBSCRIBE",{}),this.messageBus.off("OBR_THEME_EVENT_CHANGE",e)}}},li=oi,ft=function(t,e,s,i){function r(n){return n instanceof s?n:new s(function(o){o(n)})}return new(s||(s=Promise))(function(n,o){function h(l){try{a(i.next(l))}catch(u){o(u)}}function c(l){try{a(i.throw(l))}catch(u){o(u)}}function a(l){l.done?n(l.value):r(l.value).then(h,c)}a((i=i.apply(t,e||[])).next())})},ai=class{constructor(t){this.messageBus=t}uploadImages(t,e){return ft(this,void 0,void 0,function*(){yield this.messageBus.sendAsync("OBR_ASSETS_UPLOAD_IMAGES",{images:t,typeHint:e})})}uploadScenes(t,e){return ft(this,void 0,void 0,function*(){yield this.messageBus.sendAsync("OBR_ASSETS_UPLOAD_SCENES",{scenes:t,disableShowScenes:e})})}downloadImages(t,e,s){return ft(this,void 0,void 0,function*(){let{images:i}=yield this.messageBus.sendAsync("OBR_ASSETS_DOWNLOAD_IMAGES",{multiple:t,defaultSearch:e,typeHint:s},-1);return i})}downloadScenes(t,e){return ft(this,void 0,void 0,function*(){let{scenes:s}=yield this.messageBus.sendAsync("OBR_ASSETS_DOWNLOAD_SCENES",{multiple:t,defaultSearch:e},-1);return s})}},ui=ai,hi=function(t,e,s,i){function r(n){return n instanceof s?n:new s(function(o){o(n)})}return new(s||(s=Promise))(function(n,o){function h(l){try{a(i.next(l))}catch(u){o(u)}}function c(l){try{a(i.throw(l))}catch(u){o(u)}}function a(l){l.done?n(l.value):r(l.value).then(h,c)}a((i=i.apply(t,e||[])).next())})},ci=class{constructor(t){this.messageBus=t}sendMessage(t,e,s){return hi(this,void 0,void 0,function*(){yield this.messageBus.sendAsync("OBR_BROADCAST_SEND_MESSAGE",{channel:t,data:e,options:s})})}onMessage(t,e){return this.messageBus.send("OBR_BROADCAST_SUBSCRIBE",{channel:t}),this.messageBus.on(`OBR_BROADCAST_MESSAGE_${t}`,e),()=>{this.messageBus.send("OBR_BROADCAST_UNSUBSCRIBE",{channel:t}),this.messageBus.off(`OBR_BROADCAST_MESSAGE_${t}`,e)}}},di=ci,b=class{constructor(t){this._item={createdUserId:t.id,id:ve(),name:"Item",zIndex:Date.now(),lastModified:new Date().toISOString(),lastModifiedUserId:t.id,locked:!1,metadata:{},position:{x:0,y:0},rotation:0,scale:{x:1,y:1},type:"ITEM",visible:!0,layer:"POPOVER"}}createdUserId(t){return this._item.createdUserId=t,this.self()}id(t){return this._item.id=t,this.self()}name(t){return this._item.name=t,this.self()}description(t){return this._item.description=t,this.self()}lastModified(t){return this._item.lastModified=t,this.self()}zIndex(t){return this._item.zIndex=t,this.self()}lastModifiedUserId(t){return this._item.lastModifiedUserId=t,this.self()}locked(t){return this._item.locked=t,this.self()}metadata(t){return this._item.metadata=t,this.self()}position(t){return this._item.position=t,this.self()}rotation(t){return this._item.rotation=t,this.self()}scale(t){return this._item.scale=t,this.self()}visible(t){return this._item.visible=t,this.self()}attachedTo(t){return this._item.attachedTo=t,this.self()}layer(t){return this._item.layer=t,this.self()}disableHit(t){return this._item.disableHit=t,this.self()}disableAutoZIndex(t){return this._item.disableAutoZIndex=t,this.self()}disableAttachmentBehavior(t){return this._item.disableAttachmentBehavior=t,this.self()}self(){return this}},_i=class extends b{constructor(t){super(t),this._points=[],this._style={fillColor:"black",fillOpacity:1,strokeColor:"white",strokeOpacity:1,strokeWidth:5,strokeDash:[],tension:.5},this._item.name="Curve",this._item.layer="DRAWING"}points(t){return this._points=t,this.self()}style(t){return this._style=t,this.self()}fillColor(t){return this._style.fillColor=t,this.self()}fillOpacity(t){return this._style.fillOpacity=t,this.self()}strokeColor(t){return this._style.strokeColor=t,this.self()}strokeOpacity(t){return this._style.strokeOpacity=t,this.self()}strokeWidth(t){return this._style.strokeWidth=t,this.self()}strokeDash(t){return this._style.strokeDash=t,this.self()}tension(t){return this._style.tension=t,this.self()}closed(t){return this._style.closed=t,this.self()}build(){return Object.assign(Object.assign({},this._item),{type:"CURVE",points:this._points,style:this._style})}},fi=class extends b{constructor(t,e,s){super(t),this._image=e,this._grid=s,this._item.name="Image",this._text={richText:[{type:"paragraph",children:[{text:""}]}],plainText:"",style:{padding:8,fontFamily:"Roboto",fontSize:24,fontWeight:400,textAlign:"CENTER",textAlignVertical:"BOTTOM",fillColor:"white",fillOpacity:1,strokeColor:"white",strokeOpacity:1,strokeWidth:0,lineHeight:1.5},type:"PLAIN",width:"AUTO",height:"AUTO"},this._textItemType="LABEL"}text(t){return this._text=t,this.self()}textItemType(t){return this._textItemType=t,this.self()}textWidth(t){return this._text.width=t,this.self()}textHeight(t){return this._text.height=t,this.self()}richText(t){return this._text.richText=t,this.self()}plainText(t){return this._text.plainText=t,this.self()}textType(t){return this._text.type=t,this.self()}textPadding(t){return this._text.style.padding=t,this.self()}fontFamily(t){return this._text.style.fontFamily=t,this.self()}fontSize(t){return this._text.style.fontSize=t,this.self()}fontWeight(t){return this._text.style.fontWeight=t,this.self()}textAlign(t){return this._text.style.textAlign=t,this.self()}textAlignVertical(t){return this._text.style.textAlignVertical=t,this.self()}textFillColor(t){return this._text.style.fillColor=t,this.self()}textFillOpacity(t){return this._text.style.fillOpacity=t,this.self()}textStrokeColor(t){return this._text.style.strokeColor=t,this.self()}textStrokeOpacity(t){return this._text.style.strokeOpacity=t,this.self()}textStrokeWidth(t){return this._text.style.strokeWidth=t,this.self()}textLineHeight(t){return this._text.style.lineHeight=t,this.self()}build(){return Object.assign(Object.assign({},this._item),{type:"IMAGE",image:this._image,grid:this._grid,text:this._text,textItemType:this._textItemType})}},yi=class extends b{constructor(t){super(t),this._text={richText:[{type:"paragraph",children:[{text:""}]}],plainText:"",style:{padding:8,fontFamily:"Roboto",fontSize:16,fontWeight:400,textAlign:"CENTER",textAlignVertical:"MIDDLE",fillColor:"white",fillOpacity:1,strokeColor:"white",strokeOpacity:1,strokeWidth:0,lineHeight:1.5},type:"PLAIN",width:"AUTO",height:"AUTO"},this._style={backgroundColor:"#3D4051",backgroundOpacity:1,cornerRadius:8,pointerDirection:"DOWN",pointerWidth:4,pointerHeight:4},this._item.layer="TEXT",this._item.name="Label"}text(t){return this._text=t,this.self()}width(t){return this._text.width=t,this.self()}height(t){return this._text.height=t,this.self()}plainText(t){return this._text.plainText=t,this.self()}padding(t){return this._text.style.padding=t,this.self()}fontFamily(t){return this._text.style.fontFamily=t,this.self()}fontSize(t){return this._text.style.fontSize=t,this.self()}fontWeight(t){return this._text.style.fontWeight=t,this.self()}textAlign(t){return this._text.style.textAlign=t,this.self()}textAlignVertical(t){return this._text.style.textAlignVertical=t,this.self()}fillColor(t){return this._text.style.fillColor=t,this.self()}fillOpacity(t){return this._text.style.fillOpacity=t,this.self()}strokeColor(t){return this._text.style.strokeColor=t,this.self()}strokeOpacity(t){return this._text.style.strokeOpacity=t,this.self()}strokeWidth(t){return this._text.style.strokeWidth=t,this.self()}lineHeight(t){return this._text.style.lineHeight=t,this.self()}style(t){return this._style=t,this.self()}backgroundColor(t){return this._style.backgroundColor=t,this.self()}backgroundOpacity(t){return this._style.backgroundOpacity=t,this.self()}cornerRadius(t){return this._style.cornerRadius=t,this.self()}pointerWidth(t){return this._style.pointerWidth=t,this.self()}pointerHeight(t){return this._style.pointerHeight=t,this.self()}pointerDirection(t){return this._style.pointerDirection=t,this.self()}maxViewScale(t){return this._style.maxViewScale=t,this.self()}minViewScale(t){return this._style.minViewScale=t,this.self()}build(){return Object.assign(Object.assign({},this._item),{type:"LABEL",text:this._text,style:this._style})}},Ei=class extends b{constructor(t){super(t),this._style={strokeColor:"black",strokeOpacity:1,strokeWidth:5,strokeDash:[]},this._startPosition={x:0,y:0},this._endPosition={x:0,y:0},this._item.layer="DRAWING",this._item.name="Line"}style(t){return this._style=t,this.self()}strokeColor(t){return this._style.strokeColor=t,this.self()}strokeOpacity(t){return this._style.strokeOpacity=t,this.self()}strokeWidth(t){return this._style.strokeWidth=t,this.self()}strokeDash(t){return this._style.strokeDash=t,this.self()}startPosition(t){return this._startPosition=t,this.self()}endPosition(t){return this._endPosition=t,this.self()}build(){return Object.assign(Object.assign({},this._item),{type:"LINE",startPosition:this._startPosition,endPosition:this._endPosition,style:this._style})}},mi=class extends b{constructor(t){super(t),this._color="black",this._radius=20,this._item.layer="POINTER",this._item.name="Pointer"}color(t){return this._color=t,this.self()}radius(t){return this._radius=t,this.self()}build(){return Object.assign(Object.assign({},this._item),{type:"POINTER",color:this._color,radius:this._radius})}},pi=class extends b{constructor(t){super(t),this._startPosition={x:0,y:0},this._endPosition={x:0,y:0},this._measurement="",this._item.layer="RULER",this._item.name="Ruler",this._style={variant:"FILLED"}}startPosition(t){return this._startPosition=t,this.self()}endPosition(t){return this._endPosition=t,this.self()}measurement(t){return this._measurement=t,this.self()}variant(t){return this._style.variant=t,this.self()}build(){return Object.assign(Object.assign({},this._item),{type:"RULER",startPosition:this._startPosition,endPosition:this._endPosition,measurement:this._measurement,style:this._style})}},gi=class extends b{constructor(t){super(t),this._width=0,this._height=0,this._shapeType="RECTANGLE",this._style={fillColor:"black",fillOpacity:1,strokeColor:"white",strokeOpacity:1,strokeWidth:5,strokeDash:[]},this._item.layer="DRAWING",this._item.name="Shape"}width(t){return this._width=t,this.self()}height(t){return this._height=t,this.self()}shapeType(t){return this._shapeType=t,this.self()}style(t){return this._style=t,this.self()}fillColor(t){return this._style.fillColor=t,this.self()}fillOpacity(t){return this._style.fillOpacity=t,this.self()}strokeColor(t){return this._style.strokeColor=t,this.self()}strokeOpacity(t){return this._style.strokeOpacity=t,this.self()}strokeWidth(t){return this._style.strokeWidth=t,this.self()}strokeDash(t){return this._style.strokeDash=t,this.self()}build(){return Object.assign(Object.assign({},this._item),{type:"SHAPE",width:this._width,height:this._height,shapeType:this._shapeType,style:this._style})}},Oi=class extends b{constructor(t){super(t),this._text={richText:[{type:"paragraph",children:[{text:""}]}],plainText:"",style:{padding:0,fontFamily:"Roboto",fontSize:16,fontWeight:400,textAlign:"LEFT",textAlignVertical:"TOP",fillColor:"white",fillOpacity:1,strokeColor:"white",strokeOpacity:1,strokeWidth:0,lineHeight:1.5},type:"RICH",width:"AUTO",height:"AUTO"},this._item.layer="TEXT",this._item.name="Text"}text(t){return this._text=t,this.self()}width(t){return this._text.width=t,this.self()}height(t){return this._text.height=t,this.self()}richText(t){return this._text.richText=t,this.self()}plainText(t){return this._text.plainText=t,this.self()}textType(t){return this._text.type=t,this.self()}padding(t){return this._text.style.padding=t,this.self()}fontFamily(t){return this._text.style.fontFamily=t,this.self()}fontSize(t){return this._text.style.fontSize=t,this.self()}fontWeight(t){return this._text.style.fontWeight=t,this.self()}textAlign(t){return this._text.style.textAlign=t,this.self()}textAlignVertical(t){return this._text.style.textAlignVertical=t,this.self()}fillColor(t){return this._text.style.fillColor=t,this.self()}fillOpacity(t){return this._text.style.fillOpacity=t,this.self()}strokeColor(t){return this._text.style.strokeColor=t,this.self()}strokeOpacity(t){return this._text.style.strokeOpacity=t,this.self()}strokeWidth(t){return this._text.style.strokeWidth=t,this.self()}lineHeight(t){return this._text.style.lineHeight=t,this.self()}build(){return Object.assign(Object.assign({},this._item),{type:"TEXT",text:this._text})}},Ti=class extends b{constructor(t){super(t),this._commands=[],this._fillRule="nonzero",this._style={fillColor:"black",fillOpacity:1,strokeColor:"white",strokeOpacity:1,strokeWidth:5,strokeDash:[]},this._item.name="Path",this._item.layer="DRAWING"}commands(t){return this._commands=t,this.self()}fillRule(t){return this._fillRule=t,this.self()}style(t){return this._style=t,this.self()}fillColor(t){return this._style.fillColor=t,this.self()}fillOpacity(t){return this._style.fillOpacity=t,this.self()}strokeColor(t){return this._style.strokeColor=t,this.self()}strokeOpacity(t){return this._style.strokeOpacity=t,this.self()}strokeWidth(t){return this._style.strokeWidth=t,this.self()}strokeDash(t){return this._style.strokeDash=t,this.self()}build(){return Object.assign(Object.assign({},this._item),{type:"PATH",commands:this._commands,fillRule:this._fillRule,style:this._style})}},vi=class{constructor(t){this._upload={file:t,grid:{dpi:150,offset:{x:0,y:0}},name:"",rotation:0,scale:{x:1,y:1},text:{richText:[{type:"paragraph",children:[{text:""}]}],plainText:"",style:{padding:8,fontFamily:"Roboto",fontSize:24,fontWeight:400,textAlign:"CENTER",textAlignVertical:"BOTTOM",fillColor:"white",fillOpacity:1,strokeColor:"white",strokeOpacity:1,strokeWidth:0,lineHeight:1.5},type:"PLAIN",width:"AUTO",height:"AUTO"},locked:!1,textItemType:"LABEL",visible:!0}}grid(t){return this._upload.grid=t,this}dpi(t){return this._upload.grid.dpi=t,this}offset(t){return this._upload.grid.offset=t,this}name(t){return this._upload.name=t,this}description(t){return this._upload.description=t,this}rotation(t){return this._upload.rotation=t,this}scale(t){return this._upload.scale=t,this}locked(t){return this._upload.locked=t,this}visible(t){return this._upload.visible=t,this}text(t){return this._upload.text=t,this}textItemType(t){return this._upload.textItemType=t,this}textWidth(t){return this._upload.text.width=t,this}textHeight(t){return this._upload.text.height=t,this}richText(t){return this._upload.text.richText=t,this}plainText(t){return this._upload.text.plainText=t,this}textType(t){return this._upload.text.type=t,this}textPadding(t){return this._upload.text.style.padding=t,this}fontFamily(t){return this._upload.text.style.fontFamily=t,this}fontSize(t){return this._upload.text.style.fontSize=t,this}fontWeight(t){return this._upload.text.style.fontWeight=t,this}textAlign(t){return this._upload.text.style.textAlign=t,this}textAlignVertical(t){return this._upload.text.style.textAlignVertical=t,this}textFillColor(t){return this._upload.text.style.fillColor=t,this}textFillOpacity(t){return this._upload.text.style.fillOpacity=t,this}textStrokeColor(t){return this._upload.text.style.strokeColor=t,this}textStrokeOpacity(t){return this._upload.text.style.strokeOpacity=t,this}textStrokeWidth(t){return this._upload.text.style.strokeWidth=t,this}textLineHeight(t){return this._upload.text.style.lineHeight=t,this}build(){return this._upload}},Ai=class{constructor(){this._upload={name:"New Scene",fog:{filled:!1,style:{color:"#222222",strokeWidth:5}},grid:{dpi:150,scale:"5ft",style:{lineColor:"LIGHT",lineOpacity:.4,lineType:"DASHED",lineWidth:2},measurement:"CHEBYSHEV",type:"SQUARE"},items:[]}}name(t){return this._upload.name=t,this}fogFilled(t){return this._upload.fog.filled=t,this}fogColor(t){return this._upload.fog.style.color=t,this}fogStrokeWidth(t){return this._upload.fog.style.strokeWidth=t,this}gridScale(t){return this._upload.grid.scale=t,this}gridColor(t){return this._upload.grid.style.lineColor=t,this}gridOpacity(t){return this._upload.grid.style.lineOpacity=t,this}gridLineType(t){return this._upload.grid.style.lineType=t,this}gridMeasurement(t){return this._upload.grid.measurement=t,this}gridType(t){return this._upload.grid.type=t,this}items(t){return this._upload.items=t,this}baseMap(t){return this._upload.baseMap=t,this}thumbnail(t){return this._upload.thumbnail=t,this}build(){return this._upload}},me=typeof TextDecoder=="function"?new TextDecoder("utf-8",{ignoreBOM:!0}):void 0,An=typeof TextEncoder=="function"?new TextEncoder:void 0,Ri="ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/=",et=Array.prototype.slice.call(Ri),yt=(t=>{let e={};return t.forEach((s,i)=>e[s]=i),e})(et),Bi=/^(?:[A-Za-z\d+\/]{4})*?(?:[A-Za-z\d+\/]{2}(?:==)?|[A-Za-z\d+\/]{3}=?)?$/,P=String.fromCharCode.bind(String),Si=typeof Uint8Array.from=="function"?Uint8Array.from.bind(Uint8Array):t=>new Uint8Array(Array.prototype.slice.call(t,0)),Ie=t=>t.replace(/[^A-Za-z0-9\+\/]/g,""),Ci=t=>{let e,s,i,r,n="",o=t.length%3;for(let h=0;h<t.length;){if((s=t.charCodeAt(h++))>255||(i=t.charCodeAt(h++))>255||(r=t.charCodeAt(h++))>255)throw new TypeError("invalid character found");e=s<<16|i<<8|r,n+=et[e>>18&63]+et[e>>12&63]+et[e>>6&63]+et[e&63]}return o?n.slice(0,o-3)+"===".substring(o):n},xi=typeof btoa=="function"?t=>btoa(t):Ci,Rn=typeof Uint8Array.prototype.toBase64=="function"?t=>t.toBase64():t=>{let e=[];for(let s=0,i=t.length;s<i;s+=4096)e.push(P.apply(null,t.subarray(s,s+4096)));return xi(e.join(""))},Ii=/[\xC0-\xDF][\x80-\xBF]|[\xE0-\xEF][\x80-\xBF]{2}|[\xF0-\xF7][\x80-\xBF]{3}/g,Ni=t=>{switch(t.length){case 4:var e=(7&t.charCodeAt(0))<<18|(63&t.charCodeAt(1))<<12|(63&t.charCodeAt(2))<<6|63&t.charCodeAt(3),s=e-65536;return P((s>>>10)+55296)+P((s&1023)+56320);case 3:return P((15&t.charCodeAt(0))<<12|(63&t.charCodeAt(1))<<6|63&t.charCodeAt(2));default:return P((31&t.charCodeAt(0))<<6|63&t.charCodeAt(1))}},bi=t=>t.replace(Ii,Ni),Mi=t=>{if(t=t.replace(/\s+/g,""),!Bi.test(t))throw new TypeError("malformed base64.");t+="==".slice(2-(t.length&3));let e,s,i,r=[];for(let n=0;n<t.length;)e=yt[t.charAt(n++)]<<18|yt[t.charAt(n++)]<<12|(s=yt[t.charAt(n++)])<<6|(i=yt[t.charAt(n++)]),s===64?r.push(P(e>>16&255)):i===64?r.push(P(e>>16&255,e>>8&255)):r.push(P(e>>16&255,e>>8&255,e&255));return r.join("")},Ne=typeof atob=="function"?t=>atob(Ie(t)):Mi,Li=typeof Uint8Array.fromBase64=="function"?t=>Uint8Array.fromBase64(t):t=>Si(Ne(t).split("").map(e=>e.charCodeAt(0))),wi=me?t=>me.decode(Li(t)):t=>bi(Ne(t)),Pi=t=>Ie(t.replace(/[-_]/g,e=>e=="-"?"+":"/")),Di=t=>wi(Pi(t));function ki(){let t=new URLSearchParams(window.location.search).get("obrref"),e="",s="";if(t){let i=Di(t).split(" ");i.length===2&&(e=i[0],s=i[1])}return{origin:e,roomId:s}}var Gi=class extends b{constructor(t,e,s){super(t),this._image=e,this._grid=s,this._item.name="Billboard",this._style={}}maxViewScale(t){return this._style.maxViewScale=t,this.self()}minViewScale(t){return this._style.minViewScale=t,this.self()}build(){return Object.assign(Object.assign({},this._item),{type:"BILLBOARD",image:this._image,grid:this._grid,style:this._style})}},Ui=class extends b{constructor(t){super(t),this._item.name="Effect",this._width=0,this._height=0,this._sksl="",this._effectType="VIEWPORT",this._uniforms=[],this._blendMode="SRC_OVER"}width(t){return this._width=t,this.self()}height(t){return this._height=t,this.self()}sksl(t){return this._sksl=t,this.self()}effectType(t){return this._effectType=t,this.self()}uniforms(t){return this._uniforms=t,this.self()}blendMode(t){return this._blendMode=t,this.self()}build(){return Object.assign(Object.assign({},this._item),{type:"EFFECT",width:this._width,height:this._height,sksl:this._sksl,effectType:this._effectType,uniforms:this._uniforms,blendMode:this._blendMode})}},Wi=class extends b{constructor(t){super(t),this._sourceRadius=50,this._attenuationRadius=1800,this._falloff=1,this._innerAngle=360,this._outerAngle=360,this._lightType="PRIMARY",this._item.name="Light",this._item.layer="FOG",this._item.zIndex=0,this._item.disableAutoZIndex=!0}sourceRadius(t){return this._sourceRadius=t,this.self()}attenuationRadius(t){return this._attenuationRadius=t,this.self()}falloff(t){return this._falloff=t,this.self()}innerAngle(t){return this._innerAngle=t,this.self()}outerAngle(t){return this._outerAngle=t,this.self()}lightType(t){return this._lightType=t,this.self()}build(){return Object.assign(Object.assign({},this._item),{type:"LIGHT",sourceRadius:this._sourceRadius,attenuationRadius:this._attenuationRadius,falloff:this._falloff,innerAngle:this._innerAngle,outerAngle:this._outerAngle,lightType:this._lightType})}},Vi=class extends b{constructor(t){super(t),this._points=[],this._doubleSided=!0,this._blocking=!0,this._item.name="Wall",this._item.layer="FOG",this._item.zIndex=0,this._item.disableAutoZIndex=!0}points(t){return this._points=t,this.self()}doubleSided(t){return this._doubleSided=t,this.self()}blocking(t){return this._blocking=t,this.self()}build(){return Object.assign(Object.assign({},this._item),{type:"WALL",points:this._points,doubleSided:this._doubleSided,blocking:this._blocking})}};function Bn(t){return t.type==="BILLBOARD"}function Sn(t){return t.type==="CURVE"}function Cn(t){return t.type==="EFFECT"}function xn(t){return t.type==="IMAGE"}function In(t){return t.type==="LABEL"}function Nn(t){return t.type==="LIGHT"}function bn(t){return t.type==="LINE"}var pe;(function(t){t[t.MOVE=0]="MOVE",t[t.LINE=1]="LINE",t[t.QUAD=2]="QUAD",t[t.CONIC=3]="CONIC",t[t.CUBIC=4]="CUBIC",t[t.CLOSE=5]="CLOSE"})(pe||(pe={}));function Mn(t){return t.type==="PATH"}function Ln(t){return t.type==="POINTER"}function wn(t){return t.type==="RULER"}function Pn(t){return t.type==="SHAPE"}function Dn(t){return t.type==="TEXT"}function kn(t){return"text"in t}function Gn(t){return"children"in t}function Un(t){return t.type==="WALL"}function ge(t,e){return Math.round(t/e)*e}function Oe(t,e){return Math.floor(t/e)*e}function jt(t){return t*(Math.PI/180)}function Hi(t){return t*(180/Math.PI)}function Te(t,e,s){return t*(1-s)+e*s}var Wn=class{static magnitudeSquared(t){return t.x*t.x+t.y*t.y}static magnitude(t){let e=Math.sqrt(this.magnitudeSquared(t));return isNaN(e)?0:e}static normalize(t){let e=this.magnitude(t);return e===0?{x:0,y:0}:this.divide(t,e)}static dot(t,e){return t.x*e.x+t.y*e.y}static subtract(t,e){return typeof e=="number"?{x:t.x-e,y:t.y-e}:{x:t.x-e.x,y:t.y-e.y}}static add(t,e){return typeof e=="number"?{x:t.x+e,y:t.y+e}:{x:t.x+e.x,y:t.y+e.y}}static multiply(t,e){return typeof e=="number"?{x:t.x*e,y:t.y*e}:{x:t.x*e.x,y:t.y*e.y}}static divide(t,e){return typeof e=="number"?{x:t.x/e,y:t.y/e}:{x:t.x/e.x,y:t.y/e.y}}static rotate(t,e,s){let i=Math.cos(jt(s)),r=Math.sin(jt(s)),n=this.subtract(t,e);return{x:e.x+i*n.x-r*n.y,y:e.y+r*n.x+i*n.y}}static min(t,e){return typeof e=="number"?{x:Math.min(t.x,e),y:Math.min(t.y,e)}:{x:Math.min(t.x,e.x),y:Math.min(t.y,e.y)}}static componentMin(t){return t.x<t.y?t.x:t.y}static max(t,e){return typeof e=="number"?{x:Math.max(t.x,e),y:Math.max(t.y,e)}:{x:Math.max(t.x,e.x),y:Math.max(t.y,e.y)}}static componentMax(t){return t.x>t.y?t.x:t.y}static roundTo(t,e){return{x:ge(t.x,e.x),y:ge(t.y,e.y)}}static floorTo(t,e){return{x:Oe(t.x,e.x),y:Oe(t.y,e.y)}}static sign(t){return{x:Math.sign(t.x),y:Math.sign(t.y)}}static abs(t){return{x:Math.abs(t.x),y:Math.abs(t.y)}}static pow(t,e){return typeof e=="number"?{x:Math.pow(t.x,e),y:Math.pow(t.y,e)}:{x:Math.pow(t.x,e.x),y:Math.pow(t.y,e.y)}}static clamp(t,e,s){return{x:Math.min(Math.max(t.x,e),s),y:Math.min(Math.max(t.y,e),s)}}static boundingBox(t){let e=Number.MAX_SAFE_INTEGER,s=Number.MIN_SAFE_INTEGER,i=Number.MAX_SAFE_INTEGER,r=Number.MIN_SAFE_INTEGER;for(let c of t)e=c.x<e?c.x:e,s=c.x>s?c.x:s,i=c.y<i?c.y:i,r=c.y>r?c.y:r;let n=s-e,o=r-i,h={x:(e+s)/2,y:(i+r)/2};return{min:{x:e,y:i},max:{x:s,y:r},width:n,height:o,center:h}}static pointInPolygon(t,e){let s=this.boundingBox(e);if(t.x<s.min.x||t.x>s.max.x||t.y<s.min.y||t.y>s.max.y)return!1;let i=!1;for(let r=0,n=e.length-1;r<e.length;n=r++){let o=e[r].y>t.y,h=e[n].y>t.y;o!==h&&t.x<(e[n].x-e[r].x)*(t.y-e[r].y)/(e[n].y-e[r].y)+e[r].x&&(i=!i)}return i}static compare(t,e,s){return this.magnitudeSquared(this.subtract(t,e))<s*s}static distance(t,e){return this.magnitude(this.subtract(t,e))}static lerp(t,e,s){return{x:Te(t.x,e.x,s),y:Te(t.y,e.y,s)}}static centroid(t){let e={x:0,y:0};for(let s of t)e.x+=s.x,e.y+=s.y;return t.length>0&&(e={x:e.x/t.length,y:e.y/t.length}),e}},Vn=class X{static inverse(e){let[s,i,r,n,o,h,c,a,l]=e,u=s*(o*l-a*h)-i*(n*l-h*c)+r*(n*a-o*c);if(Math.abs(u)<1e-14)return e;let f=1/u,E=(o*l-a*h)*f,p=(r*a-i*l)*f,O=(i*h-r*o)*f,m=(h*c-n*l)*f,g=(s*l-r*c)*f,d=(n*r-s*h)*f,y=(n*a-c*o)*f,I=(c*i-s*a)*f,_=(s*o-n*i)*f;return[E,p,O,m,g,d,y,I,_]}static multiply(e,s){return[e[0]*s[0]+e[1]*s[3]+e[2]*s[6],e[0]*s[1]+e[1]*s[4]+e[2]*s[7],e[0]*s[2]+e[1]*s[5]+e[2]*s[8],e[3]*s[0]+e[4]*s[3]+e[5]*s[6],e[3]*s[1]+e[4]*s[4]+e[5]*s[7],e[3]*s[2]+e[4]*s[5]+e[5]*s[8],e[6]*s[0]+e[7]*s[3]+e[8]*s[6],e[6]*s[1]+e[7]*s[4]+e[8]*s[7],e[6]*s[2]+e[7]*s[5]+e[8]*s[8]]}static fromPosition(e){return[1,0,e.x,0,1,e.y,0,0,1]}static fromRotation(e){let s=jt(e);return[Math.cos(s),-Math.sin(s),0,Math.sin(s),Math.cos(s),0,0,0,1]}static fromScale(e){return[e.x,0,0,0,e.y,0,0,0,1]}static fromItem(e){let s=X.fromPosition(e.position),i=X.fromScale(e.scale),r=X.fromRotation(e.rotation);return X.multiply(X.multiply(s,r),i)}static decompose(e){let[s,i,r,n,o,h]=e,c=s*o-n*i,a={position:{x:r,y:h},rotation:0,scale:{x:1,y:1}};if(s!=0||n!=0){var l=Math.sqrt(s*s+n*n);a.rotation=n>0?Math.acos(s/l):-Math.acos(s/l),a.scale={x:l,y:c/l}}else if(i!=0||o!=0){var u=Math.sqrt(i*i+o*o);a.rotation=Math.PI/2-(o>0?Math.acos(-i/u):-Math.acos(i/u)),a.scale={x:c/u,y:u}}return a.rotation=Hi(a.rotation),a}},Ft=ki(),T=new Es(Ft.origin,Ft.roomId),ji=new as(T),x=new os(T),Fi=new si(T),Yi=new ps(T),zi=new Ws(T),Ki=new Hs(T),Qi=new Fs(T),$i=new zs(T),Xi=new Qs(T),Zi=new Xs(T),qi=new Js(T),Ji=new ni(T),tn=new li(T),en=new ui(T),sn=new di(T),nn={onReady:t=>{T.ready?t():T.once("OBR_READY",()=>t())},get isReady(){return T.ready},viewport:ji,player:x,party:Fi,notification:Yi,scene:zi,contextMenu:Ki,tool:Qi,popover:$i,modal:Xi,action:Zi,interaction:qi,room:Ji,theme:tn,assets:en,broadcast:sn,isAvailable:!!Ft.origin};function Hn(t,e){return new Gi(x,t,e)}function jn(){return new _i(x)}function Fn(){return new Ui(x)}function Yn(t,e){return new fi(x,t,e)}function zn(){return new yi(x)}function Kn(){return new Wi(x)}function Qn(){return new Ei(x)}function $n(){return new mi(x)}function Xn(){return new pi(x)}function Zn(){return new gi(x)}function qn(){return new Oi(x)}function Jn(){return new Ti(x)}function tr(){return new Vi(x)}function er(t){return new vi(t)}function sr(){return new Ai}var ir=nn;
-return {OBR:ir,buildLabel:zn,buildCurve:jn,buildImage:Yn}}
+return {OBR:ir,buildLabel:zn,buildCurve:jn,buildImage:Yn,buildEffect:Fn}}

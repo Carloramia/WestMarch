@@ -1,5 +1,6 @@
 // Local rehearsal. No SDK, network, scene writes or room data.
 function practiceMap({root,read,token,title,select,refresh,enabled}){
+ const pulses=vitalFeedback()
  document.body.classList.add('arenaMode')
  document.title='外境 · 阵线演练'
  const board=document.createElement('section')
@@ -41,7 +42,7 @@ function practiceMap({root,read,token,title,select,refresh,enabled}){
   }
   const now=Date.now()
   if(sky){
-   paintVillage(ctx,w,h,sky,now%3600000)
+   paintVillage(ctx,w,h,sky,now%3600000);paintFront(ctx,w,h,sky.front,now%3600000)
    if(sky.show)stageTitle(ctx,w,h,sky.show,token(sky.show.actor)?position(sky.show.actor):null)
   }
   const health=read().state.units.filter(u=>token(u.id)).map(u=>({
@@ -51,11 +52,17 @@ function practiceMap({root,read,token,title,select,refresh,enabled}){
   const reserved=drawVitals(ctx,health,w,h)
   if(cast&&!cast.preview&&cast.ids.every(token)){
    const age=Math.max(0,now-cast.start)
+   const winner=cast.roll.win
+   if(winner===0||winner===1){
+    const loser=cast.ids[1-winner],btn=buttons.get(loser)
+    const [dx,dy]=recoilOffset(position(cast.ids[winner]),position(loser),age)
+    if(btn)btn.style.translate=dx+'px '+dy+'px'
+   }
    if(age>2500)cast=null
-   else drawEncounter(ctx,{...cast,points:cast.ids.map(position),arrows:enabled()},age,w,h)
+   else drawEncounter(ctx,{...cast,points:cast.ids.map(position),arrows:enabled()},age,w,h,health)
   }
   if(badges.length)drawOrderBadges(ctx,badges.filter(b=>token(b.id)).map(b=>({...b,...position(b.id)})),w,h,reserved)
-  if(sky||cast&&(!cast.preview||now-cast.start<420))redraw()
+  if(pulses(ctx,health,w,h)||sky||cast&&(!cast.preview||now-cast.start<420))redraw()
  }
  function redraw(){if(!frame)frame=requestAnimationFrame(draw)}
  function place(){
@@ -133,7 +140,7 @@ function practiceMap({root,read,token,title,select,refresh,enabled}){
  new ResizeObserver(place).observe(court)
  return {localCard,showCard,hideCard,sync,open:async()=>{},
   play(data){cast={...data,roll:data.preview?{win:-1}:reviewedRoll(data.pools,data.mods,data.broken,data.override)};redraw()},
-  stop(){cast=null;redraw()},
+  stop(){cast=null;for(const b of buttons.values())b.style.translate='';redraw()},
   climate(value){sky=value;redraw()},
   badges(next){badges=next;redraw()}
  }

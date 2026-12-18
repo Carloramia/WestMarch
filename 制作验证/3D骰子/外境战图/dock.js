@@ -74,7 +74,8 @@ function makeInspector(node,send){
  get('.inspect pre').textContent=data.detail||'点左侧头像，或在原地图上选择一个棋子'
  current=data;logs()
  get('.rollbox span').textContent=data.match||(node.dataset.pool==='mini'&&data.log.at(-1))||'等待拼点'
- if(data.roll&&rid!==data.roll.key){rid=data.roll.key;drawRoll(data.roll)}
+ if(data.roll&&rid!==data.roll.key){if(!data.host)get('.rollbox').hidden=false;rid=data.roll.key;drawRoll(data.roll)}
+ if(!data.host&&!data.roll)get('.rollbox').hidden=true
  if(!data.roll){turn++;rid='';paper.clearRect(0,0,900,920);paper.fillStyle='#c9ab84';paper.font='36px serif';paper.textAlign='center';paper.fillText('投骰后显示双方骰池',450,460)}
  }
 }
@@ -96,6 +97,29 @@ function splitView(obr,root,edit,command){
  let opened=false,connected=false,view=null,active=true,roll=null,auto=true
  let inline=document.createElement('aside');root.append(inline)
  let button=document.createElement('button');button.textContent='双侧';root.querySelector('.bar').append(button)
+ let viewing=false,restoreRight=false,restoreTimer,previousCast=false,closing=Promise.resolve()
+ function exitWatch(){
+  clearTimeout(restoreTimer)
+  if(!viewing)return
+  viewing=false;root.classList.remove('watchClash');leftPanel.fit()
+  const reopen=restoreRight;restoreRight=false
+  if(reopen)closing.then(()=>{if(active&&auto&&!viewing&&!opened)return switchMode(true)})
+ }
+ function followCast(data){
+  const cast=!!data.watching&&!data.host
+  if(previousCast===cast)return
+  previousCast=cast
+  clearTimeout(restoreTimer)
+  if(!cast){if(viewing)restoreTimer=setTimeout(exitWatch,240);return}
+  if(viewing||!leftPanel||!active||leftPanel.floating()||root.querySelector('#sheet').open)return
+  viewing=true;root.classList.add('watchClash');leftPanel.fit()
+  restoreRight=opened
+  if(opened){
+   generation++;opened=connected=false
+   closing=obr.popover.close(id).catch(()=>{restoreRight=false;opened=connected=true;sync()})
+  }
+ }
+ root.addEventListener('leaveWatch',exitWatch)
  function onmsg(data){
  if(data.type==='role'&&active)return command({op:'localRole',id:data.id})
  if(data.type==='booth'&&active)return command(data)
@@ -158,14 +182,14 @@ function splitView(obr,root,edit,command){
  else{
  root.classList.add('dockLeft');leftPanel=floatingController(obr,root,()=>size)
  const adjust=()=>{active=!root.hidden;document.body.classList.toggle('panelBody',active);sync()
- if(!active){let restore=auto;switchMode(false);auto=restore;obr.action.setWidth(1050).catch(()=>{});obr.action.setHeight(680).catch(()=>{})}
+ if(!active){exitWatch();let restore=auto;switchMode(false);auto=restore;obr.action.setWidth(1050).catch(()=>{});obr.action.setHeight(680).catch(()=>{})}
  else switchMode(true)}
  new MutationObserver(adjust).observe(root,{attributes:true,attributeFilter:['hidden']})
- if(obr.action.onOpenChange)obr.action.onOpenChange(v=>{if(!v){let restore=auto;switchMode(false);auto=restore}else if(!root.hidden&&auto)switchMode(true)})
+ if(obr.action.onOpenChange)obr.action.onOpenChange(v=>{if(!v){restoreRight=false;exitWatch();let restore=auto;switchMode(false);auto=restore}else if(!root.hidden&&auto)switchMode(true)})
  window.addEventListener('pagehide',()=>{if(opened)obr.popover.close(id).catch(()=>{})})
  switchMode(true)
  }
- return {set(data){view=data;sync()},roll(e,elapsed=0){roll=e?{direct:e.direct,broken:e.broken,labels:e.labels,ids:e.ids,mods:e.mods,pools:e.pools,keep:e.keep,tot:e.tot,win:e.win,key:crypto.randomUUID(),start:Date.now()-elapsed}:null;sync()}}
+ return {set(data){view=data;followCast(data);sync()},roll(e,elapsed=0){roll=e?{direct:e.direct,broken:e.broken,labels:e.labels,ids:e.ids,mods:e.mods,pools:e.pools,keep:e.keep,tot:e.tot,win:e.win,key:crypto.randomUUID(),start:Date.now()-elapsed}:null;sync()}}
 }
 
 function bindSkillDrag(zone,origin,send){

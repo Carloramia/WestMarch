@@ -81,7 +81,9 @@ function floatingController(obr,root,mainSize,rightMove){
  new MutationObserver(update).observe(root,{childList:true,subtree:true,characterData:true,attributes:true,attributeFilter:['hidden','disabled','class']})
  root.addEventListener('change',update)
  async function fit(){
- let compact=float&&!sheet.open
+ const watch=root.classList.contains('watchClash')&&!float&&!sheet.open
+ let compact=(float||watch)&&!sheet.open
+ pin.textContent=watch?'交锋中 · 展开':'↤ 调度台归位'
  pin.hidden=!compact;root.classList.toggle('parked',compact);rail.hidden=float||root.hidden
  if(!root.hidden){
  let size=mainSize()
@@ -93,7 +95,7 @@ function floatingController(obr,root,mainSize,rightMove){
  let had=!!bc;bc?.close();bc=null;float=false
  await fit();if(had)await obr.popover.close(key).catch(()=>{})
  }
- pin.onclick=restore
+ pin.onclick=()=>root.classList.contains('watchClash')&&!float?root.dispatchEvent(new Event('leaveWatch')):restore
  async function move(d){
  if(d.home)return restore()
  let size=mainSize()
@@ -120,5 +122,5 @@ function floatingController(obr,root,mainSize,rightMove){
  }catch{restore()}
  }
  window.addEventListener('pagehide',restore)
- return {restore,fit}
+ return {restore,fit,floating:()=>float}
 }
