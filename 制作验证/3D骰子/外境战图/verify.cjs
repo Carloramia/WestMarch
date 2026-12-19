@@ -3,8 +3,8 @@ const {fork,execFileSync}=require('node:child_process')
 const {once}=require('node:events')
 const assert=require('node:assert/strict')
 const cwd=__dirname
-const logic=['round','field','vitals','arbitration','physics','drill','monsters','captions']
-const ui=['workspace','encounter','narrow','map-sync','round-ui','field-ui','atmosphere','vitals-ui','arena']
+const logic=['round','field','vitals','arbitration','physics','drill','monsters','captions','skills/waijing-script/scripts/compile','skills/waijing-script/scripts/unpack']
+const ui=['script','workspace','encounter','narrow','map-sync','round-ui','field-ui','atmosphere','vitals-ui','arena']
 const fixtures={booth:['','SQUAD PASS'],multi:['multi','MULTI PASS'],learn:['team&learn','LESSON PASS']}
 async function fixture(name){
  const [query,expected]=fixtures[name],learn=name==='learn'

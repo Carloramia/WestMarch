@@ -931,6 +931,34 @@ function squad(obr,buildLabel,curve,legacy,buildImage,buildEffect){
     caption.textContent=[actor,atmosphere||base.preset,base.front?.kind,s.fx||c?.effect,music].filter(Boolean).join(' · ')+'\n字幕　'+(s.caption||c?.caption||'无')
   }
  }
+ function openScript(sample=false){
+  const stamp=epoch
+  scriptDesk({work,browse:sample==='browse',buttonFactory:act,book:sessionBook,motifs,active:sessionBook.encounterId,config:workspace==='config',cueCard,pauseTypes,check:readiness,sample:sample===true,
+   position:p=>{
+    const cursor=storedCursor(p)
+    if(!cursor)return ''
+    return cursor.retry?'待补播':cursor.index>=p.steps.length?'已播完':'待播 '+(cursor.index+1)
+   },
+   apply:(prior,next,id,op,stepIndex)=>{
+    if(stamp!==epoch||!host||sessionBook!==prior||!$('sheet').open)throw Error('配置已变化，请重新打开剧本')
+    if(boothBusy||resetBusy||playing||placing||reel)throw Error('请等待当前操作结束')
+    if(op!=='pick'&&workspace!=='config')throw Error('请回到配置层')
+    if(cuePreview)climate()
+    persistBook({...next,encounterId:id})
+    const plan=selectedEncounter()
+    boothMessage=(op==='import'?'剧本已导入':'已选定')+' · '+plan.name
+    inspect();savePlayhead()
+    if(op==='edit'){editEncounter(stepIndex);return}
+    if(op==='import'){
+     openScript('browse')
+     $('sheet').querySelector('.boothNotice').textContent='已新增 '+next.scriptBooks.at(-1).scenes.length+' 场 · 可试演或开场检查'
+    }else{
+     $('sheet').close()
+     if(op==='test')rehearsePlan(plan,{stopFlagged:true})
+    }
+   }
+  })
+ }
  function packageDesk(sample=false){
   const {area,button,status}=work('单场遭遇包')
   area.dataset.private='true'
@@ -1415,7 +1443,7 @@ function squad(obr,buildLabel,curve,legacy,buildImage,buildEffect){
   const model=modes.hidden?null:records?[historyFilter,records,cueHistory]:
    workspace==='config'?[planForLayer,sessionBook.encounters?.length,sessionBook.packs,state.units.filter(u=>token(u.id)).length]:
    [planForLayer?.name,!!show,pauseRule(),pauseLabel(),armed,hold,!!review,!!resume]
-  const stamp=reel?null:JSON.stringify([uid,modes.hidden,workspace,playing,model])
+  const stamp=reel?null:JSON.stringify([uid,modes.hidden,workspace,playing,model,planForLayer?.id,sessionBook.scriptBooks])
   if(stamp!==null&&layerStamp===stamp)return
   layerStamp=stamp
   modes.replaceChildren()
@@ -1429,13 +1457,21 @@ function squad(obr,buildLabel,curve,legacy,buildImage,buildEffect){
   }
   if(reel)reelButtons(group('reelTransport'))
   function add(label,run,disabled=false){const b=act(label,run);b.title=label;b.disabled=disabled;tools.append(b);return b}
+  const scripts=scriptShelf(sessionBook),volume=scripts.find(s=>s.scenes.includes(planForLayer?.id))
   if(workspace==='config'){
    const plan=selectedEncounter(),pack=sessionBook.packs?.find(p=>p.key===(plan?.id||'@free'))
    const summary=document.createElement('div'),name=document.createElement('b'),meta=document.createElement('span')
    summary.className='prepSummary'
    name.textContent=plan?.name||'自由遭遇'
    meta.textContent=(plan?.steps.length||0)+' 步演出　/　'+(pack?.rows.reduce((n,r)=>n+r.count,0)||0)+' 枚怪物　/　'+state.units.filter(u=>token(u.id)).length+' 枚在场'
-   summary.append(name,meta);tools.append(summary)
+   const rubric=document.createElement('small')
+   rubric.textContent=volume?volume.name+'　/　第 '+(volume.scenes.indexOf(plan.id)+1)+' 场':'备场手册　/　'+(plan?'已选遭遇':'待编排')
+   summary.append(rubric,name,meta);tools.append(summary)
+   const desk=document.createElement('div')
+   desk.className='scriptTools'
+   desk.append(act('导入剧本',openScript),act('单场遭遇包',packageDesk))
+   tools.append(desk)
+   if(scripts.length)summary.append(act('场次目录',()=>openScript('browse')))
    if(!sessionBook.encounters?.length){
     const demo=act('预览三步遭遇示例',()=>packageDesk(true))
     demo.title='查看占位布景和字幕，确认导入后才会保存'
@@ -1453,12 +1489,20 @@ function squad(obr,buildLabel,curve,legacy,buildImage,buildEffect){
    add('导演台',()=>openDirector());add('时间轴',timelineDesk);add('快捷栏',bindKeys)
    add('阶段档案',()=>phaseDesk());add('暂停条件',pauseDesk);add('战役存档',archiveDesk)
    const agenda=group('prepAgenda')
-   agenda.append(act('开场检查',readiness),act('单场遭遇包',packageDesk))
+   agenda.append(act('开场检查',readiness))
    for(const [i,step] of (plan?.steps||[]).entries()){
-    const row=act((step.flagged?'⚑ ':'')+String(i+1).padStart(2,'0')+'　'+step.title,()=>editEncounter(i))
+    const row=act('',()=>editEncounter(i))
+    row.className='agendaTitle'
+    const number=document.createElement('i'),title=document.createElement('b'),clock=document.createElement('small')
+    number.textContent=String(i+1).padStart(2,'0')
+    title.textContent=step.title
+    clock.textContent=step.rehearseSeconds===0?'手动':step.rehearseSeconds?step.rehearseSeconds+' 秒':''
+    row.append(number,title)
+    if(step.flagged){const flag=document.createElement('strong');flag.textContent='复查';row.append(flag)}
+    if(clock.textContent)row.append(clock)
     row.title='编辑第 '+(i+1)+' 步 · '+step.title;agenda.append(row)
    }
-   if(!plan)agenda.append('先在「遭遇编排」保存步骤，再为该遭遇添加怪物。')
+   if(!plan)agenda.append('从剧本导入，或在「遭遇编排」创建第一场。')
   }else if(workspace==='log'){
    add('本轮战报',()=>$('recap').click());add('战役存档',archiveDesk);add('个人记录',personal)
    const filters=group('gmNav historyNav'),search=group('historySearch'),log=group('gmHistory')
@@ -1526,6 +1570,15 @@ function squad(obr,buildLabel,curve,legacy,buildImage,buildEffect){
    modes.append(save)
   }else{
    const plan=selectedEncounter()
+   if(scripts.length){
+    const turn=act('场次目录',openScript)
+    turn.className='scriptTurn';turn.disabled=playing||!!reel
+    const label=document.createElement('span')
+    label.textContent=volume?(volume.scenes.indexOf(plan.id)+1)+' / '+volume.scenes.length+'　'+plan.name:'选择已导入剧本'
+    turn.prepend(label);turn.title=label.textContent
+    turn.setAttribute('aria-label','场次目录')
+    modes.insertBefore(turn,tools)
+   }
    add(plan?'切换遭遇':'调用遭遇',callPlan,playing).title=plan?.name||'调用遭遇'
    add('调用怪物',()=>monsters('pack'),playing)
    add(playing&&!review&&!resume?'暂停插演':'临时插演',special,!show)
@@ -1885,7 +1938,8 @@ function squad(obr,buildLabel,curve,legacy,buildImage,buildEffect){
     if(original)packs.push({...structuredClone(original),key:encounterId})
     const pauseRules=Object.fromEntries(Object.entries(sessionBook.pauseRules||{}).filter(([id])=>id==='@free'||encounters.some(e=>e.id===id)))
     if(copyFrom&&pauseRules[copyFrom])pauseRules[encounterId]={...pauseRules[copyFrom]}
-    persistBook({...sessionBook,encounters,encounterId,packs,pauseRules})
+    const scriptBooks=scriptShelf({...sessionBook,encounters})
+    persistBook({...sessionBook,encounters,encounterId,packs,pauseRules,scriptBooks})
     return sessionBook
    },
    inspect,resolve:resolveStep})
@@ -2865,6 +2919,7 @@ function squad(obr,buildLabel,curve,legacy,buildImage,buildEffect){
  const screen=new URLSearchParams(location.search).get('view')
  if(screen==='plan')planOrder()
  if(screen==='tools')openCatalogue()
+ if(screen==='script'&&host&&!learning){workspace='config';paintStudio();inspect();openScript(true)}
  if(screen==='sample'&&host&&!learning){workspace='config';paintStudio();inspect();packageDesk(true)}
  return
  }

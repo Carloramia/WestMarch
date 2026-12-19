@@ -1,8 +1,8 @@
 {
   "name": "外境 · 轮战白板",
-  "version": "3.14.0",
+  "version": "3.15.0",
   "manifest_version": 1,
-  "description": "棋子分段血条和状态图标、大地图选招、角色控制权、玩家提案、交锋演出与跨轮裁定",
+  "description": "剧本分场、怪物部署、主持人试演与条件复核、地图选招、交锋演出和跨轮裁定",
   "icon": "/icon.svg",
   "action": {
     "title": "外境 · 轮战",

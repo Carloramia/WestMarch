@@ -14394,7 +14394,7 @@ function guideBooth(box,groups){
  const preferredPane=new Map()
  const words=['先看预览，点「布景」同步给全桌。','播放与暂停影响全桌，收听音量由个人设置。','先选场次，点「开演」同步场景与配乐。','预约后，下一组在公布前等待你确认。','已预选受伤方。核对伤害后记入战报，可跨轮补记。']
  const hint=box.querySelector('.onAir')
- hint.before(tabs)
+ hint.after(tabs)
  const caption=document.createElement('div');caption.className='guideTip';tabs.after(caption)
  function paint(){
  box.classList.toggle('onePane',!all)
@@ -14407,7 +14407,7 @@ function guideBooth(box,groups){
  }
  caption.textContent=all?'':workspace==='config'&&current<3?['修改后保存舞台，试演仅本机可见。','选择配乐后可在场次中保存。','保存新场次，切换到表现层开演。'][current]:
   workspace==='live'&&!battle&&current<3?'先点「开战」，再向全桌同步。':
-  workspace==='live'&&current===2&&hasPlan?'「开演」单独播放场次，不推进遭遇。':words[current]
+  workspace==='live'&&current===2&&hasPlan?'手动场次 · 仅「执行」会推进遭遇。':words[current]
  }
  function show(i){
  if(groups[i].hidden)i=entries.find(([j])=>!groups[j].hidden)?.[0]??i
@@ -15129,6 +15129,117 @@ function encounterEditor({work,control,field,cueCard,book,save,draftPrefix,units
 
 // Local inspector view. The room controller validates and executes every command.
 const stageBroadcastOps=new Set(['scene','fire','clear','bed','song','pause','stop','embers','beginBattle','end','playStep','fx','intro'])
+// The directory only selects a step. All playback still uses the existing host controls.
+function mountCueDesk(bar,picker){
+ const q=s=>bar.querySelector(s)
+ bar.insertAdjacentHTML('afterbegin',`
+  <div class="cueHead">
+   <span class="cueMode"></span><span class="cueOrdinal"></span>
+   <button type="button" class="cueBrowse" aria-expanded="false" aria-controls="cueDirectory">
+    <svg aria-hidden="true" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4"><path d="M1 3h2m2 0h10M1 8h2m2 0h10M1 13h2m2 0h10"/></svg>目录
+   </button>
+  </div>
+  <div class="cueTrack" aria-hidden="true"></div>
+  <div id="cueDirectory" hidden>
+   <input class="cueSearch" type="search" aria-label="查找步骤" placeholder="按名称查找或输入步数">
+   <div class="cueMatches"></div>
+   <div class="cueHelp" role="status"></div>
+  </div>`)
+ const mode=q('.cueMode'),ordinal=q('.cueOrdinal'),track=q('.cueTrack'),trail=q('.cueTrail')
+ const browse=q('.cueBrowse'),directory=q('#cueDirectory'),find=q('.cueSearch'),list=q('.cueMatches'),hint=q('.cueHelp')
+ const title=document.createElement('span'),now=document.createElement('div'),following=document.createElement('div')
+ now.className='cueNow';title.setAttribute('aria-hidden','true')
+ picker.before(now);now.append(title,picker)
+ following.className='cueFollowing';q('.cuePick').after(following)
+ let plan,at=-1,context,stamp
+ const num=n=>String(n).padStart(2,'0')
+ function close(returnFocus=false){
+  directory.hidden=true;browse.setAttribute('aria-expanded','false')
+  find.value='';stamp=null;list.replaceChildren()
+  if(returnFocus)browse.focus()
+ }
+ function filter(){
+  const word=find.value.trim().toLowerCase(),index=/^\d+$/.test(word)?Number(word)-1:null
+  const terms=word.split(/\s+/)
+  let count=0
+  for(const [i,row] of Array.from(list.children).entries()){
+   row.hidden=index===null?!terms.every(t=>plan.steps[i].toLowerCase().includes(t)):i!==index
+   if(!row.hidden)count++
+  }
+  hint.textContent=!count?'未找到步骤':plan.rehearsal?'选步后暂停试演':'只切换待播步骤，不会播出'
+ }
+ function renderDirectory(){
+  const key=JSON.stringify(plan.steps)
+  if(stamp!==key){
+   stamp=key;list.replaceChildren()
+   plan.steps.forEach((step,i)=>{
+    const row=document.createElement('button'),n=document.createElement('span')
+    row.type='button';row.dataset.i=i;n.textContent=num(i+1)
+    const prefix=step.match(/^(\d+)\s*·\s*(.+)$/u)
+    row.append(n,prefix&&Number(prefix[1])===i+1?prefix[2]:step);row.title=step;list.append(row)
+   })
+   filter()
+  }
+  for(const row of list.children)row.setAttribute('aria-current',Number(row.dataset.i)===at?'step':'false')
+ }
+ browse.onclick=()=>{
+  if(!directory.hidden){close(true);return}
+  if(!plan||picker.disabled)return
+  directory.hidden=false;browse.setAttribute('aria-expanded','true')
+  renderDirectory();find.focus()
+  list.scrollTop=Math.max(0,(list.children[at]?.offsetTop||0)-32)
+ }
+ find.oninput=filter
+ list.onclick=e=>{
+  const row=e.target.closest('button')
+  if(!row||picker.disabled||directory.hidden)return
+  picker.value=row.dataset.i;close(true);picker.onchange()
+ }
+ directory.onkeydown=e=>{
+  if(e.isComposing)return
+  if(e.key==='Escape'){e.preventDefault();e.stopPropagation();close(true);return}
+  const matches=[...list.querySelectorAll('button:not([hidden])')]
+  if(e.target===find&&e.key==='Enter'&&matches.length===1){e.preventDefault();matches[0].click()}
+  if(matches.length&&['ArrowUp','ArrowDown'].includes(e.key)){
+   e.preventDefault()
+   const n=matches.indexOf(e.target)+(e.key==='ArrowUp'?-1:1)
+   if(n<0)find.focus();else matches[Math.min(n,matches.length-1)].focus()
+  }
+ }
+ return state=>{
+  plan=state?.encounter
+  const audition=plan?.rehearsal,preview=plan?.preview
+  const newContext=JSON.stringify([plan?.id,state?.workspace,!!audition])
+  if((newContext!==context||picker.disabled||state?.review)&&!directory.hidden)close()
+  context=newContext
+  if(!plan)return
+  at=audition?.index??plan.index
+  const n=plan.steps.length,done=at>=n,prep=state.workspace==='config'
+  const alert=plan.retry||plan.summary?.error
+  bar.dataset.cueMode=preview?'preview':done?'done':alert?'warning':prep?'prep':'live'
+  mode.textContent=preview?'本机试演':done?'已播完':plan.retry?'待补播':alert?'待核对':prep?'编排预览':state.battle?'全桌待播':'尚未开战'
+  ordinal.textContent=num(Math.min(n,at+1))+' / '+num(n)
+  track.style.setProperty('--mark',100*(done?1:(at+.5)/n)+'%')
+  track.style.setProperty('--tick',100/Math.max(1,Math.min(24,n))+'%')
+  browse.disabled=picker.disabled
+  if(!directory.hidden)renderDirectory()
+  const label=done?'重新选步':plan.steps[at]
+  title.textContent=label;now.title=label+' · '+plan.name
+  const note=plan.retry?'阶段已同步 · 待补播 '+plan.steps[plan.index]:plan.last?'上次播出 · '+plan.last:plan.name
+  const text=preview?preview.replace(/^\d+ \/ \d+\s+/,''):note
+  if(trail.textContent!==text)trail.textContent=text
+  trail.title=plan.name
+  // The rehearsal label includes the stand-in name. Show it only once.
+  if(audition){
+   if(trail.parentElement!==now)now.prepend(trail)
+  }else if(trail.parentElement!==bar)q('.cuePick').before(trail)
+  title.hidden=!!audition
+  following.hidden=done
+  following.textContent=at+1<n?'下一步　'+plan.steps[at+1]:'本步收束'
+  following.title=following.textContent
+ }
+}
+
 function makeBooth(node,send){
  const box=document.createElement('div')
  box.className='booth';box.hidden=true
@@ -15177,7 +15288,7 @@ function makeBooth(node,send){
   const plan=view?.encounter,remaining=guardUntil-performance.now()
   const blocked=remaining>0
   go.classList.toggle('guarding',blocked)
-  go.disabled=blocked||locked||!plan||plan.index>=plan.steps.length||!view.battle||!!view.ruling.block
+  go.disabled=blocked||locked||!plan||view.workspace!=='live'||plan.index>=plan.steps.length||!view.battle||!!view.ruling.block
   go.title=blocked?'防连点保护中':!view?.battle?'请先开战':view.ruling.block||'切换至选定步骤'
   clearTimeout(guardTimer)
   if(blocked)guardTimer=setTimeout(paintGo,Math.ceil(remaining))
@@ -15256,6 +15367,7 @@ function makeBooth(node,send){
  box.dataset.sent=crypto.randomUUID();send({type:'booth',encounter:view?.encounter?.id,cueVersion:view?.encounter?.version,step:q('.encounterSteps').value,request:box.dataset.sent,op,...extra,front:box.front(),mode:q('.emberMode').value,target:q('.emberTarget').value,effect:q('.opening').value,slot:q('.slots').value,actor:q('.actor').value,caption:q('.caption').value,preset:q('.weather').value,layers:box.layers(),song:q('.songs').value,bed:+q('.ambience').value})
  }
  const picker=q('.encounterSteps')
+ const paintDesk=mountCueDesk(q('.encounterBar'),picker)
  const copy=document.createElement('div')
  copy.className='auditionCopy';q('.cueMemo').before(copy)
  const clock=document.createElement('small')
@@ -15304,7 +15416,7 @@ function makeBooth(node,send){
  node.dataset.workspace=data.host?data.booth?.workspace||'':''
  box.hidden=!data.host
  if(!data.host){
- updateClock(0)
+ paintDesk(null);updateClock(0)
  if(owner){view=null;node.querySelector('.fold').textContent='收起骰盘';owner='';delete node.dataset.pool;for(let s of ['.personal','.inspect','.reports'])node.querySelector(s).hidden=false;node.querySelector('.reports').previousElementSibling.querySelector('b').hidden=false}
  return
  }
@@ -15342,15 +15454,14 @@ function makeBooth(node,send){
  steps.value=done?'':String(index);steps.disabled=frozen
  q('.cueBack').disabled=frozen||!index
  q('.cueNext').disabled=frozen||done||index+1>=plan.steps.length
- q('.cueTrail').textContent=plan?.preview?'仅本机试演 · '+plan.preview:plan?.last?'上次播出 · '+plan.last:'待播 · '+(plan?.name||'')
- if(plan?.retry&&!plan.preview)q('.cueTrail').textContent='阶段已同步 · 待补播 '+plan.steps[plan.index]
+ paintDesk(view)
  q('[data-op=playStep]').textContent=plan?.retry?'仅补播演出':'执行'
  q('[data-op=skipRetry]').hidden=!plan?.retry||view.workspace!=='live'
  q('[data-op=stopStepPreview]').hidden=!plan?.preview
  q('.auditionPrefs').hidden=q('[data-op=rehearsePlan]').hidden=view.workspace!=='config'||!!plan?.preview
  q('[data-op=rehearsePlan]').disabled=locked||view.ruling.playing
  paintGo()
- q('.encounterBar').title=q('[data-op=playStep]').title
+ q('.encounterBar').setAttribute('aria-label',plan?.name||'遭遇步骤')
  q('[data-op=previewStep]').disabled=locked||done||view.ruling.playing
  q('[data-op=editEncounter]').disabled=locked||view.ruling.playing
  q('.liveName').textContent=view.battle?view.label:'备战'
@@ -17591,6 +17702,7 @@ function validateArchive(data,gm){
  const validPause=pause=>obj(pause)&&['off','nth','tie','gap','low','actor'].includes(pause.type)&&Number.isInteger(pause.n)&&str(pause.actor)&&(pause.only==null||str(pause.only))&&typeof pause.repeat==='boolean'
  check(b.pauseRule==null||validPause(b.pauseRule))
  check(obj(b.pauseRules??{})&&Object.values(b.pauseRules??{}).every(validPause))
+ check(b.scriptBooks==null||list(b.scriptBooks,v=>obj(v)&&str(v.id)&&str(v.name)&&list(v.scenes,str)))
  check(b.encounterId==null||str(b.encounterId))
  check(list(b.encounters||[],p=>obj(p)&&str(p.id)&&str(p.name)&&list(p.steps,s=>{
   if(!fields(s,'title actor profile fx motif caption')||!str(s.title)||!str(s.actor)||!str(s.caption)||s.caption.length>44)return false
@@ -17622,7 +17734,7 @@ function validateArchive(data,gm){
 function archiveFile(data){
  const link=document.createElement('a')
  link.href=URL.createObjectURL(new Blob([JSON.stringify(data,null,2)],{type:'application/json'}))
- link.download='WestMarch-'+(data.format==='westmarch/encounter-1'?'Encounter':data.gm?'GM':'PC')+'-'+Date.now()+'.json'
+ link.download='WestMarch-'+(data.format==='westmarch/script-1'?'Private':data.format==='westmarch/encounter-1'?'Encounter':data.gm?'GM':'PC')+'-'+Date.now()+'.json'
  link.click();setTimeout(()=>URL.revokeObjectURL(link.href),5000)
 }
 
@@ -17650,7 +17762,7 @@ function portableEncounter(plan,pack,monsters=[],profiles=[]){
   monsters:monsters.filter(m=>rows.some(r=>r.name===m.name)).map(m=>pick(m,'name mod durability art skill fx')),
   profiles:actors.map(p=>pick(p,'key id phase alias condition mod skill fx face size'))}
 }
-function mergeEncounter(file,book){
+function mergeEncounter(file,book,aliases){
  if(file?.format!=='westmarch/encounter-1'||!file.plan||!Array.isArray(file.rows)||!Array.isArray(file.profiles)||!Array.isArray(file.monsters))throw Error('请使用单场遭遇包')
  const id=crypto.randomUUID(),plan={...file.plan,id},pack={key:id,shape:file.shape,rows:file.rows}
  const check={format:'westmarch/3.5',gm:true,notes:{},songs:[],slots:[],book:{encounters:[plan],packs:[pack],profiles:file.profiles,monsters:file.monsters}}
@@ -17658,19 +17770,23 @@ function mergeEncounter(file,book){
  if(new Set(pack.rows.map(r=>r.name)).size!==pack.rows.length)throw Error('遭遇名单里有重复的模板')
  const safe=portableEncounter(plan,pack,check.book.monsters,check.book.profiles)
  const encounters=book.encounters||[],profiles=[...(book.profiles||[])],library=[...(book.monsters||[])]
- function freeName(name,list,max){
+ function freeName(name,list,max,reserved=[]){
   const stem=name.slice(0,max)
   let value=stem
-  for(let n=2;list.some(p=>p.name===value);n++){
+  for(let n=2;list.some(p=>p.name===value)||value!==stem&&reserved.some(p=>p.name===value);n++){
    const suffix=' ('+n+')';value=stem.slice(0,max-suffix.length)+suffix
   }
   return value
  }
  const rename=new Map(),oldCount=library.length
  for(const m of safe.monsters){
+  // Within a script, the same template variation should keep the same renamed binding.
+  const signature=JSON.stringify(m)
+  if(aliases?.has(signature)){rename.set(m.name,aliases.get(signature));continue}
   const prior=library.find(p=>p.name===m.name)
   if(prior&&['mod','durability','skill','fx','art'].every(k=>(prior[k]??'')===(m[k]??'')))continue
-  const name=freeName(m.name,library,18)
+  const name=freeName(m.name,library,18,safe.monsters)
+  aliases?.set(signature,name)
   rename.set(m.name,name);library.push({...m,name})
  }
  if(library.length>200)throw Error('导入后怪物库将超过 200 项')
@@ -17696,7 +17812,7 @@ function mergeEncounter(file,book){
  const name=freeName(safe.plan.name,encounters,32)
  const next={...book,encounterId:id,encounters:[...encounters,{...safe.plan,id,name}],monsters:library,profiles,
   packs:[...(book.packs||[]),{key:id,rows:safe.rows,shape:safe.shape}]}
- return {next,description:name+' · '+safe.plan.steps.length+' 步 · 新增怪物 '+(library.length-oldCount)+' 种 · 需重选外链 '+safe.plan.steps.filter(s=>s.cue?.link).length+' 处'}
+ return {next,refs,description:name+' · '+safe.plan.steps.length+' 步 · 新增怪物 '+(library.length-oldCount)+' 种 · 需重选外链 '+safe.plan.steps.filter(s=>s.cue?.link).length+' 处'}
 }
 
 function exampleEncounter(){
@@ -17712,6 +17828,303 @@ function exampleEncounter(){
  ]
  return portableEncounter({name:'三步试演 · 占位',steps},{shape:'rank',rows:[{name,count:2}]},
   [{name,mod:0,durability:'',art:'',skill:'',fx:''}])
+}
+
+// A script is a host-only collection. Each scene still runs through the portable
+// encounter importer; add back only explicitly local fields after remapping.
+function scriptShelf(book){
+ const ids=new Set((book.encounters||[]).map(p=>p.id))
+ return (book.scriptBooks||[]).map(s=>({...s,scenes:s.scenes.filter(id=>ids.has(id))})).filter(s=>s.scenes.length)
+}
+function mergeScript(file,book,motifs){
+ if(file?.format!=='westmarch/script-1')throw Error(file?.format==='westmarch/encounter-1'?'单场包请用「配置 → 单场遭遇包」':'请选择技能生成的 private.json')
+ if(typeof file.name!=='string'||!file.name.trim()||!Array.isArray(file.scenes)||!file.scenes.length)throw Error('剧名和场次不能为空')
+ let next=book
+ const aliases=new Map(),scenes=[]
+ for(const [i,scene] of file.scenes.entries()){
+  try{
+   if(!Array.isArray(scene?.plan?.steps)||!scene.plan.steps.length)throw Error('缺少演出步骤')
+   const result=mergeEncounter(scene,next,aliases)
+   next=result.next
+   const plan=next.encounters.at(-1)
+   if(scene.profiles.length||scene.monsters.some(m=>m.art))throw Error('请在导入后绑定本机头像和阶段档案')
+   for(const [j,s] of plan.steps.entries()){
+    const original=scene.plan.steps[j],c=s.cue
+    const fail=reason=>{throw Error('第 '+(j+1)+' 步 · '+reason)}
+    if(!s.title.trim()||s.title.length>26)fail('步骤名须为 1–26 字')
+    if(s.actor&&!s.actor.startsWith('@spawn:')||s.profile||c?.actor||c?.link)fail('仅支持名单演员与内置素材')
+    if(!s.actor&&!c&&!s.fx&&!s.caption.trim())fail('缺少可播放内容')
+    if([s.fx,s.motif,c?.effect].some(v=>v&&!motifs.includes(v))||s.motif&&!s.actor)fail('请核对特效和主角')
+    if(c?.caption||c?.layers?.some(v=>v<0||v>100))fail('请使用步骤公开字幕与 0–100 的图层值')
+    if(original.cue?.front&&(!c?.front?.screen||c.front.map))fail('请使用全屏天气')
+    if(original.memo)s.memo=original.memo
+    if(original.flagged)s.flagged=true
+   }
+   const r=scene.pauseRule
+   if(r!=null){
+    const min=r.type==='nth'?1:r.type==='low'?-99:0
+    if(!['nth','tie','gap','low','actor'].includes(r.type)||!Number.isInteger(r.n)||r.n<min||r.n>999||typeof r.repeat!=='boolean')throw Error('暂停条件或阈值无效')
+    const target=r.type==='actor'?r.actor:r.only
+    if((r.type==='actor'?r.only:r.actor)||(target||r.type==='actor')&&!result.refs.has(target))throw Error('暂停条件引用的单位不在名单中')
+    const actor=result.refs.get(target)||''
+    const rule={type:r.type,n:r.n,actor:r.type==='actor'?actor:'',only:r.type==='actor'?'':actor,repeat:r.repeat}
+    next.pauseRules={...next.pauseRules,[plan.id]:rule}
+   }
+   scenes.push(plan.id)
+  }catch(err){throw Error('第 '+(i+1)+' 场 · '+err.message)}
+ }
+ const shelf=scriptShelf(book),base=file.name.trim()
+ let name=base
+ for(let j=2;shelf.some(s=>s.name===name);j++)name=base+' ('+j+')'
+ const script={name,id:crypto.randomUUID(),scenes}
+ return {script,duplicate:name!==base,next:{...next,encounterId:scenes[0],scriptBooks:[...shelf,script]}}
+}
+
+// Serialize saved host changes, never the map, draft inputs or playheads.
+// Re-import first in memory to reject any bindings the script format cannot represent.
+function scriptSnapshot(script,book,motifs){
+ const scenes=script.scenes.map(id=>{
+  const plan=book.encounters.find(p=>p.id===id)
+  const pack=book.packs?.find(p=>p.key===id)
+  const scene=portableEncounter(plan,pack,book.monsters,book.profiles)
+  scene.plan.steps.forEach((s,i)=>{
+   const original=plan.steps[i]
+   if(original.memo)s.memo=original.memo
+   if(original.flagged)s.flagged=true
+  })
+  const r=book.pauseRules?.[id]
+  if(r&&r.type!=='off'){
+   const {type,n,repeat,actor,only}=r
+   scene.pauseRule={type,n,repeat,actor,only:only||''}
+  }
+  return scene
+ })
+ const file={format:'westmarch/script-1',name:script.name,scenes}
+ mergeScript(file,{},motifs)
+ return file
+}
+function scriptDemo(){
+ const opening=exampleEncounter()
+ opening.plan.name='候场与登场'
+ const [start,entry]=opening.plan.steps
+ start.memo='先核对公开字幕，再试演。此处的提词仅主持人可见。'
+ start.rehearseSeconds=3
+ entry.flagged=true;entry.rehearseSeconds=0
+ entry.memo='等待回应。进入下一步前，请核对本批占位单位。'
+ opening.pauseRule={type:'tie',n:1,actor:'',only:entry.actor,repeat:false}
+ const closing=exampleEncounter()
+ closing.plan.name='余响与收束'
+ closing.plan.steps=closing.plan.steps.slice(2)
+ closing.plan.steps[0].title='01 · 收束'
+ closing.plan.steps[0].memo='所有内容均为占位。试演结束后，现场画面自动恢复。'
+ closing.plan.steps[0].cue.front={kind:'云影',screen:true,map:'',density:40,angle:120,wind:40}
+ closing.rows=[];closing.monsters=[]
+ return {format:'westmarch/script-1',name:'占位剧本 · 两场排演',scenes:[opening,closing]}
+}
+// Only search titles and deployed names. A search never changes the active encounter.
+function sceneSearch(rail,list,plans,packs,panel,element){
+ const search=element(rail,'input','scriptSearch')
+ list.before(search)
+ search.type='search';search.autocomplete='off'
+ search.placeholder='场号、场名、步骤或怪物'
+ search.setAttribute('aria-label','查找场次')
+ const hint=element(rail,'small','scriptMatches')
+ hint.setAttribute('role','status')
+ list.before(hint)
+ const rows=Array.from(list.children)
+ const fold=text=>text.normalize('NFKC').toLowerCase()
+ const labels=plans.map(p=>fold([p.name,...p.steps.map(s=>s.title),
+  ...(packs.get(p.id)?.rows||[]).map(r=>r.name)].join(' ')))
+ function filter(){
+  const q=fold(search.value.trim()),words=q.split(/\s+/)
+  const byNumber=/^\d+$/.test(q)
+  panel.classList.toggle('isFinding',!!q)
+  let count=0
+  rows.forEach((row,i)=>{
+   row.hidden=byNumber?Number(q)!==i+1:!words.every(word=>labels[i].includes(word))
+   if(!row.hidden)count++
+  })
+  hint.textContent=!q?'':!count?'没有匹配场次 · Esc 清空':count===1?'回车预览 · 不会播出':count+' 场 · 请选择要预览的场次'
+  list.scrollTop=0
+ }
+ search.oninput=filter
+ search.onkeydown=e=>{
+  if(e.isComposing)return
+  const matches=rows.filter(r=>!r.hidden)
+  if(e.key==='Escape'&&search.value){e.preventDefault();e.stopPropagation();search.value='';filter()}
+  if(e.key==='ArrowDown'){e.preventDefault();matches[0]?.focus()}
+  if(e.key==='Enter'){e.preventDefault();if(matches.length===1)matches[0].click()}
+ }
+}
+function scriptDesk({work,browse,buttonFactory,book,motifs,active,config,cueCard,pauseTypes,apply,check,sample,position}){
+ const {area,button,status}=work(config?'主持人剧本':'场次目录')
+ area.dataset.private='true'
+ function element(parent,tag,cls,text){
+  const el=document.createElement(tag)
+  el.className=cls
+  if(text!=null)el.textContent=text
+  parent.append(el);return el
+ }
+ const panel=element(area,'section','scriptDesk')
+ const shelf=scriptShelf(book)
+ let pending=null,request=0,selected=shelf.find(s=>s.scenes.includes(active))||shelf[0]
+ let sceneIndex=Math.max(0,selected?.scenes.indexOf(active)??0),stepIndex=0
+ const input=element(panel,'div','scriptInput')
+ input.hidden=!config||browse&&!!selected
+ const upload=element(input,'label','scriptDrop')
+ element(upload,'b','','导入主持人包')
+ element(upload,'span','','选择或拖入 private.json')
+ const file=element(upload,'input','')
+ file.type='file';file.accept='.json,application/json';file.setAttribute('aria-label','选择主持人剧本')
+ const examples=element(input,'div','scriptExamples')
+ function demo(){
+  request++;pending=mergeScript(scriptDemo(),book,motifs)
+  sceneIndex=stepIndex=0
+  show()
+ }
+ examples.append(buttonFactory('预览两场示例',demo))
+ const help=element(input,'details','scriptHelp')
+ element(help,'summary','','如何把剧本变成配置？')
+ const prompt='请用 $waijing-script 把所附剧本整理成外境战图配置，保留主持人提词，将不确定内容标为待复查，生成主持人剧本包和逐场遭遇包。'
+ element(help,'p','','将剧本交给 Codex，使用下面的提示。生成的 private.json 含私密提词，仅主持人保管。')
+ const copy=element(help,'textarea','')
+ copy.readOnly=true;copy.rows=4;copy.value=prompt;copy.setAttribute('aria-label','剧本转换提示')
+ help.append(button('复制提示',async()=>{
+  try{await navigator.clipboard.writeText(prompt);return '已复制 · 在 Codex 附上剧本并粘贴'}
+  catch{copy.focus();copy.select();return '已选中提示，请按 Ctrl+C'}
+ }))
+ const books=element(panel,'select','scriptSelect')
+ books.setAttribute('aria-label','选择剧本')
+ for(const s of shelf)books.add(new Option(s.name,s.id))
+ books.onchange=()=>{selected=shelf[books.selectedIndex];sceneIndex=stepIndex=0;show()}
+ const view=element(panel,'div','scriptView')
+ const actions=element(panel,'div','scriptActions')
+ function show(){
+  const data=pending?.next||book,script=pending?.script||selected
+  panel.classList.remove('isFinding')
+  panel.classList.toggle('hasScript',!!script)
+  books.hidden=!!pending||shelf.length<2
+  books.value=selected?.id||''
+  view.replaceChildren();actions.replaceChildren()
+  if(!script){status.textContent='只在本机备场 · 不会自动投放或播出';return}
+  const plans=script.scenes.map(id=>data.encounters.find(p=>p.id===id))
+  const count=plans.reduce((n,p)=>n+p.steps.length,0)
+  const flags=plans.flatMap((p,i)=>p.steps.flatMap((s,j)=>s.flagged?[[i,j]]:[]))
+  const packs=new Map((data.packs||[]).map(p=>[p.key,p]))
+  const plan=plans[sceneIndex],pack=packs.get(plan.id)
+  const actors=new Map(castOptions(pack))
+  const rail=element(view,'div','scriptRail'),page=element(view,'div','scriptPage')
+  const index=element(rail,'div','scriptIndex')
+  element(index,'small','scriptSummary',plans.length+' 场　/　'+count+' 步')
+  if(flags.length){
+   const seek=buttonFactory('复查 '+flags.length+' 处',()=>{
+    const next=flags.find(([i,j])=>i>sceneIndex||i===sceneIndex&&j>stepIndex)||flags[0]
+    ;[sceneIndex,stepIndex]=next
+    show()
+    const target=view.querySelector('.scriptMemo')
+    target.scrollIntoView({block:'nearest'})
+   })
+   seek.title='逐项查看带旗标的步骤，只核对，不切换现场'
+   index.append(seek)
+  }
+  element(rail,'h3','',script.name)
+  const list=element(rail,'div','scriptList')
+  for(const [i,p] of plans.entries()){
+   const row=buttonFactory('',()=>{
+    const found=panel.classList.contains('isFinding')
+    sceneIndex=i;stepIndex=0;show()
+    if(found)view.querySelector('.scriptPage select').focus()
+   })
+   row.setAttribute('aria-pressed',String(i===sceneIndex))
+   element(row,'span','',String(i+1).padStart(2,'0'));element(row,'b','',p.name)
+   const progress=pending?null:position(p)
+   element(row,'small','',p.id===active?'当前':progress||p.steps.length+' 步')
+   list.append(row)
+  }
+  if(plans.length>=4)sceneSearch(rail,list,plans,packs,panel,element)
+  const on=list.children[sceneIndex]
+  list.scrollTop=Math.max(0,on.offsetTop-list.offsetTop-list.clientHeight/2)
+  const cast=pack?.rows.map(r=>r.name+' × '+r.count).join('、')||'无预设怪物'
+  const rule=data.pauseRules?.[plan.id]
+  element(rail,'p','scriptCast','名单　'+cast)
+  if(rule&&rule.type!=='off'){
+   const ref=rule.actor||rule.only
+   element(rail,'p','scriptRule',['暂停',pauseTypes[rule.type].replace('N',rule.n),ref&&(actors.get(ref)||'另绑的参与者，请核对'),rule.repeat?'每次':'一次'].filter(Boolean).join(' · '))
+  }
+  if(config&&!pending){
+   const safe=element(rail,'details','scriptBackup')
+   element(safe,'summary','','保留手动修改')
+   element(safe,'p','','含提词与暂停规则，仅供主持人。仅导出已保存的编排。')
+   safe.append(button('导出主持人包',()=>{
+    try{
+     archiveFile(scriptSnapshot(script,book,motifs))
+     return '已生成主持人包，交给剧本技能可继续修订'
+    }catch(e){return e.message+'。需完整保留现场绑定时请用战役存档。'}
+   }))
+  }
+  element(page,'small','scriptSummary','第 '+(sceneIndex+1)+' 场　/　'+plan.name)
+  const step=element(page,'select','')
+  step.setAttribute('aria-label','核对剧本步骤')
+  plan.steps.forEach((s,i)=>step.add(new Option((i+1)+' / '+plan.steps.length+'　'+(s.flagged?'⚑ ':'')+timedStepTitle(s),i)))
+  step.selectedIndex=stepIndex
+  const preview=element(page,'div','packagePreview')
+  const draw=cueCard(preview)
+  const memo=element(page,'div','scriptMemo')
+  step.onchange=()=>{
+   stepIndex=step.selectedIndex
+   const s=plan.steps[stepIndex]
+   draw(s,plan.steps.slice(0,stepIndex).reverse().find(v=>v.cue)?.cue,actors)
+   memo.hidden=!s.memo&&!s.flagged
+   memo.textContent=[s.flagged?'⚑ 待复查':'',s.memo?'私密提词 · '+s.memo:''].filter(Boolean).join('\n')
+  }
+  step.onchange()
+  if(!pending&&config){
+   const edit=button('编辑这一步',()=>apply(book,book,plan.id,'edit',stepIndex))
+   edit.title='选定此场并打开编排，不会播出'
+   edit.className='scriptEdit'
+   page.append(edit)
+  }
+  if(pending){
+   const preview=pending
+   status.textContent='导入预览 · '+(preview.duplicate?'同名剧本将另存为副本':'确认后新增全剧')+'，从第 '+(sceneIndex+1)+' 场开始'
+   actions.append(button('确认导入全剧',()=>{
+    if(preview!==pending)return
+    apply(book,preview.next,plan.id,'import')
+    pending=null;file.value=''
+   }),buttonFactory('取消导入',()=>{request++;pending=null;file.value='';sceneIndex=stepIndex=0;show()}))
+  }else{
+   status.textContent=config?'选场后可编辑或本机试演':'只切换待播方案，保留各场进度'
+   actions.append(button('选定此场',()=>apply(book,book,plan.id,'pick')))
+   if(config){
+    actions.append(button('试演此场',()=>apply(book,book,plan.id,'test')))
+    if(plan.id===active)actions.append(button('开场检查',()=>{check()}))
+   }
+  }
+ }
+ async function load(files){
+  const id=++request
+  pending=null;show()
+  if(!files.length)return
+  if(files.length!==1){status.textContent='一次只读一个剧本包';return}
+  const source=files[0]
+  if(source.size>12000000){status.textContent='请使用 12 MB 以内的剧本包';return}
+  status.textContent='正在检查剧本…'
+  try{
+   const text=await source.text()
+   if(request!==id||!panel.isConnected)return
+   pending=mergeScript(JSON.parse(text.replace(/^\uFEFF/,'')),book,motifs)
+   sceneIndex=stepIndex=0
+   show()
+  }catch(e){
+   pending=null;show()
+   status.textContent=e instanceof SyntaxError?'JSON 无法解析，请检查文件':e.message
+  }
+ }
+ file.onchange=()=>{load([...file.files]);file.value=''}
+ upload.ondragover=e=>{e.preventDefault();upload.classList.add('over')}
+ upload.ondragleave=()=>upload.classList.remove('over')
+ upload.ondrop=e=>{e.preventDefault();upload.classList.remove('over');load([...e.dataTransfer.files])}
+ if(sample&&!shelf.length)demo();else show()
 }
 
 // Scene coordinates determine automatic rows and terrain intersections.
@@ -19603,6 +20016,34 @@ function squad(obr,buildLabel,curve,legacy,buildImage,buildEffect){
     caption.textContent=[actor,atmosphere||base.preset,base.front?.kind,s.fx||c?.effect,music].filter(Boolean).join(' · ')+'\n字幕　'+(s.caption||c?.caption||'无')
   }
  }
+ function openScript(sample=false){
+  const stamp=epoch
+  scriptDesk({work,browse:sample==='browse',buttonFactory:act,book:sessionBook,motifs,active:sessionBook.encounterId,config:workspace==='config',cueCard,pauseTypes,check:readiness,sample:sample===true,
+   position:p=>{
+    const cursor=storedCursor(p)
+    if(!cursor)return ''
+    return cursor.retry?'待补播':cursor.index>=p.steps.length?'已播完':'待播 '+(cursor.index+1)
+   },
+   apply:(prior,next,id,op,stepIndex)=>{
+    if(stamp!==epoch||!host||sessionBook!==prior||!$('sheet').open)throw Error('配置已变化，请重新打开剧本')
+    if(boothBusy||resetBusy||playing||placing||reel)throw Error('请等待当前操作结束')
+    if(op!=='pick'&&workspace!=='config')throw Error('请回到配置层')
+    if(cuePreview)climate()
+    persistBook({...next,encounterId:id})
+    const plan=selectedEncounter()
+    boothMessage=(op==='import'?'剧本已导入':'已选定')+' · '+plan.name
+    inspect();savePlayhead()
+    if(op==='edit'){editEncounter(stepIndex);return}
+    if(op==='import'){
+     openScript('browse')
+     $('sheet').querySelector('.boothNotice').textContent='已新增 '+next.scriptBooks.at(-1).scenes.length+' 场 · 可试演或开场检查'
+    }else{
+     $('sheet').close()
+     if(op==='test')rehearsePlan(plan,{stopFlagged:true})
+    }
+   }
+  })
+ }
  function packageDesk(sample=false){
   const {area,button,status}=work('单场遭遇包')
   area.dataset.private='true'
@@ -20087,7 +20528,7 @@ function squad(obr,buildLabel,curve,legacy,buildImage,buildEffect){
   const model=modes.hidden?null:records?[historyFilter,records,cueHistory]:
    workspace==='config'?[planForLayer,sessionBook.encounters?.length,sessionBook.packs,state.units.filter(u=>token(u.id)).length]:
    [planForLayer?.name,!!show,pauseRule(),pauseLabel(),armed,hold,!!review,!!resume]
-  const stamp=reel?null:JSON.stringify([uid,modes.hidden,workspace,playing,model])
+  const stamp=reel?null:JSON.stringify([uid,modes.hidden,workspace,playing,model,planForLayer?.id,sessionBook.scriptBooks])
   if(stamp!==null&&layerStamp===stamp)return
   layerStamp=stamp
   modes.replaceChildren()
@@ -20101,13 +20542,21 @@ function squad(obr,buildLabel,curve,legacy,buildImage,buildEffect){
   }
   if(reel)reelButtons(group('reelTransport'))
   function add(label,run,disabled=false){const b=act(label,run);b.title=label;b.disabled=disabled;tools.append(b);return b}
+  const scripts=scriptShelf(sessionBook),volume=scripts.find(s=>s.scenes.includes(planForLayer?.id))
   if(workspace==='config'){
    const plan=selectedEncounter(),pack=sessionBook.packs?.find(p=>p.key===(plan?.id||'@free'))
    const summary=document.createElement('div'),name=document.createElement('b'),meta=document.createElement('span')
    summary.className='prepSummary'
    name.textContent=plan?.name||'自由遭遇'
    meta.textContent=(plan?.steps.length||0)+' 步演出　/　'+(pack?.rows.reduce((n,r)=>n+r.count,0)||0)+' 枚怪物　/　'+state.units.filter(u=>token(u.id)).length+' 枚在场'
-   summary.append(name,meta);tools.append(summary)
+   const rubric=document.createElement('small')
+   rubric.textContent=volume?volume.name+'　/　第 '+(volume.scenes.indexOf(plan.id)+1)+' 场':'备场手册　/　'+(plan?'已选遭遇':'待编排')
+   summary.append(rubric,name,meta);tools.append(summary)
+   const desk=document.createElement('div')
+   desk.className='scriptTools'
+   desk.append(act('导入剧本',openScript),act('单场遭遇包',packageDesk))
+   tools.append(desk)
+   if(scripts.length)summary.append(act('场次目录',()=>openScript('browse')))
    if(!sessionBook.encounters?.length){
     const demo=act('预览三步遭遇示例',()=>packageDesk(true))
     demo.title='查看占位布景和字幕，确认导入后才会保存'
@@ -20125,12 +20574,20 @@ function squad(obr,buildLabel,curve,legacy,buildImage,buildEffect){
    add('导演台',()=>openDirector());add('时间轴',timelineDesk);add('快捷栏',bindKeys)
    add('阶段档案',()=>phaseDesk());add('暂停条件',pauseDesk);add('战役存档',archiveDesk)
    const agenda=group('prepAgenda')
-   agenda.append(act('开场检查',readiness),act('单场遭遇包',packageDesk))
+   agenda.append(act('开场检查',readiness))
    for(const [i,step] of (plan?.steps||[]).entries()){
-    const row=act((step.flagged?'⚑ ':'')+String(i+1).padStart(2,'0')+'　'+step.title,()=>editEncounter(i))
+    const row=act('',()=>editEncounter(i))
+    row.className='agendaTitle'
+    const number=document.createElement('i'),title=document.createElement('b'),clock=document.createElement('small')
+    number.textContent=String(i+1).padStart(2,'0')
+    title.textContent=step.title
+    clock.textContent=step.rehearseSeconds===0?'手动':step.rehearseSeconds?step.rehearseSeconds+' 秒':''
+    row.append(number,title)
+    if(step.flagged){const flag=document.createElement('strong');flag.textContent='复查';row.append(flag)}
+    if(clock.textContent)row.append(clock)
     row.title='编辑第 '+(i+1)+' 步 · '+step.title;agenda.append(row)
    }
-   if(!plan)agenda.append('先在「遭遇编排」保存步骤，再为该遭遇添加怪物。')
+   if(!plan)agenda.append('从剧本导入，或在「遭遇编排」创建第一场。')
   }else if(workspace==='log'){
    add('本轮战报',()=>$('recap').click());add('战役存档',archiveDesk);add('个人记录',personal)
    const filters=group('gmNav historyNav'),search=group('historySearch'),log=group('gmHistory')
@@ -20198,6 +20655,15 @@ function squad(obr,buildLabel,curve,legacy,buildImage,buildEffect){
    modes.append(save)
   }else{
    const plan=selectedEncounter()
+   if(scripts.length){
+    const turn=act('场次目录',openScript)
+    turn.className='scriptTurn';turn.disabled=playing||!!reel
+    const label=document.createElement('span')
+    label.textContent=volume?(volume.scenes.indexOf(plan.id)+1)+' / '+volume.scenes.length+'　'+plan.name:'选择已导入剧本'
+    turn.prepend(label);turn.title=label.textContent
+    turn.setAttribute('aria-label','场次目录')
+    modes.insertBefore(turn,tools)
+   }
    add(plan?'切换遭遇':'调用遭遇',callPlan,playing).title=plan?.name||'调用遭遇'
    add('调用怪物',()=>monsters('pack'),playing)
    add(playing&&!review&&!resume?'暂停插演':'临时插演',special,!show)
@@ -20557,7 +21023,8 @@ function squad(obr,buildLabel,curve,legacy,buildImage,buildEffect){
     if(original)packs.push({...structuredClone(original),key:encounterId})
     const pauseRules=Object.fromEntries(Object.entries(sessionBook.pauseRules||{}).filter(([id])=>id==='@free'||encounters.some(e=>e.id===id)))
     if(copyFrom&&pauseRules[copyFrom])pauseRules[encounterId]={...pauseRules[copyFrom]}
-    persistBook({...sessionBook,encounters,encounterId,packs,pauseRules})
+    const scriptBooks=scriptShelf({...sessionBook,encounters})
+    persistBook({...sessionBook,encounters,encounterId,packs,pauseRules,scriptBooks})
     return sessionBook
    },
    inspect,resolve:resolveStep})
@@ -21537,6 +22004,7 @@ function squad(obr,buildLabel,curve,legacy,buildImage,buildEffect){
  const screen=new URLSearchParams(location.search).get('view')
  if(screen==='plan')planOrder()
  if(screen==='tools')openCatalogue()
+ if(screen==='script'&&host&&!learning){workspace='config';paintStudio();inspect();openScript(true)}
  if(screen==='sample'&&host&&!learning){workspace='config';paintStudio();inspect();packageDesk(true)}
  return
  }
@@ -21935,7 +22403,7 @@ else if(window.parent!==window&&new URLSearchParams(location.search).has('obrref
  root.querySelector('p').textContent=msg
  root.querySelector('button').onclick=()=>location.reload()
  }
- wait('正在连接 Owlbear · 本机版 3.14.0')
+ wait('正在连接 Owlbear · 本机版 3.15.0')
  let timer=setTimeout(()=>wait('未收到 Owlbear 房间握手，请刷新整个房间页面。'),7000)
  try{
  const {OBR,buildLabel,buildCurve,buildImage,buildEffect}=localSDK()

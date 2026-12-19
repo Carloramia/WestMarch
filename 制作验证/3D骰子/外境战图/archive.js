@@ -16,6 +16,7 @@ function validateArchive(data,gm){
  const validPause=pause=>obj(pause)&&['off','nth','tie','gap','low','actor'].includes(pause.type)&&Number.isInteger(pause.n)&&str(pause.actor)&&(pause.only==null||str(pause.only))&&typeof pause.repeat==='boolean'
  check(b.pauseRule==null||validPause(b.pauseRule))
  check(obj(b.pauseRules??{})&&Object.values(b.pauseRules??{}).every(validPause))
+ check(b.scriptBooks==null||list(b.scriptBooks,v=>obj(v)&&str(v.id)&&str(v.name)&&list(v.scenes,str)))
  check(b.encounterId==null||str(b.encounterId))
  check(list(b.encounters||[],p=>obj(p)&&str(p.id)&&str(p.name)&&list(p.steps,s=>{
   if(!fields(s,'title actor profile fx motif caption')||!str(s.title)||!str(s.actor)||!str(s.caption)||s.caption.length>44)return false
@@ -47,7 +48,7 @@ function validateArchive(data,gm){
 function archiveFile(data){
  const link=document.createElement('a')
  link.href=URL.createObjectURL(new Blob([JSON.stringify(data,null,2)],{type:'application/json'}))
- link.download='WestMarch-'+(data.format==='westmarch/encounter-1'?'Encounter':data.gm?'GM':'PC')+'-'+Date.now()+'.json'
+ link.download='WestMarch-'+(data.format==='westmarch/script-1'?'Private':data.format==='westmarch/encounter-1'?'Encounter':data.gm?'GM':'PC')+'-'+Date.now()+'.json'
  link.click();setTimeout(()=>URL.revokeObjectURL(link.href),5000)
 }
 
@@ -75,7 +76,7 @@ function portableEncounter(plan,pack,monsters=[],profiles=[]){
   monsters:monsters.filter(m=>rows.some(r=>r.name===m.name)).map(m=>pick(m,'name mod durability art skill fx')),
   profiles:actors.map(p=>pick(p,'key id phase alias condition mod skill fx face size'))}
 }
-function mergeEncounter(file,book){
+function mergeEncounter(file,book,aliases){
  if(file?.format!=='westmarch/encounter-1'||!file.plan||!Array.isArray(file.rows)||!Array.isArray(file.profiles)||!Array.isArray(file.monsters))throw Error('请使用单场遭遇包')
  const id=crypto.randomUUID(),plan={...file.plan,id},pack={key:id,shape:file.shape,rows:file.rows}
  const check={format:'westmarch/3.5',gm:true,notes:{},songs:[],slots:[],book:{encounters:[plan],packs:[pack],profiles:file.profiles,monsters:file.monsters}}
@@ -83,19 +84,23 @@ function mergeEncounter(file,book){
  if(new Set(pack.rows.map(r=>r.name)).size!==pack.rows.length)throw Error('遭遇名单里有重复的模板')
  const safe=portableEncounter(plan,pack,check.book.monsters,check.book.profiles)
  const encounters=book.encounters||[],profiles=[...(book.profiles||[])],library=[...(book.monsters||[])]
- function freeName(name,list,max){
+ function freeName(name,list,max,reserved=[]){
   const stem=name.slice(0,max)
   let value=stem
-  for(let n=2;list.some(p=>p.name===value);n++){
+  for(let n=2;list.some(p=>p.name===value)||value!==stem&&reserved.some(p=>p.name===value);n++){
    const suffix=' ('+n+')';value=stem.slice(0,max-suffix.length)+suffix
   }
   return value
  }
  const rename=new Map(),oldCount=library.length
  for(const m of safe.monsters){
+  // Within a script, the same template variation should keep the same renamed binding.
+  const signature=JSON.stringify(m)
+  if(aliases?.has(signature)){rename.set(m.name,aliases.get(signature));continue}
   const prior=library.find(p=>p.name===m.name)
   if(prior&&['mod','durability','skill','fx','art'].every(k=>(prior[k]??'')===(m[k]??'')))continue
-  const name=freeName(m.name,library,18)
+  const name=freeName(m.name,library,18,safe.monsters)
+  aliases?.set(signature,name)
   rename.set(m.name,name);library.push({...m,name})
  }
  if(library.length>200)throw Error('导入后怪物库将超过 200 项')
@@ -121,7 +126,7 @@ function mergeEncounter(file,book){
  const name=freeName(safe.plan.name,encounters,32)
  const next={...book,encounterId:id,encounters:[...encounters,{...safe.plan,id,name}],monsters:library,profiles,
   packs:[...(book.packs||[]),{key:id,rows:safe.rows,shape:safe.shape}]}
- return {next,description:name+' · '+safe.plan.steps.length+' 步 · 新增怪物 '+(library.length-oldCount)+' 种 · 需重选外链 '+safe.plan.steps.filter(s=>s.cue?.link).length+' 处'}
+ return {next,refs,description:name+' · '+safe.plan.steps.length+' 步 · 新增怪物 '+(library.length-oldCount)+' 种 · 需重选外链 '+safe.plan.steps.filter(s=>s.cue?.link).length+' 处'}
 }
 
 function exampleEncounter(){

@@ -1,5 +1,116 @@
 // Local inspector view. The room controller validates and executes every command.
 const stageBroadcastOps=new Set(['scene','fire','clear','bed','song','pause','stop','embers','beginBattle','end','playStep','fx','intro'])
+// The directory only selects a step. All playback still uses the existing host controls.
+function mountCueDesk(bar,picker){
+ const q=s=>bar.querySelector(s)
+ bar.insertAdjacentHTML('afterbegin',`
+  <div class="cueHead">
+   <span class="cueMode"></span><span class="cueOrdinal"></span>
+   <button type="button" class="cueBrowse" aria-expanded="false" aria-controls="cueDirectory">
+    <svg aria-hidden="true" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4"><path d="M1 3h2m2 0h10M1 8h2m2 0h10M1 13h2m2 0h10"/></svg>目录
+   </button>
+  </div>
+  <div class="cueTrack" aria-hidden="true"></div>
+  <div id="cueDirectory" hidden>
+   <input class="cueSearch" type="search" aria-label="查找步骤" placeholder="按名称查找或输入步数">
+   <div class="cueMatches"></div>
+   <div class="cueHelp" role="status"></div>
+  </div>`)
+ const mode=q('.cueMode'),ordinal=q('.cueOrdinal'),track=q('.cueTrack'),trail=q('.cueTrail')
+ const browse=q('.cueBrowse'),directory=q('#cueDirectory'),find=q('.cueSearch'),list=q('.cueMatches'),hint=q('.cueHelp')
+ const title=document.createElement('span'),now=document.createElement('div'),following=document.createElement('div')
+ now.className='cueNow';title.setAttribute('aria-hidden','true')
+ picker.before(now);now.append(title,picker)
+ following.className='cueFollowing';q('.cuePick').after(following)
+ let plan,at=-1,context,stamp
+ const num=n=>String(n).padStart(2,'0')
+ function close(returnFocus=false){
+  directory.hidden=true;browse.setAttribute('aria-expanded','false')
+  find.value='';stamp=null;list.replaceChildren()
+  if(returnFocus)browse.focus()
+ }
+ function filter(){
+  const word=find.value.trim().toLowerCase(),index=/^\d+$/.test(word)?Number(word)-1:null
+  const terms=word.split(/\s+/)
+  let count=0
+  for(const [i,row] of Array.from(list.children).entries()){
+   row.hidden=index===null?!terms.every(t=>plan.steps[i].toLowerCase().includes(t)):i!==index
+   if(!row.hidden)count++
+  }
+  hint.textContent=!count?'未找到步骤':plan.rehearsal?'选步后暂停试演':'只切换待播步骤，不会播出'
+ }
+ function renderDirectory(){
+  const key=JSON.stringify(plan.steps)
+  if(stamp!==key){
+   stamp=key;list.replaceChildren()
+   plan.steps.forEach((step,i)=>{
+    const row=document.createElement('button'),n=document.createElement('span')
+    row.type='button';row.dataset.i=i;n.textContent=num(i+1)
+    const prefix=step.match(/^(\d+)\s*·\s*(.+)$/u)
+    row.append(n,prefix&&Number(prefix[1])===i+1?prefix[2]:step);row.title=step;list.append(row)
+   })
+   filter()
+  }
+  for(const row of list.children)row.setAttribute('aria-current',Number(row.dataset.i)===at?'step':'false')
+ }
+ browse.onclick=()=>{
+  if(!directory.hidden){close(true);return}
+  if(!plan||picker.disabled)return
+  directory.hidden=false;browse.setAttribute('aria-expanded','true')
+  renderDirectory();find.focus()
+  list.scrollTop=Math.max(0,(list.children[at]?.offsetTop||0)-32)
+ }
+ find.oninput=filter
+ list.onclick=e=>{
+  const row=e.target.closest('button')
+  if(!row||picker.disabled||directory.hidden)return
+  picker.value=row.dataset.i;close(true);picker.onchange()
+ }
+ directory.onkeydown=e=>{
+  if(e.isComposing)return
+  if(e.key==='Escape'){e.preventDefault();e.stopPropagation();close(true);return}
+  const matches=[...list.querySelectorAll('button:not([hidden])')]
+  if(e.target===find&&e.key==='Enter'&&matches.length===1){e.preventDefault();matches[0].click()}
+  if(matches.length&&['ArrowUp','ArrowDown'].includes(e.key)){
+   e.preventDefault()
+   const n=matches.indexOf(e.target)+(e.key==='ArrowUp'?-1:1)
+   if(n<0)find.focus();else matches[Math.min(n,matches.length-1)].focus()
+  }
+ }
+ return state=>{
+  plan=state?.encounter
+  const audition=plan?.rehearsal,preview=plan?.preview
+  const newContext=JSON.stringify([plan?.id,state?.workspace,!!audition])
+  if((newContext!==context||picker.disabled||state?.review)&&!directory.hidden)close()
+  context=newContext
+  if(!plan)return
+  at=audition?.index??plan.index
+  const n=plan.steps.length,done=at>=n,prep=state.workspace==='config'
+  const alert=plan.retry||plan.summary?.error
+  bar.dataset.cueMode=preview?'preview':done?'done':alert?'warning':prep?'prep':'live'
+  mode.textContent=preview?'本机试演':done?'已播完':plan.retry?'待补播':alert?'待核对':prep?'编排预览':state.battle?'全桌待播':'尚未开战'
+  ordinal.textContent=num(Math.min(n,at+1))+' / '+num(n)
+  track.style.setProperty('--mark',100*(done?1:(at+.5)/n)+'%')
+  track.style.setProperty('--tick',100/Math.max(1,Math.min(24,n))+'%')
+  browse.disabled=picker.disabled
+  if(!directory.hidden)renderDirectory()
+  const label=done?'重新选步':plan.steps[at]
+  title.textContent=label;now.title=label+' · '+plan.name
+  const note=plan.retry?'阶段已同步 · 待补播 '+plan.steps[plan.index]:plan.last?'上次播出 · '+plan.last:plan.name
+  const text=preview?preview.replace(/^\d+ \/ \d+\s+/,''):note
+  if(trail.textContent!==text)trail.textContent=text
+  trail.title=plan.name
+  // The rehearsal label includes the stand-in name. Show it only once.
+  if(audition){
+   if(trail.parentElement!==now)now.prepend(trail)
+  }else if(trail.parentElement!==bar)q('.cuePick').before(trail)
+  title.hidden=!!audition
+  following.hidden=done
+  following.textContent=at+1<n?'下一步　'+plan.steps[at+1]:'本步收束'
+  following.title=following.textContent
+ }
+}
+
 function makeBooth(node,send){
  const box=document.createElement('div')
  box.className='booth';box.hidden=true
@@ -48,7 +159,7 @@ function makeBooth(node,send){
   const plan=view?.encounter,remaining=guardUntil-performance.now()
   const blocked=remaining>0
   go.classList.toggle('guarding',blocked)
-  go.disabled=blocked||locked||!plan||plan.index>=plan.steps.length||!view.battle||!!view.ruling.block
+  go.disabled=blocked||locked||!plan||view.workspace!=='live'||plan.index>=plan.steps.length||!view.battle||!!view.ruling.block
   go.title=blocked?'防连点保护中':!view?.battle?'请先开战':view.ruling.block||'切换至选定步骤'
   clearTimeout(guardTimer)
   if(blocked)guardTimer=setTimeout(paintGo,Math.ceil(remaining))
@@ -127,6 +238,7 @@ function makeBooth(node,send){
  box.dataset.sent=crypto.randomUUID();send({type:'booth',encounter:view?.encounter?.id,cueVersion:view?.encounter?.version,step:q('.encounterSteps').value,request:box.dataset.sent,op,...extra,front:box.front(),mode:q('.emberMode').value,target:q('.emberTarget').value,effect:q('.opening').value,slot:q('.slots').value,actor:q('.actor').value,caption:q('.caption').value,preset:q('.weather').value,layers:box.layers(),song:q('.songs').value,bed:+q('.ambience').value})
  }
  const picker=q('.encounterSteps')
+ const paintDesk=mountCueDesk(q('.encounterBar'),picker)
  const copy=document.createElement('div')
  copy.className='auditionCopy';q('.cueMemo').before(copy)
  const clock=document.createElement('small')
@@ -175,7 +287,7 @@ function makeBooth(node,send){
  node.dataset.workspace=data.host?data.booth?.workspace||'':''
  box.hidden=!data.host
  if(!data.host){
- updateClock(0)
+ paintDesk(null);updateClock(0)
  if(owner){view=null;node.querySelector('.fold').textContent='收起骰盘';owner='';delete node.dataset.pool;for(let s of ['.personal','.inspect','.reports'])node.querySelector(s).hidden=false;node.querySelector('.reports').previousElementSibling.querySelector('b').hidden=false}
  return
  }
@@ -213,15 +325,14 @@ function makeBooth(node,send){
  steps.value=done?'':String(index);steps.disabled=frozen
  q('.cueBack').disabled=frozen||!index
  q('.cueNext').disabled=frozen||done||index+1>=plan.steps.length
- q('.cueTrail').textContent=plan?.preview?'仅本机试演 · '+plan.preview:plan?.last?'上次播出 · '+plan.last:'待播 · '+(plan?.name||'')
- if(plan?.retry&&!plan.preview)q('.cueTrail').textContent='阶段已同步 · 待补播 '+plan.steps[plan.index]
+ paintDesk(view)
  q('[data-op=playStep]').textContent=plan?.retry?'仅补播演出':'执行'
  q('[data-op=skipRetry]').hidden=!plan?.retry||view.workspace!=='live'
  q('[data-op=stopStepPreview]').hidden=!plan?.preview
  q('.auditionPrefs').hidden=q('[data-op=rehearsePlan]').hidden=view.workspace!=='config'||!!plan?.preview
  q('[data-op=rehearsePlan]').disabled=locked||view.ruling.playing
  paintGo()
- q('.encounterBar').title=q('[data-op=playStep]').title
+ q('.encounterBar').setAttribute('aria-label',plan?.name||'遭遇步骤')
  q('[data-op=previewStep]').disabled=locked||done||view.ruling.playing
  q('[data-op=editEncounter]').disabled=locked||view.ruling.playing
  q('.liveName').textContent=view.battle?view.label:'备战'

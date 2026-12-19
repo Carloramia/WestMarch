@@ -304,7 +304,7 @@ function guideBooth(box,groups){
  const preferredPane=new Map()
  const words=['先看预览，点「布景」同步给全桌。','播放与暂停影响全桌，收听音量由个人设置。','先选场次，点「开演」同步场景与配乐。','预约后，下一组在公布前等待你确认。','已预选受伤方。核对伤害后记入战报，可跨轮补记。']
  const hint=box.querySelector('.onAir')
- hint.before(tabs)
+ hint.after(tabs)
  const caption=document.createElement('div');caption.className='guideTip';tabs.after(caption)
  function paint(){
  box.classList.toggle('onePane',!all)
@@ -317,7 +317,7 @@ function guideBooth(box,groups){
  }
  caption.textContent=all?'':workspace==='config'&&current<3?['修改后保存舞台，试演仅本机可见。','选择配乐后可在场次中保存。','保存新场次，切换到表现层开演。'][current]:
   workspace==='live'&&!battle&&current<3?'先点「开战」，再向全桌同步。':
-  workspace==='live'&&current===2&&hasPlan?'「开演」单独播放场次，不推进遭遇。':words[current]
+  workspace==='live'&&current===2&&hasPlan?'手动场次 · 仅「执行」会推进遭遇。':words[current]
  }
  function show(i){
  if(groups[i].hidden)i=entries.find(([j])=>!groups[j].hidden)?.[0]??i
