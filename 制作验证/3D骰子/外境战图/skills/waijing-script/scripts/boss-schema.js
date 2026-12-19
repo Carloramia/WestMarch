@@ -1,6 +1,16 @@
 // Shared by the Node skill and the browser bundle. No room or DOM dependencies.
 // A classic browser script may load this declaration more than once.
 var bossRuleSpec={
+ settlement:{
+  damage:{label:'伤害',options:{manual:'手动',record:'自动记录',apply:'自动扣耐久'}},
+  base:{label:'伤害基数',options:{field:'场地预伤',power:'拼点威力'}},
+  resistance:{label:'抗性含义',options:{reduction:'减伤比例',multiplier:'承伤倍率'}},
+  order:{label:'顺序',options:{armor:'先护甲',resist:'先抗性'}},
+  rounding:{label:'取整',options:{floor:'向下',round:'四舍五入',ceil:'向上'}},
+  extras:{label:'额外攻击',options:{manual:'手动',repeat:'追击原目标',spread:'依次分配'}},
+  review:{label:'逐次复核'}
+ },
+ defaults:{damage:'manual',base:'field',resistance:'reduction',order:'armor',rounding:'round',extras:'manual',review:true},
  when:{always:'常驻',round:'每回合',clash:'拼点前',after:'拼点后',destroy:'骰子被摧毁',break:'刃性破坏',use:'手动发动'},
  condition:{any:'无条件',ritual:'祭典强化',wound:'旧伤生效',rival:'指定对手',blade:'使用刀刃',risk:'风险动作'},
  effect:{
@@ -22,11 +32,20 @@ function bossRuleError(boss){
  const fields=(o,keys)=>o&&typeof o==='object'&&!Array.isArray(o)&&Object.keys(o).every(k=>keys.includes(k))
  const text=(s,max)=>typeof s==='string'&&s.length<=max&&!/[\u0000-\u0008\u000b\u000c\u000e-\u001f]/.test(s)
  const named=(s,max)=>text(s,max)&&!!s.trim()
- if(!fields(boss,['name','notes','rules']))return '需要 Boss 对象，仅支持名称、说明与规则'
+ if(!fields(boss,['name','notes','rules','settlement']))return '需要 Boss 对象，仅支持名称、说明、规则与结算'
  if(!named(boss.name,32))return '名称须为 1–32 字'
  if(boss.notes!==undefined&&!text(boss.notes,1200))return '说明须为 1200 字内的文本'
  if(!Array.isArray(boss.rules)||boss.rules.length<1||boss.rules.length>32)return '规则须有 1–32 条'
  const names=new Set(),spec=bossRuleSpec
+ if(Object.hasOwn(boss,'settlement')){
+  const config=boss.settlement
+  if(!fields(config,Object.keys(spec.settlement)))return '结算格式或字段不受支持'
+  for(const [k,{label,options}] of Object.entries(spec.settlement)){
+   if(!Object.hasOwn(config,k))return '结算缺少'+label
+   const v=config[k]
+   if(options?typeof v!=='string'||!Object.hasOwn(options,v):typeof v!=='boolean')return '结算 · '+label+'不受支持'
+  }
+ }
  let hasSwap=false,needsSwap=''
  for(const [index,r] of boss.rules.entries()){
   const at='规则['+(index+1)+'] · '

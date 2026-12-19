@@ -114,7 +114,7 @@ function bossFirstRoll(boss,state,side,base,die){
  return {roll:resolve({ids:base.ids,pools,mods}),state:rolled,
   reason:'首领 · '+v.keep.map(([n,x])=>'d'+n+'·'+x).join(' ')+'　修正 '+(v.mod>0?'+':'')+v.mod}
 }
-function bossDesk({config,plan,work,field,control,act,players,actors,armed,opponent,save,bind}){
+function bossDesk({config,plan,work,field,control,act,players,actors,armed,opponent,save,bind,existing,healthWarning}){
  const {area,status}=work(config?'首领机制 · 配置':'首领台 · 仅主持人')
  area.dataset.private='true'
  function el(parent,tag,cls,text){
@@ -140,6 +140,28 @@ function bossDesk({config,plan,work,field,control,act,players,actors,armed,oppon
   const draft=structuredClone(plan.boss||{name:'',notes:'',rules:[]})
   const name=control(panel,'首领名称',draft.name,32)
   const notes=control(panel,'主持人说明',draft.notes||'',1200,true)
+  const calc=fold(panel,'自动结算')
+  const fields=el(calc,'div','bossPolicy'),inputs={},start=draft.settlement||spec.defaults
+  for(const [k,{label,options}] of Object.entries(spec.settlement)){
+   if(options){
+    inputs[k]=field(fields,label,Object.entries(options),start[k])
+    inputs[k].setAttribute('aria-label',label)
+   }else{
+    const line=el(fields,'label','bossCheck')
+    const x=inputs[k]=el(line,'input');x.type='checkbox';x.checked=start[k];line.append(label)
+   }
+  }
+  const settings=()=>Object.fromEntries(Object.entries(inputs).map(([k,v])=>[k,v.type==='checkbox'?v.checked:v.value]))
+  const hint=el(calc,'p','bossEquation')
+  function explain(){
+   const p=settings()
+   const n=p.base==='field'?'场地预伤':'拼点威力'
+   const ratio=p.resistance==='multiplier'?'抗性':'(1 − 抗性)'
+   hint.textContent=(p.order==='armor'?'('+n+' − 护甲) × '+ratio:n+' × '+ratio+' − 护甲')+'\n最低 0 · '+spec.settlement.rounding.options[p.rounding]+'取整'+(p.review?' · 公布前复核':' · 按暂停条件复核')
+  }
+  calc.addEventListener('change',explain);explain()
+  el(calc,'small','','护甲和抗性仅作用于首领受击。无抗性时按原伤害。场地预伤按威力除三向下取整，扣除掩体、防御。拼点威力直接使用胜方总点数。自动扣耐久对双方生效，缺少血条则待裁。')
+  el(calc,'small','','追加从第一组主动攻击派生，已有追加优先。依次分配按编队顺序轮换。关闭逐次复核后，仍可预约暂停。')
   const holder=el(panel,'section','bossRules')
   function add(rule){
    const row=fold(holder,rule?.name||'新机制')
@@ -176,18 +198,23 @@ function bossDesk({config,plan,work,field,control,act,players,actors,armed,oppon
   draft.rules.forEach(add)
   const bar=el(panel,'div','bossBar')
   btn(bar,'添加机制',()=>{if(holder.children.length>=32)throw Error('最多 32 条机制');const row=add();row.scrollIntoView({block:'nearest'})})
-  if(plan.bossState)el(panel,'small','','修改规则将重新开始该首领的进度。')
+  if(plan.bossState)el(panel,'small','','单独更改结算方式保留进度。修改机制条目需重置进度。')
   let last=''
   btn(bar,'保存机制',()=>{
    const data={name:name.value.trim(),rules:Array.from(holder.children,r=>r.read())}
    if(notes.value.trim())data.notes=notes.value.trim()
+   const policy=settings()
+   if(draft.settlement||Object.keys(policy).some(k=>policy[k]!==spec.defaults[k]))data.settlement=policy
    const error=bossRuleError(data)
    if(error){
     const ix=Number(error.match(/^规则\[(\d+)\]/)?.[1])-1
     if(holder.children[ix]){holder.children[ix].open=true;holder.children[ix].scrollIntoView({block:'center'})}
     throw Error(error)
    }
-   if(JSON.stringify({...data,notes:data.notes||''})===JSON.stringify({name:plan.boss?.name,rules:plan.boss?.rules,notes:plan.boss?.notes||''}))return '没有修改'
+   if(data.name===plan.boss?.name&&(data.notes||'')===(plan.boss?.notes||'')&&JSON.stringify(data.rules)===JSON.stringify(plan.boss.rules)){
+    if(Object.keys(policy).every(k=>policy[k]===(plan.boss.settlement||spec.defaults)[k]))return '没有修改'
+    save(data,plan.bossState);return '结算方式已保存 · 首领进度已保留'
+   }
    if(plan.bossState&&last!==JSON.stringify(data)){last=JSON.stringify(data);return '再次点击保存机制，将清空此首领原有进度'}
    save(data,null);return '机制已保存 · 在表现层打开首领台'
   },'bossPrimary')
@@ -224,19 +251,59 @@ function bossDesk({config,plan,work,field,control,act,players,actors,armed,oppon
   if(!undo.length)return
   const prior=undo.at(-1);save(boss,prior);undo.pop();binding='';s=prior;paint();return '已撤回本机操作'
  })
+ const auto=bossAuto(boss),policy=boss.settlement
+ const verdict=auto?el(panel,'p','bossEquation'):null
+ let sample,example
+ if(auto){
+  const test=fold(panel,'受击试算 · 不记入战报')
+  sample=control(test,'来袭威力',12,3)
+  sample.type='number';sample.min=0;sample.max=999
+  example=el(test,'p','bossEquation')
+  el(test,'small','','按正面受击试算，不计掩体和防御。修改生效条件后，试算也会更新。')
+  sample.oninput=showExample
+ }
+ function showExample(){
+  if(!sample)return
+  if(!sample.value||!sample.checkValidity()){example.textContent='填入 0 至 999 的整数威力';return}
+  const defense=bossDefense(policy,bossValues(boss,s))
+  const v=bossDamage({side:1,policy,...defense,penalty:[0,0],health:['','']},0,+sample.value)
+  example.textContent='预计受伤 '+v.damage+'　·　'+v.desc.split(' · ')[0]
+ }
  const table=fold(panel,'接入地图拼点')
- table.open=!!binding
+ table.open=!!binding||auto
  const target=field(table,'指定首领棋子',[['','选择在场棋子'],...actors],binding)
  const other=field(table,'限定对手',[['','任意对手'],...actors],opponent)
  const armedLine=el(table,'p','bossInfo')
- const arm=btn(table,'预约下次正式拼点',()=>{
+ const countHint=el(table,'small')
+ const hpHint=el(table,'p','bossMissing')
+ const cap=auto?control(table,'本轮自动追加上限','12',2):null
+ if(cap){cap.type='number';cap.min='0';cap.max='12'}
+ function planCount(){
+  if(!auto)return
+  hpHint.textContent=policy.damage==='apply'?healthWarning(target.value,other.value):''
+  const n=existing(target.value),v=bossFollowCount(boss,s,n)
+  countHint.textContent='规则追加 '+v.requested+' · 已排 '+n+' · 自动补 '+Math.min(v.count,+cap.value)+' 次'+(v.count>+cap.value?' · 超额请手排':'')
+ }
+ target.onchange=other.onchange=planCount
+ if(cap)cap.oninput=planCount
+ let confirmed=''
+ const arm=btn(table,auto?'预约本轮结算':'预约下次正式拼点',()=>{
   if(!target.value)throw Error('请选择棋子')
   if(!validBossState(boss,s))throw Error('请先核对配置')
   if(s.rival&&!other.value)throw Error('已勾选指定对手，请选择对应棋子')
-  save(boss,s);bind(target.value,other.value);binding=target.value;undo=[];paint();return '已预约一次 · 匹配时暂停复核'
+  if(cap){
+   if(!cap.value||!cap.checkValidity())throw Error('本轮自动追加上限为 0 至 12 次')
+   const key=JSON.stringify([target.value,other.value,cap.value,s])
+   if(bossFollowCount(boss,s,existing(target.value)).count>+cap.value&&confirmed!==key){
+    confirmed=key;return '超出本轮上限，再点预约按上限执行'
+   }
+  }
+  save(boss,s);bind(target.value,other.value,cap?+cap.value:0);binding=target.value;undo=[];paint()
+  return auto?'已预约本轮 · '+(policy.review?'每击复核':'按条件暂停'):'已预约一次 · 匹配时暂停复核'
  },'bossPrimary')
  const cancel=btn(table,'取消预约',()=>{bind('');binding='';paint();return '已取消此次预约'})
- el(table,'small','','正式投掷时重新投完整骰池，取最高三枚进入现有骰盘，高二计分。总加值包含棋子基础值。确认前可干涉或中断。修改首领状态会取消预约。')
+ if(auto)el(table,'small','','对本轮匹配的攻防生效，单向受击不消耗首领骰池。限定对手时只处理该棋子。调整条件或换场后需重新预约。')
+ else el(table,'small','','正式投掷时重新投完整骰池，取最高三枚进入现有骰盘，高二计分。总加值包含棋子基础值。确认前可干涉或中断。修改首领状态会取消预约。')
  const loss=fold(panel,'摧毁骰子与刃性损失')
  const size=field(loss,'扣除骰型',[['6','d6'],['4','d4']],'6')
  const damage=el(loss,'div','bossBar')
@@ -303,7 +370,14 @@ function bossDesk({config,plan,work,field,control,act,players,actors,armed,oppon
   tally.textContent='本轮摧毁 '+(s.broken6+s.broken4)+' · 旧伤扣除 '+(s.injury6+s.injury4)+' · 永久损失 '+(s.lost6+s.lost4)
   revert.disabled=!undo.length
   armedLine.textContent=binding?'已预约 · '+(actors.find(x=>x[0]===binding)?.[1]||'棋子已离场'):v.d6+v.d4<3?'不足三枚骰，请手动裁定':'本轮仅下一次匹配此棋子的拼点生效'
-  arm.disabled=!!binding||!actors.length||v.d6+v.d4<3
+  if(auto){
+   const labels=spec.settlement,{armor,ratio}=bossDefense(policy,v)
+   verdict.textContent=[labels.damage.options[policy.damage],labels.extras.options[policy.extras],policy.review?'逐次复核':'条件暂停'].join(' · ')+'\n'+labels.base.options[policy.base]+(policy.order==='armor'?' − '+armor+' 后 × '+ratio:' × '+ratio+' − '+armor)+' · '+labels.rounding.options[policy.rounding]+'取整'
+   if(!binding)armedLine.textContent=v.d6+v.d4<3?'少于三骰 · 仅处理单向受击':'本轮匹配的全部攻防'
+   cap.disabled=!!binding;cap.parentElement.hidden=policy.extras==='manual'
+   planCount();showExample()
+  }
+  arm.disabled=!!binding||!actors.length||!auto&&v.d6+v.d4<3
   target.disabled=other.disabled=!!binding;cancel.hidden=!binding
   list.replaceChildren()
   for(const r of boss.rules){

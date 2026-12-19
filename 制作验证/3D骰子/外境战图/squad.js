@@ -548,7 +548,7 @@ function squad(obr,buildLabel,curve,legacy,buildImage,buildEffect){
  area.append('这会替换当前编排与公开战报。',act('确认恢复',async()=>{
  if(!host||!undo||playing)return
  let previous=state;state=structuredClone(undo);climate();$('sheet').close()
- let published=false;try{await clearPractice();await publish();published=true;stage.announce?.();undo=null;dock.roll(null);note('已恢复上一轮前的编排')}catch(e){if(!published){state=previous;climate()}note('回退未完成 · '+(e.message||e))}
+ let published=false;try{await clearPractice();await publish();published=true;stage.announce?.();const result=restoreBossBook(undo);undo=null;dock.roll(null);note('已恢复上一轮前的编排'+(result||''))}catch(e){if(!published){state=previous;climate()}note('回退未完成 · '+(e.message||e))}
  render()
  }))
  }
@@ -595,6 +595,19 @@ function squad(obr,buildLabel,curve,legacy,buildImage,buildEffect){
  let sessionBook={},scope=''
  const clues=privateClues({obr,host:()=>host,uid:()=>uid,scope:()=>scope,work,act,note})
  let confirmCue=-1,autoQueue=null,bossLink=null
+ const bossBackups=new WeakMap()
+ function restoreBossBook(previous){
+  const entry=bossBackups.get(previous)
+  if(!entry)return
+  const plan=selectedEncounter()
+  if(plan!==entry.plan||JSON.stringify(plan.bossState)!==entry.after)return ' · 首领进度另有修改，未回退'
+  const history=(sessionBook.history||[]).filter(x=>!entry.hits.has(x.ref))
+  const prior=sessionBook
+  sessionBook={...prior,history}
+  try{rememberBoss(plan,plan.boss,entry.before)}
+  catch{sessionBook=prior;return ' · 首领本机进度未恢复，请复核'}
+  return ' · 首领进度已回退，请重新预约'
+ }
  function stopGroup(){
   if(!autoQueue)return
   clearTimeout(autoQueue.timer);autoQueue=null
@@ -2091,27 +2104,51 @@ function squad(obr,buildLabel,curve,legacy,buildImage,buildEffect){
   bossDesk({work,control,field,act,config,plan,actors:optionList(available),players:available.filter(u=>!u.side).length,
    armed:bossLink?.plan===plan?bossLink.actor:'',opponent:bossLink?.plan===plan?bossLink.opponent:'',
    save:(boss,progress)=>{check();rememberBoss(plan,boss,progress)},
-   bind:(actor,opponent)=>{
+   existing:actor=>unit(actor)?.extra?.length||0,
+   healthWarning:(actor,opponent)=>{
+    const boss=unit(actor)
+    if(!boss)return ''
+    const missing=available.filter(u=>(u===boss||u.side!==boss.side&&(!opponent||opponent===u.id))&&!readDurability(u.durability))
+    return missing.length?'血条未设或格式无效 · '+missing.slice(0,3).map(u=>title(u.id)).join('、')+(missing.length>3?' 等 '+missing.length+' 位':'')+'。受击时将保留待裁。':''
+   },
+   bind:(actor,opponent,cap)=>{
     check()
     if(actor&&(!token(actor)||!unit(actor)||unit(actor).down))throw Error('指定棋子已离场')
     if(actor&&storyContext(sessionBook,plan).missing(plan).length)throw Error('请先核对剧情走向')
     if(actor&&opponent&&(!unit(opponent)||unit(opponent).down||unit(opponent).side===unit(actor).side))throw Error('请指定在场的敌对单位')
-    bossLink=actor?{actor,opponent,plan,epoch,reset:state.resetId}:null
+    bossLink=actor?{actor,opponent,plan,epoch,cap,reset:state.resetId}:null
     layerStamp=null;paintLayers()
    }
   })
  }
- function pendingBoss(pair){
-  const link=bossLink
+ function pendingBoss(pair,link=bossLink){
   if(!link)return
   const plan=selectedEncounter()
   if(link.epoch!==epoch||link.plan!==plan||link.reset!==state.resetId||!token(link.actor)||!unit(link.actor)){
    bossLink=null;return
   }
   const side=[pair.a.id,pair.b.id].indexOf(link.actor)
-  if(side<0||pair.dir===(side?'a':'b')||link.opponent&&link.opponent!==(side?pair.a:pair.b).id)return
+  const passive=pair.dir===(side?'a':'b')
+  if(side<0||passive&&!bossAuto(plan.boss)||link.opponent&&link.opponent!==(side?pair.a:pair.b).id)return
   if(storyContext(sessionBook,plan).missing(plan).length)throw Error('请先核对首领场次前置')
-  return {plan,side}
+  return {plan,side,passive}
+ }
+ // Generated attacks are private until their individual casts are approved.
+ function followActions(link,pair,side){
+  const actor=side?pair.b:pair.a,first=side?pair.a:pair.b
+  const action=pair.extra||actor,mode=link.plan.boss.settlement.extras
+  const eligible=state.units.filter(u=>(!link.opponent||link.opponent===u.id)&&!tactical.check(actor,u,tactical.r.option(actor,action.move)).error)
+  return bossFollowTargets(mode,link.count,first,eligible).map((target,i)=>({
+   a:side?target:actor,b:side?actor:target,dir:side?'b':'a',generated:i+1,
+   extra:{id:crypto.randomUUID(),target:target.id,move:action.move||'',kind:action.kind||'交锋',motif:action.motif||'素描'}
+  }))
+ }
+ function protection(plan,side,actors,upcoming){
+  const v=bossValues(plan.boss,plan.bossState),policy=plan.boss.settlement
+  const penalty=actors.map((to,k)=>Number(!!tactical.check(actors[1-k],to).cover)+Number(to.kind==='防御'))
+  const same=upcoming.every(p=>p.extra.target===upcoming[0].extra.target)
+  const follow=upcoming.slice(0,same?1:4).map(p=>title(p.extra.target)).join('、')+(!same&&upcoming.length>4?'…':'')
+  return {side,policy,...bossDefense(policy,v),penalty,health:actors.map(u=>u.durability||''),remaining:upcoming.length,follow}
  }
  function readiness(){
   const {area,button,status}=work('开场检查 · 仅主持人')
@@ -2224,6 +2261,7 @@ function squad(obr,buildLabel,curve,legacy,buildImage,buildEffect){
    if(bossLink&&bossLink.plan===selected)throw Error('请先在首领台取消预约，或完成这次拼点')
   }
   handoffDesk({work,book:prior,motifs,volume,
+   scene:()=>({scope,key,offline,room:obr?.room?.id,items,state,show,dirty,registry:casts(),saved,obr}),
    read:()=>{
     check()
     const track=music.current()
@@ -2502,8 +2540,9 @@ function squad(obr,buildLabel,curve,legacy,buildImage,buildEffect){
   boothReply=b.request;inspect();return
  }
  if(op==='arm'){boothReply=b.request;armed=!armed;note(armed?'下一组等待复核':'已取消下一组复核');paintStudio();inspect();return}
- if(['break','undo','confirm','mode','delta','extra','override','step','interrupt'].includes(op)){
+ if(['break','undo','confirm','mode','delta','extra','override','step','interrupt','settleEdit'].includes(op)){
  if(!review||review.nonce!==b.nonce)return
+ if(op==='settleEdit')bossRulingEdit(review,b.value)
  if(op==='break'){
  let n=Number(b.die);if(!Number.isInteger(n)||n<0||n>5)return
  let i=Math.floor(n/3),j=n%3,mode=review.mode
@@ -2521,7 +2560,8 @@ function squad(obr,buildLabel,curve,legacy,buildImage,buildEffect){
  if(op==='override')review.override=v===-2?null:v
  if(op==='extra'&&[0,1].includes(v))review.extra[v]=review.extra[v]?0:trayRoll().pools[v][0]
  if(op==='interrupt'){review.cancel=true;proceed?.()}
- boothReply=b.request;if(op==='undo')Object.assign(review,structuredClone(review.initial))
+ if(review?.settlement&&['break','delta','extra','override'].includes(op))review.ruling={stop:review.ruling.stop}
+ boothReply=b.request;if(op==='undo'&&review)Object.assign(review,structuredClone(review.initial))
  if(op==='confirm')proceed?.()
  inspect();return
  }
@@ -2631,12 +2671,12 @@ function squad(obr,buildLabel,curve,legacy,buildImage,buildEffect){
  }catch(e){boothMessage=e.message||'操作失败，请检查连接'}
  finally{if(version===epoch){boothReply=b.request;boothBusy=false;inspect()}}
  }
- function reviewOnce(e,reason,dir){
+ function reviewOnce(e,reason,dir,settlement){
  pauseReel();armed=false
- let initial={step:0,mode:'break',locked:[],extra:[0,0],mods:e.mods,pools:e.pools,override:null,broken:[-1,-1]}
- review={...structuredClone(initial),reason,dir,initial,base:e.mods,original:e.pools,names:focus.map(title),nonce:crypto.randomUUID()}
+ let initial={ruling:{},step:0,mode:'break',locked:[],extra:[0,0],mods:e.mods,pools:e.pools,override:null,broken:[-1,-1]}
+ review={...structuredClone(initial),settlement,reason,dir,initial,base:e.mods,original:e.pools,names:focus.map(title),nonce:crypto.randomUUID()}
  return new Promise(ok=>{
- paintLayers();$('release').hidden=false;proceed=()=>{$('release').hidden=true;let picked=review.cancel?null:arbiterPreview(review);review=null;proceed=null;paintLayers();ok(picked)}
+ paintLayers();$('release').hidden=false;proceed=()=>{$('release').hidden=true;let picked=review.cancel?null:arbiterPreview(review);if(picked&&review.settlement)picked.ruling=review.ruling;review=null;proceed=null;paintLayers();ok(picked)}
  inspect();drawGuide();note('等待主持人复核 · 在右栏点骰或直接确认')
  })
  }
@@ -3165,7 +3205,13 @@ function squad(obr,buildLabel,curve,legacy,buildImage,buildEffect){
  const invalid=tactical.problem(state.units);if(invalid){note(invalid);return}
  workspace="live";orders.clear();endArrow(false);hold=fast=false;currentStep=0;totalSteps=queue.length;playing=true;chosen='';clearTimeout(timer);const run=++animation
  const priorUndo=undo,wasDirty=dirty
- let log=[],started=false,original=null
+ const link=write&&bossAuto(bossLink?.plan?.boss)?{...bossLink}:null
+ if(link){
+  const {boss,bossState}=link.plan
+  link.count=Math.min(link.cap,bossFollowCount(boss,bossState,unit(link.actor)?.extra?.length||0).count)
+  link.more=[]
+ }
+ let log=[],started=false,original=null,checkpoint=null
  function beginRound(){
   if(started||!write)return
   started=true;exchange.closeRound();drafts.clear()
@@ -3183,15 +3229,29 @@ function squad(obr,buildLabel,curve,legacy,buildImage,buildEffect){
   original=structuredClone(state);undo=original
   state.past=turns.archive(state);state.log=[];state.round=turns.next(state)
  }
- for(const pair of queue){
+ for(const [index,pair] of queue.entries()){
  const {a,b,dir,extra}=pair
+ if(pair.generated&&link.stop){totalSteps--;continue}
+ if(a.down||b.down){totalSteps--;continue}
  if(id!==epoch)return
  if(!token(a.id)||!token(b.id))continue
  const actors=[a,b].map(u=>({...u,...(extra&&focusTarget(u)?{move:extra.move,kind:extra.kind}:{}),target:focusTarget(u),extra:[]}))
  let error=tactical.problem(actors)
  function focusTarget(u){return u===a&&dir!=='b'?b.id:u===b&&dir!=='a'?a.id:''}
  if(error){note(error);continue}
- const encounterBoss=write&&pendingBoss(pair)
+ const encounterBoss=write&&pendingBoss(pair,link||undefined)
+ if(pair.generated&&!encounterBoss){totalSteps--;continue}
+ const auto=!!(link&&encounterBoss)
+ const active=encounterBoss&&!encounterBoss.passive
+ const first=auto&&active&&!link.fired&&!link.stop
+ const follow=first?followActions(link,pair,encounterBoss.side):[]
+ const ctxHit=auto?protection(link.plan,encounterBoss.side,actors,first?follow:link.stop?[]:link.more.filter(x=>x.generated>pair.generated)):null
+ if(auto&&active){
+  const available=bossValues(link.plan.boss,link.plan.bossState)
+  if(available.d4+available.d6<3){
+   link.stop=true;link.short=true;totalSteps--;continue
+  }
+ }
  const fresh=()=>resolve({...trayRoll(),mods:[a.mod,b.mod]})
  let e=fresh(),bossRoll
  const rollBoss=base=>{
@@ -3199,13 +3259,23 @@ function squad(obr,buildLabel,curve,legacy,buildImage,buildEffect){
   bossRoll=bossFirstRoll(plan.boss,plan.bossState,side,base)
   return bossRoll.roll
  }
- if(encounterBoss)e=rollBoss(e)
+ if(active)e=rollBoss(e)
  fast=false;currentStep++;focus=[a.id,b.id];render()
  const triggered=write&&pauseMatch(e)
- if(armed||triggered||bossRoll){
- const reason=bossRoll?bossRoll.reason+(triggered?' · '+pauseLabel():''):triggered?pauseLabel():'预约复核'
+ const checkEach=auto?ctxHit.policy.review:!!bossRoll
+ if(armed||triggered||checkEach){
+ const text=bossRoll?.reason||(auto?'首领受击':'')
+ const reason=[text,pair.generated&&'追加 '+pair.generated,triggered&&pauseLabel()].filter(Boolean).join(' · ')||'预约复核'
  if(triggered&&!pauseRule().repeat)setPause(null)
- let picked=await reviewOnce(e,reason,dir);if(id!==epoch||run!==animation)return;if(!picked){if(bossRoll)bossLink=null;note('已中断本组');continue}e=picked;drawGuide()}
+ const picked=await reviewOnce(e,reason,dir,ctxHit)
+ if(id!==epoch||run!==animation)return
+ if(!picked){
+  if(encounterBoss)bossLink=null
+  note('已中断本组')
+  if(auto){link.stop=true;break}
+  continue
+ }
+ e=picked;drawGuide()}
  const direct=directWinner(dir,e.override)
  if(direct!=null){e.override=direct;e.win=direct}
  let ties=0
@@ -3214,13 +3284,21 @@ function squad(obr,buildLabel,curve,legacy,buildImage,buildEffect){
   if(!bossRoll)e=reviewedRoll(trayRoll().pools,e.mods,e.broken)
   else{
    const next=rollBoss(fresh())
-   e=await reviewOnce(next,'平局重投 · '+bossRoll.reason,dir)
+   e=checkEach||armed||pauseMatch(next)?await reviewOnce(next,'平局重投 · '+bossRoll.reason,dir,ctxHit):next
    if(id!==epoch||run!==animation)return
    if(!e){bossLink=null;break}
   }
  }
- if(!e)continue
+ if(!e){if(auto){link.stop=true;break}continue}
+ if(auto&&e.ruling?.stop)link.stop=true
  const impact=tactical.impact(actors[0],actors[1],e,dir)
+ const verdict=auto&&bossDamage(ctxHit,e.win,e.tot[e.win],e.ruling)
+ if(verdict){
+  const k=verdict.k
+  if((actors[k].durability||'')!==([a,b][k].durability||''))throw Error('耐久已改变，未执行本击')
+  impact.hits[k].damage=String(verdict.damage)
+  impact.text=title(focus[k])+(verdict.mode==='manual'?' 预计受伤 ':' 受伤 ')+verdict.damage+(verdict.down?' · 击倒':'')
+ }
  if(dir!=='both'&&e.win===(dir==='a'?0:1))e.direct=1-e.win
  $('match').textContent=title(a.id)+'　'+(dir==='both'?'↔':dir==='a'?'→':'←')+'　'+title(b.id)
  note((write?'正式':'试掷')+'　'+(log.length+1)+' / '+queue.length)
@@ -3238,25 +3316,60 @@ function squad(obr,buildLabel,curve,legacy,buildImage,buildEffect){
  summary+=(ties?' · 再投 '+ties+' 次':'')+(impact.text?' · '+impact.text:'')
  log.push({direct:e.direct,estimate:impact.hits,record:crypto.randomUUID(),dir,arts:cast.arts,ids:focus.slice(),names:focus.map(title),win:e.win,tot:e.tot,summary,mods:e.mods,pools:e.pools,override:e.override??null,broken:e.broken||[-1,-1]})
  if(write){
- state.log=log
- if(extra){
+ // Restore the last completed exchange if the final map write fails.
+ if(auto)checkpoint=structuredClone(state)
+ state.log=log.slice()
+ if(verdict){
+  const hit=bossApplyHit(state.units,[a,b][verdict.k],verdict)
+  if(hit){
+   const row=log.at(-1)
+   row.hits=[null,null];row.hits[verdict.k]=hit
+  }
+ }
+ if(first){
+  link.fired=true
+  if(!link.stop){
+   link.more=follow.filter(x=>!x.a.down&&!x.b.down)
+   queue.splice(index+1,0,...link.more)
+   totalSteps+=link.more.length
+  }
+ }
+ if(extra&&!pair.generated){
   const actor=dir==='a'?a:b
   actor.extra=actor.extra.filter(x=>x.id!==extra.id)
- }else{
+ }else if(!pair.generated){
  if(a.target===b.id){a.target='';a.kind='';a.move='';a.motif=''}
  if(b.target===a.id){b.target='';b.kind='';b.move='';b.motif=''}
+ }
+ if(auto&&(verdict?.down||link.stop)){
+  for(let j=queue.length-1;j>index;j--){
+   const q=queue[j]
+   if(q.a.down||q.b.down||q.generated&&link.stop){queue.splice(j,1);totalSteps--}
+  }
  }
  if(currentStep===totalSteps&&!pairs().length&&!learning)tactical.step()
  render()
  await publish()
  if(id!==epoch||run!==animation)return
+ checkpoint=null
  beginRound()
- if(bossRoll){
+ if(encounterBoss){
   const {plan,side}=encounterBoss
   bossLink=null
-  const end=bossStep(plan.boss,bossRoll.state,{type:'finish',message:'正式拼点 '+e.tot[side]+' · '+(e.audit?'主持人已干涉':'已确认')})
+  if(!bossBackups.has(original))bossBackups.set(original,{plan,before:structuredClone(plan.bossState),hits:new Set()})
+  const backup=bossBackups.get(original)
+  const label=pair.generated?'追加 '+pair.generated+' · ':''
+  const audit=e.audit||Object.values(e.ruling||{}).some(Boolean)
+  const message=label+(active?'正式拼点 '+e.tot[side]:'单向受击')+' · '+(audit?'主持人已干涉':'已确认')+(verdict?' · '+title(focus[verdict.k])+' '+verdict.desc:'')
+  const end=active?bossStep(plan.boss,bossRoll.state,{type:'finish',message}):structuredClone(plan.bossState)
+  if(!active)end.history=['轮 '+end.round+' · '+message,...end.history].slice(0,40)
   rememberBoss(plan,plan.boss,end)
-  logPerformance('首领拼点',plan.name+' · '+e.tot[side])
+  backup.after=JSON.stringify(end)
+  backup.hits.add(log.at(-1).record)
+  if(verdict&&log.at(-1).hits&&!learning&&!state.drill){
+   try{keepHit(log.at(-1),verdict.k)}catch{note('本机履历保存失败')}
+  }
+  logPerformance('首领拼点',plan.name+' · '+message)
  }
  await marks(false,id)
  }else{trials=log;clearTrial.hidden=false;inspect();await marks(false,id,trials)}
@@ -3264,10 +3377,10 @@ function squad(obr,buildLabel,curve,legacy,buildImage,buildEffect){
  $('match').textContent=summary
  if(hold&&currentStep<totalSteps){await new Promise(ok=>{resume=ok;updateBoard();paintLayers();inspect()});resume=null;if(run!==animation)return}
  }
- if(write&&!log.length&&original){rollback();if(started)await publish();note('本轮未结算 · 保留原编排');return}
- note(write?'结算完成 · '+log.length+' 组'+(offline?' · 单机':' · 已播报'):'试掷完成 · 未发布')
- }catch(err){if(!started)rollback();if(id===epoch)note('结算中断 · '+err.message)}
- finally{if(run===animation){stage.stop();playing=false;hold=false;resume=null;focus=[];render()}}
+ if(write&&!log.length&&original){rollback();if(started)await publish();note(link?.short?'不足三骰 · 本轮未结算，请手裁':'本轮未结算 · 保留原编排');return}
+ note(write?'结算完成 · '+log.length+' 组'+(offline?' · 单机':' · 已播报')+(link?.short?' · 首领不足三骰，剩余动作请手裁':''):'试掷完成 · 未发布')
+ }catch(err){if(checkpoint&&id===epoch&&run===animation){state=log.length===1?original:checkpoint;if(log.length===1)undo=priorUndo;mapResults()}else if(!started)rollback();if(id===epoch)note('结算中断 · '+err.message)}
+ finally{if(run===animation){if(link)bossLink=null;stage.stop();playing=false;hold=false;resume=null;focus=[];render()}}
  }
  function visible(it){return (it.type==='IMAGE'||it.type==='LABEL'&&(it.metadata?.[key+'/stand-in']||it.metadata?.[key+'/monster']))&&it.visible!==false&&!['MAP','FOG'].includes(it.layer)}
  function sceneItems(all){

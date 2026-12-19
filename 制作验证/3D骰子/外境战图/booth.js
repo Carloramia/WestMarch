@@ -490,6 +490,7 @@ function interventionUI(el,d){
  info.setAttribute('role','status')
  info.textContent=['原骰复核','取骰与加值','胜负裁定'][d.step]+'　'+r.tot.join(' ∶ ')+'\n'+decisionText(d,r)+(r.audit?'\n'+r.audit:'')
  el.append(info)
+ if(d.settlement)bossVerdictUI(el,d,r)
  if(d.step===0)for(let [op,label] of [['break','破坏'],['roll','重掷'],['lock','锁定'],...Array.from({length:6},(_,i)=>[String(i+1),String(i+1)])]){
  action(label,'mode',op).classList.toggle('goCue',d.mode===op)
  }

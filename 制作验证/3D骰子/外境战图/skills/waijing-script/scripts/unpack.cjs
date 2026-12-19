@@ -186,6 +186,13 @@ function readBoss(boss, where) {
   const spec = bossRuleSpec
   const item = {名称: boss.name}
   if (boss.notes !== undefined) item.说明 = boss.notes
+  if (boss.settlement) {
+    item.结算 = {}
+    for (const [k, {label, options}] of Object.entries(spec.settlement)) {
+      const value = boss.settlement[k]
+      item.结算[label] = options ? options[value] : value
+    }
+  }
   item.规则 = boss.rules.map(r => {
     const v = {名称: r.name, 时机: spec.when[r.when], 条件: spec.condition[r.condition], 效果: spec.effect[r.effect], 数值: r.amount}
     if (r.note !== undefined) v.备注 = r.note
@@ -196,7 +203,7 @@ function readBoss(boss, where) {
 
 function unpack(file) {
   const source = structuredClone(file)
-  if (source?.format === 'westmarch/handoff-1') fail('输入', '请先在战图「进度交接」接续并另导出主持人包。保留原交接包，修订剧本不会带走现场进度')
+  if (['westmarch/handoff-1', 'westmarch/handoff-2'].includes(source?.format)) fail('输入', '请先在战图「进度交接」接续并另导出主持人包。保留原交接包，修订剧本不会带走现场进度')
   if (source?.format !== 'westmarch/script-1') fail('输入', '请使用主持人 private.json，单场包不含私密提词')
   const warnings = []
   const scenes = list(source.scenes, '剧本.scenes').map((scene, i) => {

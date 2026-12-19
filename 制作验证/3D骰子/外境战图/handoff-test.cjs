@@ -39,6 +39,133 @@ async function device(browser,errors){
  const waitCap=caption=>pc.waitForFunction(c=>sceneData()['cn.westmarch/show1']?.caption===c,caption)
  return {gm,pc,l,r,d,open,load,file,act,book,take,shot,status,waitCap,player}
 }
+async function castTransfer(browser,errors,real){
+ const a=await device(browser,errors),b=await device(browser,errors)
+ const script=real||compile({标题:'部署交接',遭遇:[
+  {标题:'外场',名单:[{名称:'卫士',数量:2,耐久:'3/3'}],步骤:[{标题:'登场',主角:'卫士#1',公开字幕:'占位登场。'}]}
+ ]}).script
+ const index=script.scenes.findIndex(s=>s.rows?.length)
+ if(index<0)return
+ const count=script.scenes[index].rows.reduce((n,r)=>n+r.count,0)
+ const local=compile({标题:'已有剧本',遭遇:[{标题:'原场',名单:[{名称:script.scenes[index].rows[0].name,数量:1,拼点加值:27}],步骤:[{标题:'留守',公开字幕:'本机已有。'}]}]}).script
+ await b.load(local)
+ await a.load(script)
+ if(index){
+  await click(a.l,'场次目录')
+  await a.d.locator('.scriptList button').nth(index).click()
+  await a.act('选定此场')
+ }
+ await click(a.l,'调用怪物');await a.act('投放到地图 · 加入乙方');await a.d.waitFor({state:'hidden'})
+ await a.open()
+ const draft=await a.take()
+ assert.equal(draft.source.batches.length,0)
+ assert.equal(draft.source.skipped,1)
+ await a.act('关闭')
+ await a.l.locator('#saveTeam').evaluate(b=>b.click())
+ await a.pc.waitForFunction(n=>snapshot().state.units.length===n,4+count)
+ await a.open()
+ const file=await a.take(),batch=file.source.batches[0]
+ assert.equal(file.format,'westmarch/handoff-2')
+ assert.equal(file.source.batches.length,1)
+ assert.equal(batch.actors.length,count)
+ assert(!JSON.stringify(file).includes('"pilot"'))
+ await a.d.locator('.handoffLocal summary').click()
+ const isNew=script.scenes.some(s=>s.boss?.settlement)
+ assert.equal(await a.d.getByRole('button',{name:'导出 3.17 格式'}).isDisabled(),isNew)
+ if(!isNew){
+  const [dl]=await Promise.all([a.gm.waitForEvent('download'),a.act('导出 3.17 格式')])
+  const legacy=JSON.parse(fs.readFileSync(await dl.path(),'utf8'))
+  await dl.delete()
+  assert.equal(legacy.format,'westmarch/handoff-1')
+  assert(!Object.hasOwn(legacy,'source'))
+ }
+ await a.act('保存恢复点');await a.status(/已更新本机恢复点/)
+ await a.act('预览恢复点');await a.d.locator('.handoffConsent').waitFor()
+ assert(await a.d.getByRole('button',{name:'确认接续'}).isDisabled())
+ await a.act('取消导入')
+ // Replay the exact public map, not the private storage, in a fresh GM context.
+ const table=await a.gm.evaluate(()=>snapshot())
+ const key='cn.westmarch/formation2'
+ const load=async page=>page.evaluate(({table,key})=>{
+  deliver({id:'OBR_SCENE_ITEMS_ADD_ITEMS',data:{items:table.items.slice(4)}})
+  deliver({id:'OBR_SCENE_SET_METADATA',data:{update:{[key]:table.state}}})
+ },{table,key})
+ await Promise.all([load(b.pc),load(b.gm)])
+ await b.l.locator('#squad.split .unit').nth(3+count).waitFor()
+ const before=await b.pc.evaluate(()=>[snapshot(),sceneData(),logs.messages])
+ await b.open()
+ if(process.env.WJ_LEGACY){
+  const old=JSON.parse(fs.readFileSync(process.env.WJ_LEGACY,'utf8'))
+  await send(b.file,old);await b.status(/预览完成/)
+  assert.equal(await b.d.locator('.handoffCast').count(),0)
+  await b.act('确认接续');await b.d.waitFor({state:'hidden'})
+  await b.r.locator('.storyStatus').filter({hasText:'本机交接'}).waitFor()
+  await click(b.r,'结束等待')
+  await b.open()
+ }
+ const malformed=structuredClone(file)
+ malformed.source.batches.push(structuredClone(batch))
+ await send(b.file,malformed);await b.status(/重复/)
+ for(const [mutate,reason] of [
+  [s=>s.room='other',/房间不同/],
+  [s=>s.stamp='changed',/版本不同/],
+  [s=>s.batches[0].id=require('node:crypto').randomUUID(),/标识变化/],
+  [s=>s.batches[0].actors[0]=require('node:crypto').randomUUID(),/标识变化/]
+ ]){
+  const bad=structuredClone(file);mutate(bad.source)
+  await send(b.file,bad);await b.d.locator('.handoffCompare').filter({hasText:reason}).waitFor()
+  assert.equal(await b.d.locator('.handoffCast').count(),0)
+ }
+ await send(b.file,file)
+ const box=b.d.locator('.handoffCast input')
+ await box.waitFor()
+ assert(!await box.isChecked());await box.check()
+ for(const w of [260,280,300,320]){
+  await b.gm.evaluate(w=>document.querySelector('#action').style.width=w+'px',w)
+  assert.deepEqual(await b.d.locator('.handoffPanel').evaluate(x=>[x,...x.querySelectorAll('button,label')].filter(el=>el.scrollWidth>el.clientWidth+1).map(el=>el.className)),[],w+'px')
+ }
+ await b.gm.evaluate(()=>document.querySelector('#action').style.width='438px')
+ await b.shot(real?'现场批次':'部署测试')
+ const original=await b.book()
+ const rows=()=>b.l.locator('body').evaluate(()=>JSON.parse(localStorage.getItem(Object.keys(localStorage).find(k=>k.includes('/cast-batches/')))||'[]'))
+ // Re-read the server state immediately before committing, even without a change event.
+ const stamp=await b.gm.evaluate(k=>{const s=sceneData()[k],prev=s.stamp;s.stamp='changed';return prev},key)
+ await b.act('确认接续');await b.status(/投放已变化/)
+ await b.gm.evaluate(({k,stamp})=>{sceneData()[k].stamp=stamp},{k:key,stamp})
+ assert.deepEqual(await rows(),[])
+ await b.l.locator('body').evaluate(()=>{
+  const original=Storage.prototype.setItem
+  Storage.prototype.setItem=function(k,v){
+   if(k.startsWith('wm:campaign/')&&k.split('/').length===3){Storage.prototype.setItem=original;throw Error('quota')}
+   return original.call(this,k,v)
+  }
+ })
+ await b.act('确认接续');await b.status(/本机存储空间不足/)
+ assert.deepEqual(await rows(),[]);assert.deepEqual(await b.book(),original)
+ await b.act('确认接续');await b.d.waitFor({state:'hidden'})
+ const saved=await b.book(),adopted=(await rows())[0]
+ assert.equal(adopted.plan,saved.encounterId)
+ assert.equal(adopted.id,batch.id)
+ assert.deepEqual(adopted.parts.map(p=>p.id),batch.actors)
+ assert.notEqual(saved.packs.find(p=>p.key===adopted.plan).rows[0].name,script.scenes[index].rows[0].name)
+ assert.equal(adopted.parts[0].slot,'@spawn:'+JSON.stringify([saved.packs.find(p=>p.key===adopted.plan).rows[0].name,0]))
+ assert.deepEqual(await b.pc.evaluate(()=>[snapshot(),sceneData(),logs.messages]),before)
+ assert.equal(await b.gm.evaluate(()=>logs.writes.length),0)
+ await b.open()
+ const stale=structuredClone(file);stale.savedAt--
+ await send(b.file,stale);await b.d.locator('.handoffWarn').filter({hasText:'较新'}).waitFor()
+ assert.equal(await b.d.locator('.handoffCast').count(),0)
+ assert(await b.d.getByRole('button',{name:'确认接续'}).isDisabled())
+ await b.d.locator('.handoffConsent input').check()
+ assert(await b.d.getByRole('button',{name:'确认接续'}).isEnabled())
+ await b.act('取消导入');await b.act('关闭')
+ await click(b.l,'投放批次');await b.act('暂藏本批');await b.status(/已暂藏/)
+ await b.pc.waitForFunction(()=>snapshot().state.units.length===4)
+ await b.act('恢复本批');await b.status(/已恢复/)
+ await b.pc.waitForFunction(n=>snapshot().state.units.length===n,4+count)
+ assert.deepEqual(await b.pc.evaluate(()=>snapshot().items.map(p=>p.id)),table.items.map(p=>p.id))
+ console.log('PASS recovery, legacy, stale transfer, scope, quota rollback, same-room adoption, alias, hide and restore',count)
+}
 async function main(){
  const browser=await chromium.launch({channel:'msedge'}),errors=[]
  try{
@@ -155,6 +282,8 @@ async function main(){
    console.log('真实剧本',data.positions.length+' 场',data.positions[0].index+1+' 步',bossIndex+1,'首领规则',imported.encounters[bossIndex]?.boss?.rules.length,'回合',imported.encounters[bossIndex]?.bossState?.round)
    assert.equal(await d.gm.evaluate(()=>logs.writes.length),0)
   }
+  await Promise.all(browser.contexts().map(ctx=>ctx.close()))
+  await castTransfer(browser,errors,src&&JSON.parse(fs.readFileSync(src,'utf8')))
   assert.deepEqual(errors,[])
   console.log('PASS private handoff, wrong file rejection, two GM contexts, wait, history, facts, retained next step and no publication')
  }catch(e){console.error(errors.slice(-2));throw e}finally{await browser.close()}

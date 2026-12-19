@@ -1,0 +1,95 @@
+// GM-only settlement plan. Only the resulting ordinary hit and public health go on the map.
+function bossAuto(boss){
+ const p=boss?.settlement
+ return !!p&&(p.damage!=='manual'||p.extras!=='manual'||!p.review)
+}
+function bossFollowCount(boss,s,existing){
+ const requested=boss.settlement.extras==='manual'?0:Math.max(0,bossValues(boss,s).attacks)
+ return {requested,count:Math.max(0,requested-existing)}
+}
+function bossFollowTargets(policy,count,first,eligible){
+ if(!count||policy==='manual')return []
+ if(policy==='repeat')return eligible.includes(first)?Array(count).fill(first):[]
+ const list=eligible.filter(x=>x!==first)
+ if(eligible.includes(first))list.push(first)
+ return list.length?Array.from({length:count},(_,i)=>list[i%list.length]):[]
+}
+function bossDefense(p,v){
+ const has=v.rules.some(r=>r.effect==='resist')
+ return {armor:v.armor,ratio:!has?1:Math.max(0,p.resistance==='multiplier'?v.resist:+(1-v.resist).toFixed(4))}
+}
+function bossDamage(ctx,win,total,edit={}){
+ if(win<0)return null
+ const {policy:p,side}=ctx,k=1-win
+ const base=p.base==='power'?Math.max(0,total):Math.max(0,Math.floor(total/3)-ctx.penalty[k])
+ const armor=k===side&&!edit.pierce?ctx.armor:0
+ const ratio=k===side&&!edit.ignore?ctx.ratio:1
+ // Decimal factors have at most four places. Round the product once before choosing an integer.
+ const x=p.order==='armor'?(base-armor)*ratio:base*ratio-armor
+ const value=Math[p.rounding](Math.max(0,+x.toFixed(6)))
+ const damage=Math.max(0,value+(edit.delta||0))
+ const hp=ctx.health[k],after=spendDurability(hp,damage)
+ const missing=p.damage==='apply'&&after==null
+ const mode=edit.defer||missing?'manual':p.damage
+ const deduct=mode==='apply',down=deduct&&readDurability(hp).value>0&&readDurability(after).value===0
+ const factor=armor<0?' + '+Math.abs(armor):' − '+armor
+ const equation=p.order==='armor'?'('+base+factor+') × '+ratio:base+' × '+ratio+factor
+ const detail=(k===side?equation+' → '+value:'基数 '+base)+(edit.pierce?' · 穿甲':'')+(edit.ignore?' · 忽略抗性':'')
+ const desc=detail+(edit.delta?' · 手改 '+damage:'')+' · '+(missing?'无有效耐久，待裁':mode==='manual'?'待裁':deduct?hp+' → '+after+(down?' · 击倒':''):'仅记战报')
+ return {k,base,armor,ratio,damage,desc,down,mode,after:deduct?after:null}
+}
+function bossVerdictUI(el,d,r){
+ const ctx=d.settlement,edit=d.ruling
+ if(!ctx)return
+ const win=directWinner(d.dir,r.override)??r.win
+ const v=bossDamage(ctx,win,r.tot[win],edit)
+ const pane=document.createElement('div');pane.className='bossVerdict'
+ const label=document.createElement('b'),math=document.createElement('small')
+ label.textContent=v?d.names[v.k]+'　受伤 '+v.damage:'平局 · 暂不结伤'
+ math.textContent=v?v.desc:''
+ pane.append(label,math)
+ const button=(caption,value,active=false)=>{
+  const b=document.createElement('button')
+  b.dataset.op='settleEdit';b.dataset.value=value;b.textContent=caption
+  b.setAttribute('aria-pressed',String(active));pane.append(b)
+ }
+ if(v){
+  button('伤害 −1','less');button('伤害 +1','more')
+  if(v.k===ctx.side){
+   button('忽略护甲','pierce',edit.pierce);button('忽略抗性','ignore',edit.ignore)
+  }
+  if(ctx.policy.damage!=='manual')button('仅本击待裁','defer',edit.defer)
+ }
+ if(ctx.remaining){
+  const more=document.createElement('small')
+  more.textContent='后续自动追加 '+ctx.remaining+' 次'+(ctx.follow?' · '+ctx.follow:'')
+  pane.append(more)
+  button('取消后续追加','stop',edit.stop)
+ }
+ if(Object.values(edit).some(Boolean))button('重置本击','reset')
+ el.append(pane)
+}
+function bossRulingEdit(review,op){
+ const c=review.settlement
+ if(!c)return
+ const m=review.ruling
+ if(op==='reset')review.ruling={}
+ if(['ignore','pierce','defer','stop'].includes(op))m[op]=!m[op]
+ if(op==='less'||op==='more'){
+  const e=arbiterPreview(review),win=directWinner(review.dir,e.override)??e.win
+  const v=bossDamage(c,win,e.tot[win],m)
+  if(v)m.delta=Math.min(9999,Math.max(-v.damage+(m.delta||0),(m.delta||0)+(op==='less'?-1:1)))
+ }
+}
+function bossApplyHit(units,u,v){
+ if(v.mode==='manual')return
+ if(v.after!==null)u.durability=v.after
+ if(v.down){
+  u.down=true
+  for(const x of units){
+   if(x===u||x.target===u.id)Object.assign(x,{target:'',kind:'',move:'',object:'',motif:''})
+   if(x.extra)x.extra=x===u?[]:x.extra.filter(a=>a.target!==u.id)
+  }
+ }
+ return {damage:String(v.damage),down:v.down}
+}

@@ -23,6 +23,11 @@
 #squad #sheetBody .bossFlags label:has(:checked){color:var(--wj-win)}
 #squad #sheetBody .bossPanel details{border-top:1px solid var(--wj-rule);padding-top:7px;min-width:0}
 #squad #sheetBody .bossPanel details[open]{padding-bottom:6px}
+#squad #sheetBody .bossPanel details>small{display:block}
+#squad #sheetBody .bossPanel details>button.bossPrimary{display:block;width:100%}
+#squad #sheetBody .bossPanel details>div>p.bossInfo{padding:5px 0;border-bottom:1px dotted var(--wj-rule)}
+#squad #sheetBody .bossPanel details>div>p.bossInfo:first-child{color:var(--wj-ink)}
+.inspector .bossVerdict small{color:var(--wj-ink);font-variant-numeric:tabular-nums}
 #squad #sheetBody .bossPanel details[open]>:not(summary){margin-block:6px}
 #squad #sheetBody .bossPanel summary{cursor:pointer;color:var(--wj-win);font-size:14px;line-height:1.75}
 #squad #sheetBody .bossPanel button.bossPrimary{background:var(--wj-win);color:var(--wj-panel-well);font-weight:650}
@@ -39,3 +44,14 @@
  #squad #sheetBody .bossPanel .bossStats{grid-template-columns:repeat(2,minmax(0,1fr));row-gap:6px}
  #squad #sheetBody .bossPanel .bossStats div:nth-child(3){border:0}
 }
+
+#squad .bossPolicy{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(112px,100%),1fr));gap:2px 9px}
+#squad .bossCheck{display:flex;gap:6px;align-items:center;min-height:36px}
+#squad .bossEquation,.inspector .bossVerdict{border-inline-start:2px solid var(--wj-win);background:var(--wj-win-soft);font-size:13px;padding:7px 9px;line-height:1.65;overflow-wrap:anywhere;min-width:0;white-space:pre-line;color:var(--wj-ink)}
+.inspector .bossVerdict{display:flex;flex-wrap:wrap;gap:5px;box-sizing:border-box}
+.inspector .bossVerdict :is(b,small){width:100%;font-size:13px}
+.inspector .bossVerdict b{color:var(--wj-win)}
+.inspector .bossVerdict button{font-size:12px;min-height:29px;padding:4px 7px}
+.inspector .bossVerdict button[aria-pressed=true]{color:var(--wj-win);background:var(--wj-panel-well)}
+#squad .bossMissing:empty{display:none}
+#squad .bossMissing{font-size:13px;line-height:1.55;color:var(--wj-win);margin:5px 0;overflow-wrap:anywhere}

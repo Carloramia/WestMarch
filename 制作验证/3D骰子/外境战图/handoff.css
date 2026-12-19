@@ -23,3 +23,15 @@ html[data-wj-theme] #squad #sheetBody .handoffPanel .handoffDrop strong{font:600
 html[data-wj-theme] #squad #sheetBody .handoffPanel button{margin:0;min-height:32px;flex:1;min-width:0;white-space:normal;font-size:13px}
 html[data-wj-theme] #squad #sheetBody .handoffActions button:last-child{border-color:var(--wj-rule-strong);color:var(--wj-ink)}
 html[data-wj-theme] #squad #sheetBody .handoffActions button:first-child{background:var(--wj-win);color:var(--wj-panel-well);font-weight:600}
+
+#squad .handoffPanel :is(.handoffCompare,.handoffLocal){
+ background:var(--wj-panel-well);border-left:2px solid var(--wj-rule-strong);padding:6px 10px;min-width:0
+}
+#squad .handoffPanel .handoffCompare{display:grid;gap:4px}
+#squad .handoffPanel :is(.handoffWarn,.handoffCount){color:var(--wj-win);font-weight:600}
+html[data-wj-theme] #squad #sheetBody .handoffPanel .handoffLocal button{display:block;width:100%;margin:4px 0}
+html[data-wj-theme] #squad #sheetBody .handoffPanel .handoffToggle{
+ display:flex;align-items:center;gap:6px;min-width:0;cursor:pointer;padding:6px 0;border-block-start:1px solid var(--wj-rule)
+}
+html[data-wj-theme] #squad #sheetBody .handoffPanel .handoffToggle input{margin:0;width:16px;height:16px;flex:none}
+#squad .handoffPanel .handoffToggle span{color:var(--wj-ink)}

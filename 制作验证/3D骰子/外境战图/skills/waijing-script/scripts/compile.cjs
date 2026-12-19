@@ -219,10 +219,28 @@ function step(data, actor, at) {
   return item
 }
 
+function compileSettlement(data, at) {
+  const spec = bossRuleSpec.settlement
+  keys(data, Object.values(spec).map(v => v.label).join(' '), at)
+  const result = {...bossRuleSpec.defaults}
+  for (const [k, {label, options}] of Object.entries(spec)) {
+    if (!Object.hasOwn(data, label)) continue
+    const where = at + '.' + label
+    if (!options) {
+      result[k] = bool(data[label], where)
+      continue
+    }
+    const value = choice(data[label], Object.values(options), where)
+    result[k] = Object.keys(options).find(id => options[id] === value)
+  }
+  return result
+}
+
 function compileBoss(data, at) {
-  keys(data, '名称 说明 规则', at)
+  keys(data, '名称 说明 规则 结算', at)
   const boss = {name: text(data.名称, 32, at + '.名称', true)}
   if (data.说明 !== undefined) boss.notes = data.说明
+  if (data.结算 !== undefined) boss.settlement = compileSettlement(data.结算, at + '.结算')
   boss.rules = list(data.规则, at + '.规则').map((v, i) => {
     const p = at + '.规则[' + (i + 1) + ']'
     keys(v, '名称 时机 条件 效果 数值 备注', p)
@@ -243,6 +261,7 @@ function compileBoss(data, at) {
 }
 
 function compile(draft) {
+  if (['westmarch/handoff-1', 'westmarch/handoff-2'].includes(draft?.format)) fail('输入', '请先在战图「进度交接」接续并另导出主持人包。用 unpack.cjs 还原中文草稿后再编译')
   keys(draft, '标题 遭遇', '剧本')
   const name = text(draft.标题, 64, '剧本.标题', true)
   const seen = new Set()
@@ -341,8 +360,27 @@ function report(script) {
     }
     script.scenes.forEach(({plan, boss}, i) => {
       if (!boss) return
-      lines.push('', '### 第 ' + (i+1) + ' 场 · ' + label(plan.name) + ' · ' + label(boss.name) + (boss.notes?'（有说明）':''), '',
-        '| 规则 | 时机与条件 | 效果 |', '| --- | --- | --- |')
+      lines.push('', '### 第 ' + (i+1) + ' 场 · ' + label(plan.name) + ' · ' + label(boss.name) + (boss.notes?'（有说明）':''), '')
+      const mode = boss.settlement
+      if (mode) {
+        const {damage, base, resistance, order, rounding, extras} = spec.settlement
+        lines.push('- 伤害 ' + damage.options[mode.damage] + ' · ' + base.options[mode.base] + ' · ' +
+          resistance.options[mode.resistance] + ' · ' + order.options[mode.order] + ' · ' + rounding.options[mode.rounding] + '取整。' +
+          (mode.damage === 'apply' ? '核对双方耐久。没有有效血条时转待裁，扣至零会击倒。' :
+            mode.damage === 'record' ? '只记战报，不扣耐久。' : '由主持人裁定。'))
+        if (mode.damage !== 'manual') {
+          lines.push('- 仅首领受击时套用护甲与抗性。' + (mode.base === 'power' ? '直接使用拼点威力，不另扣掩体和防御。' : '先按场地规则计算预伤。') +
+            (mode.resistance === 'multiplier' ? '有生效抗性时按合计倍率承伤，无生效抗性则按 1 倍。' : '抗性 0.2 表示减伤 20%。'))
+        }
+        lines.push('- 额外攻击 ' + extras.options[mode.extras] + '。' +
+          (mode.extras === 'manual' ? '' : '核对首条匹配的主动攻击和目标。先扣除已编排的追加动作，单轮最多自动追加 12 次。'))
+        const auto = mode.damage !== 'manual' || mode.extras !== 'manual' || !mode.review
+        lines.push('- ' + (mode.review ? '逐次复核。' : '已关闭逐次复核。开团前核对暂停条件。') +
+          '在首领台选棋子，点「' + (auto ? '预约本轮结算' : '预约下次正式拼点') + '」。')
+      } else {
+        lines.push('未配置自动结算。请手动处理伤害和额外攻击。')
+      }
+      lines.push('', '| 规则 | 时机与条件 | 效果 |', '| --- | --- | --- |')
       boss.rules.forEach((r, j) => lines.push('| ' + (j+1) + ' · ' + label(r.name) + (r.note?'（有备注）':'') +
         ' | ' + spec.when[r.when] + ' · ' + spec.condition[r.condition] + ' | ' + amountLabel(r) + ' |'))
     })

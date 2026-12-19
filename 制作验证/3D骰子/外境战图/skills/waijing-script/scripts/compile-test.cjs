@@ -70,6 +70,8 @@ assert.match(bossReport, /拼点前 · 使用刀刃.*每骰威力 -1/)
 assert.match(bossReport, /玩家数 ÷ 2 向上取整/)
 assert.match(bossReport, /有备注.*手动发动 · 无条件.*人工提示/)
 assert.doesNotMatch(bossReport, /独立样例|主持人裁定/)
+assert(!Object.hasOwn(boss,'settlement'))
+assert.match(bossReport, /未配置自动结算/)
 function changeBoss(edit) {
   const input = structuredClone(bossSample)
   const b = input.遭遇[0].Boss
@@ -79,6 +81,43 @@ function changeBoss(edit) {
 const sandbox = require('node:vm').createContext({})
 const schema = fs.readFileSync(path.join(__dirname, 'boss-schema.js'), 'utf8')
 for (let i=0;i<2;i++) require('node:vm').runInContext(schema,sandbox)
+const settlementSample = require('../assets/settlement.json')
+const auto = compile(settlementSample)
+const autoBoss = auto.script.scenes[0].boss
+assert.deepEqual(autoBoss.settlement, {damage:'apply',base:'field',resistance:'reduction',order:'armor',rounding:'round',extras:'repeat',review:true})
+assert.doesNotMatch(JSON.stringify(auto.encounters), /"boss"|settlement|占位首领|样例甲|自动扣耐久/)
+assert.doesNotMatch(report(auto.script), /可丢弃/)
+assert.match(report(auto.script), /自动扣耐久.*场地预伤.*减伤比例.*先护甲.*四舍五入.*转待裁/)
+assert.match(report(auto.script), /额外攻击 追击原目标/)
+const withSettlement = 结算 => changeBoss(b => {b.结算 = 结算}).script
+const manualDefaults = {damage:'manual',base:'field',resistance:'reduction',order:'armor',rounding:'round',extras:'manual',review:true}
+assert.deepEqual(withSettlement({}).scenes[0].boss.settlement, manualDefaults)
+const advanced = withSettlement({伤害:'自动记录',伤害基数:'拼点威力',抗性含义:'承伤倍率',顺序:'先抗性',取整:'向下',额外攻击:'依次分配',逐次复核:false})
+assert.deepEqual(advanced.scenes[0].boss.settlement,{damage:'record',base:'power',resistance:'multiplier',order:'resist',rounding:'floor',extras:'spread',review:false})
+assert.match(report(advanced), /自动记录.*拼点威力.*承伤倍率.*先抗性.*向下取整.*不扣耐久/)
+assert.match(report(advanced), /无生效抗性则按 1 倍/)
+assert.match(report(advanced), /关闭逐次复核/)
+for (const [key,{label, options}] of Object.entries(spec.settlement)) {
+  const choices = options ? Object.entries(options) : [[true,true],[false,false]]
+  for (const [id, value] of choices) {
+    const candidate = withSettlement({[label]: value}).scenes[0].boss
+    assert.deepEqual(candidate.settlement,{...manualDefaults,[key]:id})
+    assert(sandbox.validBoss(candidate))
+  }
+  const partial = {...manualDefaults}
+  delete partial[key]
+  assert(!sandbox.validBoss({...boss,settlement:partial}))
+  for (const bad of [null,0,'false','__proto__',[],{},['manual']]) {
+    assert.throws(()=>withSettlement({[label]:bad}),new RegExp('结算.'+label))
+    assert(!sandbox.validBoss({...boss,settlement:{...manualDefaults,[key]:bad}}))
+  }
+}
+for (const bad of [null,[],true,'自动', {多余:true}, JSON.parse('{"__proto__":"x"}')]) {
+  assert.throws(()=>withSettlement(bad),/结算/)
+  assert(!validBoss({...boss,settlement:bad}))
+}
+assert(!validBoss({...boss,settlement:{...manualDefaults,extra:true}}))
+for (const format of ['westmarch/handoff-1','westmarch/handoff-2']) assert.throws(()=>compile({format}),/进度交接/)
 assert.equal(Object.keys(spec.effect).length,16)
 for (const [effect, 效果] of Object.entries(spec.effect)) {
   for (const [when, 时机] of Object.entries(spec.when)) {
@@ -233,4 +272,4 @@ try {
   assert(path.basename(work).startsWith('waijing-compile-'))
   fs.rmSync(work, {recursive:true})
 }
-console.log('PASS script compilation, Boss effects and timing, routes, dialogue controls, clue privacy, actor ordinals, climate, music, pause, field checks and CLI round trip')
+console.log('PASS script compilation, Boss settlement modes, effects and timing, routes, dialogue controls, clue privacy, actor ordinals, climate, music, pause, field checks and CLI round trip')
