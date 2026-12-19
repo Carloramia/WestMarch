@@ -1,11 +1,11 @@
 const dockToken=new URLSearchParams(location.search).get('wmDock')
 function makeInspector(node,send){
- node.className='inspector'
- node.innerHTML=`<div class="dockTitle"><b>乘客档案　/　随身簿</b><button class="fold">收起骰盘</button></div>
+ node.className='inspector wj-popover'
+ node.innerHTML=`<div class="dockTitle wj-head wj-double-rule"><b class="wj-title">乘客随身簿</b><button class="fold">收起骰盘</button></div>
  <section class="personal"><div class="dockTitle"><b>我的能力</b><select aria-label="我的角色"></select><button class="editMe">编辑</button></div><pre></pre></section>
  <section class="inspect"><div class="dockTitle"><b>选中单位</b><strong></strong></div><pre></pre></section>
  <div class="rollbox"><div class="dockTitle"><b>交锋记录</b><span></span></div><div class="felt"><canvas width="900" height="920"></canvas></div></div>
- <div class="dockTitle"><b>本轮战报</b><button class="closeDock">合并面板</button></div><div class="reports"></div>`
+ <div class="dockTitle wj-report-head wj-double-rule"><b>本轮战报 <span class="wj-meta wj-report-round"></span></b><button class="closeDock">合并面板</button></div><div class="reports wj-scroll-body"></div>`
  const get=s=>node.querySelector(s),sel=get('select'),surface=get('canvas'),paper=surface.getContext('2d'),strip=document.createElement('canvas')
  strip.width=1800;strip.height=460
  const desk=makeBooth(node,send)
@@ -24,7 +24,7 @@ function makeInspector(node,send){
   if(stored===log)return
   stored=log;get('.reports').replaceChildren()
   for(const s of rows.slice().reverse()){
-   const row=document.createElement('p');row.textContent=s;get('.reports').append(row)
+   get('.reports').append(clashReportRow(typeof s==='string'?{summary:s}:s))
   }
   if(!rows.length)get('.reports').textContent=mine?'本轮尚无你的交锋':'结算后在这里查看双方原骰、加值和胜负'
  }
@@ -57,7 +57,7 @@ function makeInspector(node,send){
  }
  return data=>{
  node.dataset.skin=data.skin||0;desk.apply(data)
- get('.dockTitle b').textContent=data.host?'主持人　/　演出席':'乘客档案　/　随身簿';choices=data.choices;prefix=data.prefix
+ get('.dockTitle b').textContent=data.host?({config:'主持人·备场',log:'主持人·记录'}[data.booth?.workspace]||'主持人·演出席'):'乘客·随身簿';choices=data.choices;prefix=data.prefix
  let mark=JSON.stringify([data.choices,prefix,data.mine])
  let pick=sel.value
  try{pick=prefix&&localStorage.getItem(prefix+'@mine')||pick}catch{}
@@ -72,8 +72,9 @@ function makeInspector(node,send){
  personal()
  get('.inspect strong').textContent=data.name||'未选中'
  get('.inspect pre').textContent=data.detail||'点左侧头像，或在原地图上选择一个棋子'
+ get('.wj-report-round').textContent=data.round?'第 '+data.round+' 轮':''
  current=data;logs()
- get('.rollbox span').textContent=data.match||(node.dataset.pool==='mini'&&data.log.at(-1))||'等待拼点'
+ get('.rollbox span').textContent=data.match||(node.dataset.pool==='mini'&&data.log.at(-1)?.summary)||'等待拼点'
  if(data.roll&&rid!==data.roll.key){if(!data.host)get('.rollbox').hidden=false;rid=data.roll.key;drawRoll(data.roll)}
  if(!data.host&&!data.roll)get('.rollbox').hidden=true
  if(!data.roll){turn++;rid='';paper.clearRect(0,0,900,920);paper.fillStyle='#c9ab84';paper.font='36px serif';paper.textAlign='center';paper.fillText('投骰后显示双方骰池',450,460)}
@@ -93,7 +94,7 @@ function rightWindow(){
 function splitView(obr,root,edit,command){
  let token=crypto.randomUUID(),bc=typeof BroadcastChannel==='function'?new BroadcastChannel('wm-table-'+token):null
  const id='cn.westmarch.tray.'+token
- let size={width:480,height:680},leftPanel,offset={x:0,y:0},generation=0
+ let size={width:480,rightWidth:480,height:680},leftPanel,offset={x:0,y:0},generation=0
  let opened=false,connected=false,view=null,active=true,roll=null,auto=true
  let inline=document.createElement('aside');root.append(inline)
  let button=document.createElement('button');button.textContent='双侧';root.querySelector('.bar').append(button)
@@ -125,6 +126,8 @@ function splitView(obr,root,edit,command){
  if(data.type==='booth'&&active)return command(data)
  if(data.type==='move'){
  let m=data.move
+ if(Number.isFinite(m.zoom)){scalePane('right',m.zoom);if(m.home){offset={x:0,y:0};return relocate()}return fitRight()}
+ if(Number.isFinite(m.resize)){if(resizePane('right',m.resize))fitRight();return}
  offset=m.home?{x:0,y:0}:{x:offset.x+m.dx,y:offset.y+m.dy}
  relocate();return
  }
@@ -156,14 +159,46 @@ function splitView(obr,root,edit,command){
  try{
  let [w,h]=await Promise.all([obr.viewport.getWidth(),obr.viewport.getHeight()])
  if(!Number.isFinite(w)||!Number.isFinite(h)||!active)return
- let width=Math.min(504,Math.max(330,Math.floor((w-390)*.31))),height=Math.min(1140,Math.max(380,h-124))
- size={width,height,w,h};await leftPanel.fit()
- if(!bc||w<1070||opened||!active){sync();return}
+ let height=Math.min(1140,Math.max(380,h-124))
+ const base=roomPaneSizes(w)
+ size={...base,base,height,baseHeight:height,w,h}
+ for(const side of ['left','right'])scalePane(side,Number(roomPreference('wm/panel/zoom/'+side,100))||100)
+ await leftPanel.fit()
+ if(w<=roomSplitBreakpoint&&opened){
+  generation++;opened=connected=false
+  await obr.popover.close(id).catch(()=>{})
+  await leftPanel.restore()
+ }
+ if(!bc||w<=roomSplitBreakpoint||opened||!active){sync();return}
  await place()
  }catch(e){opened=connected=false;sync();button.title='无法打开右栏，点击重试'}
  }
+ function scalePane(side,percent){
+  if(!size.base)return
+  const left=side==='left',key=left?'width':'rightWidth'
+  const ratio=Math.max(.75,Math.min(1.25,percent/100))
+  size[side+'Ratio']=ratio
+  const limit=size.w>roomSplitBreakpoint?size.w-roomMapClearance-(left?size.rightWidth:size.width):size.w-24
+  size[key]=Math.max(roomMinPane,Math.min(limit,Math.round(size.base[key]*ratio)))
+  size[left?'height':'rightHeight']=Math.min(size.h-76,Math.round(size.baseHeight*ratio))
+ }
+ function resizePane(side,delta){
+  if(!size.w)return false
+  const split=size.w>roomSplitBreakpoint
+  if(side==='right'&&!opened)return false
+  const key=side==='left'?'width':'rightWidth'
+  const opposite=side==='left'?size.rightWidth:size.width
+  const max=split?size.w-roomMapClearance-opposite:size.w-24
+  const ratio=size[side+'Ratio']
+  const width=Math.max(roomMinPane,Math.round(Math.min(roomMaxPane*ratio,max,Math.max(roomMinPane*ratio,size[key]+delta))))
+  if(width===size[key])return false
+  size[key]=width
+  size.base[key]=Math.round(size[key]/ratio)
+  saveRoomPreference(roomPaneKey(side),size.base[key])
+  return true
+ }
  async function place(){
- let {width,height,w,h}=size
+ let {rightWidth:width,rightHeight:height,w,h}=size
  let top=Math.max(12,Math.min(h-245,62+offset.y)),right=Math.max(width+12,Math.min(w-12,w-70+offset.x))
  offset={x:right-w+70,y:top-62}
  opened=true
@@ -172,15 +207,26 @@ function splitView(obr,root,edit,command){
  sync()
  setTimeout(()=>{if(rev===generation&&opened&&!connected){obr.popover.close(id).catch(()=>{});opened=false;sync();leftPanel.restore()}},4000)
  }
+ async function fitRight(){
+ if(!opened||!active)return
+ const {w,h,rightWidth,rightHeight}=size,rev=generation
+ if(w-70+offset.x-rightWidth<12)return relocate()
+ try{
+  await Promise.all([obr.popover.setWidth(id,rightWidth),obr.popover.setHeight(id,Math.min(rightHeight,h-74-offset.y))])
+ }catch{if(rev===generation&&opened&&active)await relocate()}
+ }
  async function relocate(){
  generation++;connected=false
  await obr.popover.close(id).catch(()=>{})
  try{await place()}catch{opened=false;sync();leftPanel.restore()}
  }
  button.onclick=()=>switchMode(!opened)
- if(!obr){button.hidden=true;root.classList.add('solo');inline.querySelector('.closeDock').hidden=true}
+ if(!obr){
+ button.hidden=true;root.classList.add('solo');inline.querySelector('.closeDock').hidden=true
+ root.querySelector('.bar').append(roomAppearanceControls())
+ }
  else{
- root.classList.add('dockLeft');leftPanel=floatingController(obr,root,()=>size)
+ root.classList.add('dockLeft');leftPanel=floatingController(obr,root,()=>size,delta=>resizePane('left',delta),n=>scalePane('left',n))
  const adjust=()=>{active=!root.hidden;document.body.classList.toggle('panelBody',active);sync()
  if(!active){exitWatch();let restore=auto;switchMode(false);auto=restore;obr.action.setWidth(1050).catch(()=>{});obr.action.setHeight(680).catch(()=>{})}
  else switchMode(true)}

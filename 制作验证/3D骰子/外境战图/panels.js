@@ -1,14 +1,16 @@
 const floatKey=new URLSearchParams(location.search).get('wmLeft')
 function panelRail(node,side,send){
  let bar=document.createElement('div');bar.className='panelRail'
- bar.innerHTML='<strong title="按住拖动，放开定位">⠿　拖动</strong><button>−</button><button>100%</button><button>＋</button><button>归位</button>'
+ bar.innerHTML='<strong title="按住拖动，放开定位">⠿ 拖动</strong><div class="railZoom" role="group" aria-label="面板缩放"><button aria-label="缩小面板">−</button><button title="重置缩放">100%</button><button aria-label="放大面板">+</button></div><button class="railHome">归位</button>'
  node.before(bar)
- let [handle,less,percent,more,home]=bar.children
+ let [handle,zoomGroup,home]=bar.children
+ let [less,percent,more]=zoomGroup.children
  let store='wm/panel/zoom/'+side,zoom=100
  try{zoom=Number(localStorage.getItem(store))||100}catch{}
  function scale(n){zoom=Math.max(75,Math.min(125,n));node.style.zoom=zoom+'%';percent.textContent=zoom+'%';try{localStorage.setItem(store,zoom)}catch{}}
- scale(zoom);less.onclick=()=>scale(zoom-5);more.onclick=()=>scale(zoom+5);percent.onclick=()=>scale(100)
- home.onclick=()=>{scale(100);send({home:true})}
+ function adjust(n){scale(n);send({zoom})}
+ bar.syncZoom=scale;scale(zoom);less.onclick=()=>adjust(zoom-5);more.onclick=()=>adjust(zoom+5);percent.onclick=()=>adjust(100)
+ home.onclick=()=>{scale(100);send({home:true,zoom})}
  let anchor
  handle.onpointerdown=e=>{
  if(e.button)return
@@ -22,17 +24,30 @@ function panelRail(node,side,send){
  }
  handle.onpointerup=e=>{
  if(!anchor)return
- let d=delta(e);anchor=null;handle.textContent='⠿　拖动'
+ let d=delta(e);anchor=null;handle.textContent='⠿ 拖动'
  if(Math.abs(d.dx)+Math.abs(d.dy)>4)send(d)
  }
- handle.onpointercancel=handle.onlostpointercapture=()=>{anchor=null;handle.textContent='⠿　拖动'}
+ handle.onpointercancel=handle.onlostpointercapture=()=>{anchor=null;handle.textContent='⠿ 拖动'}
+ bar.append(roomAppearanceControls(),roomResizeHandle(side,resize=>send({resize})))
  return bar
 }
 // Keep the action iframe as the single authoritative controller. Float only public controls.
+function bindPerformanceKeys(root){
+ document.addEventListener('keydown',e=>{
+  if(e.defaultPrevented||e.repeat||e.isComposing||e.altKey||e.ctrlKey||e.metaKey||e.shiftKey||!/^([1-8])$/.test(e.key))return
+  if(root.hidden||!root.matches('.director.layer-live:not(.parked)')||document.querySelector('dialog[open]')||e.target.isContentEditable||e.target.closest('input,select,textarea,[role=textbox]'))return
+  const pad=root.querySelector('.padExpanded')
+  if(!pad?.querySelector('button[aria-pressed=true]'))return
+  const b=pad.querySelector('[data-pad="'+e.key+'"]')
+  if(!b||b.disabled||!b.getClientRects().length)return
+  e.preventDefault();b.click()
+ })
+}
 function detachedLeft(){
  document.body.replaceChildren();document.body.className='panelBody'
- let root=document.createElement('article');root.id='squad';root.className='dockLeft split';document.body.append(root)
+ let root=document.createElement('article');root.id='squad';root.className='dockLeft split wj-popover';document.body.append(root)
  let ch=new BroadcastChannel('wm-float-'+floatKey),post=data=>ch.postMessage(data)
+ bindPerformanceKeys(root)
  panelRail(root,'left',d=>post({move:d}))
  let down=false,pending=null,origin={x:20,y:56}
  bindSkillDrag(root,origin,skill=>post({skill}))
@@ -40,7 +55,7 @@ function detachedLeft(){
  if(down){pending=data;return}
  let scroll=[...root.querySelectorAll('.camp,.tickets')].map(el=>[el.scrollTop,el.scrollLeft])
  let fragment=document.createRange().createContextualFragment(data.html)
- for(let cls of ['simple','director','passenger','hasInbox'])root.classList.toggle(cls,data.flags?.includes(cls));root.dataset.skin=data.skin||0;root.replaceChildren(fragment)
+ for(let cls of ['layer-config','layer-log','layer-live','simple','director','passenger','hasInbox'])root.classList.toggle(cls,data.flags?.includes(cls));root.dataset.skin=data.skin||0;root.replaceChildren(fragment)
  root.querySelectorAll('.camp,.tickets').forEach((el,i)=>{if(scroll[i]){el.scrollTop=scroll[i][0];el.scrollLeft=scroll[i][1]}})
  root.querySelectorAll('[data-command]').forEach(el=>{
  el.onclick=e=>{e.preventDefault();post({command:el.dataset.command})}
@@ -54,7 +69,7 @@ function detachedLeft(){
  ch.onmessage=({data})=>{if(data.html){Object.assign(origin,data.where);show(data)}}
  root.addEventListener('hoverdrop',e=>post({aim:e.detail}));post({ready:true})
 }
-function floatingController(obr,root,mainSize,rightMove){
+function floatingController(obr,root,mainSize,resizeLeft,scaleFrame){
  document.body.classList.add('panelBody')
  let float=false,bc=null,frame=0,commands=new Map(),ids=new WeakMap(),serial=0
  let where={x:20,y:56},key='cn.westmarch.left.'+crypto.randomUUID()
@@ -96,7 +111,22 @@ function floatingController(obr,root,mainSize,rightMove){
  await fit();if(had)await obr.popover.close(key).catch(()=>{})
  }
  pin.onclick=()=>root.classList.contains('watchClash')&&!float?root.dispatchEvent(new Event('leaveWatch')):restore
+ async function fitFloating(){
+ if(!float)return fit()
+ const s=mainSize()
+ if(where.x+s.width>s.w-12)return move({dx:0,dy:0})
+ const current=bc
+ try{await Promise.all([obr.popover.setWidth(key,s.width),obr.popover.setHeight(key,Math.min(s.height,s.h-where.y-12))])}
+ catch{if(float&&current===bc)return move({dx:0,dy:0})}
+ }
  async function move(d){
+ if(Number.isFinite(d.zoom)){
+  rail.syncZoom(d.zoom);scaleFrame(d.zoom);if(!d.home)return fitFloating()
+ }
+ if(Number.isFinite(d.resize)){
+  if(resizeLeft(d.resize))return fitFloating()
+  return
+ }
  if(d.home)return restore()
  let size=mainSize()
  if(!size.w||!root.classList.contains('split')){rail.querySelector('strong').textContent='先开双侧';return}

@@ -11,7 +11,7 @@ function weatherSpec(v){
  return {preset:Object.hasOwn(villagePresets,v.preset)?v.preset:'村口 · 暮霭',layers:[0,1,2,3].map(i=>Math.min(100,Math.max(0,Number(v.layers[i])||0))),speed:Math.min(2,Math.max(.25,Number(v.speed)||1))}
 }
 function paintVillage(c,w,h,spec,now){
- let [fog,petal,fire,blood]=spec.layers,t=now*.001*spec.speed
+ let [fog,petal,fire,blood]=spec.layers.map(n=>Math.min(100,Math.max(0,Number(n)||0))),t=now*.001*spec.speed
  const hash=j=>{let n=Math.sin(j*74.121)*9533;return n-Math.floor(n)}
  c.save()
  if(fog){

@@ -35,7 +35,7 @@ function mountStageEditor(box,pane,sliders,wind){
   tabs.forEach((b,i)=>{b.setAttribute('aria-pressed',i===index);pages[i].hidden=i!==index})
   for(const el of [q('.stageFile'),q('.sceneWindow'),q('.studioPublish')])el.hidden=index===2
  }
- tabs.forEach((b,i)=>b.onclick=()=>tab(i))
+ tabs.forEach((b,i)=>b.onclick=()=>{tab(i);cacheStage()})
  const template=q('.weather').parentElement
  const templates=q('.weather').cloneNode(true);templates.className='templateOptions'
  q('.weather').add(new Option('自定义舞台','无动效'));q('.weather').hidden=true;q('.templates').prepend(templates,q('.weather'));pages[0].append(q('.weatherShortcuts'))
@@ -64,7 +64,37 @@ function mountStageEditor(box,pane,sliders,wind){
  q('.skyToggle').onclick=()=>{flags[4]=!flags[4];changed();render()}
  q('.skyRemove').onclick=()=>{flags[4]=null;selected=flags.findIndex(x=>x!=null);changed();render()}
  tab(0)
- function changed(){dirty=true;say('● 未保存 · 仅预览，布景后同步')}
+ let localStamp='',restoring=false
+ function cacheStage(){
+  if(restoring||!key||!view)return
+  try{
+   const snapshot={id,name:name.value,preset:q('.weather').value,flags,layers:sliders.map(r=>+r.value),
+    front:flags[4]==null?null:{kind:kind.value,official:engine.value==='native',map:missing||box.skyRegion||'',screen:!missing&&!box.skyRegion,
+     ...Object.fromEntries(Object.entries(wind).map(([k,r])=>[k,+r.value]))},
+    selected,activePage,dirty,base:id?files.find(f=>f.id===id):null}
+   const raw=JSON.stringify(snapshot)
+   sessionStorage.setItem(key+'/draft',raw);localStamp=raw
+  }catch{say('当前标签无法缓存草稿，请手动保存')}
+ }
+ function restoreStage(){
+  let raw
+  try{raw=sessionStorage.getItem(key+'/draft')}catch{return false}
+  if(!raw||raw===localStamp)return false
+  restoring=true
+  try{
+   const snapshot=JSON.parse(raw)
+   if(!Array.isArray(snapshot.flags)||snapshot.flags.length!==5||!Array.isArray(snapshot.layers)||snapshot.layers.length!==4)return false
+   const current=files.find(f=>f.id===snapshot.id)
+   const conflict=snapshot.id&&JSON.stringify(current)!==JSON.stringify(snapshot.base)
+   if(conflict&&!snapshot.dirty)return false
+   if(conflict){snapshot.id='';snapshot.name=(snapshot.name||'').slice(0,30)+' 恢复稿'}
+   load(snapshot);selected=snapshot.selected;dirty=snapshot.dirty
+   tab(snapshot.activePage);localStamp=raw
+   say(conflict?'原舞台已变化，恢复为独立草稿':dirty?'已恢复标签页草稿 · 未发布':'已恢复本机预览')
+   return true
+  }catch{return false}finally{restoring=false}
+ }
+ function changed(){dirty=true;say('● 未保存 · 仅预览，布景后同步');cacheStage()}
  function check(text,action){
   const row=document.createElement('div');row.className='stageConfirm'
   const yes=document.createElement('button'),no=document.createElement('button')
@@ -72,7 +102,10 @@ function mountStageEditor(box,pane,sliders,wind){
   yes.onclick=()=>{row.remove();action()};no.onclick=()=>row.remove()
   q('.stageConfirm')?.remove();q('.stageFile').after(row)
  }
- const replaceDraft=fn=>dirty?check('丢弃当前未保存的修改？',fn):fn()
+ const replaceDraft=fn=>{
+  const replace=()=>{fn();cacheStage()}
+  if(dirty)check('丢弃当前未保存的修改？',replace);else replace()
+ }
  function weatherUI(){
   const native=engine.value==='native'
   q('.windBank').hidden=native
@@ -106,7 +139,7 @@ function mountStageEditor(box,pane,sliders,wind){
    row.className='boothRow';toggle.type='checkbox';toggle.checked=flags[i];toggle.title='启用或暂停'
    toggle.onchange=()=>{flags[i]=toggle.checked;changed();render()}
    edit.textContent=label+'　'+(i===4?kind.value:sliders[i].value+'%')+(flags[i]?'':'　已暂停')
-   edit.setAttribute('aria-pressed',i===selected);edit.onclick=()=>{selected=i;render()}
+   edit.setAttribute('aria-pressed',i===selected);edit.onclick=()=>{selected=i;render();cacheStage()}
    remove.textContent='移除';remove.onclick=()=>{flags[i]=null;if(i===selected)selected=flags.findIndex(x=>x!=null);changed();render()}
    row.append(toggle,edit,remove);stack.append(row)
   })
@@ -145,13 +178,13 @@ function mountStageEditor(box,pane,sliders,wind){
   if(files.some(f=>f.name===title&&(copy||f.id!==id)))return say('名称已存在，请修改名称')
   if(flags[4]!=null&&(missing||!region.value||engine.value==='native'&&region.value==='@screen'))return say('请重新选择天气区域')
   const f={id:copy||!id?crypto.randomUUID():id,name:title,preset:q('.weather').value,flags,layers:sliders.map(r=>+r.value),front:flags[4]!=null?box.front(true):null}
-  if(write(files.filter(v=>v.id!==f.id).concat(f))){load(f);say('已保存 · '+title)}
+  if(write(files.filter(v=>v.id!==f.id).concat(f))){load(f);cacheStage();say('已保存 · '+title)}
  }
  q('.saveStage').onclick=()=>save(false);q('.copyStage').onclick=()=>save(true)
  q('.loadStage').onclick=()=>replaceDraft(()=>{load(files.find(f=>f.id===list.value));tab(1)})
  q('.deleteStage').onclick=()=>{
   const f=files.find(f=>f.id===list.value)
-  check('删除「'+f.name+'」？',()=>{if(write(files.filter(v=>v!==f))){if(id===f.id){id='';dirty=true}refresh();say('已删除，现场保持不变')}})
+  check('删除「'+f.name+'」？',()=>{if(write(files.filter(v=>v!==f))){if(id===f.id){id='';dirty=true}refresh();cacheStage();say('已删除，现场保持不变')}})
  }
  q('.blankStage').onclick=()=>replaceDraft(()=>{load({});tab(1)})
  q('.readLive').onclick=()=>replaceDraft(()=>{load({...view.base,name:'现场副本'});tab(1)})
@@ -205,10 +238,13 @@ function mountStageEditor(box,pane,sliders,wind){
   if(flags[4]!=null&&box.skyRegion&&!v.maps.some(m=>m[0]===box.skyRegion)){
    missing=box.skyRegion;region.value='';weatherUI()
   }else if(missing&&v.maps.some(m=>m[0]===missing)){region.value=missing;missing='';weatherUI()}
-  if(key!==owner+'stages'){
-   key=owner+'stages'
+  const first=key!==owner+'stages'
+  if(first){key=owner+'stages';localStamp=''}
+  let changedWindow=false
+  try{const raw=sessionStorage.getItem(key+'/draft');changedWindow=!!raw&&raw!==localStamp}catch{}
+  if(first||changedWindow){
    try{files=JSON.parse(localStorage.getItem(key)||'[]');if(!Array.isArray(files))files=[]}catch{files=[]}
-   load(v.base?.layers||v.base?.front?v.base:{preset:Object.keys(villagePresets)[0]})
+   if(!restoreStage()&&first)load(v.base?.layers||v.base?.front?v.base:{preset:Object.keys(villagePresets)[0]})
   }
  }}
 }

@@ -102,6 +102,11 @@ function host(role,crowded) {
   if(m.id==='OBR_PLAYER_DESELECT')select([])
   if(m.id==='OBR_ACTION_SET_WIDTH')action.width = d.width
   if(m.id==='OBR_ACTION_SET_HEIGHT')action.height = d.height
+  if(m.id==='OBR_POPOVER_SET_WIDTH'){
+   const pane=views.get(d.id)
+   if(pane.id==='dock')pane.style.left=parseFloat(pane.style.left)+Number(pane.width)-d.width+'px'
+   pane.width=d.width
+  }
   if(m.id==='OBR_POPOVER_SET_HEIGHT')views.get(d.id).height = d.height
   if(m.id==='OBR_MODAL_OPEN'||m.id==='OBR_POPOVER_OPEN'){
    const frame = document.createElement('iframe')
@@ -141,6 +146,7 @@ function host(role,crowded) {
   if(m.id==='OBR_SCENE_SET_METADATA'){
    Object.assign(metadata,d.update)
    logs.writes.push(d.update[key])
+   if(window.failCueAfterPhase&&d.update[key]?.units.some(u=>u.phase===window.failCueAfterPhase))window.blockWrite=true
    window.relay(m)
   }
   source.postMessage({id:m.id+'_RESPONSE'+m.nonce,data},location.origin)

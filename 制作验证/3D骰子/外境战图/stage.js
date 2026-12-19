@@ -3,6 +3,7 @@ const stageToken=new URLSearchParams(location.search).get('wmStage')
 function mapStage(obr,token,enabled,warn){
  const key=crypto.randomUUID(),id='cn.westmarch.stage.'+key
  let bc=typeof BroadcastChannel==='function'?new BroadcastChannel(id):null
+ let feed=[],expiry
  let labels=[],labelTimer,labelBusy=false,results=[],selection=[],health=[],lastFrame=''
  const sizes=new Map()
  // Cache world dimensions, never screen positions. Moving a token is a cheap update.
@@ -67,10 +68,10 @@ function mapStage(obr,token,enabled,warn){
  function report(next){results=next;if(!selection.length)syncBadges()}
  let spotTimer,weather=null,opened=false,ready=false,active=null,op=Promise.resolve(),timer,checking=false
  if(bc)bc.onmessage=({data})=>{
- if(data==='ready'){ready=true;lastFrame='';bc.postMessage({sky:weather});send();project()}
+ if(data==='ready'){ready=true;lastFrame='';bc.postMessage({sky:weather});bc.postMessage({feed,left:innerWidth});send();project()}
  if(data==='gone'){opened=ready=false}
  }
- function send(){if(ready&&active?.points)bc.postMessage({...active,arrows:enabled()})}
+ function send(){if(ready&&active?.points)bc.postMessage({...active,arrows:enabled(active.ids)})}
  async function sample(){
  if(checking||!active)return
  if(!active.preview&&Date.now()-active.start>3200){stop();return}
@@ -105,9 +106,9 @@ function mapStage(obr,token,enabled,warn){
  }
  function stop(close=true){
  clearInterval(timer);active=null;bc?.postMessage(null)
- if(close&&!labels.length&&!health.length&&!weather&&obr)op=op.then(async()=>{
+ if(close&&!feed.length&&!labels.length&&!health.length&&!weather&&obr)op=op.then(async()=>{
   // Another selection may already be using this same transparent window.
-  if(!opened||active||labels.length||health.length||weather)return
+  if(!opened||active||feed.length||labels.length||health.length||weather)return
   opened=ready=false;await obr.modal.close(id)
  }).catch(()=>{})
  }
@@ -127,8 +128,18 @@ function mapStage(obr,token,enabled,warn){
  else open()
  bc?.postMessage({sky:v})
  }
- window.addEventListener('pagehide',()=>{weather=null;labels=[];health=[];clearInterval(labelTimer);stop()})
- return {open,play,stop,climate,badges,report,vitals}
+ function announce(rows=[]){
+  clearTimeout(expiry)
+  feed=rows.slice(-3)
+  if(feed.length){
+   open()
+   expiry=setTimeout(()=>announce(),8500)
+  }
+  bc?.postMessage({feed,left:innerWidth})
+  if(!feed.length&&!active&&!weather)stop()
+ }
+ window.addEventListener('pagehide',()=>{clearTimeout(expiry);feed=[];weather=null;labels=[];health=[];clearInterval(labelTimer);stop()})
+ return {open,play,stop,climate,announce,badges,report,vitals}
 }
 function stageWindow(){
  document.body.replaceChildren()
@@ -139,6 +150,30 @@ function stageWindow(){
  let badges=[],health=[]
  const pulses=vitalFeedback()
  let state=null,raf=0,sky=null,last=0,intro=null,spot=null
+ const feed=document.createElement('aside')
+ feed.className='wj-score-feed';feed.setAttribute('aria-live','polite');document.body.append(feed)
+ function showScores(rows){
+  const old=new Map([...feed.children].map(el=>[el.dataset.record,el]))
+  const next=rows.slice(-3).reverse().map(({record,sides})=>{
+   const line=old.get(record)||document.createElement('div')
+   if(old.has(record))return line
+   line.dataset.record=record
+   for(const side of sides){
+    const who=document.createElement('span'),avatar=document.createElement('b'),name=document.createElement('span'),score=document.createElement('strong'),result=document.createElement('em')
+    who.className=side.result==='胜'?'won':side.result==='负'?'lost':'draw'
+    avatar.textContent=side.name[0]||'?'
+    if(/^https:\/\//.test(side.url)){
+     const img=new Image();img.alt='';img.onload=()=>avatar.replaceChildren(img);img.src=side.url
+    }
+    name.textContent=side.name
+    score.textContent=side.total
+    result.textContent=side.result
+    who.append(avatar,name,score,result);line.append(who)
+   }
+   return line
+  })
+  feed.replaceChildren(...next)
+ }
  function tick(){
  raf=0
  let age=state?Math.max(0,Date.now()-state.start):3000
@@ -162,6 +197,11 @@ function stageWindow(){
  }
  channel.onmessage=({data})=>{
  if(data?.badges){badges=data.badges;health=data.vitals||[];if(!raf)tick();return}
+ if(data?.feed){
+  const inset=(data.left||0)+84
+  feed.style.left=innerWidth>=inset+380?inset+'px':'14px'
+  showScores(data.feed);return
+ }
  if(data?.spot){spot=data.spot;return}
  if(data&&'sky' in data){intro=data.sky?.show;spot=null;sky=weatherSpec(data.sky);if(sky)sky.front=skyConfig(data.sky.front);if(!raf)tick();return}
  if(!data){state=null;if(!raf)tick();return}

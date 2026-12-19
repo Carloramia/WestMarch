@@ -14,6 +14,34 @@ function noiseLoop(ac,kind){
  }
  return buf
 }
+// Keep the most recent layout per canvas. The stage repaints at animation speed.
+const captionLayoutCache=new WeakMap()
+function captionLayout(ctx,text,width,font){
+ const cached=captionLayoutCache.get(ctx)
+ if(cached?.text===text&&cached.width===width&&cached.font===font)return cached.lines
+ ctx.font=font
+ const units=typeof Intl.Segmenter==='function'?Array.from(new Intl.Segmenter('zh',{granularity:'grapheme'}).segment(text),s=>s.segment):Array.from(text)
+ const lines=[]
+ let line=''
+ for(const ch of units){
+  if(ch==='\n'){lines.push(line);line='';continue}
+  if(line&&ctx.measureText(line+ch).width>width){
+   let cut=line.length
+   const space=line.lastIndexOf(' ')
+   if(space>=line.length*.5&&/[a-z0-9]/i.test(ch))cut=space+1
+   else if(/^[，。！？、：；）》」』…]/.test(ch)||/[（《「『]$/.test(line)){
+    const last=Array.from(line).at(-1)
+    if(last.length<line.length&&/^[\u3000-\u9fff\uff00-\uffef]$/.test(last))cut-=last.length
+   }
+   lines.push(line.slice(0,cut).trimEnd())
+   line=line.slice(cut)
+  }
+  if(line||ch.trim())line+=ch
+ }
+ if(line)lines.push(line)
+ captionLayoutCache.set(ctx,{text,width,font,lines})
+ return lines
+}
 function stageTitle(ctx,w,h,info,point){
  const age=Date.now()-info.start
  if(info.effect){
@@ -30,19 +58,24 @@ function stageTitle(ctx,w,h,info,point){
  for(let j=0;j<4;j++){ctx.rotate(Math.PI/2);ctx.beginPath();ctx.arc(0,0,r,.13,1.43);ctx.stroke()}
  ctx.restore()
  }
- ctx.translate(w/2,Math.max(76,h*.16));let width=Math.min(w-22,580)
+ const width=Math.max(60,Math.min(w-22,580)),limit=width*.8
+ const font=info.name?'16px SimSun,serif':'bold 21px Georgia,SimSun,serif'
+ const rows=captionLayout(ctx,info.caption||'',limit,font),lineHeight=info.name?21:26
+ const body=(info.name?27:0)+rows.length*lineHeight,half=Math.max(41,body/2+10)
+ ctx.translate(w/2,Math.max(half+8,76,h*.16))
  let fade=ctx.createLinearGradient(-width/2,0,width/2,0)
  for(let [v,col] of [[0,'#0c0b1000'],[.14,'#151116ed'],[.86,'#151116ed'],[1,'#0c0b1000']])fade.addColorStop(v,col)
- ctx.fillStyle=fade;ctx.fillRect(-width/2,-41,width,82)
+ ctx.fillStyle=fade;ctx.fillRect(-width/2,-half,width,half*2)
  ctx.fillStyle=accent
- for(let y of [-40,39])ctx.fillRect(-width*.36,y,width*.72,1)
+ for(let y of [1-half,half-2])ctx.fillRect(-width*.36,y,width*.72,1)
  ctx.textAlign='center';ctx.textBaseline='middle'
  ctx.font='bold 22px Georgia,SimSun,serif'
- ctx.fillText(info.name||info.caption,0,info.name&&info.caption?-12:0,width*.75)
- if(info.name&&info.caption){ctx.fillStyle='#f7eada';ctx.font='16px SimSun,serif';ctx.fillText(info.caption,0,17,width*.76)}
+ if(info.name){ctx.fillText(info.name,0,13.5-body/2,limit);ctx.fillStyle='#f7eada'}
+ ctx.font=font
+ rows.forEach((line,i)=>ctx.fillText(line,0,(info.name?27:0)+(i+.5)*lineHeight-body/2,limit))
  ctx.restore()
 }
-function showDesk({initial=0,owner,actors,title,box,act,field,run,current}){
+function showDesk({initial=0,planning=false,owner,actors,title,box,act,field,run,current}){
  const area=box('导演台　/　病村')
  area.dataset.preserveMusic='1'
  const store='wm:cue-sheet/'+owner
@@ -80,7 +113,7 @@ function showDesk({initial=0,owner,actors,title,box,act,field,run,current}){
  slot=j;let v=slots[j]
  effect.value=v.effect||'';name.value=v.name;preset.value=v.preset;song.value=v.slot;if(v.link&&external.some(x=>x.url===v.link))song.value='link'+external.findIndex(x=>x.url===v.link);song.onchange();bed.value=v.bed;who.value=v.actor;caption.value=v.caption;memo.value=v.memo
  status.textContent=v.link&&!link()?'原曲已从曲库移除，请重新选择。':v.actor&&!who.value?'原登场棋子不在场，已取消选择。':'只有舞台、音乐、环境声、特效、人物和字幕会发给全桌。'
- get('.marquee').textContent=current()?'舞台进行中　·　'+current().preset:'候场　/　选择场次后点开演'
+ get('.marquee').textContent=planning?'配置 · 保存后从表现层开演':current()?'舞台进行中　·　'+current().preset:'候场　/　选择场次后点开演'
  tabs()
  }
  select(slots[initial]?initial:0)
@@ -111,6 +144,7 @@ function showDesk({initial=0,owner,actors,title,box,act,field,run,current}){
  tabs()
  }catch(e){status.textContent='切换未完成，检查连接后重试 · '+(e.message||e)}finally{busy=false;sheet.querySelectorAll('button,select,input,textarea').forEach(n=>n.disabled=false)}
  }
- buttons.append(act('保存',()=>{if(save())tabs()}),act('新增',()=>{if(!save())return;slots.push({...slots[slot],name:'新场次',caption:'',memo:'',actor:''});select(slots.length-1);save()}),act('下一场',()=>{if(save())select((slot+1)%slots.length)}),act('开演',()=>fire(false)),act('收场',()=>fire(true)))
+ buttons.append(act('保存',()=>{if(save())tabs()}),act('新增',()=>{if(!save())return;slots.push({...slots[slot],name:'新场次',caption:'',memo:'',actor:''});select(slots.length-1);save()}),act('下一场',()=>{if(save())select((slot+1)%slots.length)}))
+ if(!planning)buttons.append(act('开演',()=>fire(false)),act('收场',()=>fire(true)))
 }
 

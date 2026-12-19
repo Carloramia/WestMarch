@@ -1,12 +1,13 @@
 // Local inspector view. The room controller validates and executes every command.
+const stageBroadcastOps=new Set(['scene','fire','clear','bed','song','pause','stop','embers','beginBattle','end','playStep','fx','intro'])
 function makeBooth(node,send){
  const box=document.createElement('div')
  box.className='booth';box.hidden=true
  node.querySelector('.personal').before(box)
  box.innerHTML=`<div class="boothBar"><b>当前</b><span class="liveName"></span><button data-op="layout">布局</button></div>
- <div class="layoutOpts" hidden><div>骰池 <select class="poolMode"><option value="mini">简报</option><option value="full">完整</option><option value="off">收起</option></select></div><div class="choices"></div></div>
+ <div class="layoutOpts" hidden><div>骰池 <select class="poolMode"><option value="mini">简报</option><option value="full">完整</option><option value="off">收起</option></select></div><label>执行防连点 <select class="goGuard"><option value="0">关闭</option><option value="300">0.3 秒</option><option value="500">0.5 秒</option><option value="1000">1 秒</option></select></label><div class="choices"></div></div>
  <div class="battleBar boothRow"><strong></strong><button data-op="editEncounter">遭遇编排</button><button data-op="pauseGroup">组后暂停</button><button data-op="skipGroup">快进</button><button class="goCue" data-op="beginBattle">开战</button><button data-op="end">结束战斗</button></div>
- <div class="boothRow encounterBar" hidden><select class="encounterSteps" aria-label="遭遇步骤"></select><button data-op="previewStep">试演</button><button class="goCue" data-op="playStep">执行</button></div>
+ <div class="boothRow encounterBar" hidden><div class="cueTrail" aria-live="polite"></div><div class="cuePick"><button class="cueBack" aria-label="上一步">‹</button><select class="encounterSteps" aria-label="遭遇步骤"></select><button class="cueNext" aria-label="下一步">›</button></div><div class="cueMemo" hidden></div><div class="cueBrief"><button type="button" aria-expanded="false" aria-controls="cueBreakdown"></button><div id="cueBreakdown" hidden></div></div><div class="auditionPrefs" hidden><select aria-label="试演每步时长"><option value="1">每步 1 秒</option><option value="3" selected>每步 3 秒</option><option value="6">每步 6 秒</option><option value="10">每步 10 秒</option></select><label><input type="checkbox">待复查时停步</label></div><button data-op="rehearsePlan" hidden>整场试演</button><button data-op="toggleRehearsal" hidden>停在本步</button><button data-op="stopStepPreview" hidden>返回现场</button><button data-op="previewStep">试演</button><button class="goCue" data-op="playStep">执行</button><button data-op="skipRetry" hidden>跳过补播</button></div>
  <div class="onAir" role="status"></div>
  <details open><summary>舞台　/　手动</summary>
  <div class="boothRow"><select class="weather"></select><button data-op="scene">布景</button><button data-op="clear">清景</button></div>
@@ -41,6 +42,18 @@ function makeBooth(node,send){
  box.front=()=>skyConfig({kind:kind.value,map:region.value==='@screen'?'':region.value,screen:region.value==='@screen',angle:wind.angle.value,wind:wind.wind.value,density:wind.density.value})
  const navigatorPanel=guideBooth(box,groups)
  let view,owner='',layout={},rev='',locked=false
+ const go=q('[data-op=playStep]'),guard=q('.goGuard')
+ let guardTimer,guardUntil=0
+ function paintGo(){
+  const plan=view?.encounter,remaining=guardUntil-performance.now()
+  const blocked=remaining>0
+  go.classList.toggle('guarding',blocked)
+  go.disabled=blocked||locked||!plan||plan.index>=plan.steps.length||!view.battle||!!view.ruling.block
+  go.title=blocked?'防连点保护中':!view?.battle?'请先开战':view.ruling.block||'切换至选定步骤'
+  clearTimeout(guardTimer)
+  if(blocked)guardTimer=setTimeout(paintGo,Math.ceil(remaining))
+ }
+ guard.onchange=()=>{layout.guard=+guard.value;guardUntil=0;paintGo();prefs()}
  const prefs=()=>{try{localStorage.setItem('wm:booth/'+owner,JSON.stringify(layout))}catch{}}
  function paintLayout(){
  node.dataset.pool=layout.pool||'mini'
@@ -49,10 +62,11 @@ function makeBooth(node,send){
  let el=node.querySelector(sel);el.hidden=!(layout[k]??(k!=='mine'))
  if(k==='reports')el.previousElementSibling.querySelector('b').hidden=el.hidden
  }
- groups.forEach((g,i)=>{g.hidden=layout['hide'+i]===true;g.open=!layout['fold'+i]});navigatorPanel.layout()
+ groups.forEach((g,i)=>{const required=i===3&&view?.review;g.hidden=!required&&layout['hide'+i]===true;g.open=!!required||!layout['fold'+i]});navigatorPanel.layout()
  }
  function setup(){
  try{layout=JSON.parse(localStorage.getItem('wm:booth/'+owner)||'{}')||{}}catch{layout={}}
+ guard.value=String([0,300,500,1000].includes(layout.guard)?layout.guard:500);guardUntil=0
  q('.choices').replaceChildren()
  for(let [k,text] of [['mine','我的能力'],['inspect','选中单位'],['reports','战报'],['hide0','舞台'],['hide1','音乐'],['hide2','预设'],['hide3','干涉'],['hide4','战况']]){
  let wrap=document.createElement('label'),check=document.createElement('input')
@@ -109,21 +123,41 @@ function makeBooth(node,send){
  }
  q('.slots').onchange=describe
  function sendOp(op,extra={}){
- box.dataset.sent=crypto.randomUUID();send({type:'booth',encounter:view?.encounter?.id,step:q('.encounterSteps').value,request:box.dataset.sent,op,...extra,front:box.front(),mode:q('.emberMode').value,target:q('.emberTarget').value,effect:q('.opening').value,slot:q('.slots').value,actor:q('.actor').value,caption:q('.caption').value,preset:q('.weather').value,layers:box.layers(),song:q('.songs').value,bed:+q('.ambience').value})
+ if(op==='rehearsePlan')extra={seconds:Number(q('.auditionPrefs select').value),stopFlagged:q('.auditionPrefs input').checked}
+ box.dataset.sent=crypto.randomUUID();send({type:'booth',encounter:view?.encounter?.id,cueVersion:view?.encounter?.version,step:q('.encounterSteps').value,request:box.dataset.sent,op,...extra,front:box.front(),mode:q('.emberMode').value,target:q('.emberTarget').value,effect:q('.opening').value,slot:q('.slots').value,actor:q('.actor').value,caption:q('.caption').value,preset:q('.weather').value,layers:box.layers(),song:q('.songs').value,bed:+q('.ambience').value})
  }
+ const picker=q('.encounterSteps')
+ picker.onchange=()=>sendOp(view.encounter.rehearsal?'seekRehearsal':'pickStep')
+ function seek(delta){
+  const i=(view.encounter.rehearsal?.index??view.encounter.index)+delta
+  if(!locked&&i>=0&&i<view.encounter.steps.length){picker.value=String(i);picker.onchange()}
+ }
+ const brief=q('.cueBrief button'),breakdown=q('#cueBreakdown')
+ brief.onclick=()=>{
+  breakdown.hidden=!breakdown.hidden
+  brief.setAttribute('aria-expanded',String(!breakdown.hidden))
+ }
+ q('.cueBack').onclick=()=>seek(-1)
+ q('.cueNext').onclick=()=>seek(1)
  box.onclick=e=>{
  let b=e.target.closest('button[data-op]');if(!b||!view)return
  let op=b.dataset.op
  if(b.closest('.ruling'))return ruling.act(op)
- if(['intro','fx'].includes(op)&&q('.castMode').value==='test')op='previewCast'
+ if(['intro','fx'].includes(op)&&(view.workspace==='config'||q('.castMode').value==='test'))op='previewCast'
  if(op==='layout'){q('.layoutOpts').hidden=!q('.layoutOpts').hidden;return}
  if(op==='follow')return studio.take()
  if(['store','scene','previewStage'].includes(op)&&!studio.valid())return
  if(op==='next'){let s=q('.slots');s.selectedIndex=(s.selectedIndex+1)%s.length;describe();return}
  if(locked&&!['arm','break','confirm','undo'].includes(op)){q('.onAir').textContent='上一条演出尚未完成，请稍候重试';return}
+ if(op==='playStep'){
+  if(performance.now()<guardUntil)return
+  guardUntil=performance.now()+Number(guard.value)
+  paintGo()
+ }
  sendOp(op,{fx:b.dataset.fx,value:b.dataset.value,die:b.dataset.die,nonce:view.review?.nonce})
  }
  function apply(data){
+ node.dataset.workspace=data.host?data.booth?.workspace||'':''
  box.hidden=!data.host
  if(!data.host){
  if(owner){view=null;node.querySelector('.fold').textContent='收起骰盘';owner='';delete node.dataset.pool;for(let s of ['.personal','.inspect','.reports'])node.querySelector(s).hidden=false;node.querySelector('.reports').previousElementSibling.querySelector('b').hidden=false}
@@ -133,19 +167,46 @@ function makeBooth(node,send){
  view=data.booth
  if(owner!==(data.prefix||'dm')){owner=data.prefix||'dm';setup();mode(layout.pool||'mini')}
  locked=view.busy;for(let btn of box.querySelectorAll('button[data-op]'))btn.disabled=locked&&!['layout','next','follow','arm','break','confirm','undo'].includes(btn.dataset.op);box.dataset.reply=view.reply||''
+ groups[3].hidden=!view.review&&layout.hide3===true
  ruling.update(view.ruling,data.prefix);navigatorPanel.update(view)
  q('.onAir').textContent=view.message||''
  const plan=view.encounter,steps=q('.encounterSteps')
  q('.encounterBar').hidden=!plan
- options(steps,(plan?.steps||[]).map((label,i)=>[String(i),plan.name+' · '+(i+1)+' '+label]))
- if(steps.dataset.plan!==plan?.id){steps.dataset.plan=plan?.id||'';steps.selectedIndex=0}
- q('[data-op=playStep]').disabled=locked||!view.battle||!!view.ruling.block
- q('[data-op=playStep]').title=!view.battle?'请先开战':view.ruling.block||'切换至选定步骤'
+ const memo=q('.cueMemo')
+ memo.hidden=!plan?.memo&&!plan?.flagged
+ memo.textContent=[plan?.flagged?'⚑ 待复查':'',plan?.memo?'私密提词 · '+plan.memo:''].filter(Boolean).join('\n')
+ const summary=plan?.summary
+ q('.cueBrief').hidden=!summary
+ brief.textContent=summary?.error?'待修复 · '+summary.error:'核对 · '+(summary?.title||'')
+ brief.classList.toggle('cueError',!!summary?.error)
+ brief.title=summary?.error||summary?.text||''
+ breakdown.textContent=summary?.error?'请从左栏「开场检查」定位问题。未投放的本批怪物可先用占位名试演。':summary?.text||''
+ const audition=plan?.rehearsal,index=audition?.index??plan?.index
+ const frozen=locked||(!audition&&!!plan?.retry)
+ q('[data-op=toggleRehearsal]').hidden=!audition
+ q('[data-op=toggleRehearsal]').textContent=audition?.paused?'继续试演':'停在本步'
+ q('[data-op=previewStep]').hidden=!!audition
+ steps.setAttribute('aria-label',audition?'试演步骤':'遭遇步骤')
+ const done=!plan||index>=plan.steps.length
+ const entries=(plan?.steps||[]).map((label,i)=>[String(i),(i+1)+' / '+plan.steps.length+'　'+label])
+ if(done)entries.push(['','已播完 · 可重新选步'])
+ options(steps,entries)
+ steps.value=done?'':String(index);steps.disabled=frozen
+ q('.cueBack').disabled=frozen||!index
+ q('.cueNext').disabled=frozen||done||index+1>=plan.steps.length
+ q('.cueTrail').textContent=plan?.preview?'仅本机试演 · '+plan.preview:plan?.last?'上次播出 · '+plan.last:'待播 · '+(plan?.name||'')
+ if(plan?.retry&&!plan.preview)q('.cueTrail').textContent='阶段已同步 · 待补播 '+plan.steps[plan.index]
+ q('[data-op=playStep]').textContent=plan?.retry?'仅补播演出':'执行'
+ q('[data-op=skipRetry]').hidden=!plan?.retry||view.workspace!=='live'
+ q('[data-op=stopStepPreview]').hidden=!plan?.preview
+ q('.auditionPrefs').hidden=q('[data-op=rehearsePlan]').hidden=view.workspace!=='config'||!!plan?.preview
+ q('[data-op=rehearsePlan]').disabled=locked||view.ruling.playing
+ paintGo()
  q('.encounterBar').title=q('[data-op=playStep]').title
- q('[data-op=previewStep]').disabled=locked||view.ruling.playing
+ q('[data-op=previewStep]').disabled=locked||done||view.ruling.playing
  q('[data-op=editEncounter]').disabled=locked||view.ruling.playing
  q('.liveName').textContent=view.battle?view.label:'备战'
- q('.battleBar strong').textContent=view.battle?'战斗中 · 换轮保留舞台':'备战 · 仅本机试演'
+ q('.battleBar strong').textContent=view.workspace==='config'?'备场 · 舞台仅本机试演':view.battle?'战斗中 · 换轮保留舞台':'备战 · 仅本机试演'
  q('[data-op=beginBattle]').hidden=view.battle
  q('[data-op=end]').hidden=!view.battle
  q('[data-op=end]').disabled=locked||view.ruling.playing
@@ -162,6 +223,22 @@ function makeBooth(node,send){
  q('.embersRow').hidden=!view.native
  options(q('.emberTarget'),[['','选择目标'],...data.choices.map(([id,name])=>[id,name])])
  options(q('.actor'),[['','无指定人物'],...data.choices.map(([id,name])=>[id,name])])
+ const cast=q('.castMode')
+ if(view.workspace==='config'){
+  if(!cast.disabled)cast.dataset.beforePrep=cast.value
+  cast.value='test';cast.disabled=true
+  for(const el of box.querySelectorAll('button[data-op]')){
+   if(stageBroadcastOps.has(el.dataset.op)&&!['intro','fx'].includes(el.dataset.op)){
+    el.disabled=true;el.title='切换到表现层后发送到全桌';el.dataset.prepLock='1'
+   }
+  }
+ }else{
+  if(cast.disabled){cast.disabled=false;cast.value=cast.dataset.beforePrep||'live'}
+  for(const el of box.querySelectorAll('[data-prep-lock]')){
+   delete el.dataset.prepLock
+   if(el.title==='切换到表现层后发送到全桌')el.removeAttribute('title')
+  }
+ }
  studio.update(view,owner)
  options(q('.songs'),view.songs)
  let appended=q('.slots').length>0&&q('.slots').length<view.slots.length
@@ -174,10 +251,12 @@ function makeBooth(node,send){
  if(snap!==rev){
  rev=snap;let el=q('.reviewDice'),d=view.review;el.replaceChildren()
  if(!d)return
+ if(d.reason){const hint=document.createElement('b');hint.textContent='公布前暂停 · '+d.reason;el.append(hint)}
  let g=q('.review');g.open=true;g.hidden=false;requestAnimationFrame(()=>g.scrollIntoView({block:'nearest'}))
  for(let [i,pool] of d.pools.entries()){
- let row=document.createElement('div');row.className='boothRow';row.textContent=d.names[i]
- pool.forEach((n,j)=>{let b=document.createElement('button');b.className='checkDie';b.dataset.op='break';b.disabled=d.step!==0;b.dataset.die=i*3+j;b.textContent=(d.locked.includes(i*3+j)?'◆':'')+n;b.classList.toggle('broken',d.broken[i]===j);row.append(b)})
+ let row=document.createElement('div');row.className='boothRow reviewSide'
+ const label=document.createElement('span');label.textContent=(i?'乙 · ':'甲 · ')+d.names[i];label.title=label.textContent;row.append(label)
+ pool.forEach((n,j)=>{let b=document.createElement('button');b.className='checkDie';b.dataset.op='break';b.disabled=d.step!==0;b.dataset.die=i*3+j;b.textContent=(d.locked.includes(i*3+j)?'◆':'')+n;b.setAttribute('aria-label',d.names[i]+' 第'+(j+1)+'骰 '+n+' 点'+(d.broken[i]===j?' 已破坏':'')+(d.locked.includes(i*3+j)?' 已锁定':''));b.classList.toggle('broken',d.broken[i]===j);row.append(b)})
  el.append(row)
  }
  interventionUI(el,d);let tip=document.createElement('small');tip.textContent='选操作或点数后点骰。追加骰参与取高，每方一颗。中断保留目标。'
@@ -207,13 +286,24 @@ function arbiterPreview(d){
  r.audit=changes.length?'【'+changes.join('，')+'】':''
  return r
 }
+// Only a one-way action without an explicit GM ruling bypasses the comparison.
+function directWinner(dir,override){
+ return override==null&&(dir==='a'||dir==='b')?(dir==='a'?0:1):null
+}
+function decisionText(d,r){
+ const direct=directWinner(d.dir,r.override)
+ if(direct!=null)return '单向命中 · '+(direct?'乙 → 甲':'甲 → 乙')
+ if(r.override!=null)return '主持人裁定 · '+['平局','甲胜','乙胜'][r.override+1]
+ return r.win<0?'同点 · 确认后自动重掷':['甲胜','乙胜'][r.win]
+}
 function interventionUI(el,d){
  function action(label,op,value){
  let b=document.createElement('button');b.dataset.op=op;b.dataset.value=value;b.textContent=label;el.append(b);return b
  }
  let r=arbiterPreview(d)
  let info=document.createElement('div');info.className='rollRead'
- info.textContent=['原骰复核','取骰与加值','胜负裁定'][d.step]+'　'+r.tot.join(' ∶ ')+'　'+['平局','甲胜','乙胜'][r.win+1]+r.audit
+ info.setAttribute('role','status')
+ info.textContent=['原骰复核','取骰与加值','胜负裁定'][d.step]+'　'+r.tot.join(' ∶ ')+'\n'+decisionText(d,r)+(r.audit?'\n'+r.audit:'')
  el.append(info)
  if(d.step===0)for(let [op,label] of [['break','破坏'],['roll','重掷'],['lock','锁定'],...Array.from({length:6},(_,i)=>[String(i+1),String(i+1)])]){
  action(label,'mode',op).classList.toggle('goCue',d.mode===op)
@@ -222,7 +312,7 @@ function interventionUI(el,d){
  let line=document.createElement('span');line.textContent=(i?'乙':'甲')+' 加值 '+d.mods[i];el.append(line)
  action('−','delta',i*2);action('+','delta',i*2+1);action(d.extra[i]?'撤追加 '+d.extra[i]:'追加 D6','extra',i)
  }
- if(d.step===2)for(let [i,t] of ['按点数','平局','甲胜','乙胜'].entries())action(t,'override',i-2)
+ if(d.step===2)for(let [i,t] of ['按点数','平局','甲胜','乙胜'].entries())action(i===0&&directWinner(d.dir,null)!=null?'按行动':t,'override',i-2).setAttribute('aria-pressed',String((d.override??-2)===i-2))
  action(['取骰与加值 →','胜负裁定 →','返回原骰'][d.step],'step',0);action('中断本组','interrupt',0)
 }
 

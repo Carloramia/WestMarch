@@ -30,5 +30,5 @@ http.createServer((req,res)=>{
  if(!['room.js','board.js','portraits.png','station.png','style.css'].includes(name)){res.writeHead(404);return res.end()}
  res.setHeader('Content-Type',name.endsWith('.js')?'text/javascript':name.endsWith('.css')?'text/css':'image/png')
  fs.createReadStream(name).pipe(res)
-}).listen(15188,'127.0.0.1')
+}).listen(process.send?0:15188,'127.0.0.1',function(){process.send?.(this.address().port)})
 setTimeout(()=>process.exit(0),20000)

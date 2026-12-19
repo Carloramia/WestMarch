@@ -74,9 +74,13 @@ function battleField({obr,curve,bar,read,token,title,act,box,field,note,commit,p
   const x=check(u,v,move)
   return x.error?title(u.id)+' → '+title(v?.id)+' · '+desc(x):''
  }
- function problem(units){
+ function problem(units,targets=units){
+  for(const u of units)for(const action of u.extra||[]){
+   const err=issue(u,targets.find(v=>v.id===action.target),r.option(u,action.move))
+   if(err)return err
+  }
   for(const u of units)if(u.target){
-   const err=issue(u,units.find(v=>v.id===u.target))
+   const err=issue(u,targets.find(v=>v.id===u.target))
    if(err)return err
   }
   return ''
@@ -108,7 +112,7 @@ function battleField({obr,curve,bar,read,token,title,act,box,field,note,commit,p
   paint()
  }
  function paint(){
-  status.textContent=aiming||(offline?'甲方 ▸ 阵线 ◂ 乙方':'点地图棋子 · 查看与选招')
+  status.textContent=aiming||(offline?'甲方 ▸ 阵线 ◂ 乙方':'点棋子查看与选招')
   action.disabled=read().blocked||busy||!state().units.length
  }
  async function terrainChange(type,a,b,id){

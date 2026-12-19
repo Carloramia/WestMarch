@@ -8,6 +8,12 @@ const old={units,round:0,log:[],name:'old'}
 const stored=save=>validateArchive({gm:true,format:'westmarch/3.5',notes:{},songs:[],slots:[],book:{saves:[save]}},true)
 assert.equal(stored(old).book.saves.length,1)
 assert.deepEqual(turns.archive(old),[])
+const extra={id:'repeat',kind:'交锋',move:'远程攻击',motif:'素描',target:'B'}
+const repeated={...units[0],extra:[extra]}
+assert(turns.matched(repeated,extra))
+assert(!turns.matched(repeated,{...extra,target:'C'}))
+assert.equal(stored({...old,units:[repeated,units[1]]}).book.saves[0].units[0].extra[0].target,'B')
+assert.equal(turns.summary(old,[repeated],()=>'',[]).idle.length,0)
 assert.equal(turns.controller(units[0],old),'')
 const state=structuredClone(old)
 const actor=state.units[0]
@@ -51,3 +57,15 @@ async function checkSender(){
  console.log('PASS old saves, delegation, archives, pending retention, sender identity and stale turns')
 }
 checkSender().catch(e=>{console.error(e);process.exitCode=1})
+
+for(const [type,n] of [['nth',2],['tie',1],['gap',2],['low',7]]){
+ const test=(rule,tot=[7,7])=>turns.shouldPause({type,n,...rule},2,tot,['A','B'],id=>id==='@spawn:1'?'B':id)
+ assert(test({actor:'legacy-nonparticipant'}))
+ assert(test({only:'A'}))
+ assert(test({only:'@spawn:1'}))
+ assert(!test({only:'C'}))
+ if(type!=='nth')assert(!test({only:'A'},[15,12]))
+}
+assert(turns.shouldPause({type:'gap',n:2,only:'B'},1,[4,6],['A','B'],x=>x))
+assert(!turns.shouldPause({type:'actor',actor:'gone'},1,[4,6],['A','B'],()=>''))
+console.log('PASS optional participant filter, legacy pause fields, missing spawn and exact threshold')

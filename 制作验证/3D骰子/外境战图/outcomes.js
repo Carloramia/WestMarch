@@ -7,6 +7,7 @@ function outcomeText(hit){
  return hit?[hit.damage!==''?'受伤 '+hit.damage:'',hit.down?'击倒':'未击倒'].filter(Boolean).join(' · '):''
 }
 function outcomeDesk(box,send){
+ let lastPick=''
  const panel=document.createElement('details')
  panel.open=true
  panel.className='ruling'
@@ -26,10 +27,31 @@ function outcomeDesk(box,send){
  <small class="estimate"></small>
  <div class="boothRow"><button data-op="lessDamage" aria-label="减少伤害">−</button><input class="damage" inputmode="decimal" maxlength="12" placeholder="所受伤害" aria-label="本次所受伤害"><button data-op="moreDamage" aria-label="增加伤害">＋</button><label><input type="checkbox" class="knock"> 此次击倒</label></div>
  <div class="boothRow hitActions"><button data-op="applyHit" class="goCue">扣耐久并记录</button><button data-op="damage" aria-label="记入战报">仅记入战报</button></div>
+ <div class="rulingDraft" hidden><small>本机有未提交的修改</small> <button type="button">还原表单</button></div>
  <small class="rulingTip"></small>`
  box.querySelector('.onAir').after(panel)
+ for(const el of panel.querySelectorAll('select,input:not([type=checkbox])'))el.classList.add('wj-well-field')
+ for(const el of panel.querySelectorAll('.subject,.pendingHits,.pairLog,.down'))el.closest('.boothRow').classList.add('wj-form-grid-2')
  const q=s=>panel.querySelector(s),who=q('.subject'),pair=q('.pairLog')
  let model,unitKey='',hitKey='',owner='',latest='',mapId='',statusBaseline='',hitBaseline=''
+ const draft=q('.rulingDraft')
+ let selectedUnit='',selectedPair='',selectedPending=''
+ const editingNow=()=>!!unitKey&&(statusInput()!==statusBaseline||hitInput()!==hitBaseline)
+ function markDraft(){draft.hidden=!editingNow()}
+ function preventLoss(){
+  if(!editingNow())return false
+  who.value=selectedUnit;pair.value=selectedPair;pending.value=selectedPending
+  markDraft()
+  q('.rulingTip').textContent='保留未提交的修改。请先提交或还原表单，再切换。'
+  draft.scrollIntoView({block:'nearest'})
+  return true
+ }
+ draft.querySelector('button').onclick=()=>{
+  const saved=selectedPair
+  unitKey=hitKey=''
+  refresh(saved)
+ }
+ panel.addEventListener('input',markDraft)
  const pending=q('.pendingHits'),profiles=q('.phaseList')
  const hp=q('.durability'),preset=q('.barPresets'),conditions=q('.condition')
  const choices=q('.markChoices'),toggle=q('.toggleMarks')
@@ -83,7 +105,7 @@ function outcomeDesk(box,send){
   who.value=log.ids[log.pending]
   refresh(log.key)
  }
- pending.onchange=()=>jump(waiting().find(l=>l.key===pending.value))
+ pending.onchange=()=>!preventLoss()&&jump(waiting().find(l=>l.key===pending.value))
  function refresh(prefer){
  const u=model.units.find(x=>x.id===who.value)
  const key=JSON.stringify([u?.id,u?.phase,u?.condition,u?.down,u?.durability,u?.gone])
@@ -103,6 +125,7 @@ function outcomeDesk(box,send){
  const queue=waiting()
  list(pending,[['','待裁定 '+queue.length+' 项'],...queue.map(x=>[x.key,x.label+' · '+x.names[x.pending]+' 预伤 '+x.estimate[x.pending].damage])])
  pending.value=l&&l.pending===idx?l.key:''
+ selectedUnit=who.value;selectedPair=pair.value;selectedPending=pending.value
  pending.disabled=!queue.length||model.busy
  q('[data-op=defer]').disabled=!pending.value||model.busy
  const sig=JSON.stringify([l?.key,who.value,hit,estimate])
@@ -117,13 +140,15 @@ function outcomeDesk(box,send){
  if(l.direct===i){n.textContent='—';tag.textContent='单向受击'}
  cell.classList.toggle('winner',l.win===i);cell.append(name,n,tag);strip.append(cell)
  }
- q('.rollRead').textContent=l?.summary||'暂无该棋子的正式交锋'
- q('.estimate').textContent=l?l.names[idx]+' · '+(hit?'已记录 '+outcomeText(hit):estimate?'预计受伤 '+estimate.damage+' · 待裁定':'未预计受伤 · 可手动指定'):''
+ strip.hidden=!!l?.entry
+ q('.rollRead').replaceChildren(l?.entry?clashReportRow(l.entry):l?.summary||'暂无该棋子的正式交锋')
+ q('.estimate').textContent=l?l.names[idx]+' · '+(hit?'已记录 '+outcomeText(hit):estimate?'演示预伤 '+estimate.damage+' · 请核算后裁定':'未预计受伤 · 可手动指定'):''
  q('.rulingTip').textContent=model.block||(u?.gone?'已离场。仅补记战报，不改变地图。':'扣耐久从右侧开始。仅记录不扣血，击倒需手动勾选。')
  for(const op of ['damage','lessDamage','moreDamage','status','profile','replay'])q('[data-op='+op+']').disabled=model.busy||!u||(op==='replay'?model.playing||!l||l.old:!!model.block||!['status','profile'].includes(op)&&!l)
  const commit=q('[data-op=applyHit]')
  commit.hidden=!!u?.gone||!!hit
  function cost(){
+  markDraft()
   const value=q('.damage').value.trim()
   const next=value?spendDurability(u?.durability,Number(value)):null
   const stale=hp.value!==(u?.durability||'')
@@ -133,13 +158,13 @@ function outcomeDesk(box,send){
  q('.damage').oninput=cost;cost()
  if(u?.gone)for(const op of ['status','profile','replay'])q('[data-op='+op+']').disabled=true
  }
- who.onchange=pair.onchange=()=>refresh()
+ who.onchange=pair.onchange=()=>{if(!preventLoss())refresh()}
  return {
  update(view,prefix){
  model=view
  const context=prefix+'|'+(view.resetId||'')
  if(owner!==context){owner=context;unitKey=hitKey=mapId=latest='';who._signature=pair._signature=null}
- const editing=unitKey&&(statusInput()!==statusBaseline||hitInput()!==hitBaseline)
+ const editing=editingNow()
  list(who,view.units.map(u=>[u.id,u.label]))
  let recent=view.logs.at(-1),prefer=''
  if(recent&&recent.key!==latest&&!editing){
@@ -154,8 +179,21 @@ function outcomeDesk(box,send){
   if(!prefer&&!editing&&!view.busy&&!view.playing&&view.units.some(u=>u.id===mapId))who.value=mapId
  }
  if(!unitKey&&view.pick&&!recent)who.value=view.units.some(u=>u.id===view.pick)?view.pick:who.value
+ const pick=view.historyPick
+ if(pick&&pick.nonce!==lastPick){
+  lastPick=pick.nonce
+  const row=view.logs.find(l=>l.key===pick.key)
+  if(editing&&preventLoss())return
+  if(row){
+   const idx=row.pending>=0?row.pending:row.direct??(row.win===0?1:0)
+   const id=[row.ids[idx],...row.ids].find(id=>view.units.some(u=>u.id===id))
+   if(!id){q('.rulingTip').textContent='双方均已离场，无法定位到当前单位';return}
+   who.value=id;prefer=row.key;panel.open=true
+   requestAnimationFrame(()=>q('.rollRead').scrollIntoView({block:'nearest'}))
+  }
+ }
  refresh(prefer)
- if(editing&&mapId&&mapId!==who.value)q('.rulingTip').textContent='保留当前棋子未提交的编辑。点「取选中」切换到地图所选棋子。'
+ if(editing&&mapId&&mapId!==who.value)q('.rulingTip').textContent='保留当前棋子未提交的编辑。提交或还原后点「取选中」。'
  },
  act(op){
  if(op==='lessDamage'||op==='moreDamage'){
@@ -164,6 +202,7 @@ function outcomeDesk(box,send){
   q('.damage').oninput?.()
   return
  }
+ if(['defer','takeUnit','profile'].includes(op)&&preventLoss())return
  if(op==='defer'){
   const rows=waiting(),i=rows.findIndex(l=>l.key===pair.value)
   if(rows.length>1)jump(rows[(i+1)%rows.length])

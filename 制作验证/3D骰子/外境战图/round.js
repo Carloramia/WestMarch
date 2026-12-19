@@ -3,7 +3,7 @@ function roundTools(){
  const next=s=>(s.round||0)+1
  const controller=(u,s)=>u?.delegate?.round===next(s)?u.delegate.id:u?.pilot||''
  const open=p=>p&&['sending','pending','withdrawing','accepted','unconfirmed'].includes(p.status)
- const matched=(u,p)=>!!u&&u.kind===p.kind&&u.move===p.move&&(u.target||u.object||'')===p.target
+ const matched=(u,p)=>!!u&&[u,...(u.extra||[])].some(a=>a.kind===p.kind&&a.move===p.move&&(a.target||a.object||'')===p.target)
  const label={sending:'发送中',pending:'待主持人确认',accepted:'已采纳 · 等待发布',locked:'已锁定',returned:'已退回',withdrawn:'已撤回',withdrawing:'撤回中',expired:'已过期',done:'已结算',unconfirmed:'未收到回执 · 可重发'}
  function receipt(entry){
   if(!entry)return ''
@@ -27,7 +27,7 @@ function roundTools(){
   const rows=units.filter(u=>!u.down).map(u=>{
    const proposal=proposals.find(p=>p.actor===u.id)
    const error=problem(u)
-   const ready=!!(u.target||u.kind&&!['交锋','拦截'].includes(u.kind))&&!error
+   const ready=!!(u.target||u.extra?.length||u.kind&&!['交锋','拦截'].includes(u.kind))&&!error
    return {id:u.id,player:!!controller(u,s),ready,error,proposal}
   })
   const tally=group=>[group.filter(r=>r.ready).length,group.length].join('/')
@@ -55,5 +55,19 @@ function roundTools(){
   }
   return payload
  }
- return {next,controller,open,matched,label,receipt,issue,summary,pending,archive,fit}
+ function shouldPause(rule,step,tot,participants,resolveActor){
+  if(!rule||rule.type==='off')return false
+  // Older saves kept the first menu choice in actor even for unfiltered rules.
+  const bound=rule.type==='actor'?rule.actor:rule.only
+  if(bound&&!participants.includes(resolveActor(bound)))return false
+  switch(rule.type){
+   case 'actor':return !!bound
+   case 'nth':return step===rule.n
+   case 'tie':return tot[0]===tot[1]
+   case 'gap':return Math.abs(tot[0]-tot[1])<=rule.n
+   case 'low':return Math.min(...tot)<=rule.n
+   default:return false
+  }
+ }
+ return {shouldPause,next,controller,open,matched,label,receipt,issue,summary,pending,archive,fit}
 }

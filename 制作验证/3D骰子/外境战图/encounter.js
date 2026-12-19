@@ -1,5 +1,5 @@
 // The GM owns the plan. Only the current public cue and phase are published.
-function encounterEditor({work,control,field,book,save,units,stages,slots,motifs,resolve,inspect,initial}){
+function encounterEditor({work,control,field,cueCard,book,save,draftPrefix,units,maps=[],stages,slots,external=[],motifs,resolve,inspect,initial,startIndex=0}){
  const {area,button,status}=work('战斗遭遇 · 编排')
  area.dataset.private='true'
  const plans=[...(book.encounters||[])]
@@ -14,10 +14,157 @@ function encounterEditor({work,control,field,book,save,units,stages,slots,motifs
  const fx=field(area,'登场效果',[['','沿用场次'],...motifs.slice(1)])
  const motif=field(area,'主角命中特效',[['','沿用招式'],...motifs.slice(1)])
  const caption=control(area,'登场字幕','',44)
+ const sample=document.createElement('details'),head=document.createElement('summary'),card=document.createElement('div')
+ head.textContent='查看本步画面和字幕 · 仅本机'
+ card.className='packagePreview'
+ sample.className='stepPreview';sample.append(head,card);area.append(sample)
+ const draw=cueCard(card)
+ function previewDraft(){
+  if(!sample.open)return
+  const prior=draft.slice(0,index<0?draft.length:index).reverse().find(s=>s.cue)?.cue
+  draw(readStep(),prior,new Map(castOptions(book.packs?.find(p=>p.key===active))))
+ }
+ sample.ontoggle=previewDraft
+ const memo=control(area,'主持人提词 · 不公开','',360,true)
+ memo.rows=2;memo.placeholder='只在主持人演出席显示，不加入单场遭遇包'
+ const flagged=field(area,'排练标记',[['','无'],['check','待复查 · 提醒我开场前检查']],'')
+ function loadNotes(step){memo.value=step.memo||'';flagged.value=step.flagged?'check':''}
  const tip=document.createElement('small')
  tip.textContent='舞台或场次保存为快照，阶段按档案关联，忽略档案原有的场次联动。主角命中特效仅在本步骤生效。'
  area.append(tip)
  let draft=[],index=-1,active='',dirty=false
+ const undo=[],redo=[]
+ let loading=false,copyRequired=false,pendingDraft=null
+ const recovery=document.createElement('div')
+ recovery.className='draftRecovery';menu.before(recovery)
+ function protectDraft(lock){
+  for(const el of area.children){
+   if(el===recovery||el.contains(choose))continue
+   el.inert=lock
+  }
+  if(lock)badge.textContent='请先处理上方草稿'
+ }
+ const storageKey=()=>draftPrefix+(active||'@new')
+ function clearDraft(){
+  try{localStorage.removeItem(storageKey())}catch{}
+  recovery.replaceChildren();pendingDraft=null;protectDraft(false)
+ }
+ function cacheDraft(){
+  if(loading||pendingDraft||!draftPrefix)return
+  if(!changed()){clearDraft();return}
+  try{
+   const data={time:Date.now(),base:plans.find(p=>p.id===active)||null,name:name.value,steps:draft,index,
+    copyRequired,form:dirty?readStep():null,rawTitle:title.value,rawMemo:memo.value,rawCaption:caption.value}
+   localStorage.setItem(storageKey(),JSON.stringify(data))
+   badge.textContent=draft.length+' 步 · 已缓存草稿'
+  }catch{badge.textContent='草稿缓存失败，请手动保存'}
+ }
+ function offerDraft(){
+  recovery.replaceChildren();pendingDraft=null;protectDraft(false)
+  if(!draftPrefix)return
+  try{pendingDraft=JSON.parse(localStorage.getItem(storageKey())||'null')}catch{}
+  const d=pendingDraft
+  if(!d||!Array.isArray(d.steps)){pendingDraft=null;return}
+  const conflict=d.copyRequired||JSON.stringify(d.base)!==JSON.stringify(plans.find(p=>p.id===active)||null)
+  const label=document.createElement('p')
+  label.textContent='未完成草稿 · '+new Date(d.time).toLocaleString()+(conflict?' · 正式方案已变化，只能另存':'')
+  label.append('。恢复后继续编辑，或丢弃缓存再从已保存版本开始。')
+  protectDraft(true)
+  recovery.append(label,button('恢复草稿',()=>{
+   if(changed())return '当前已有新修改，请先另存或重新打开'
+   loading=true;pendingDraft=null;recovery.replaceChildren();protectDraft(false)
+   try{
+    draft=d.steps;name.value=d.name;copyRequired=conflict
+    edit(d.index)
+    if(d.form){
+     const f=d.form
+     title.value=d.rawTitle;select(who,f.actor);phases(f.profile);fx.value=f.fx;motif.value=f.motif;caption.value=d.rawCaption??f.caption;loadNotes(f);memo.value=d.rawMemo??memo.value
+     if(f.cue){
+      source.querySelector('[value="keep"]')?.remove()
+      source.add(new Option('草稿快照 · '+f.cue.name,'keep'));source.value='keep'
+      source.cachedCue=f.cue
+     }else source.value=''
+     dirty=true
+    }
+   }finally{loading=false}
+   updateHistory();return conflict?'已恢复，请另存副本':'已恢复，尚未写入正式方案'
+  }),button('丢弃缓存',()=>{
+   confirmAction('清除这份缓存？',()=>{clearDraft();updateHistory()},recovery)
+  }))
+ }
+ const rebind=document.createElement('div')
+ rebind.className='planRemap';sequence.before(rebind)
+ const history=document.createElement('div')
+ history.className='planHistory'
+ function historyButton(label,from,to){
+  const b=document.createElement('button')
+  b.textContent=label;b.onclick=()=>{status.textContent=restore(from,to)||''}
+  return b
+ }
+ const back=historyButton('撤销',undo,redo),forward=historyButton('重做',redo,undo)
+ const badge=document.createElement('small')
+ history.append(back,forward,button('复制步骤',()=>{
+  if(dirty)capture()
+  if(index<0)return '请先选择一个步骤'
+  remember()
+  const copy=structuredClone(draft[index])
+  copy.title=copy.title.slice(0,23)+' 副本'
+  draft.splice(index+1,0,copy);edit(index+1)
+  return '已复制到下一步'
+ }),badge)
+ const filter=document.createElement('div'),search=document.createElement('input')
+ const flags=button('只看待复查',()=>{
+  flags.setAttribute('aria-pressed',String(flags.getAttribute('aria-pressed')!=='true'));filterSteps()
+ })
+ const count=document.createElement('small')
+ filter.className='stepFilter';sequence.className='stepList'
+ search.type='search';search.placeholder='搜步骤、角色、配乐等';search.title='空格组合多个关键词 · Ctrl+F 定位搜索'
+ area.onkeydown=e=>{
+  if(pendingDraft||filter.hidden||e.isComposing||e.altKey||e.shiftKey||!(e.ctrlKey||e.metaKey)||e.key.toLowerCase()!=='f')return
+  e.preventDefault();search.focus();search.select()
+ }
+ search.setAttribute('aria-label','搜索遭遇步骤')
+ search.oninput=filterSteps;count.setAttribute('role','status')
+ filter.append(search,flags,count)
+ sequence.before(history,filter)
+ function filterSteps(){
+  const term=search.value.trim().toLowerCase(),only=flags.getAttribute('aria-pressed')==='true'
+  let matches=0
+  const terms=term.split(/\s+/)
+  const actors=new Map([...castOptions(book.packs?.find(p=>p.key===active)),...units])
+  const regions=new Map(maps)
+  draft.forEach((step,i)=>{
+   const c=step.cue
+   const music=c?.link?external.find(s=>s.url===c.link)?.title:stationCues[c?.slot]?.[0]
+   const phaseName=step.profile&&book.profiles?.find(p=>p.id===step.actor&&p.key===step.profile)?.phase
+   const text=[i+1,step.title,step.caption,step.memo,c?.name,c?.caption,step.fx,step.motif,
+    actors.get(step.actor),actors.get(c?.actor),phaseName,c?.effect,c?.preset,c?.front?.kind,
+    regions.get(c?.front?.map),music].join(' ').toLowerCase()
+   const show=(!only||step.flagged)&&terms.every(t=>text.includes(t))
+   sequence.children[i].hidden=!show
+   if(show)matches++
+  })
+  filter.hidden=draft.length<2&&!term&&!only
+  count.textContent=term||only?matches+' / '+draft.length+' 步 · 编辑位置保持不变':''
+ }
+ function snapshot(){return {steps:structuredClone(draft),index}}
+ function remember(){
+  undo.push(snapshot());if(undo.length>40)undo.shift()
+  redo.length=0
+ }
+ function updateHistory(){
+  previewDraft()
+  back.disabled=!undo.length;forward.disabled=!redo.length
+  badge.textContent=draft.length+' 步 · '+(changed()?'未保存':'已同步到本机')
+  cacheDraft()
+ }
+ function restore(from,to){
+  if(!from.length)return
+  if(dirty)return '请先更新当前步骤，输入框内可用 Ctrl+Z 撤销文字'
+  to.push(snapshot())
+  const prior=from.pop();draft=prior.steps;edit(prior.index)
+  return '仅调整草稿 · 已播出内容不变'
+ }
  function phases(value=''){
   phase.replaceChildren(new Option('不改变阶段',''))
   for(const p of book.profiles||[])if(p.id===who.value)phase.add(new Option(p.phase,p.key))
@@ -29,47 +176,52 @@ function encounterEditor({work,control,field,book,save,units,stages,slots,motifs
  }
  who.onchange=()=>phases()
  function edit(i){
-  index=i
+  index=i;source.cachedCue=null;rebind.replaceChildren()
   const entry=draft[i]||{}
   title.value=entry.title||'';select(who,entry.actor);phases(entry.profile)
-  fx.value=entry.fx||'';motif.value=entry.motif||'';caption.value=entry.caption||''
+  fx.value=entry.fx||'';motif.value=entry.motif||'';caption.value=entry.caption||'';loadNotes(entry)
   source.querySelector('[value="keep"]')?.remove()
   if(entry.cue)source.add(new Option('保留快照 · '+entry.cue.name,'keep'))
   source.value=entry.cue?'keep':''
   sequence.replaceChildren()
   draft.forEach((line,j)=>{
-   const row=button((j+1)+'　'+line.title,()=>{if(dirty)capture();edit(j);return '正在编辑 '+line.title})
+   const row=button((line.flagged?'⚑ ':'')+(j+1)+'　'+line.title,()=>{if(dirty)capture();edit(j);return '正在编辑 '+line.title})
    row.classList.toggle('goCue',j===index);sequence.append(row)
   })
+  filterSteps()
   update.textContent=i<0?'添加步骤':'更新步骤'
-  dirty=false
+  dirty=false;updateHistory()
  }
  function load(id){
-  active=id;choose.value=id
+  menu.querySelector('.stageConfirm')?.remove()
+  loading=true;copyRequired=false;undo.length=redo.length=0
+  active=id;choose.value=id;search.value='';flags.setAttribute('aria-pressed','false')
+  who.replaceChildren(new Option('无指定棋子',''))
+  for(const [k,label] of [...castOptions(book.packs?.find(p=>p.key===id)),...units])who.add(new Option(label,k))
   const p=plans.find(x=>x.id===id)
   name.value=p?.name||'';draft=structuredClone(p?.steps||[])
-  edit(draft.length?0:-1)
+  edit(draft.length?0:-1);loading=false;offerDraft()
  }
- area.oninput=e=>{if(e.target!==choose&&e.target!==name)dirty=true}
- function confirmAction(text,run){
+ area.oninput=e=>{if(rebind.contains(e.target)||filter.contains(e.target))return;if(e.target!==choose&&e.target!==name)dirty=true;updateHistory()}
+ function confirmAction(text,run,target=menu){
   const row=document.createElement('div')
   row.className='stageConfirm'
   const yes=button('确认',()=>{row.remove();run()}),no=button('取消',()=>row.remove())
-  row.append(text,yes,no);menu.querySelector('.stageConfirm')?.remove();menu.append(row)
+  row.append(text,yes,no);target.querySelector('.stageConfirm')?.remove();target.append(row)
  }
  choose.onchange=()=>{
   const next=choose.value
-  if(changed()){choose.value=active;confirmAction('放弃当前遭遇的未保存修改？',()=>load(next))}
+  if(changed()){choose.value=active;confirmAction('离开当前草稿并切换遭遇？',()=>load(next))}
   else load(next)
  }
  function changed(){
   const p=plans.find(v=>v.id===active)
   return dirty||name.value!==(p?.name||'')||JSON.stringify(draft)!==JSON.stringify(p?.steps||[])
  }
- function capture(){
+ function readStep(){
   const src=source.value
   let cue=null
-  if(src==='keep')cue=draft[index].cue
+  if(src==='keep')cue=source.cachedCue||draft[index]?.cue
   else if(src){
    const stage=src.startsWith('s'),s=(stage?stages:slots)[Number(src.slice(1))]
    cue={name:s.name,preset:s.preset||'无动效',layers:s.layers?.map((n,i)=>s.flags&&!s.flags[i]?0:n),
@@ -78,8 +230,16 @@ function encounterEditor({work,control,field,book,save,units,stages,slots,motifs
   }
   const step={title:title.value.trim()||phase.selectedOptions[0]?.value&&phase.selectedOptions[0].text||cue?.name||'步骤 '+(index<0?draft.length+1:index+1),
    actor:who.value,profile:phase.value,fx:fx.value,motif:motif.value,caption:caption.value.trim(),cue}
+  if(memo.value.trim())step.memo=memo.value.trim()
+  if(flagged.value)step.flagged=true
+  return step
+ }
+ function capture(){
+  const step=readStep()
   if(step.motif&&!step.actor)throw Error('请为命中特效指定棋子')
   if(!step.actor&&!step.cue&&!step.fx&&!step.caption)throw Error('请先选择棋子或布景')
+  if(index>=0&&JSON.stringify(draft[index])===JSON.stringify(step)){edit(index);return}
+  remember()
   if(index<0)index=draft.length
   draft[index]=step;edit(index)
  }
@@ -87,22 +247,27 @@ function encounterEditor({work,control,field,book,save,units,stages,slots,motifs
  function move(n){
   if(index<0||!draft[index+n])return
   if(dirty)capture()
+  remember()
   const [entry]=draft.splice(index,1);draft.splice(index+n,0,entry);edit(index+n)
  }
  function check(){
   if(!draft.length)throw Error('请添加至少一个步骤')
   const problems=[]
-  draft.forEach((s,i)=>{try{resolve(s)}catch(e){problems.push((i+1)+' · '+e.message)}})
+  draft.forEach((s,i)=>{try{resolve(s,active)}catch(e){problems.push((i+1)+' · '+e.message)}})
   return problems.join(' / ')||'检查通过 · '+draft.length+' 步'
  }
  function commit(copy){
+  if(!copy&&copyRequired)throw Error('正式方案已有变化，请另存副本')
   if(!name.value.trim())throw Error('请填写遭遇名')
   if(dirty||!draft.length)capture()
   const p={id:copy||!active?crypto.randomUUID():active,name:name.value.trim(),steps:structuredClone(draft)}
   if(copy&&plans.some(v=>v.name===p.name))p.name+=' 副本'
   if(plans.some(v=>v.name===p.name&&v.id!==p.id))throw Error('请换一个遭遇名')
   const next=plans.filter(v=>v.id!==p.id).concat(p)
-  save(next,p.id);plans.splice(0,plans.length,...next)
+  const saved=save(next,p.id,copy?active:'')
+  if(saved)book=saved
+  if(!pendingDraft)clearDraft()
+  plans.splice(0,plans.length,...next)
   refresh(p.id);return '已保存 · '+check()
  }
  function refresh(id){
@@ -110,17 +275,93 @@ function encounterEditor({work,control,field,book,save,units,stages,slots,motifs
   plans.forEach(p=>choose.add(new Option(p.name,p.id)))
   load(id);inspect()
  }
- menu.append(button('保存遭遇',()=>commit(false)),button('另存副本',()=>commit(true)),button('删除遭遇',()=>{
+ function remap(){
+  if(dirty)capture()
+  rebind.replaceChildren()
+  const actors=[...castOptions(book.packs?.find(p=>p.key===active)),...units]
+  const regions=maps.map(([id,label,,type])=>[id,(type==='FOG'?'雾区 · ':'地图 · ')+label])
+  const changes=[]
+  function group(kind,ids,options){
+   for(const id of new Set(ids.filter(Boolean))){
+    const linked=draft.filter(s=>kind==='演员'?(s.actor===id||s.cue?.actor===id):s.cue?.front?.map===id)
+    const label=options.find(v=>v[0]===id)?.[1]||'已离场 · '+id.slice(-8)
+    const target=field(rebind,kind+' · '+label+'（'+linked.length+' 步）',[['','保持原样'],...options.filter(v=>v[0]!==id)],'')
+    const profiles=kind==='演员'?[...new Set(linked.filter(s=>s.actor===id&&s.profile).map(s=>s.profile))]:[]
+    const bindings=document.createElement('div')
+    rebind.append(bindings)
+    const picks=new Map()
+    target.onchange=()=>{
+     bindings.replaceChildren();picks.clear()
+     if(!target.value)return
+     for(const key of profiles){
+      const title=book.profiles?.find(p=>p.key===key)?.phase||'旧档案'
+      const choices=(book.profiles||[]).filter(p=>p.id===target.value).map(p=>[p.key,p.phase])
+      picks.set(key,field(bindings,'重新指定阶段 · '+title,[['','请选择'],...choices,['@clear','移除阶段联动']],''))
+     }
+    }
+    changes.push({kind,id,target,picks})
+   }
+  }
+  group('演员',draft.flatMap(s=>[s.actor,s.cue?.actor]),actors)
+  group('天气',draft.map(s=>s.cue?.front?.map),[...regions,['@screen','改用全屏天气']])
+  const songKey=s=>!s.cue||s.cue.stage?'':s.cue.link||String(s.cue.slot)
+  const songs=[['-1','无配乐'],...stationCues.map(([name],i)=>[String(i),name]),...external.map(v=>[v.url,'外链 · '+v.title])]
+  for(const id of new Set(draft.map(songKey).filter(Boolean))){
+   const linked=draft.flatMap((s,i)=>songKey(s)===id?[i+1]:[])
+   const label=songs.find(([key])=>key===id)?.[1]||'未绑定音源'
+   const target=field(rebind,'配乐 · '+label+'（第 '+linked.join('、')+' 步）',[['','保持原样'],...songs.filter(([key])=>key!==id)],'')
+   changes.push({kind:'配乐',id,target,picks:new Map()})
+  }
+  if(!changes.length)return '当前步骤没有演员、地图或配乐引用'
+  rebind.append(button('应用到草稿',()=>{
+   if(dirty)return '请先更新步骤，再重新打开批量替换'
+   const edits=changes.filter(c=>c.target.value)
+   if(!edits.length)return '请先选择替换对象'
+   if(edits.some(c=>[...c.picks.values()].some(el=>!el.value)))return '请逐项选择阶段联动，或明确移除'
+   const next=structuredClone(draft)
+   const actor=id=>edits.find(c=>c.kind==='演员'&&c.id===id)
+   for(const s of next){
+    const main=actor(s.actor),guest=actor(s.cue?.actor)
+    if(main){
+     s.actor=main.target.value
+     if(s.profile){const key=main.picks.get(s.profile).value;s.profile=key==='@clear'?'':key}
+    }
+    if(guest)s.cue.actor=guest.target.value
+    const song=edits.find(c=>c.kind==='配乐'&&c.id===songKey(s))
+    if(song){
+     const v=song.target.value
+     s.cue.link=v.startsWith('https://')?v:''
+     s.cue.slot=s.cue.link?-1:Number(v)
+    }
+    const sky=s.cue?.front,region=edits.find(c=>c.kind==='天气'&&c.id===sky?.map)
+    if(region){
+     const id=region.target.value
+     sky.screen=id==='@screen';sky.map=sky.screen?'':id
+     sky.official=!sky.screen&&(sky.official||maps.find(m=>m[0]===id)?.[3]==='FOG')
+    }
+   }
+   remember();draft=next;edit(index)
+   return '已修改草稿，可整批撤销 · '+check()
+  }),button('取消替换',()=>{rebind.replaceChildren()}))
+  return '仅修改本遭遇步骤，原始场次、舞台和棋子不变。'
+ }
+ menu.append(button('批量替换',remap),button('保存遭遇',()=>commit(false)),button('另存副本',()=>commit(true)),button('删除遭遇',()=>{
   if(!active)return '请先选择遭遇'
   const id=active
   confirmAction('删除所选遭遇？已播放的舞台将保留。',()=>{
   if(active!==id)return
   const next=plans.filter(p=>p.id!==active)
-  save(next,'');plans.splice(0,plans.length,...next);refresh('');status.textContent='已删除'})
+  save(next,'');clearDraft();plans.splice(0,plans.length,...next);refresh('');status.textContent='已删除'})
  }))
  area.append(document.createElement('br'),update,button('＋ 下一步',()=>{if(dirty)capture();edit(-1);return '填写下一步后保存'}),button('上移',()=>move(-1)),button('下移',()=>move(1)),
-  button('移除步骤',()=>{if(index>=0){draft.splice(index,1);edit(draft.length?0:-1)}}),
+  button('移除步骤',()=>{
+   if(index<0)return '请先选择步骤'
+   if(dirty)capture()
+   remember();draft.splice(index,1);edit(Math.min(index,draft.length-1))
+   return '已从草稿移除 · 可撤销'
+  }),
   button('检查遭遇',()=>{if(dirty)capture();return check()}))
  load(initial||'')
+ if(startIndex>0&&draft[startIndex])edit(startIndex)
  status.textContent='编排只在本机保存。战斗中从右栏选择步骤执行。'
 }

@@ -15,3 +15,12 @@ for(let i=-1;i<3;i++)for(let j=-1;j<3;j++)for(let n=0;n<=6;n++){
  count++
 }
 console.log(count,'arbitration cases passed')
+
+const decision=new Function(read('booth.js').slice(read('booth.js').indexOf('function directWinner'),read('booth.js').indexOf('function interventionUI'))+';return decisionText')()
+for(const win of [-1,0,1]){
+ assert.equal(decision({dir:'a'},{win}),'单向命中 · 甲 → 乙')
+ assert.equal(decision({dir:'b'},{win}),'单向命中 · 乙 → 甲')
+ assert.equal(decision({dir:'both'},{win}),['同点 · 确认后自动重掷','甲胜','乙胜'][win+1])
+ assert.equal(decision({dir:'a'},{win,override:win}),'主持人裁定 · '+['平局','甲胜','乙胜'][win+1])
+}
+console.log('PASS preview matches direct hit, tie reroll and explicit ruling')
