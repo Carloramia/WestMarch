@@ -18,7 +18,7 @@ function validateArchive(data,gm){
  check(obj(b.pauseRules??{})&&Object.values(b.pauseRules??{}).every(validPause))
  check(b.scriptBooks==null||list(b.scriptBooks,v=>obj(v)&&str(v.id)&&str(v.name)&&list(v.scenes,str)&&(v.facts==null||list(v.facts,x=>obj(x)&&storyText(x.key,32)&&storyText(x.value,48)))))
  check(b.encounterId==null||str(b.encounterId))
- check(list(b.encounters||[],p=>obj(p)&&str(p.id)&&str(p.name)&&validStoryRoute(p.route)&&list(p.steps,s=>{
+ check(list(b.encounters||[],p=>obj(p)&&str(p.id)&&str(p.name)&&validStoryRoute(p.route)&&(p.boss==null||validBoss(p.boss))&&(p.bossState==null||validBossState(p.boss,p.bossState))&&list(p.steps,s=>{
   if(!validStoryStep(s))return false
   if(!fields(s,'title actor profile fx motif caption')||!str(s.title)||!str(s.actor)||!str(s.caption)||s.caption.length>44)return false
   if(s.rehearseSeconds!=null&&s.rehearseSeconds!==0&&!rehearsalTimes.includes(s.rehearseSeconds))return false

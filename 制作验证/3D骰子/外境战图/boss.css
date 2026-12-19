@@ -1,0 +1,41 @@
+/* Private GM controls share the battle panel's ink, inset wells and bronze rules. */
+#squad #sheetBody .bossPanel{
+ display:grid;gap:9px;grid-template-columns:minmax(0,1fr);color:var(--wj-ink);overflow-wrap:anywhere;
+ font-size:13px;line-height:1.55;min-width:0;container-type:inline-size
+}
+#squad #sheetBody .bossPanel :is(p,button,label){margin:0}
+#squad #sheetBody .bossPanel label.formLine{display:grid;gap:4px;grid-template-columns:minmax(0,1fr);min-width:0;padding:5px 0;color:var(--wj-ink-dim)}
+#squad #sheetBody .bossPanel :is(select,textarea,input:not([type=checkbox])){width:100%;min-width:0;box-sizing:border-box;font-size:13px;padding:4px 6px}
+#squad #sheetBody .bossPanel textarea{min-height:4.6em;resize:vertical;line-height:1.5}
+#squad #sheetBody .bossPanel button{min-height:32px;white-space:normal;padding:4px 6px;max-width:100%;font-size:13px}
+#squad #sheetBody .bossPanel [hidden]{display:none!important}
+#squad #sheetBody .bossPanel :is(.bossScope,small,.bossInfo){font-size:12px;line-height:1.6;color:var(--wj-ink-dim);white-space:pre-line}
+#squad #sheetBody .bossHead{display:flex;gap:8px;align-items:center;justify-content:space-between;color:var(--wj-win);border-block-end:3px double var(--wj-rule-strong);padding-bottom:8px}
+#squad #sheetBody .bossHead b{font:600 18px/1.5 var(--wj-font-serif);color:var(--wj-ink)}
+#squad #sheetBody .bossHead span{flex:none}
+#squad #sheetBody .bossStats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));background:var(--wj-panel-well);padding:7px 0;box-shadow:var(--wj-well-shadow)}
+#squad #sheetBody .bossStats div{text-align:center;display:grid;gap:3px}
+#squad #sheetBody .bossStats div+div{border-left:1px solid var(--wj-rule)}
+#squad #sheetBody .bossStats b{color:var(--wj-win);font-size:16px}
+#squad #sheetBody .bossInputs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+#squad #sheetBody :is(.bossFlags,.bossBar){display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,98px),1fr));gap:6px}
+#squad #sheetBody .bossFlags label{display:flex;align-items:center;gap:5px;font-size:13px;min-height:28px}
+#squad #sheetBody .bossFlags label:has(:checked){color:var(--wj-win)}
+#squad #sheetBody .bossPanel details{border-top:1px solid var(--wj-rule);padding-top:7px;min-width:0}
+#squad #sheetBody .bossPanel details[open]{padding-bottom:6px}
+#squad #sheetBody .bossPanel details[open]>:not(summary){margin-block:6px}
+#squad #sheetBody .bossPanel summary{cursor:pointer;color:var(--wj-win);font-size:14px;line-height:1.75}
+#squad #sheetBody .bossPanel button.bossPrimary{background:var(--wj-win);color:var(--wj-panel-well);font-weight:650}
+#squad #sheetBody .bossPanel .bossRule{padding:6px 0;border-top:1px dotted var(--wj-rule);color:var(--wj-ink-dim)}
+#squad #sheetBody .bossPanel .bossRule small{display:block}
+#squad #sheetBody .bossPanel .bossRule.on b{color:var(--wj-win)}
+#squad #sheetBody .bossDice{display:flex;gap:5px;flex-wrap:wrap}
+#squad #sheetBody .bossDice:empty{display:none}
+#squad #sheetBody .bossDice span{display:grid;grid-auto-flow:column;align-items:center;gap:4px;min-width:31px;padding:4px 6px;background:var(--wj-panel-well);border:1px solid var(--wj-rule);border-radius:4px}
+#squad #sheetBody .bossDice b{font-size:17px}
+#squad #sheetBody .bossDice .chosen{border-color:var(--wj-win);background:var(--wj-win-soft);color:var(--wj-win)}
+#squad #sheetBody .bossScore{color:var(--wj-win);font-size:13px}
+@container(max-width:259px){
+ #squad #sheetBody .bossPanel .bossStats{grid-template-columns:repeat(2,minmax(0,1fr));row-gap:6px}
+ #squad #sheetBody .bossPanel .bossStats div:nth-child(3){border:0}
+}

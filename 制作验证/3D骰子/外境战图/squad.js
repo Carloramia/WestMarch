@@ -594,7 +594,7 @@ function squad(obr,buildLabel,curve,legacy,buildImage,buildEffect){
  const quickBar=root.querySelector('.wj-quick')
  let sessionBook={},scope=''
  const clues=privateClues({obr,host:()=>host,uid:()=>uid,scope:()=>scope,work,act,note})
- let confirmCue=-1,autoQueue=null
+ let confirmCue=-1,autoQueue=null,bossLink=null
  function stopGroup(){
   if(!autoQueue)return
   clearTimeout(autoQueue.timer);autoQueue=null
@@ -624,8 +624,9 @@ function squad(obr,buildLabel,curve,legacy,buildImage,buildEffect){
  }
  function playDetails(plan,current){
   const context=storyContext(sessionBook,plan)
-  const waiting=!!show?.persist
-  return {waiting,request:waiting?show.caption:'',mode:plan.route?.mode,blocked:context.label(plan),
+  const fromFile=privateWait(plan)
+  const waiting=!!(show?.persist||fromFile)
+  return {waiting,request:fromFile?'本机交接 · '+incomingLine.caption:waiting?show.caption:'',mode:plan.route?.mode,blocked:context.label(plan),
    caption:current?.caption,confirming:confirmCue===cueVersion,clue:current?.clue?.title,group:current?.group,seconds:current?.seconds,
    autoUntil:autoQueue?.until,willHold:current?.hold,hasChoices:!!(plan.route?.options?.length||context.fields.size)}
  }
@@ -637,7 +638,7 @@ function squad(obr,buildLabel,curve,legacy,buildImage,buildEffect){
     if(stamp!==epoch||!host||prior!==sessionBook||!$('sheet').open||playing||reel||boothBusy||placing)throw Error('场景或状态已变化，请重新打开')
    }
    check()
-   if(target&&show?.persist)throw Error('请先在右栏结束等待，或只保存记录')
+   if(target&&(show?.persist||privateWait(plan)))throw Error('请先在右栏结束等待，或只保存记录')
    resetTransport()
    if(target&&hide&&target!==plan){await concealCasts(plan.id);check()}
    const scriptBooks=prior.scriptBooks.map(s=>s.id===id?{...s,facts}:s)
@@ -1014,7 +1015,23 @@ function squad(obr,buildLabel,curve,legacy,buildImage,buildEffect){
  }
  function openScript(sample=false){
   const stamp=epoch
+  const priorBook=sessionBook
   scriptDesk({work,transitionSummary,browse:sample==='browse',batches:activeCasts(),buttonFactory:act,book:sessionBook,motifs,active:sessionBook.encounterId,config:workspace==='config',cueCard,pauseTypes,check:readiness,sample:sample===true,
+   editRoute:(p,route)=>{
+    if(stamp!==epoch||!host||sessionBook!==priorBook||!$('sheet').open||workspace!=='config'||playing||placing||boothBusy||cuePreview||reel||show?.persist||privateWait(selectedEncounter()))throw Error('请先结束试演，核对当前剧本再修改')
+    const changed={...p}
+    if(route)changed.route=route
+    else delete changed.route
+    const updated={...sessionBook,encounters:sessionBook.encounters.map(v=>v===p?changed:v)}
+    const {fields,volume}=storyContext(updated,changed)
+    if(volume?.facts?.some(f=>!fields.get(f.key)?.has(f.value)))throw Error('本团已记录这个值，请先在剧情走向里清除对应记录')
+    const saved=storedCursor(p)
+    localStorage.setItem(scope,JSON.stringify(updated))
+    if(route)p.route=route
+    else delete p.route
+    if(saved)saved.plan=handoffCursorKey(p)
+    resetTransport();paintLayers();inspect();savePlayhead()
+   },
    position:p=>{
     const cursor=storedCursor(p)
     if(!cursor)return ''
@@ -1024,7 +1041,7 @@ function squad(obr,buildLabel,curve,legacy,buildImage,buildEffect){
     if(stamp!==epoch||!host||sessionBook!==prior||!$('sheet').open)throw Error('配置已变化，请重新打开剧本')
     if(boothBusy||resetBusy||playing||placing||reel)throw Error('请等待当前操作结束')
     if(op!=='pick'&&workspace!=='config')throw Error('请回到配置层')
-    if(show?.persist)throw Error('请先结束等待')
+    if(show?.persist||privateWait(selectedEncounter()))throw Error('请先结束等待')
     resetTransport()
     if(hide){
      await concealCasts(sessionBook.encounterId||'@free')
@@ -1414,7 +1431,7 @@ function squad(obr,buildLabel,curve,legacy,buildImage,buildEffect){
   const hide=batchCount?batchToggle(area,batchCount):null
   const apply=button('切换方案',async()=>{
    if(boothBusy||reel||placing||playing)return '请等待当前操作结束'
-   if(show?.persist)return '请先结束等待'
+   if(show?.persist||privateWait(selectedEncounter()))return '请先结束等待'
    const prior=sessionBook,target=choice.value
    resetTransport()
    if(hide?.checked&&target!==prior.encounterId)await concealCasts(prior.encounterId||'@free')
@@ -1590,7 +1607,8 @@ function squad(obr,buildLabel,curve,legacy,buildImage,buildEffect){
   const model=modes.hidden?null:records?[historyFilter,records,cueHistory]:
    workspace==='config'?[planForLayer,sessionBook.encounters?.length,sessionBook.packs,state.units.filter(u=>token(u.id)).length]:
    [planForLayer?.name,!!show,pauseRule(),pauseLabel(),armed,hold,!!review,!!resume]
-  const stamp=reel?null:JSON.stringify([uid,modes.hidden,workspace,playing,!!show?.persist,model,planForLayer?.id,sessionBook.scriptBooks])
+  const transferHold=!!privateWait(planForLayer)
+  const stamp=reel?null:JSON.stringify([uid,modes.hidden,workspace,playing,bossLink?.actor,!!show?.persist,transferHold,model,planForLayer?.id,sessionBook.scriptBooks])
   if(stamp!==null&&layerStamp===stamp)return
   layerStamp=stamp
   modes.replaceChildren()
@@ -1601,7 +1619,7 @@ function squad(obr,buildLabel,curve,legacy,buildImage,buildEffect){
   for(const [id,label] of [['config','配置'],['live','表现'],['log','记录']]){
    const b=act(label,()=>{if(cuePreview&&workspace!==id){climate();boothMessage='试演结束 · 已恢复现场'}resetTransport();workspace=id;padKeys=false;paintStudio();inspect()})
    b.setAttribute('aria-pressed',String(workspace===id));b.disabled=(playing||!!reel)&&id!=='live'
-   if(id==='config'&&show?.persist){b.disabled=true;b.title='请先在表现层结束等待'}
+   if(id==='config'&&(show?.persist||transferHold)){b.disabled=true;b.title='请先在表现层结束等待'}
    nav.append(b)
   }
   if(reel)reelButtons(group('reelTransport'))
@@ -1634,9 +1652,10 @@ function squad(obr,buildLabel,curve,legacy,buildImage,buildEffect){
    add('切换遭遇',callPlan);add('遭遇编排',()=>editEncounter());add('编队',chooser)
    section('02','部署怪物')
    add('怪物库',()=>monsters('edit'));add('导入怪物',()=>monsters('import'));add('遭遇名单',()=>monsters('pack'));add('投放批次',batchDesk,playing)
+   add('首领机制',openBoss,!plan)
    section('03','演出与干涉')
    add('导演台',()=>openDirector());add('时间轴',timelineDesk);add('快捷栏',bindKeys)
-   add('阶段档案',()=>phaseDesk());add('暂停条件',pauseDesk);add('战役存档',archiveDesk)
+   add('阶段档案',()=>phaseDesk());add('暂停条件',pauseDesk);add('战役存档',archiveDesk);add('进度交接',openHandoff)
    const agenda=group('prepAgenda')
    agenda.append(act('开场检查',readiness))
    for(const [i,step] of (plan?.steps||[]).entries()){
@@ -1653,7 +1672,7 @@ function squad(obr,buildLabel,curve,legacy,buildImage,buildEffect){
    }
    if(!plan)agenda.append('从剧本导入，或在「遭遇编排」创建第一场。')
   }else if(workspace==='log'){
-   add('本轮战报',()=>$('recap').click());add('战役存档',archiveDesk);add('个人记录',personal)
+   add('本轮战报',()=>$('recap').click());add('战役存档',archiveDesk);add('个人记录',personal);add('进度交接',openHandoff)
    const filters=group('gmNav historyNav'),search=group('historySearch'),log=group('gmHistory')
    const entries=records,pending=entries.filter(l=>l.pending>=0)
    const query=document.createElement('input'),count=document.createElement('span')
@@ -1721,18 +1740,20 @@ function squad(obr,buildLabel,curve,legacy,buildImage,buildEffect){
    const plan=selectedEncounter()
    if(scripts.length){
     const turn=act('场次目录',openScript)
-    turn.className='scriptTurn';turn.disabled=playing||!!reel
+    turn.className='scriptTurn';turn.disabled=playing||!!reel||transferHold
     const label=document.createElement('span')
     label.textContent=volume?(volume.scenes.indexOf(plan.id)+1)+' / '+volume.scenes.length+'　'+plan.name:'选择已导入剧本'
     turn.prepend(label);turn.title=label.textContent
     turn.setAttribute('aria-label','场次目录')
     modes.insertBefore(turn,tools)
    }
-   add(plan?'切换遭遇':'调用遭遇',callPlan,playing).title=plan?.name||'调用遭遇'
+   add(plan?'切换遭遇':'调用遭遇',callPlan,playing||transferHold).title=plan?.name||'调用遭遇'
    add('调用怪物',()=>monsters('pack'),playing)
+   if(plan?.boss)add(bossLink?.plan===plan?'首领台 · 已预约':'首领台',openBoss,playing).classList.toggle('active',bossLink?.plan===plan)
    add('投放批次',batchDesk,playing)
+   add('进度交接',openHandoff,playing)
    add('线索册',()=>clues.open())
-   if(volume)add('剧情走向',openChoices,playing)
+   if(volume)add('剧情走向',openChoices,playing||transferHold)
    add(playing&&!review&&!resume?'暂停插演':'临时插演',special,!show)
    const rule=pauseRule(),b=add(rule?.type==='actor'?'指定单位':rule?.only?'限定暂停':pauseLabel(),pauseDesk);b.title=pauseLabel();b.classList.toggle('active',!!rule&&rule.type!=='off')
    add(armed?'取消预约':'下组复核',()=>command({op:'arm'}))
@@ -2043,6 +2064,55 @@ function squad(obr,buildLabel,curve,legacy,buildImage,buildEffect){
  function selectedEncounter(){
   return sessionBook.encounters?.find(p=>p.id===sessionBook.encounterId)
  }
+ // Keep combat state with the host's script, never attach a rule or a binding to a public unit.
+ function rememberBoss(plan,boss,progress){
+  if(!host||plan!==selectedEncounter()||!uid)throw Error('请重新打开当前首领')
+  if(!validBoss(boss)||progress!=null&&!validBossState(boss,progress))throw Error('请核对首领和进度')
+  const copy={...plan,boss}
+  if(progress)copy.bossState=structuredClone(progress)
+  else delete copy.bossState
+  const book={...sessionBook,encounters:sessionBook.encounters.map(p=>p===plan?copy:p)}
+  localStorage.setItem(scope,JSON.stringify(book))
+  plan.boss=boss
+  if(progress)plan.bossState=copy.bossState
+  else delete plan.bossState
+  bossLink=null;layerStamp=null;paintLayers();savePlayhead()
+ }
+ function openBoss(){
+  const plan=selectedEncounter(),stamp=epoch
+  if(!host||!plan)return note('请先选定场次')
+  const config=workspace==='config'
+  if(!config&&!plan.boss)return note('请先配置首领机制')
+  resetTransport();inspect()
+  const available=state.units.filter(u=>token(u.id)&&!u.down)
+  function check(){
+   if(stamp!==epoch||!host||resetBusy||playing||placing||plan!==selectedEncounter()||!$('sheet').open)throw Error('现场已变化，请重新打开首领台')
+  }
+  bossDesk({work,control,field,act,config,plan,actors:optionList(available),players:available.filter(u=>!u.side).length,
+   armed:bossLink?.plan===plan?bossLink.actor:'',opponent:bossLink?.plan===plan?bossLink.opponent:'',
+   save:(boss,progress)=>{check();rememberBoss(plan,boss,progress)},
+   bind:(actor,opponent)=>{
+    check()
+    if(actor&&(!token(actor)||!unit(actor)||unit(actor).down))throw Error('指定棋子已离场')
+    if(actor&&storyContext(sessionBook,plan).missing(plan).length)throw Error('请先核对剧情走向')
+    if(actor&&opponent&&(!unit(opponent)||unit(opponent).down||unit(opponent).side===unit(actor).side))throw Error('请指定在场的敌对单位')
+    bossLink=actor?{actor,opponent,plan,epoch,reset:state.resetId}:null
+    layerStamp=null;paintLayers()
+   }
+  })
+ }
+ function pendingBoss(pair){
+  const link=bossLink
+  if(!link)return
+  const plan=selectedEncounter()
+  if(link.epoch!==epoch||link.plan!==plan||link.reset!==state.resetId||!token(link.actor)||!unit(link.actor)){
+   bossLink=null;return
+  }
+  const side=[pair.a.id,pair.b.id].indexOf(link.actor)
+  if(side<0||pair.dir===(side?'a':'b')||link.opponent&&link.opponent!==(side?pair.a:pair.b).id)return
+  if(storyContext(sessionBook,plan).missing(plan).length)throw Error('请先核对首领场次前置')
+  return {plan,side}
+ }
  function readiness(){
   const {area,button,status}=work('开场检查 · 仅主持人')
   area.dataset.private='true'
@@ -2080,7 +2150,7 @@ function squad(obr,buildLabel,curve,legacy,buildImage,buildEffect){
   area.append(button('重新检查',()=>{readiness()}))
  }
  function editEncounter(startIndex=0){
-  if(show?.persist)return note('请先在表现层结束等待')
+  if(show?.persist||privateWait(selectedEncounter()))return note('请先在表现层结束等待')
   let stages=[]
   try{stages=JSON.parse(localStorage.getItem(key+'/private/'+uid+'/stages')||'[]')}catch{}
   encounterEditor({work,control,field,cueCard,book:sessionBook,draftPrefix:scope+'/encounter-draft/',units:optionList(state.units.filter(u=>token(u.id))),
@@ -2130,26 +2200,110 @@ function squad(obr,buildLabel,curve,legacy,buildImage,buildEffect){
  // 本标签页的主持人游标，绝不以恢复为由重新发布阶段、音频或字幕。
  function logPerformance(kind,name){
   if(!host)return
-  cueHistory.unshift({time:new Date().toLocaleTimeString(),name:'第 '+state.round+' 轮 · '+kind+(name?' · '+name:'')})
+  cueHistory.unshift({script:handoffVolume()?.id,time:new Date().toLocaleTimeString(),name:'第 '+state.round+' 轮 · '+kind+(name?' · '+name:'')})
   cueHistory.length=Math.min(100,cueHistory.length)
   savePlayhead()
   if(workspace==='log')paintLayers()
  }
+ let incomingLine=null
+ function privateWait(plan){
+  return !!plan&&incomingLine?.id===plan.id&&incomingLine.index===cueIndex&&plan.steps[cueIndex]?.hold
+ }
+ function handoffVolume(plan=selectedEncounter()){
+  return sessionBook.scriptBooks?.find(v=>v.scenes.includes(plan?.id))
+ }
+ function openHandoff(){
+  if(!host||learning)return
+  const prior=sessionBook,id=epoch,volume=handoffVolume(),selected=selectedEncounter(),stamp=show?.id,version=cueVersion
+  function check(){
+   if(!host||!uid||id!==epoch||sessionBook!==prior||stamp!==show?.id||version!==cueVersion||!$('sheet').open)
+    throw Error('现场有变化，请重新打开交接')
+   if(playing||review||remote||resetBusy||placing||boothBusy||reel||cuePreview||autoQueue||pending.size||confirmCue===cueVersion)
+    throw Error('请先完成结算、补播或确认，停止试演和连播')
+   if(cueRetry)throw Error('请先处理待补播的步骤')
+   if(bossLink&&bossLink.plan===selected)throw Error('请先在首领台取消预约，或完成这次拼点')
+  }
+  handoffDesk({work,book:prior,motifs,volume,
+   read:()=>{
+    check()
+    const track=music.current()
+    const stage=!show&&volume?.handoff?.stage?{...volume.handoff.stage,id:''}:{id:show?.id||'',mode:show?show.story?'叙事':'交锋':'待机',
+     atmosphere:[show?.preset,show?.front?.kind].filter(Boolean).join(' · '),
+     music:[track.title,show?.bed?soundscapes[show.bed]:''].filter(Boolean).join(' · ').slice(0,180),
+     count:state.units.filter(u=>token(u.id)).length,round:state.round}
+    const waiting=show?.persist?show.caption:privateWait(selected)?incomingLine.caption:null
+    return handoffSnapshot({book:prior,plan:selected,motifs,cursor:p=>p===cuePlan?captureCursor():storedCursor(p),
+     history:cueHistory,stage,waiting})
+   },apply:({file,next,volume,plan,cursors})=>{
+    check()
+    if(!offline&&dirty)throw Error('请先处理当前编队草稿')
+    if(show&&(show.id!==file.stage.id||!!show.persist!==(file.waiting!==null)||show.persist&&show.caption!==file.waiting))
+     throw Error('房间正播出其他内容，请先核对并结束原演出')
+    if(privateWait(selected))throw Error('请先在表现层结束已接续的等待')
+    const history=file.history.map(e=>({...e,script:volume.id}))
+    const waiting=!show&&file.waiting!==null?{id:plan.id,index:file.positions[file.active].index,caption:file.waiting}:null
+    const progressKey=scope+'/received/'+volume.id
+    // Store progress before changing the selected book. A failed write leaves its predecessor intact.
+    try{
+     localStorage.setItem(progressKey,JSON.stringify({cursors,history,waiting}))
+     localStorage.setItem(scope,JSON.stringify(next))
+    }catch{
+     try{localStorage.removeItem(progressKey)}catch{}
+     throw Error('本机存储空间不足，未接续。请先备份后整理。')
+    }
+    resetTransport()
+    if(cuePlan)playheads.set(cuePlan.id,captureCursor())
+    sessionBook=next;incomingLine=waiting
+    for(const [p,c] of cursors)playheads.set(p,c)
+    cueHistory=[...history,...cueHistory].slice(0,100)
+    setCursor(plan)
+    workspace='live';padKeys=false
+    boothMessage='已接续 · '+plan.name+(waiting?' · 等待仅在本机，结束后再开演':' · 尚未播出，请核对现场')
+    $('sheet').close();paintStudio();inspect();savePlayhead();note(boothMessage)
+   }
+  })
+ }
+ function saveTransfer(){
+  const volume=handoffVolume()
+  if(!volume?.handoff||cuePlan!==selectedEncounter()||!cuePlan)return
+  playheads.set(cuePlan.id,captureCursor())
+  const cursors=handoffPlans(volume,sessionBook).filter(p=>storedCursor(p)).map(p=>[p.id,playheads.get(p.id)])
+  const history=cueHistory.filter(e=>e.script===volume.id)
+  const waiting=show?.persist?{id:cuePlan.id,index:cueIndex,caption:show.caption}:incomingLine
+  const path=scope+'/received/'+volume.id
+  localStorage.setItem(path,JSON.stringify({cursors,history,waiting}))
+ }
+ function restoreTransfer(plan){
+  const volume=handoffVolume(plan)
+  if(!volume?.handoff||show&&volume.handoff.stage?.id!==show.id)return
+  const data=JSON.parse(localStorage.getItem(scope+'/received/'+volume.id)||'null')
+  if(!Array.isArray(data?.cursors))return
+  for(const [id,cursor] of data.cursors)if(volume.scenes.includes(id))playheads.set(id,cursor)
+  setCursor(plan)
+  const s=plan.steps[cueIndex],wait=data.waiting
+  if(!show&&wait?.id===plan.id&&wait.index===cueIndex&&s?.hold&&wait.caption===(s.caption||s.cue?.caption||''))incomingLine=wait
+  if(Array.isArray(data.history))cueHistory=data.history.filter(e=>typeof e?.time==='string'&&typeof e.name==='string').slice(0,100)
+  boothMessage=incomingLine?'交接已恢复 · 等待仅在本机，结束后再开演':'已恢复交接位置 · 请核对地图与声音'
+  paintStudio();inspect()
+ }
  function captureCursor(){
-  return {plan:JSON.stringify(cuePlan),index:cueIndex,retry:cueRetry,last:cueLast}
+  return {plan:handoffCursorKey(cuePlan),index:cueIndex,retry:cueRetry,last:cueLast}
  }
  function storedCursor(plan){
   const v=plan&&playheads.get(plan.id)
-  if(v&&v.plan===JSON.stringify(plan)&&Number.isInteger(v.index)&&v.index>=0&&v.index<=plan.steps.length)return v
+  if(v&&v.plan===handoffCursorKey(plan)&&Number.isInteger(v.index)&&v.index>=0&&v.index<=plan.steps.length)return v
  }
  function setCursor(plan){
+  bossLink=null
   const saved=storedCursor(plan)
   cuePlan=plan;cueIndex=saved?.index||0;cueLast=String(saved?.last||'')
   cueRetry=saved?.retry?.index===cueIndex&&plan?.steps[cueIndex]?saved.retry:null
   cueVersion++
  }
  function savePlayhead(){
-  if(!host||!scope||!obr)return
+  if(!host||!scope)return
+  try{saveTransfer()}catch{note('交接位置未能保存在本机，请导出交接包')}
+  if(!obr)return
   try{
    const key=scope+'/playhead'
    if(!show||cuePlan!==selectedEncounter())sessionStorage.removeItem(key)
@@ -2161,11 +2315,13 @@ function squad(obr,buildLabel,curve,legacy,buildImage,buildEffect){
   }catch{}
  }
  function restorePlayhead(){
-  if(!host||!scope||!show)return
+  incomingLine=null
+  if(!host||!scope)return
   const plan=selectedEncounter()
+  if(!show){try{restoreTransfer(plan)}catch{note('交接位置无法读取，请重新导入交接包')}return}
   let v
   try{v=JSON.parse(sessionStorage.getItem(scope+'/playhead'))}catch{return}
-  if(v?.show!==show.id)return
+  if(v?.show!==show.id){try{restoreTransfer(plan)}catch{note('交接记录已变化，请核对')}return}
   if(Array.isArray(v.cursors)){
    for(const entry of v.cursors)if(Array.isArray(entry)&&typeof entry[0]==='string')playheads.set(entry[0],entry[1])
   }else if(plan&&v.plan)playheads.set(plan.id,v)
@@ -2244,6 +2400,11 @@ function squad(obr,buildLabel,curve,legacy,buildImage,buildEffect){
   if(!plan||plan.id!==b.encounter||plan!==cuePlan||b.cueVersion!==cueVersion)throw Error('方案已变化，请重新选择遭遇')
   const n=Number(b.step)
   if(!Number.isInteger(n)||!plan.steps[n])throw Error('请重新选择步骤')
+  if(privateWait(plan)){
+   if(b.op!=='releaseLine'||n!==cueIndex)throw Error('请先在表现层结束交接等待')
+   incomingLine=null;cueIndex++;cueVersion++;savePlayhead();paintLayers()
+   return '已结束本机等待 · 下一步尚未播出'
+  }
   if(show?.persist&&b.op!=='releaseLine')throw Error('请先结束等待')
   if(b.op==='releaseLine'){
    if(!show?.persist||n!==cueIndex)throw Error('等待状态已变化')
@@ -2553,7 +2714,7 @@ function squad(obr,buildLabel,curve,legacy,buildImage,buildEffect){
  }
  async function openBattle(story=false){
   if(show&&!!show.story===story)return
-  if(show?.persist)throw Error('请先结束等待')
+  if(show?.persist||privateWait(selectedEncounter()))throw Error('请先结束等待')
   const base=manualBase()
   await perform({...base,story,layers:base.layers||[0,0,0,0]},true,false,true)
  }
@@ -2996,7 +3157,7 @@ function squad(obr,buildLabel,curve,legacy,buildImage,buildEffect){
  }
  async function play(write,checked=false){
  if(playing||placing||!host||boothBusy||resetBusy)return
- if(show?.persist)return note('请先结束等待')
+ if(show?.persist||privateWait(selectedEncounter()))return note('请先结束等待')
  resetTransport()
  let queue=ordered(),id=epoch
  if(!queue.length)return
@@ -3030,17 +3191,35 @@ function squad(obr,buildLabel,curve,legacy,buildImage,buildEffect){
  let error=tactical.problem(actors)
  function focusTarget(u){return u===a&&dir!=='b'?b.id:u===b&&dir!=='a'?a.id:''}
  if(error){note(error);continue}
- let e=trayRoll();e=resolve({...e,mods:[a.mod,b.mod]})
+ const encounterBoss=write&&pendingBoss(pair)
+ const fresh=()=>resolve({...trayRoll(),mods:[a.mod,b.mod]})
+ let e=fresh(),bossRoll
+ const rollBoss=base=>{
+  const {plan,side}=encounterBoss
+  bossRoll=bossFirstRoll(plan.boss,plan.bossState,side,base)
+  return bossRoll.roll
+ }
+ if(encounterBoss)e=rollBoss(e)
  fast=false;currentStep++;focus=[a.id,b.id];render()
  const triggered=write&&pauseMatch(e)
- if(armed||triggered){
- const reason=triggered?pauseLabel():'预约复核'
+ if(armed||triggered||bossRoll){
+ const reason=bossRoll?bossRoll.reason+(triggered?' · '+pauseLabel():''):triggered?pauseLabel():'预约复核'
  if(triggered&&!pauseRule().repeat)setPause(null)
- let picked=await reviewOnce(e,reason,dir);if(id!==epoch||run!==animation)return;if(!picked){note('已中断本组');continue}e=picked;drawGuide()}
+ let picked=await reviewOnce(e,reason,dir);if(id!==epoch||run!==animation)return;if(!picked){if(bossRoll)bossLink=null;note('已中断本组');continue}e=picked;drawGuide()}
  const direct=directWinner(dir,e.override)
  if(direct!=null){e.override=direct;e.win=direct}
  let ties=0
- while(e.win<0&&e.override==null&&ties<100){ties++;e=reviewedRoll(trayRoll().pools,e.mods,e.broken)}
+ while(e.win<0&&e.override==null&&ties<100){
+  ties++
+  if(!bossRoll)e=reviewedRoll(trayRoll().pools,e.mods,e.broken)
+  else{
+   const next=rollBoss(fresh())
+   e=await reviewOnce(next,'平局重投 · '+bossRoll.reason,dir)
+   if(id!==epoch||run!==animation)return
+   if(!e){bossLink=null;break}
+  }
+ }
+ if(!e)continue
  const impact=tactical.impact(actors[0],actors[1],e,dir)
  if(dir!=='both'&&e.win===(dir==='a'?0:1))e.direct=1-e.win
  $('match').textContent=title(a.id)+'　'+(dir==='both'?'↔':dir==='a'?'→':'←')+'　'+title(b.id)
@@ -3071,7 +3250,15 @@ function squad(obr,buildLabel,curve,legacy,buildImage,buildEffect){
  render()
  await publish()
  if(id!==epoch||run!==animation)return
- beginRound();await marks(false,id)
+ beginRound()
+ if(bossRoll){
+  const {plan,side}=encounterBoss
+  bossLink=null
+  const end=bossStep(plan.boss,bossRoll.state,{type:'finish',message:'正式拼点 '+e.tot[side]+' · '+(e.audit?'主持人已干涉':'已确认')})
+  rememberBoss(plan,plan.boss,end)
+  logPerformance('首领拼点',plan.name+' · '+e.tot[side])
+ }
+ await marks(false,id)
  }else{trials=log;clearTrial.hidden=false;inspect();await marks(false,id,trials)}
  if(id!==epoch)return
  $('match').textContent=summary
@@ -3094,7 +3281,7 @@ function squad(obr,buildLabel,curve,legacy,buildImage,buildEffect){
  fronts?.reset()
  stopReel()
  resetBusy=false;root.inert=false;clearTimeout(deselectTimer);stage.announce?.();stage.report?.([])
- playheads.clear();cueHistory=[];rehearsal=null;cueRetry=null;cuePreview=null;cuePlan=null;clearTimeout(rehearsalTimer)
+ bossLink=null;playheads.clear();cueHistory=[];rehearsal=null;cueRetry=null;cuePreview=null;cuePlan=null;clearTimeout(rehearsalTimer)
  orders.clear();lastSelected='';targetPick='';drafts.clear();revision=0;pending=new Set();dirty=false;proceed?.();armed=false;boothBusy=false;boothMessage='';show=null;music.reset();let id=++epoch;animation++;aimActive=false;stage.climate(null);resume?.();resume=null;exchange.reset();playerId=connection='';undo=null;sounds.forEach(clearTimeout);sounds=[];remote=hold=fast=false;stage.stop();clearTimeout(timer);unsub?.();unsub=null
  playing=false;saved='';chosen='';state={units:[],log:[],round:0};items=[];uid='';host=offline;focus=[];$('live').checked=false
  trials=[];clearTrial.hidden=true;inspected='';dock.roll(null);$('sheet').close();render();paintTray(ctx,null,0)
@@ -3114,6 +3301,7 @@ function squad(obr,buildLabel,curve,legacy,buildImage,buildEffect){
   if(host)try{items.push(...casts().restoreLocal(loaded))}catch{}
   apply({[key]:loaded})
  }catch{}
+ if(!learning&&host)restorePlayhead()
  if(learning)note('练习场 · 随时可以退出')
  const screen=new URLSearchParams(location.search).get('view')
  if(screen==='plan')planOrder()

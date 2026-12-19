@@ -171,7 +171,7 @@ async function client(page,role,peer,errors,crowded=false) {
      background:url(/portraits.png);background-size:300% 200%;color:#fff;white-space:nowrap;line-height:166px;font:bold 15px/166px system-ui;
      text-shadow:1px 2px 3px black;box-shadow:0 3px 16px #000}
    </style><body><script>(${host.toString()})('${role}',${crowded})</script>`})
-  if(!['index.html','board.js','room.js','style.css','clues.css','cast-batches.css','station.png','portraits.png'].includes(name))return route.abort()
+  if(!['index.html','board.js','room.js','style.css','clues.css','cast-batches.css','story-tree.css','handoff.css','boss.css','station.png','portraits.png'].includes(name))return route.abort()
   return route.fulfill({path:path.join(__dirname,name)})
  })
  await page.goto('http://localhost:5173/')

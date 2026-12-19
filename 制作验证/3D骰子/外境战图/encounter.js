@@ -274,6 +274,8 @@ function encounterEditor({work,control,field,cueCard,book,save,draftPrefix,units
   const p={id:copy||!active?crypto.randomUUID():active,name:name.value.trim(),steps:structuredClone(draft)}
   const prior=plans.find(v=>v.id===active)
   if(!copy&&prior?.route)p.route=prior.route
+  if(prior?.boss)p.boss=prior.boss
+  if(!copy&&prior?.bossState)p.bossState=prior.bossState
   if(copy&&plans.some(v=>v.name===p.name))p.name+=' 副本'
   if(plans.some(v=>v.name===p.name&&v.id!==p.id))throw Error('请换一个遭遇名')
   const volume=book.scriptBooks?.find(s=>s.scenes.includes(p.id))

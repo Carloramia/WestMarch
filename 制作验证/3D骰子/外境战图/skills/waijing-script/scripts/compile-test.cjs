@@ -5,6 +5,7 @@ const fs = require('node:fs')
 const os = require('node:os')
 const {spawnSync} = require('node:child_process')
 const {compile, parse, report} = require('./compile.cjs')
+const {bossRuleSpec: spec, validBoss} = require('./boss-schema.js')
 
 const sample = path.resolve(__dirname, '../assets/draft.json')
 const raw = fs.readFileSync(sample, 'utf8')
@@ -57,6 +58,62 @@ assert.match(special, /&#42;校对&#42;.*&#60;测试&#62;&#124;表头<br>&#91;�
 assert.match(special, /甲&#124;乙 #2.*仅显示登场名.*命中特效 · 墨迹/)
 assert.doesNotMatch(special, /私密占位内容|占位提词|<测试>|甲\|乙/)
 assert.deepEqual(draft, JSON.parse(raw))
+const bossSample = require('../assets/boss.json')
+const bossResult = compile(bossSample)
+const boss = bossResult.script.scenes[0].boss
+assert(validBoss(boss))
+assert.equal(boss.rules[0].amount, 0.5)
+assert.deepEqual(boss.rules[2], {name:'样例丙',when:'clash',condition:'blade',effect:'diePower',amount:-1})
+assert.doesNotMatch(JSON.stringify(bossResult.encounters), /"boss"|占位首领|样例甲|主持人裁定/)
+const bossReport = report(bossResult.script)
+assert.match(bossReport, /拼点前 · 使用刀刃.*每骰威力 -1/)
+assert.match(bossReport, /玩家数 ÷ 2 向上取整/)
+assert.match(bossReport, /有备注.*手动发动 · 无条件.*人工提示/)
+assert.doesNotMatch(bossReport, /独立样例|主持人裁定/)
+function changeBoss(edit) {
+  const input = structuredClone(bossSample)
+  const b = input.遭遇[0].Boss
+  edit(b, b.规则[0])
+  return compile(input)
+}
+const sandbox = require('node:vm').createContext({})
+const schema = fs.readFileSync(path.join(__dirname, 'boss-schema.js'), 'utf8')
+for (let i=0;i<2;i++) require('node:vm').runInContext(schema,sandbox)
+assert.equal(Object.keys(spec.effect).length,16)
+for (const [effect, 效果] of Object.entries(spec.effect)) {
+  for (const [when, 时机] of Object.entries(spec.when)) {
+    const 数值 = effect==='note' ? 0 : 1
+    const check = () => changeBoss(b => {
+      b.规则=[{名称:'甲',效果,时机,条件:'祭典强化',数值}]
+      if (effect==='stopReaction' && when==='use') b.规则.push({名称:'乙',效果:'换骰',时机,条件:'祭典强化',数值:1})
+    })
+    if (!spec.allowed[effect].includes(when)) { assert.throws(check,/时机/); continue }
+    const compiled = check().script.scenes[0].boss
+    assert(sandbox.validBoss(compiled))
+    assert.deepEqual(compiled.rules[0],{name:'甲',effect,when,condition:'ritual',amount:数值})
+  }
+}
+for (const [edit,expected] of [
+  [b=>{b.名称=' '},/名称/],
+  [b=>{b.说明='字'.repeat(1201)},/说明/],
+  [b=>{b.规则=[]},/规则/],
+  [b=>{b.规则=Array.from({length:33},(_,i)=>({...b.规则[0],名称:String(i)}))},/32/],
+  [b=>{b.规则[1].名称=' 样例甲 '},/重复/],
+  [b=>{b.规则[1].数值=0},/正整数/],
+  [b=>{b.规则[2].数值=-0.1},/整数/],
+  [b=>{b.规则[4].数值=1},/固定为 0/],
+  [(b,r)=>{r.数值=-100},/数值/],
+  [(b,r)=>{r.条件='指定敌人'},/条件/],
+  [(b,r)=>{r.时机='每轮'},/时机/],
+  [(b,r)=>{r.效果='旧伤'},/效果/],
+  [(b,r)=>{r.备注='字'.repeat(241)},/备注/],
+  [(b,r)=>{r.数值='2'},/数值/],
+  [(b,r)=>{r.额外字段=true},/不支持字段/],
+  [(b,r)=>Object.assign(r,{效果:'忽略旧伤',数值:2}),/固定为 1/],
+  [(b,r)=>Object.assign(r,{效果:'下回合禁反应',时机:'手动发动',数值:1}),/搭配换骰/],
+  [b=>{for(const r of b.规则.slice(0,2))Object.assign(r,{效果:'换骰',时机:'手动发动',数值:2})},/一条换骰/],
+  [(b,r)=>Object.assign(r,{效果:'下回合禁反应',时机:'手动发动',数值:-1}),/固定为 1/]
+]) assert.throws(()=>changeBoss(edit),expected)
 assert(!('route' in script.scenes[0]))
 const branching = require('../assets/branching.json')
 const routed = compile(branching)
@@ -176,4 +233,4 @@ try {
   assert(path.basename(work).startsWith('waijing-compile-'))
   fs.rmSync(work, {recursive:true})
 }
-console.log('PASS script compilation, routes, dialogue controls, clue privacy, actor ordinals, climate, music, pause, field checks and CLI round trip')
+console.log('PASS script compilation, Boss effects and timing, routes, dialogue controls, clue privacy, actor ordinals, climate, music, pause, field checks and CLI round trip')

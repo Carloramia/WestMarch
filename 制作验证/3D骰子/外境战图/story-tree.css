@@ -1,0 +1,87 @@
+#squad .scriptHeading{display:flex;align-items:center;gap:7px;justify-content:space-between}
+html[data-wj-theme] #squad #sheetBody .scriptTreeOpen{
+ margin:0;flex:none;color:var(--wj-win);background:var(--wj-win-soft);border:1px solid var(--wj-rule-strong);
+ font:600 13px/1.4 var(--wj-font-sans);padding:4px 7px
+}
+#squad .scriptTreeOpen:before{content:'⑂ ';font-family:system-ui}
+#squad #sheetBody .scriptDesk.isTree :is(.scriptSelect,.scriptInput,.scriptActions){display:none!important}
+#squad #sheetBody .scriptDesk.isTree .scriptView{grid-template-columns:minmax(0,1fr);padding:0;border:none}
+#squad .storyTree{display:grid;grid-template-columns:minmax(0,1fr);gap:6px;font-size:13px}
+#squad .storyTree :is(.treeBar,.treeFind,.treeTitle,.treeSummary){display:flex;align-items:center;gap:4px}
+#squad .treeBar .treeLocate{margin-right:auto!important}
+html[data-wj-theme] #squad #sheetBody .storyTree button{
+ margin:0;padding:3px 6px;min-height:30px;min-width:27px;font:13px/1.5 var(--wj-font-sans);
+ box-shadow:none;white-space:normal;color:var(--wj-ink);border:1px solid var(--wj-rule-strong);background:var(--wj-panel-elev)
+}
+#squad #sheetBody .storyTree .treeFind input{width:0;min-width:0;flex:1;font:13px var(--wj-font-sans);padding:0 7px}
+#squad .treeSummary{font-size:12px;color:var(--wj-ink-dim);justify-content:space-between}
+#squad .treeSummary span:first-child{color:var(--wj-win)}
+#squad .treeWindow{
+ height:clamp(210px,44vh,510px);max-height:100%;box-sizing:border-box;overflow:auto;overscroll-behavior:contain;
+ border-block:3px double var(--wj-rule-strong);background-color:var(--wj-panel-well);
+ background-image:radial-gradient(var(--wj-rule) .9px,transparent 1px);background-size:16px 16px;
+ scrollbar-width:thin;user-select:none;cursor:grab
+}
+#squad .treeWindow:active{cursor:grabbing}
+#squad .treeSurface{margin:auto;overflow:hidden;position:relative}
+#squad .treeCanvas{position:absolute;inset:0;transform-origin:left top}
+#squad .treeCanvas svg{display:block}
+#squad .treeWire{fill:none;stroke:var(--wj-ink-dim);stroke-width:1.5;stroke-linecap:round;opacity:.72}
+#squad .treeWire.loop{stroke:var(--wj-accent);stroke-dasharray:5 4}
+#squad .treeWire.blocked{stroke-dasharray:2 4}
+#squad .treeWire.lit{stroke:var(--wj-win);opacity:1;stroke-width:2}
+#squad .treeTip{fill:var(--wj-ink-dim)}
+#squad .treeTip.return{fill:var(--wj-accent)}
+#squad .treeTip.lit{fill:var(--wj-win)}
+#squad .treeLabel{
+ position:absolute;transform:translate(-50%,-50%);pointer-events:none;font:12px/1.45 var(--wj-font-sans);
+ background:var(--wj-panel-well);color:var(--wj-ink-dim);max-width:86px;text-overflow:ellipsis;
+ white-space:nowrap;overflow:hidden;padding:0 4px;box-sizing:border-box
+}
+#squad .treeLabel.lit{color:var(--wj-win)}
+html[data-wj-theme] #squad #sheetBody .storyTree button.treeNode{
+ box-sizing:border-box;position:absolute;border-radius:4px;padding:6px 9px;text-align:left;
+ display:flex;flex-direction:column;justify-content:flex-start;gap:3px;align-items:stretch;
+ background:var(--wj-panel-elev);border-color:var(--wj-rule-strong);cursor:pointer
+}
+#squad .treeNode .treeLine{display:flex;align-items:center;gap:4px;font-size:12px;justify-content:space-between;color:var(--wj-ink-dim)}
+#squad .treeNode .treeNumber{font:600 13px var(--wj-font-mono);color:var(--wj-win);letter-spacing:1px}
+#squad .treeNode b{margin-block:auto;font:600 14px/1.38 var(--wj-font-serif);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;overflow-wrap:anywhere;text-wrap:balance}
+#squad .treeWindow:focus:not(:focus-visible){outline:none}
+#squad .treeNode.complete .treeNumber:after{content:' ✓'}
+#squad .treeNode.locked .treeState:before{content:'◇ '}
+html[data-wj-theme] #squad #sheetBody .storyTree button.treeNode.locked{border-style:dashed}
+html[data-wj-theme] #squad #sheetBody .storyTree button.treeNode[aria-current]{box-shadow:inset 3px 0 var(--wj-win)}
+#squad .treeNode[aria-current] .treeState,#squad .treeNode.hit .treeState{color:var(--wj-win);font-weight:600}
+html[data-wj-theme] #squad #sheetBody .storyTree button.treeNode.chosen{
+ outline:1px solid var(--wj-rule-strong);outline-offset:3px;border-color:var(--wj-win);
+ background:linear-gradient(var(--wj-win-soft),var(--wj-win-soft)),var(--wj-panel-elev)
+}
+#squad .treeDetail{display:grid;gap:5px;grid-template-columns:minmax(0,1fr)}
+#squad .treeDetail .treeTitle{justify-content:space-between}
+#squad .treeTitle b{font:600 16px/1.5 var(--wj-font-serif)}
+html[data-wj-theme] #squad #sheetBody .storyTree .treeTitle button{flex:none;background:var(--wj-win-soft);color:var(--wj-win)}
+#squad .treeDetail :is(small,.treeMeta,summary){font-size:12px;color:var(--wj-ink-dim)}
+#squad .treeDetail summary{cursor:pointer}
+#squad .treeNeeds{color:var(--wj-win);border-left:2px solid;padding-left:8px}
+html[data-wj-theme] #squad #sheetBody .storyTree button.treeRoute{
+ display:flex;width:100%;min-width:0;text-align:left;align-items:baseline;gap:10px;
+ border:0;border-radius:0;border-top:1px solid var(--wj-rule);padding:6px 2px;background:transparent
+}
+#squad .treeRoute span{color:var(--wj-win);font:13px var(--wj-font-mono);white-space:nowrap}
+#squad .treeRoute small{display:block}
+@container(max-width:280px){
+ html[data-wj-theme] #squad #sheetBody .storyTree .treeBar button{font-size:12px;padding:2px 4px;min-width:23px}
+ #squad .storyTree .treeBar{gap:2px}
+ #squad .treeWindow{height:38vh}
+}
+
+#squad #sheetBody .routeEditor,#squad #sheetBody .routeEditor :is(label,.routeLine,.routeLines){display:grid;grid-template-columns:minmax(0,1fr);gap:6px;min-width:0;margin:0;overflow-wrap:anywhere}
+#squad #sheetBody .routeEditor :is(label,small){color:var(--wj-ink-dim);font-size:13px;line-height:1.5}
+#squad #sheetBody .routeEditor :is(input,select,button){box-sizing:border-box;min-width:0;max-width:100%;width:100%;margin:0}
+#squad #sheetBody .routeEditor b{color:var(--wj-win);border-top:3px double var(--wj-rule-strong);padding-top:8px;margin-top:5px}
+#squad #sheetBody .routeEditor .routeLine{padding:9px;background:var(--wj-panel-elev);border-left:2px solid var(--wj-rule-strong)}
+#squad #sheetBody .routeEditor .routePair{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+#squad #sheetBody .routeEditor .routePair button:last-child{background:var(--wj-win);color:var(--wj-panel-well)}
+#squad #sheetBody .routeError{color:var(--wj-win);margin:0;overflow-wrap:anywhere}
+#squad #sheetBody .routeEditor .routeLine button{width:fit-content;justify-self:end;font-size:12px}

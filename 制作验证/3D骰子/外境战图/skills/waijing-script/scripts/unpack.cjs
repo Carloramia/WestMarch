@@ -5,6 +5,7 @@
 const fs = require('node:fs')
 const path = require('node:path')
 const {compile, parse} = require('./compile.cjs')
+const {bossRuleSpec, bossRuleError} = require('./boss-schema.js')
 
 const shapes = {grid: '方阵', rank: '横队', file: '纵队'}
 const pauses = {nth: '第N组', tie: '同点', gap: '点差上限', low: '总点上限', actor: '指定单位'}
@@ -179,8 +180,23 @@ function readStep(s, where, warnings) {
   return step
 }
 
+function readBoss(boss, where) {
+  const error = bossRuleError(boss)
+  if (error) fail(where, error)
+  const spec = bossRuleSpec
+  const item = {名称: boss.name}
+  if (boss.notes !== undefined) item.说明 = boss.notes
+  item.规则 = boss.rules.map(r => {
+    const v = {名称: r.name, 时机: spec.when[r.when], 条件: spec.condition[r.condition], 效果: spec.effect[r.effect], 数值: r.amount}
+    if (r.note !== undefined) v.备注 = r.note
+    return v
+  })
+  return item
+}
+
 function unpack(file) {
   const source = structuredClone(file)
+  if (source?.format === 'westmarch/handoff-1') fail('输入', '请先在战图「进度交接」接续并另导出主持人包。保留原交接包，修订剧本不会带走现场进度')
   if (source?.format !== 'westmarch/script-1') fail('输入', '请使用主持人 private.json，单场包不含私密提词')
   const warnings = []
   const scenes = list(source.scenes, '剧本.scenes').map((scene, i) => {
@@ -191,6 +207,8 @@ function unpack(file) {
     if (!Object.hasOwn(shapes, scene.shape)) fail(where + '.shape', '不支持该队形')
     const draft = {标题: plan.name, 队形: shapes[scene.shape]}
     readRoute(scene, draft, where + '.route')
+    if (scene.boss == null) delete scene.boss
+    else draft.Boss = readBoss(scene.boss, where + '.boss')
     const rows = readRoster(scene, where)
     if (rows.length) draft.名单 = rows
     if (scene.pauseRule == null) delete scene.pauseRule

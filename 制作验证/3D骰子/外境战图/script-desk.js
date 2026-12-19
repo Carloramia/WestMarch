@@ -32,6 +32,10 @@ function mergeScript(file,book,motifs){
     if(original.flagged)s.flagged=true
     restoreStoryStep(s,original)
    }
+   if(scene.boss!=null){
+    if(!validBoss(scene.boss))throw Error(bossRuleError(scene.boss))
+    plan.boss=structuredClone(scene.boss)
+   }
    const r=scene.pauseRule
    if(r!=null){
     const min=r.type==='nth'?1:r.type==='low'?-99:0
@@ -59,6 +63,7 @@ function scriptSnapshot(script,book,motifs){
   const plan=book.encounters.find(p=>p.id===id)
   const pack=book.packs?.find(p=>p.key===id)
   const scene=portableEncounter(plan,pack,book.monsters,book.profiles)
+  if(plan.boss)scene.boss=structuredClone(plan.boss)
   if(plan.route)scene.route=structuredClone(plan.route)
   scene.plan.steps.forEach((s,i)=>{
    const original=plan.steps[i]
@@ -130,7 +135,7 @@ function sceneSearch(rail,list,plans,packs,panel,element){
   if(e.key==='Enter'){e.preventDefault();if(matches.length===1)matches[0].click()}
  }
 }
-function scriptDesk({work,transitionSummary,browse,batches,buttonFactory,book,motifs,active,config,cueCard,pauseTypes,apply,check,sample,position}){
+function scriptDesk({work,editRoute,transitionSummary,browse,batches,buttonFactory,book,motifs,active,config,cueCard,pauseTypes,apply,check,sample,position}){
  const {area,button,status}=work(config?'主持人剧本':'场次目录')
  area.dataset.private='true'
  function element(parent,tag,cls,text){
@@ -175,7 +180,7 @@ function scriptDesk({work,transitionSummary,browse,batches,buttonFactory,book,mo
  const actions=element(panel,'div','scriptActions')
  function show(){
   const data=pending?.next||book,script=pending?.script||selected
-  panel.classList.remove('isFinding')
+  panel.classList.remove('isFinding','isTree')
   panel.classList.toggle('hasScript',!!script)
   books.hidden=!!pending||shelf.length<2
   books.value=selected?.id||''
@@ -202,7 +207,32 @@ function scriptDesk({work,transitionSummary,browse,batches,buttonFactory,book,mo
    seek.title='逐项查看带旗标的步骤，只核对，不切换现场'
    index.append(seek)
   }
-  element(rail,'h3','',script.name)
+  const heading=element(rail,'div','scriptHeading')
+  element(heading,'h3','',script.name)
+  const tree=buttonFactory('剧情树',()=>{
+   panel.classList.remove('isFinding')
+   panel.classList.add('isTree')
+   view.replaceChildren();actions.replaceChildren()
+   status.textContent=(pending?'导入预览':'本机浏览')+' · 点场次核对，不播出'
+   area.scrollTop=0
+   mountStoryTree({view,plans,context,packs,element,buttonFactory,sceneIndex,
+    active:pending?null:active,position:pending?()=>'':position,
+    edit:pending||!config||!editRoute?null:i=>{
+     status.textContent='编辑本机分支 · 保存后更新剧情树'
+     storyRouteEditor({view,plans,plan:plans[i],element,buttonFactory,commit:editRoute,back:saved=>{
+      sceneIndex=i;stepIndex=0;show()
+      view.querySelector('.scriptTreeOpen').click()
+      if(saved)status.textContent='分支已保存 · 未切换现场'
+     }})
+     area.scrollTop=0
+    },
+    close:i=>{
+     if(i!=null){sceneIndex=i;stepIndex=0}
+     show()
+     view.querySelector(i==null?'.scriptTreeOpen':'.scriptPage select').focus()
+    }})
+  })
+  tree.className='scriptTreeOpen';tree.setAttribute('aria-label','剧情树');heading.append(tree)
   const list=element(rail,'div','scriptList')
   for(const [i,p] of plans.entries()){
    const row=buttonFactory('',()=>{
@@ -226,6 +256,7 @@ function scriptDesk({work,transitionSummary,browse,batches,buttonFactory,book,mo
    const ref=rule.actor||rule.only
    element(rail,'p','scriptRule',['暂停',pauseTypes[rule.type].replace('N',rule.n),ref&&(actors.get(ref)||'另绑的参与者，请核对'),rule.repeat?'每次':'一次'].filter(Boolean).join(' · '))
   }
+  if(plan.boss)element(rail,'p','scriptRule','首领　'+plan.boss.name+' · '+plan.boss.rules.length+' 条机制')
   if(plan.route){
    const exits=plan.route.options?.map(o=>o.label+' → '+o.to)
    const needs=context.label(plan)

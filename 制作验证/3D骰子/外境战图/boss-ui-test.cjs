@@ -1,0 +1,128 @@
+// Run the actual GM controls and the mirrored player's map in isolated browser contexts.
+const {chromium}=require('playwright')
+const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path')
+const {client}=require('./map-sync-test.cjs')
+const {compile}=require('./skills/waijing-script/scripts/compile.cjs')
+function fixture(){
+ const draft=structuredClone(require('./skills/waijing-script/assets/boss.json')),spec=draft.遭遇[0].Boss
+ const rule=(名称,时机,条件,效果,数值)=>({名称,时机,条件,效果,数值})
+ spec.规则.push(rule('条件甲','每回合','祭典强化','忽略旧伤',1),rule('骰池甲','拼点前','无条件','额外d4',2),
+  rule('发动甲','手动发动','风险动作','换骰',1),rule('触发甲','手动发动','风险动作','下回合禁反应',1),
+  rule('损失甲','刃性破坏','无条件','永久损失骰',1),rule('修正甲','骰子被摧毁','无条件','摧毁后加威力',1))
+ return compile(draft).script
+}
+async function run(script=fixture(),output){
+ const index=script.scenes.findIndex(sc=>sc.boss),spec=script.scenes[index].boss
+ const browser=await chromium.launch({channel:'msedge'}),errors=[]
+ const opts={viewport:{width:1850,height:1080}},gm=await browser.newPage(opts),pc=await browser.newPage(opts)
+ const g=await client(gm,'GM',pc,errors),p=await client(pc,'PLAYER',gm,errors)
+ gm.setDefaultTimeout(12000)
+ const {left:l,right:r}=g,d=l.locator('#sheet'),panel=d.locator('.bossPanel')
+ const button=(frame,name)=>frame.getByRole('button',{name,exact:true}).first()
+ const click=(frame,name)=>button(frame,name).click()
+ const shot=async (name,id='#action')=>{if(output)await gm.locator(id).screenshot({path:path.join(output,name+'.png')})}
+ const read=()=>l.locator('body').evaluate(()=>{
+  const b=JSON.parse(localStorage.getItem(Object.keys(localStorage).find(k=>k.startsWith('wm:campaign/')&&k.split('/').length===3)))
+  return b.encounters.find(s=>s.id===b.encounterId).bossState
+ })
+ const fill=async(name,value)=>{const e=panel.getByLabel(name);await e.fill(String(value));await e.press('Tab')}
+ try{
+  await click(l,'配置');await click(l,'导入剧本')
+  await d.locator('input[type=file]').setInputFiles({name:'private.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(script))})
+  await d.locator('.scriptList button').nth(index).click()
+  await click(d,'确认导入全剧')
+  await d.locator('.boothNotice').filter({hasText:'已新增'}).waitFor()
+  await click(d,'关闭');await click(l,'首领机制')
+  assert.equal(await panel.locator('.bossRules details').count(),spec.rules.length)
+  await shot('首领编排')
+  await click(panel,'添加机制')
+  const row=panel.locator('.bossRules details').last()
+  await row.getByLabel('机制名').fill('占位机制')
+  await row.getByLabel('效果').selectOption('perPlayers')
+  assert.equal(await row.getByLabel('时机').inputValue(),'round')
+  await click(row,'移除此条')
+  await click(panel,'保存机制');await click(d,'关闭')
+  await click(l,'表现')
+  await click(l,'调用怪物')
+  await click(d,'预览地图落点');await d.getByText(/落点已固定/).waitFor()
+  await click(d,'投放到地图 · 加入乙方')
+  await d.waitFor({state:'hidden'})
+  await l.locator('.unit').nth(4).waitFor()
+  await l.locator('#saveTeam').click()
+  await pc.waitForFunction(()=>snapshot().state.units.length===5)
+  const actor=await gm.evaluate(()=>snapshot().state.units.at(-1).id)
+  assert(await gm.evaluate(([id,who])=>snapshot().items.some(p=>p.id===id&&p.name.includes(who)),[actor,script.scenes[index].rows[0].name]))
+  await click(l,'首领台')
+  assert.equal(await p.left.getByRole('button',{name:'首领台'}).count(),0)
+  const widthCheck=[]
+  for(const w of [260,280,300,320]){
+   await gm.locator('#action').evaluate((f,w)=>f.style.width=w+'px',w)
+   const clips=await panel.evaluate(p=>[p,...p.querySelectorAll('label,button,.bossStats,.bossFlags,.bossBar,.bossInputs')].filter(el=>el.clientWidth&&el.scrollWidth>el.clientWidth+2).map(el=>el.className))
+   assert.deepEqual(clips,[]);widthCheck.push(w)
+  }
+  await fill('玩家单位',5)
+  await panel.getByLabel('祭典强化').check()
+  assert((await panel.locator('.bossStats').innerText()).includes('+3'))
+  await fill('刃虚相',2)
+  await panel.getByLabel('风险动作').check()
+  await panel.getByLabel('使用刀刃').check()
+  await panel.getByRole('button',{name:/^换骰/}).click()
+  assert.equal((await read()).resource,1)
+  await click(panel,'试投骰池')
+  const trial=await read()
+  assert.equal(trial.pool.length,6)
+  assert.equal(trial.pool.filter(x=>x[0]===4).length,4)
+  assert(await pc.evaluate(()=>!logs.cast))
+  await shot('首领骰池')
+  await click(panel,'结算试投');await click(panel,'下一回合')
+  assert((await read()).ban)
+  await panel.getByText('摧毁骰子与刃性损失',{exact:true}).click()
+  await click(panel,'摧毁一枚')
+  assert.equal((await read()).boost,1)
+  await click(panel,'刃性破坏')
+  assert.equal((await read()).lost6,1)
+  await shot('首领损失')
+  await click(panel,'下一回合')
+  const fresh=await read()
+  assert.equal(fresh.boost,0);assert.equal(fresh.lost6,1);assert(!fresh.ban)
+  await click(panel,'撤回一步')
+  assert.equal((await read()).round,2)
+  await click(panel,'下一回合')
+  await panel.getByText('接入地图拼点',{exact:true}).click()
+  await panel.getByLabel('指定首领棋子').selectOption(actor)
+  await panel.getByLabel('限定对手').selectOption('A')
+  await click(panel,'预约下次正式拼点')
+  await d.locator('.boothNotice').filter({hasText:'已预约一次'}).waitFor()
+  await click(d,'关闭')
+  await gm.evaluate(id=>select([id]),actor)
+  await g.button(/默认攻击/).click()
+  await gm.evaluate(()=>select(['A']))
+  await g.button(/确认攻击/).click()
+  await l.locator('.unit[data-id="'+actor+'"] .targetText').filter({hasText:'落选者'}).waitFor()
+  await l.locator('#saveTeam').click()
+  await l.locator('.routeSteps [data-step="2"]').click()
+  await r.getByText(/公布前暂停 · 首领/).first().waitFor()
+  assert(await pc.evaluate(()=>!logs.cast))
+  await shot('首领复核','#dock')
+  await click(r,'确认结算')
+  await gm.waitForFunction(()=>logs.writes.at(-1)?.log.length===1)
+  await l.getByRole('button',{name:'首领台',exact:true}).waitFor()
+  const state=await read()
+  assert(state.history[0].includes('正式拼点'))
+  const publicData=await pc.evaluate(()=>JSON.stringify([logs.messages,sceneData(),logs.cast]))
+  assert(!publicData.includes('bossState')&&!publicData.includes(spec.rules[0].name)&&!publicData.includes(spec.notes))
+  const cast=await pc.evaluate(()=>logs.cast)
+  const side=cast.ids.indexOf(actor)
+  assert(side>=0)
+  assert.deepEqual(cast.pools[side],[...cast.pools[side]].sort((a,b)=>b-a))
+  assert.deepEqual(errors,[])
+  const report={name:script.scenes[index].rows[0].name,widthCheck,trial,afterRound:fresh,formalFaces:cast.pools[side],modifier:cast.mods[side],history:state.history,errors}
+  if(output)fs.writeFileSync(path.join(output,'boss.json'),JSON.stringify(report,null,2))
+  console.log('PASS Boss editor, local pool, swap, loss, rounds, narrow, formal one-shot review, player isolation')
+ }catch(e){
+  console.error('dialog', (await d.innerText().catch(()=>'-')).slice(0,310),'left',(await l.locator('body').innerText().catch(()=>'-')).slice(0,200),'right',(await r.locator('body').innerText().catch(()=>'-')).slice(0,150),errors.slice(0,2))
+  throw e
+ }finally{await browser.close()}
+}
+module.exports={run}
+if(require.main===module)run().catch(e=>{console.error(e.message);process.exitCode=1})

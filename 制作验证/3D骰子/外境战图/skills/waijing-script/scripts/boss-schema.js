@@ -1,0 +1,59 @@
+// Shared by the Node skill and the browser bundle. No room or DOM dependencies.
+// A classic browser script may load this declaration more than once.
+var bossRuleSpec={
+ when:{always:'常驻',round:'每回合',clash:'拼点前',after:'拼点后',destroy:'骰子被摧毁',break:'刃性破坏',use:'手动发动'},
+ condition:{any:'无条件',ritual:'祭典强化',wound:'旧伤生效',rival:'指定对手',blade:'使用刀刃',risk:'风险动作'},
+ effect:{
+  armor:'护甲',resist:'抗性',reaction:'反应',power:'威力',diePower:'每骰威力',attacks:'攻击次数',perPlayers:'按人数加攻',
+  ignoreWound:'忽略旧伤',
+  d4:'额外d4',perThree:'每个3加威力',destroyPower:'摧毁后加威力',swap:'换骰',
+  loseHighest:'移除最高骰',loseDie:'永久损失骰',stopReaction:'下回合禁反应',note:'人工提示'
+ },
+ allowed:{
+  armor:['always','round','clash'],resist:['always','round','clash'],reaction:['always','round','clash'],
+  power:['always','round','clash'],diePower:['always','round','clash'],attacks:['always','round','clash'],
+  ignoreWound:['always','round'],perPlayers:['round'],d4:['clash'],
+  perThree:['after'],destroyPower:['destroy'],swap:['use'],loseHighest:['after'],
+  loseDie:['break'],stopReaction:['break','use'],note:['always','round','clash','after','destroy','break','use']
+ },
+ positive:['perPlayers','d4','swap','loseHighest','loseDie']
+}
+function bossRuleError(boss){
+ const fields=(o,keys)=>o&&typeof o==='object'&&!Array.isArray(o)&&Object.keys(o).every(k=>keys.includes(k))
+ const text=(s,max)=>typeof s==='string'&&s.length<=max&&!/[\u0000-\u0008\u000b\u000c\u000e-\u001f]/.test(s)
+ const named=(s,max)=>text(s,max)&&!!s.trim()
+ if(!fields(boss,['name','notes','rules']))return '需要 Boss 对象，仅支持名称、说明与规则'
+ if(!named(boss.name,32))return '名称须为 1–32 字'
+ if(boss.notes!==undefined&&!text(boss.notes,1200))return '说明须为 1200 字内的文本'
+ if(!Array.isArray(boss.rules)||boss.rules.length<1||boss.rules.length>32)return '规则须有 1–32 条'
+ const names=new Set(),spec=bossRuleSpec
+ let hasSwap=false,needsSwap=''
+ for(const [index,r] of boss.rules.entries()){
+  const at='规则['+(index+1)+'] · '
+  if(!fields(r,['name','when','condition','effect','amount','note']))return at+'规则格式或字段不受支持'
+  if(!named(r.name,40))return at+'名称须为 1–40 字'
+  if(names.has(r.name.trim()))return at+'规则名称重复'
+  names.add(r.name.trim())
+  if(r.note!==undefined&&!text(r.note,240))return at+'备注须为 240 字内的文本'
+  for(const [field,label] of [['when','时机'],['condition','条件'],['effect','效果']]){
+   if(typeof r[field]!=='string'||!Object.hasOwn(spec[field],r[field]))return at+label+'不受支持'
+  }
+  const {effect,amount}=r
+  if(!spec.allowed[effect].includes(r.when))return at+spec.effect[effect]+'的时机限于'+spec.allowed[effect].map(k=>spec.when[k]).join('、')
+  if(!Number.isFinite(amount)||Math.abs(amount)>99)return at+'数值须为 −99 至 99 的数字'
+  if(effect!=='resist'&&!Number.isInteger(amount))return at+'数值须为整数，只有抗性可用小数'
+  if(spec.positive.includes(effect)&&amount<=0)return at+'数值须为正整数'
+  if(effect==='stopReaction'&&amount!==1)return at+'下回合禁反应的数值固定为 1'
+  if(effect==='swap'){
+   if(hasSwap)return at+'每个 Boss 只允许一条换骰规则'
+   hasSwap=true
+  }
+  if(effect==='stopReaction'&&r.when==='use')needsSwap=at
+  if(effect==='ignoreWound'&&amount!==1)return at+'忽略旧伤的数值固定为 1'
+  if(effect==='note'&&amount!==0)return at+'人工提示的数值固定为 0'
+ }
+ if(needsSwap&&!hasSwap)return needsSwap+'手动发动的下回合禁反应需搭配换骰规则'
+ return ''
+}
+function validBoss(boss){return bossRuleError(boss)===''}
+if(typeof module!=='undefined'&&module.exports)module.exports={bossRuleSpec,bossRuleError,validBoss}

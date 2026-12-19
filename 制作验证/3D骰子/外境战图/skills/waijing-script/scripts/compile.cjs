@@ -3,6 +3,7 @@
 // Standalone Node CLI. Never opens a browser, network connection or campaign store.
 const fs = require('node:fs')
 const path = require('node:path')
+const {bossRuleSpec, bossRuleError} = require('./boss-schema.js')
 const presets = {
   '无动效': [0, 0, 0, 0],
   '村口 · 暮霭': [52, 22, 10, 0],
@@ -218,13 +219,36 @@ function step(data, actor, at) {
   return item
 }
 
+function compileBoss(data, at) {
+  keys(data, '名称 说明 规则', at)
+  const boss = {name: text(data.名称, 32, at + '.名称', true)}
+  if (data.说明 !== undefined) boss.notes = data.说明
+  boss.rules = list(data.规则, at + '.规则').map((v, i) => {
+    const p = at + '.规则[' + (i + 1) + ']'
+    keys(v, '名称 时机 条件 效果 数值 备注', p)
+    const code = (field, key) => {
+      const labels = bossRuleSpec[field]
+      const match = Object.keys(labels).find(id => labels[id] === v[key])
+      if (!match) fail(p + '.' + key, '可选 ' + Object.values(labels).join('、'))
+      return match
+    }
+    const rule = {name: text(v.名称, 40, p + '.名称', true),
+      when: code('when', '时机'), condition: code('condition', '条件'), effect: code('effect', '效果'), amount: v.数值}
+    if (v.备注 !== undefined) rule.note = v.备注
+    return rule
+  })
+  const error = bossRuleError(boss)
+  if (error) fail(at, error)
+  return boss
+}
+
 function compile(draft) {
   keys(draft, '标题 遭遇', '剧本')
   const name = text(draft.标题, 64, '剧本.标题', true)
   const seen = new Set()
   const scenes = list(draft.遭遇, '剧本.遭遇').map((data, i) => {
     const at = '遭遇[' + (i + 1) + ']'
-    keys(data, '标题 队形 名单 暂停 步骤 模式 前置 去向', at)
+    keys(data, '标题 队形 名单 暂停 步骤 模式 前置 去向 Boss', at)
     const title = text(data.标题, 32, at + '.标题', true)
     if (seen.has(title)) fail(at + '.标题', '遭遇重名，请加章节或序号区分')
     seen.add(title)
@@ -235,6 +259,7 @@ function compile(draft) {
     const links = route(data, at)
     if (Object.keys(links).length) scene.route = links
     if (data.暂停 !== undefined) scene.pauseRule = pause(data.暂停, actor, at + '.暂停')
+    if (data.Boss !== undefined) scene.boss = compileBoss(data.Boss, at + '.Boss')
     return scene
   })
   checkRoutes(scenes, seen)
@@ -266,7 +291,7 @@ function report(script) {
   const lines = [
     '# '+label(script.name)+' · 主持人核对表', '',
     '已通过结构检查，共 ' + script.scenes.length + ' 场。序号从 1 开始，按草案顺序排列。', '',
-    '- private.json 只交主持人，保留提词、复查标记、暂停条件、分支、正式对白控制和私密线索。',
+    '- private.json 只交主持人，保留提词、复查标记、暂停条件、分支、正式对白控制、私密线索和 Boss 规则。',
     '- encounter-*.json 供主持人逐场导入，省略以上内容。文件仍含标题、怪物与未播剧情，请勿当作玩家资料。',
     '- 未填写的拼点加值按 0、数量按 1 生成，耐久留空。正式投放前核对。',
     '- 布景会替换此前天气。配乐和环境声未设置时沿用现场。试演只预览画面。', '',
@@ -297,6 +322,29 @@ function report(script) {
       const need = route?.requires?.map(pair).join('<br>') || '无'
       const options = route?.options?.map(v => label(v.label) + ' → ' + label(v.to) + (v.key ? ' · ' + pair(v) : '')).join('<br>') || '无预设去向'
       lines.push('| ' + (i+1) + ' · ' + label(plan.name) + ' · ' + mode + ' | ' + need + ' | ' + options + ' |')
+    })
+  }
+  if (script.scenes.some(s => s.boss)) {
+    lines.push('', '## Boss 规则核对', '',
+      '仅供主持人。核对每项时机、条件和数值。说明与备注正文请在主持人包内查看，人工提示需自行裁定。')
+    const spec = bossRuleSpec
+    const amountLabel = ({effect, amount:n}) => {
+      switch (effect) {
+        case 'perPlayers': return '玩家数 ÷ ' + n + ' 向上取整，增加相应攻击次数'
+        case 'd4': return '增加 ' + n + ' 枚 d4'
+        case 'swap': return '消耗 ' + n + ' 刃虚相，将 1d6 换为 2d4'
+        case 'loseHighest': return '移除 ' + n + ' 枚最高骰'
+        case 'loseDie': return '永久损失 ' + n + ' 枚骰'
+        case 'stopReaction': case 'ignoreWound': case 'note': return spec.effect[effect]
+        default: return (effect === 'destroyPower' ? '每枚摧毁后，本回合剩余骰威力' : spec.effect[effect]) + ' ' + (n>0?'+':'') + n
+      }
+    }
+    script.scenes.forEach(({plan, boss}, i) => {
+      if (!boss) return
+      lines.push('', '### 第 ' + (i+1) + ' 场 · ' + label(plan.name) + ' · ' + label(boss.name) + (boss.notes?'（有说明）':''), '',
+        '| 规则 | 时机与条件 | 效果 |', '| --- | --- | --- |')
+      boss.rules.forEach((r, j) => lines.push('| ' + (j+1) + ' · ' + label(r.name) + (r.note?'（有备注）':'') +
+        ' | ' + spec.when[r.when] + ' · ' + spec.condition[r.condition] + ' | ' + amountLabel(r) + ' |'))
     })
   }
   lines.push('', '## 播出核对单', '',

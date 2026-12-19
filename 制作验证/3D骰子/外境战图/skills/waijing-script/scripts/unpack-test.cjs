@@ -6,12 +6,28 @@ const os = require('node:os')
 const {spawnSync} = require('node:child_process')
 const {compile} = require('./compile.cjs')
 const {unpack} = require('./unpack.cjs')
+const {bossRuleSpec: spec} = require('./boss-schema.js')
 
 const sample = require('../assets/draft.json')
 const {script, encounters} = compile(sample)
 const test = unpack(script)
 assert.deepEqual(test.warnings, [])
 assert.deepEqual(compile(test.draft).script, script)
+const bossSample = require('../assets/boss.json')
+const bossFile = compile(bossSample).script
+assert.deepEqual(unpack(bossFile).draft.遭遇[0].Boss,bossSample.遭遇[0].Boss)
+const boss = bossFile.scenes[0].boss
+boss.notes = ''
+boss.rules = Object.keys(spec.effect).map((effect,i)=>({
+  name:'占位'+i,when:spec.allowed[effect].at(-1),condition:Object.keys(spec.condition)[i%6],
+  effect,amount:effect==='note'?0:effect==='resist'?-0.75:1,note:i?'':'仅供主持人\n校对'
+}))
+assert.deepEqual(compile(unpack(bossFile).draft).script,bossFile)
+boss.rules[0].amount = 0.75
+assert.throws(()=>unpack(bossFile),/第 1 场.boss.*规则\[1\].*整数/)
+boss.rules[0].amount = 2
+boss.rules[0].extra = '需保留的手调'
+assert.throws(()=>unpack(bossFile),/规则\[1\].*不受支持/)
 assert.deepEqual(test.draft.遭遇[0].步骤[0].天气, sample.遭遇[0].步骤[0].天气)
 assert.equal(test.draft.遭遇[0].步骤[1].提词, sample.遭遇[0].步骤[1].提词)
 assert.equal(test.draft.遭遇[0].步骤[1].试演秒数, 0)
@@ -19,6 +35,7 @@ assert.equal(test.draft.遭遇[0].步骤[1].待复查, true)
 assert.equal(test.draft.遭遇[0].步骤[1].主角, '占位单位#2')
 assert.equal(test.draft.遭遇[0].暂停.参与者, '占位单位#2')
 assert.throws(() => unpack(encounters[0]), /private\.json/)
+assert.throws(() => unpack({format:'westmarch/handoff-1',script:bossFile}), /进度交接/)
 const branching = require('../assets/branching.json')
 const routed = compile(branching).script
 const roundTrip = unpack(routed)
@@ -123,4 +140,4 @@ try {
   assert(path.basename(dir).startsWith('waijing-unpack-'))
   fs.rmSync(dir, {recursive:true})
 }
-console.log('PASS editable host packages, canonical defaults, branches, dialogue, clues, notes, weather, audio, pause, deployment, unsupported edits and overwrite protection')
+console.log('PASS editable host packages, canonical defaults, Boss rules, branches, dialogue, clues, notes, weather, audio, pause, deployment, unsupported edits and overwrite protection')
