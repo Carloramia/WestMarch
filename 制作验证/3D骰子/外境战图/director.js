@@ -48,8 +48,9 @@ function stageTitle(ctx,w,h,info,point){
  if(age>=0&&age<1700){let p=point||{x:w*.5,y:h*.5};let q={x:p.x+w*.25,y:p.y-h*.22};paintImpact(ctx,p,info.effect,age-230);traceArt(ctx,p,q,{motif:info.effect},age+200,'#ffd67a')}
  if(info.onlyEffect)return
  }
- if(age<0||age>7500||(!info.caption&&!info.name))return
- let k=clamp(age/420)*clamp((7500-age)/880),accent='#efc679'
+ const span=info.persist?Infinity:info.span||7500
+ if(age<0||age>span||(!info.caption&&!info.name))return
+ let k=clamp(age/420)*clamp((span-age)/880),accent='#efc679'
  ctx.save();ctx.globalAlpha=k
  if(point&&Number.isFinite(point.x)&&Number.isFinite(point.y)){
  ctx.save();ctx.translate(point.x,point.y)

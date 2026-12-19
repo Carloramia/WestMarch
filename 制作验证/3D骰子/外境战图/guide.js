@@ -316,8 +316,8 @@ function guideBooth(box,groups){
  groups[i].classList.toggle('activePane',i===current)
  }
  caption.textContent=all?'':workspace==='config'&&current<3?['修改后保存舞台，试演仅本机可见。','选择配乐后可在场次中保存。','保存新场次，切换到表现层开演。'][current]:
-  workspace==='live'&&!battle&&current<3?'先点「开战」，再向全桌同步。':
-  workspace==='live'&&current===2&&hasPlan?'手动场次 · 仅「执行」会推进遭遇。':words[current]
+  workspace==='live'&&!battle&&current<3?'开始演出或开战后，可向全桌同步。':
+  workspace==='live'&&current===2&&hasPlan?'按步播出，或连播本组。遇到提问时等回应。':words[current]
  }
  function show(i){
  if(groups[i].hidden)i=entries.find(([j])=>!groups[j].hidden)?.[0]??i

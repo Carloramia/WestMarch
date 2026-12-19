@@ -1,0 +1,28 @@
+/* Private clues stay inside the local dialog. */
+#squad #sheetBody .clueDesk {
+ display:grid;grid-template-columns:minmax(0,1fr);gap:9px;
+ min-width:0;color:var(--wj-ink);line-height:1.6;overflow-wrap:anywhere
+}
+#squad #sheetBody .clueDesk label {
+ display:grid;grid-template-columns:minmax(0,1fr);gap:3px;
+ color:var(--wj-ink-dim);font-size:12px
+}
+#squad #sheetBody .clueDesk :is(input,select,textarea){width:100%;box-sizing:border-box}
+#squad #sheetBody .clueDesk textarea{resize:vertical;min-height:7em;line-height:1.65;font-size:14px}
+#squad #sheetBody .clueDesk small{display:block;color:var(--wj-ink-dim);font-size:12px}
+#squad #sheetBody .clueActions,.clueBook details>div{display:flex;gap:4px;flex-wrap:wrap}
+#squad #sheetBody .clueDesk button {
+ margin:0;padding:4px 7px;min-height:31px;white-space:normal;font-size:13px;overflow-wrap:anywhere
+}
+#squad #sheetBody .clueActions button:first-child{color:var(--wj-win);border-color:var(--wj-win)}
+#squad #sheetBody .clueCheck:not(:empty){
+ padding:7px 8px;border-left:2px solid var(--wj-win);background:var(--wj-win-soft)
+}
+#squad #sheetBody .clueCheck small{margin-bottom:6px}
+#squad #sheetBody .clueCheck button:first-of-type{color:var(--wj-panel-well);background:var(--wj-win);margin-right:5px}
+#squad #sheetBody .clueBook{padding:8px 0;border-block:3px double var(--wj-rule-strong)}
+#squad #sheetBody .clueBook>b{color:var(--wj-win);font:600 16px/1.65 var(--wj-font-serif)}
+#squad #sheetBody .clueBook details{border-top:1px solid var(--wj-rule);padding:4px 0}
+#squad #sheetBody .clueBook summary{cursor:pointer;font:600 14px/1.7 var(--wj-font-sans);white-space:normal}
+#squad #sheetBody .clueBook p{white-space:pre-wrap;line-height:1.8;font-size:14px;margin:6px 0}
+#squad #sheetBody .clueBook details>div{margin-top:6px}

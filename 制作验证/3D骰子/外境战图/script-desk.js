@@ -7,12 +7,15 @@ function scriptShelf(book){
 function mergeScript(file,book,motifs){
  if(file?.format!=='westmarch/script-1')throw Error(file?.format==='westmarch/encounter-1'?'单场包请用「配置 → 单场遭遇包」':'请选择技能生成的 private.json')
  if(typeof file.name!=='string'||!file.name.trim()||!Array.isArray(file.scenes)||!file.scenes.length)throw Error('剧名和场次不能为空')
+ if(file.name.trim().length>64)throw Error('剧名须为 1–64 字，请先精简剧名')
  let next=book
  const aliases=new Map(),scenes=[]
+ // A generated alias in one scene must never consume a real template name in a later scene.
+ const reserved=new Set(file.scenes.flatMap(s=>Array.isArray(s?.rows)?s.rows.map(r=>r?.name):[]))
  for(const [i,scene] of file.scenes.entries()){
   try{
    if(!Array.isArray(scene?.plan?.steps)||!scene.plan.steps.length)throw Error('缺少演出步骤')
-   const result=mergeEncounter(scene,next,aliases)
+   const result=mergeEncounter(scene,next,aliases,reserved)
    next=result.next
    const plan=next.encounters.at(-1)
    if(scene.profiles.length||scene.monsters.some(m=>m.art))throw Error('请在导入后绑定本机头像和阶段档案')
@@ -27,6 +30,7 @@ function mergeScript(file,book,motifs){
     if(original.cue?.front&&(!c?.front?.screen||c.front.map))fail('请使用全屏天气')
     if(original.memo)s.memo=original.memo
     if(original.flagged)s.flagged=true
+    restoreStoryStep(s,original)
    }
    const r=scene.pauseRule
    if(r!=null){
@@ -41,9 +45,9 @@ function mergeScript(file,book,motifs){
    scenes.push(plan.id)
   }catch(err){throw Error('第 '+(i+1)+' 场 · '+err.message)}
  }
+ importRoutes(file.scenes,next.encounters.slice(-scenes.length))
  const shelf=scriptShelf(book),base=file.name.trim()
- let name=base
- for(let j=2;shelf.some(s=>s.name===name);j++)name=base+' ('+j+')'
+ const name=uniquePackageName(base,shelf,64)
  const script={name,id:crypto.randomUUID(),scenes}
  return {script,duplicate:name!==base,next:{...next,encounterId:scenes[0],scriptBooks:[...shelf,script]}}
 }
@@ -55,10 +59,12 @@ function scriptSnapshot(script,book,motifs){
   const plan=book.encounters.find(p=>p.id===id)
   const pack=book.packs?.find(p=>p.key===id)
   const scene=portableEncounter(plan,pack,book.monsters,book.profiles)
+  if(plan.route)scene.route=structuredClone(plan.route)
   scene.plan.steps.forEach((s,i)=>{
    const original=plan.steps[i]
    if(original.memo)s.memo=original.memo
    if(original.flagged)s.flagged=true
+   restoreStoryStep(s,original)
   })
   const r=book.pauseRules?.[id]
   if(r&&r.type!=='off'){
@@ -124,7 +130,7 @@ function sceneSearch(rail,list,plans,packs,panel,element){
   if(e.key==='Enter'){e.preventDefault();if(matches.length===1)matches[0].click()}
  }
 }
-function scriptDesk({work,browse,buttonFactory,book,motifs,active,config,cueCard,pauseTypes,apply,check,sample,position}){
+function scriptDesk({work,transitionSummary,browse,batches,buttonFactory,book,motifs,active,config,cueCard,pauseTypes,apply,check,sample,position}){
  const {area,button,status}=work(config?'主持人剧本':'场次目录')
  area.dataset.private='true'
  function element(parent,tag,cls,text){
@@ -153,7 +159,7 @@ function scriptDesk({work,browse,buttonFactory,book,motifs,active,config,cueCard
  examples.append(buttonFactory('预览两场示例',demo))
  const help=element(input,'details','scriptHelp')
  element(help,'summary','','如何把剧本变成配置？')
- const prompt='请用 $waijing-script 把所附剧本整理成外境战图配置，保留主持人提词，将不确定内容标为待复查，生成主持人剧本包和逐场遭遇包。'
+ const prompt='请用 $waijing-script 把所附剧本整理成外境战图配置。按原文区分叙事与交锋，标记对白组、等回应、分支前置和去向。分开公开字幕、私密提词和定向线索，未定项留待复查。生成主持人剧本包、中文草稿、核对表和逐场遭遇包。'
  element(help,'p','','将剧本交给 Codex，使用下面的提示。生成的 private.json 含私密提词，仅主持人保管。')
  const copy=element(help,'textarea','')
  copy.readOnly=true;copy.rows=4;copy.value=prompt;copy.setAttribute('aria-label','剧本转换提示')
@@ -181,6 +187,7 @@ function scriptDesk({work,browse,buttonFactory,book,motifs,active,config,cueCard
   const packs=new Map((data.packs||[]).map(p=>[p.key,p]))
   const plan=plans[sceneIndex],pack=packs.get(plan.id)
   const actors=new Map(castOptions(pack))
+  const context=storyContext(data,plan)
   const rail=element(view,'div','scriptRail'),page=element(view,'div','scriptPage')
   const index=element(rail,'div','scriptIndex')
   element(index,'small','scriptSummary',plans.length+' 场　/　'+count+' 步')
@@ -206,7 +213,7 @@ function scriptDesk({work,browse,buttonFactory,book,motifs,active,config,cueCard
    row.setAttribute('aria-pressed',String(i===sceneIndex))
    element(row,'span','',String(i+1).padStart(2,'0'));element(row,'b','',p.name)
    const progress=pending?null:position(p)
-   element(row,'small','',p.id===active?'当前':progress||p.steps.length+' 步')
+   element(row,'small','',context.label(p)?'待确认':p.id===active?'当前':progress||p.steps.length+' 步')
    list.append(row)
   }
   if(plans.length>=4)sceneSearch(rail,list,plans,packs,panel,element)
@@ -218,6 +225,11 @@ function scriptDesk({work,browse,buttonFactory,book,motifs,active,config,cueCard
   if(rule&&rule.type!=='off'){
    const ref=rule.actor||rule.only
    element(rail,'p','scriptRule',['暂停',pauseTypes[rule.type].replace('N',rule.n),ref&&(actors.get(ref)||'另绑的参与者，请核对'),rule.repeat?'每次':'一次'].filter(Boolean).join(' · '))
+  }
+  if(plan.route){
+   const exits=plan.route.options?.map(o=>o.label+' → '+o.to)
+   const needs=context.label(plan)
+   element(rail,'p','scriptRule',[plan.route.mode==='story'?'叙事':plan.route.mode==='battle'?'交锋':'',needs&&'待确认 · '+needs,exits?.join('\n')].filter(Boolean).join('\n'))
   }
   if(config&&!pending){
    const safe=element(rail,'details','scriptBackup')
@@ -242,8 +254,8 @@ function scriptDesk({work,browse,buttonFactory,book,motifs,active,config,cueCard
    stepIndex=step.selectedIndex
    const s=plan.steps[stepIndex]
    draw(s,plan.steps.slice(0,stepIndex).reverse().find(v=>v.cue)?.cue,actors)
-   memo.hidden=!s.memo&&!s.flagged
-   memo.textContent=[s.flagged?'⚑ 待复查':'',s.memo?'私密提词 · '+s.memo:''].filter(Boolean).join('\n')
+   memo.hidden=!s.memo&&!s.flagged&&!s.clue&&!s.group&&!s.hold&&!s.seconds
+   memo.textContent=[s.hold&&'等回应 · 保持字幕',s.group&&'对白组 · '+s.group,s.seconds&&'停留 '+s.seconds+' 秒',s.clue&&'私密线索 · '+s.clue.title,s.flagged?'⚑ 待复查':'',s.memo?'私密提词 · '+s.memo:''].filter(Boolean).join('\n')
   }
   step.onchange()
   if(!pending&&config){
@@ -262,7 +274,9 @@ function scriptDesk({work,browse,buttonFactory,book,motifs,active,config,cueCard
    }),buttonFactory('取消导入',()=>{request++;pending=null;file.value='';sceneIndex=stepIndex=0;show()}))
   }else{
    status.textContent=config?'选场后可编辑或本机试演':'只切换待播方案，保留各场进度'
-   actions.append(button('选定此场',()=>apply(book,book,plan.id,'pick')))
+   if(!config&&active!==plan.id)transitionPreview(page,transitionSummary)(plan)
+   const hidden=!config&&batches&&active!==plan.id?batchToggle(page,batches):null
+   actions.append(button('选定此场',()=>apply(book,book,plan.id,'pick',null,!!hidden?.checked)))
    if(config){
     actions.append(button('试演此场',()=>apply(book,book,plan.id,'test')))
     if(plan.id===active)actions.append(button('开场检查',()=>{check()}))

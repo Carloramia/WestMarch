@@ -1,8 +1,8 @@
 {
   "name": "外境 · 轮战白板",
-  "version": "3.15.0",
+  "version": "3.16.0",
   "manifest_version": 1,
-  "description": "剧本分场、怪物部署、主持人试演与条件复核、地图选招、交锋演出和跨轮裁定",
+  "description": "叙事与交锋、对白连播、条件分支、个人线索册与按场投放",
   "icon": "/icon.svg",
   "action": {
     "title": "外境 · 轮战",

@@ -17,7 +17,8 @@ function encounterEditor({work,control,field,cueCard,book,save,draftPrefix,units
  const source=field(area,'布景来源',[['','保持当前'],...stages.map((v,i)=>['s'+i,'舞台 · '+v.name]),...slots.map((v,i)=>['c'+i,'场次 · '+v.name])])
  const fx=field(area,'登场效果',[['','沿用场次'],...motifs.slice(1)])
  const motif=field(area,'主角命中特效',[['','沿用招式'],...motifs.slice(1)])
- const caption=control(area,'登场字幕','',44)
+ const caption=control(area,'登场字幕','',44,true)
+ caption.rows=2
  const sample=document.createElement('details'),head=document.createElement('summary'),card=document.createElement('div')
  head.textContent='查看本步画面和字幕 · 仅本机'
  card.className='packagePreview'
@@ -34,7 +35,8 @@ function encounterEditor({work,control,field,cueCard,book,save,draftPrefix,units
  const flagged=field(area,'排练标记',[['','无'],['check','待复查 · 提醒我开场前检查']],'')
  const timing=field(area,'整场试演停留',[['','跟随全场时长'],['0','手动推进'],...rehearsalTimes.map(n=>[String(n),n+' 秒'])],'')
  timing.title='仅影响本机整场试演。正式播出仍由主持人逐步执行。'
- function loadNotes(step){timing.value=String(step.rehearseSeconds??'');memo.value=step.memo||'';flagged.value=step.flagged?'check':''}
+ const storyEdit=storyStepEditor(area,control,field)
+ function loadNotes(step){storyEdit.load(step);timing.value=String(step.rehearseSeconds??'');memo.value=step.memo||'';flagged.value=step.flagged?'check':''}
  const tip=document.createElement('small')
  tip.textContent='舞台或场次保存为快照，阶段按档案关联，忽略档案原有的场次联动。主角命中特效仅在本步骤生效。'
  area.append(tip)
@@ -236,6 +238,7 @@ function encounterEditor({work,control,field,cueCard,book,save,draftPrefix,units
   }
   const step={title:title.value.trim()||phase.selectedOptions[0]?.value&&phase.selectedOptions[0].text||cue?.name||'步骤 '+(index<0?draft.length+1:index+1),
    actor:who.value,profile:phase.value,fx:fx.value,motif:motif.value,caption:caption.value.trim(),cue}
+  storyEdit.save(step)
   if(memo.value.trim())step.memo=memo.value.trim()
   if(flagged.value)step.flagged=true
   if(timing.value!=='')step.rehearseSeconds=Number(timing.value)
@@ -243,6 +246,7 @@ function encounterEditor({work,control,field,cueCard,book,save,draftPrefix,units
  }
  function capture(){
   const step=readStep()
+  if(!validStoryStep(step))throw Error('请核对停留秒数、私密线索标题和正文')
   if(step.motif&&!step.actor)throw Error('请为命中特效指定棋子')
   if(!step.actor&&!step.cue&&!step.fx&&!step.caption)throw Error('请先选择棋子或布景')
   if(index>=0&&JSON.stringify(draft[index])===JSON.stringify(step)){edit(index);return}
@@ -268,9 +272,15 @@ function encounterEditor({work,control,field,cueCard,book,save,draftPrefix,units
   if(!name.value.trim())throw Error('请填写遭遇名')
   if(dirty||!draft.length)capture()
   const p={id:copy||!active?crypto.randomUUID():active,name:name.value.trim(),steps:structuredClone(draft)}
+  const prior=plans.find(v=>v.id===active)
+  if(!copy&&prior?.route)p.route=prior.route
   if(copy&&plans.some(v=>v.name===p.name))p.name+=' 副本'
   if(plans.some(v=>v.name===p.name&&v.id!==p.id))throw Error('请换一个遭遇名')
-  const next=plans.filter(v=>v.id!==p.id).concat(p)
+  const volume=book.scriptBooks?.find(s=>s.scenes.includes(p.id))
+  const next=plans.filter(v=>v.id!==p.id).concat(p).map(v=>{
+   if(!volume?.scenes.includes(v.id)||p.name===prior?.name||!v.route?.options)return v
+   return {...v,route:{...v.route,options:v.route.options.map(o=>o.to===prior.name?{...o,to:p.name}:o)}}
+  })
   const saved=save(next,p.id,copy?active:'')
   if(saved)book=saved
   if(!pendingDraft)clearDraft()
@@ -355,6 +365,13 @@ function encounterEditor({work,control,field,cueCard,book,save,draftPrefix,units
  menu.append(button('批量替换',remap),button('保存遭遇',()=>commit(false)),button('另存副本',()=>commit(true)),button('删除遭遇',()=>{
   if(!active)return '请先选择遭遇'
   const id=active
+  const volume=book.scriptBooks?.find(s=>s.scenes.includes(id))
+  const target=plans.find(p=>p.id===id)
+  if(volume){
+   const others=plans.filter(p=>p.id!==id&&volume.scenes.includes(p.id))
+   if(others.some(p=>p.route?.options?.some(o=>o.to===target.name)))return '本场仍是分支目标，请先修订剧本去向'
+   try{checkStoryAssignments(others)}catch(e){return '暂不能删除 · '+e.message}
+  }
   confirmAction('删除所选遭遇？已播放的舞台将保留。',()=>{
   if(active!==id)return
   const next=plans.filter(p=>p.id!==active)

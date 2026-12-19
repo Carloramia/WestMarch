@@ -1,5 +1,5 @@
 // Local inspector view. The room controller validates and executes every command.
-const stageBroadcastOps=new Set(['scene','fire','clear','bed','song','pause','stop','embers','beginBattle','end','playStep','fx','intro'])
+const stageBroadcastOps=new Set(['scene','fire','clear','bed','song','pause','stop','embers','beginBattle','beginStory','end','playStep','playGroup','confirmStep','releaseLine','fx','intro'])
 // The directory only selects a step. All playback still uses the existing host controls.
 function mountCueDesk(bar,picker){
  const q=s=>bar.querySelector(s)
@@ -88,7 +88,7 @@ function mountCueDesk(bar,picker){
   const n=plan.steps.length,done=at>=n,prep=state.workspace==='config'
   const alert=plan.retry||plan.summary?.error
   bar.dataset.cueMode=preview?'preview':done?'done':alert?'warning':prep?'prep':'live'
-  mode.textContent=preview?'本机试演':done?'已播完':plan.retry?'待补播':alert?'待核对':prep?'编排预览':state.battle?'全桌待播':'尚未开战'
+  mode.textContent=preview?'本机试演':plan.waiting?'等待回应':plan.autoUntil?'对白连播':plan.confirming?'确认播出':done?'已播完':plan.retry?'待补播':alert?'待核对':prep?'编排预览':state.battle?'全桌待播':plan.mode==='story'?'演出待机':'尚未开战'
   ordinal.textContent=num(Math.min(n,at+1))+' / '+num(n)
   track.style.setProperty('--mark',100*(done?1:(at+.5)/n)+'%')
   track.style.setProperty('--tick',100/Math.max(1,Math.min(24,n))+'%')
@@ -117,7 +117,7 @@ function makeBooth(node,send){
  node.querySelector('.personal').before(box)
  box.innerHTML=`<div class="boothBar"><b>当前</b><span class="liveName"></span><button data-op="layout">布局</button></div>
  <div class="layoutOpts" hidden><div>骰池 <select class="poolMode"><option value="mini">简报</option><option value="full">完整</option><option value="off">收起</option></select></div><label>执行防连点 <select class="goGuard"><option value="0">关闭</option><option value="300">0.3 秒</option><option value="500">0.5 秒</option><option value="1000">1 秒</option></select></label><div class="choices"></div></div>
- <div class="battleBar boothRow"><strong></strong><button data-op="editEncounter">遭遇编排</button><button data-op="pauseGroup">组后暂停</button><button data-op="skipGroup">快进</button><button class="goCue" data-op="beginBattle">开战</button><button data-op="end">结束战斗</button></div>
+ <div class="battleBar boothRow"><strong></strong><button data-op="editEncounter">遭遇编排</button><button data-op="pauseGroup">组后暂停</button><button data-op="skipGroup">快进</button><button class="goCue" data-op="beginStory">开始演出</button><button class="goCue" data-op="beginBattle">开战</button><button data-op="end">结束战斗</button></div>
  <div class="boothRow encounterBar" hidden><div class="cueTrail" aria-live="polite"></div><div class="cuePick"><button class="cueBack" aria-label="上一步">‹</button><select class="encounterSteps" aria-label="遭遇步骤"></select><button class="cueNext" aria-label="下一步">›</button></div><div class="cueMemo" hidden></div><div class="cueBrief"><button type="button" aria-expanded="false" aria-controls="cueBreakdown"></button><div id="cueBreakdown" hidden></div></div><div class="auditionPrefs" hidden><select aria-label="试演每步时长"><option value="1">每步 1 秒</option><option value="3" selected>每步 3 秒</option><option value="6">每步 6 秒</option><option value="10">每步 10 秒</option></select><label><input type="checkbox">待复查时停步</label></div><button data-op="rehearsePlan" hidden>整场试演</button><button data-op="toggleRehearsal" hidden>停在本步</button><button data-op="stopStepPreview" hidden>返回现场</button><button data-op="previewStep">试演</button><button class="goCue" data-op="playStep">执行</button><button data-op="skipRetry" hidden>跳过补播</button></div>
  <div class="onAir" role="status"></div>
  <details open><summary>舞台　/　手动</summary>
@@ -159,8 +159,8 @@ function makeBooth(node,send){
   const plan=view?.encounter,remaining=guardUntil-performance.now()
   const blocked=remaining>0
   go.classList.toggle('guarding',blocked)
-  go.disabled=blocked||locked||!plan||view.workspace!=='live'||plan.index>=plan.steps.length||!view.battle||!!view.ruling.block
-  go.title=blocked?'防连点保护中':!view?.battle?'请先开战':view.ruling.block||'切换至选定步骤'
+  go.disabled=blocked||locked||!plan||!!plan.blocked||!!plan.waiting||!!plan.autoUntil||!!plan.confirming||view.workspace!=='live'||plan.index>=plan.steps.length||!view.battle||!!view.ruling.block
+  go.title=blocked?'防连点保护中':!view?.battle?(plan?.mode==='story'?'请先开始演出':'请先开战'):view.ruling.block||'切换至选定步骤'
   clearTimeout(guardTimer)
   if(blocked)guardTimer=setTimeout(paintGo,Math.ceil(remaining))
  }
@@ -239,6 +239,51 @@ function makeBooth(node,send){
  }
  const picker=q('.encounterSteps')
  const paintDesk=mountCueDesk(q('.encounterBar'),picker)
+ const transport=document.createElement('div')
+ transport.className='storyTransport'
+ transport.innerHTML='<div class="storyStatus"></div><button data-op="stopGroup">停下连播</button><button data-op="playGroup">连播本组</button><button data-op="releaseLine">结束等待</button><button data-op="cancelStep">取消</button><button data-op="confirmStep">确认播出</button><button data-op="sendClue">定向投递</button><button data-op="choices">剧情走向</button>'
+ q('.cueMemo').after(transport)
+ function storyControls(plan){
+  const live=view.workspace==='live',active=live&&view.battle
+  const busy=!!(plan?.waiting||plan?.autoUntil||plan?.confirming)
+  const enabled=!!plan&&active&&!plan.blocked&&!busy&&!view.ruling.block&&!view.ruling.playing
+  const one=(op,visible,disabled=false)=>{
+   const button=q('[data-op='+op+']')
+   button.hidden=!visible;button.disabled=locked||!!disabled
+  }
+  const text=plan?.waiting?'等回应　'+plan.request:plan?.blocked?'前置未满足　'+plan.blocked:
+   plan?.confirming?'核对后才会上屏　'+plan.caption:plan?.autoUntil?'连播中　'+plan.group:
+   [plan?.group&&'对白 · '+plan.group,plan?.willHold&&'播出后等待回应',plan?.clue&&'私密 · '+plan.clue].filter(Boolean).join('　')
+  q('.storyStatus').textContent=text||''
+  one('stopGroup',live&&plan?.autoUntil)
+  one('playGroup',active&&!busy&&plan?.group&&!plan?.flagged,!enabled)
+  one('releaseLine',live&&plan?.waiting)
+  one('sendClue',live&&plan?.clue&&!plan?.autoUntil&&!plan?.blocked&&!plan?.confirming)
+  one('choices',live&&plan?.hasChoices&&!busy)
+  one('cancelStep',live&&plan?.confirming)
+  one('confirmStep',live&&plan?.confirming,!active||plan?.blocked)
+  transport.hidden=!text&&!transport.querySelector('button:not([hidden])')
+  go.hidden=busy&&live
+  q('[data-op=previewStep]').hidden=!!(plan?.rehearsal||busy&&live)
+ }
+ const pin=document.createElement('button'),pinned=document.createElement('div')
+ let savedMemo
+ pin.className='cuePin';pinned.className='cuePinned';pinned.hidden=pin.hidden=true
+ q('.cueMemo').after(pin,pinned)
+ function paintPin(plan){
+  if(!plan||savedMemo?.id!==plan.id)savedMemo=null
+  pin.hidden=!savedMemo&&!plan?.memo
+  pin.textContent=savedMemo?'取消固定':'固定提词'
+  pin.setAttribute('aria-pressed',String(!!savedMemo))
+  pinned.hidden=!savedMemo||savedMemo.memo===plan?.memo
+  pinned.textContent=pinned.hidden?'':'已固定 · '+savedMemo.title+'\n'+savedMemo.memo
+ }
+ pin.onclick=()=>{
+  const p=view?.encounter
+  if(!p)return
+  savedMemo=savedMemo?null:{id:p.id,title:p.steps[p.rehearsal?.index??p.index],memo:p.memo}
+  paintPin(p)
+ }
  const copy=document.createElement('div')
  copy.className='auditionCopy';q('.cueMemo').before(copy)
  const clock=document.createElement('small')
@@ -287,7 +332,8 @@ function makeBooth(node,send){
  node.dataset.workspace=data.host?data.booth?.workspace||'':''
  box.hidden=!data.host
  if(!data.host){
- paintDesk(null);updateClock(0)
+ paintDesk(null);updateClock(0);paintPin(null)
+ q('.cueMemo').textContent=q('.storyStatus').textContent=breakdown.textContent=copy.textContent=''
  if(owner){view=null;node.querySelector('.fold').textContent='收起骰盘';owner='';delete node.dataset.pool;for(let s of ['.personal','.inspect','.reports'])node.querySelector(s).hidden=false;node.querySelector('.reports').previousElementSibling.querySelector('b').hidden=false}
  return
  }
@@ -301,6 +347,7 @@ function makeBooth(node,send){
  const plan=view.encounter,steps=q('.encounterSteps')
  q('.encounterBar').hidden=!plan
  const memo=q('.cueMemo')
+ paintPin(plan)
  memo.hidden=!plan?.memo&&!plan?.flagged
  memo.textContent=[plan?.flagged?'⚑ 待复查':'',plan?.memo?'私密提词 · '+plan.memo:''].filter(Boolean).join('\n')
  const summary=plan?.summary
@@ -310,9 +357,9 @@ function makeBooth(node,send){
  brief.title=summary?.error||summary?.text||''
  breakdown.textContent=summary?.error?'请从左栏「开场检查」定位问题。未投放的本批怪物可先用占位名试演。':summary?.text||''
  const audition=plan?.rehearsal,index=audition?.index??plan?.index
- const frozen=locked||(!audition&&!!plan?.retry)
+ const frozen=locked||(!audition&&!!(plan?.retry||plan?.waiting||plan?.autoUntil||plan?.confirming))
  q('[data-op=toggleRehearsal]').hidden=!audition
- updateClock(audition?.until)
+ updateClock(audition?.until||plan?.autoUntil)
  copy.hidden=!audition?.caption
  copy.textContent=audition?.caption?'公开字幕预览 · '+audition.caption:''
  q('[data-op=toggleRehearsal]').textContent=audition?.manual?(index===plan.steps.length-1?'结束试演':'推进下一步'):audition?.paused?'继续试演':'停在本步'
@@ -326,7 +373,8 @@ function makeBooth(node,send){
  q('.cueBack').disabled=frozen||!index
  q('.cueNext').disabled=frozen||done||index+1>=plan.steps.length
  paintDesk(view)
- q('[data-op=playStep]').textContent=plan?.retry?'仅补播演出':'执行'
+ storyControls(plan)
+ q('[data-op=playStep]').textContent=plan?.retry?'仅补播演出':plan?.flagged?'复核后播出':'执行'
  q('[data-op=skipRetry]').hidden=!plan?.retry||view.workspace!=='live'
  q('[data-op=stopStepPreview]').hidden=!plan?.preview
  q('.auditionPrefs').hidden=q('[data-op=rehearsePlan]').hidden=view.workspace!=='config'||!!plan?.preview
@@ -335,9 +383,15 @@ function makeBooth(node,send){
  q('.encounterBar').setAttribute('aria-label',plan?.name||'遭遇步骤')
  q('[data-op=previewStep]').disabled=locked||done||view.ruling.playing
  q('[data-op=editEncounter]').disabled=locked||view.ruling.playing
- q('.liveName').textContent=view.battle?view.label:'备战'
- q('.battleBar strong').textContent=view.workspace==='config'?'备场 · 舞台仅本机试演':view.battle?'战斗中 · 换轮保留舞台':'备战 · 仅本机试演'
- q('[data-op=beginBattle]').hidden=view.battle
+ const story=view.story||!view.battle&&plan?.mode==='story'
+ q('.liveName').textContent=view.battle?view.label:story?'演出待机':'备战'
+ q('.battleBar strong').textContent=view.workspace==='config'?'备场 · 舞台仅本机试演':view.story?'叙事中':view.battle?'战斗中 · 换轮保留舞台':story?'叙事':'备战 · 仅本机试演'
+ q('[data-op=beginStory]').hidden=view.story||view.battle&&plan?.mode!=='story'||view.workspace!=='live'
+ q('[data-op=beginStory]').textContent=view.battle?'回到叙事':'开始演出'
+ q('[data-op=beginBattle]').hidden=view.battle&&!view.story
+ q('[data-op=beginBattle]').textContent=view.story?'进入交锋':'开战'
+ for(const op of ['beginBattle','beginStory'])q('[data-op='+op+']').disabled=locked||view.ruling.playing||!!plan?.waiting
+ q('[data-op=end]').textContent=view.story?'结束演出':'结束战斗'
  q('[data-op=end]').hidden=!view.battle
  q('[data-op=end]').disabled=locked||view.ruling.playing
  q('[data-op=pauseGroup]').hidden=q('[data-op=skipGroup]').hidden=!view.ruling.playing
@@ -345,8 +399,9 @@ function makeBooth(node,send){
  q('[data-op=skipGroup]').disabled=locked||view.pausedGroup
  for(const op of ['scene','fire','clear','bed','song','pause','embers']){
   const control=q('[data-op='+op+']')
-  control.disabled=locked||!view.battle
-  control.title=view.battle?'':'开战后可用'
+  const held=plan?.waiting&&['scene','fire','clear','bed','embers'].includes(op)
+  control.disabled=locked||!view.battle||!!held
+  control.title=held?'请先结束等待':view.battle?'':'开始演出或开战后可用'
  }
  q('[data-op=pause]').textContent=view.paused?'继续':'暂停'
  options(region,[...(view.maps||[]).map(([id,name,,layer])=>[id,(layer==='FOG'?'雾区 · ':'地图 · ')+name]),['@screen','画面 · 全屏']])

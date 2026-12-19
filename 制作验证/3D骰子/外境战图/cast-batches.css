@@ -1,0 +1,8 @@
+#squad #sheetBody .castBatches{display:grid;grid-template-columns:minmax(0,1fr);gap:6px;overflow-wrap:anywhere}
+#squad .castBatches :is(p,small,span){font:13px/1.5 var(--wj-font-sans);color:var(--wj-ink-dim);margin:0}
+#squad #sheetBody .castBatches h3{border-bottom:3px double var(--wj-rule-strong);color:var(--wj-win);padding-bottom:5px;margin:8px 0 0}
+#squad .castBatches>div{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:5px;padding-block:6px 10px;border-bottom:1px solid var(--wj-rule)}
+#squad .castBatches>div :is(small,b){grid-column:1/-1}
+#squad .castBatches>div b{font:600 15px/1.45 var(--wj-font-serif);color:var(--wj-ink)}
+html[data-wj-theme] #squad #sheetBody .castBatches button{min-height:30px;padding:4px 7px;font:13px var(--wj-font-sans);margin:0;color:var(--wj-win);border-color:var(--wj-rule-strong);white-space:normal}
+#squad .castBatches>div button+button{grid-column:2}

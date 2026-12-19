@@ -8,6 +8,7 @@ const {compile, parse} = require('./compile.cjs')
 
 const shapes = {grid: '方阵', rank: '横队', file: '纵队'}
 const pauses = {nth: '第N组', tie: '同点', gap: '点差上限', low: '总点上限', actor: '指定单位'}
+const modes = {story: '叙事', battle: '战斗'}
 const songs = ['村口暮霭', '干花笔记', '五界分株礼', '祭典之后']
 const beds = ['静默', '夜风', '细雨', '炉火']
 
@@ -63,6 +64,30 @@ function readPause(rule, where) {
   if (target) item.参与者 = getActor(target, where + (rule.type === 'actor' ? '.actor' : '.only'))
   if (['nth', 'low', 'gap'].includes(rule.type)) item.阈值 = rule.n
   return item
+}
+
+function readRoute(scene, draft, where) {
+  if (scene.route == null) { delete scene.route; return }
+  const route = obj(scene.route, where)
+  if (!Object.keys(route).length) { delete scene.route; return }
+  if (route.mode !== undefined) {
+    if (!Object.hasOwn(modes, route.mode)) fail(where + '.mode', '不支持该场景模式')
+    draft.模式 = modes[route.mode]
+  }
+  if (route.requires !== undefined) {
+    draft.前置 = list(route.requires, where + '.requires').map((v, i) => {
+      obj(v, where + '.requires[' + (i+1) + ']')
+      return {变量: v.key, 值: v.value}
+    })
+  }
+  if (route.options !== undefined) {
+    draft.去向 = list(route.options, where + '.options').map((v, i) => {
+      obj(v, where + '.options[' + (i+1) + ']')
+      const option = {选项: v.label, 前往: v.to}
+      if (v.key !== undefined || v.value !== undefined) Object.assign(option, {变量: v.key, 值: v.value})
+      return option
+    })
+  }
 }
 
 function readRoster(scene, where) {
@@ -138,6 +163,17 @@ function readStep(s, where, warnings) {
   else step.待复查 = s.flagged
   if (s.rehearseSeconds == null) delete s.rehearseSeconds
   else step.试演秒数 = s.rehearseSeconds
+  if (s.hold === false || s.hold == null) delete s.hold
+  else step.等回应 = s.hold
+  clearEmpty(s, 'group')
+  if (s.group !== undefined) step.对白组 = s.group
+  if (s.seconds == null) delete s.seconds
+  else step.停留秒数 = s.seconds
+  if (s.clue == null) delete s.clue
+  else {
+    obj(s.clue, where + '.clue')
+    step.私密线索 = {标题: s.clue.title, 正文: s.clue.text}
+  }
   if (s.cue == null) delete s.cue
   else readCue(s.cue, step, where + '.cue', warnings)
   return step
@@ -154,6 +190,7 @@ function unpack(file) {
     const plan = obj(scene.plan, where + '.plan')
     if (!Object.hasOwn(shapes, scene.shape)) fail(where + '.shape', '不支持该队形')
     const draft = {标题: plan.name, 队形: shapes[scene.shape]}
+    readRoute(scene, draft, where + '.route')
     const rows = readRoster(scene, where)
     if (rows.length) draft.名单 = rows
     if (scene.pauseRule == null) delete scene.pauseRule

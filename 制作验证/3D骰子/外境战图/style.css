@@ -1870,3 +1870,37 @@ html[data-wj-theme] #squad #sheetBody .scriptList button[hidden],
 #squad #sheetBody .scriptDesk.isFinding .scriptView{grid-template-columns:minmax(0,1fr)}
 #squad .scriptDesk.isFinding .scriptList{max-height:42vh}
 #squad #sheetBody .scriptDesk.isFinding .scriptList:not(:has(button:not([hidden]))){border:0}
+
+/* 3.16 · narration transport */
+.inspector .booth .storyTransport{
+ display:flex;gap:5px;align-items:center;flex-wrap:wrap;flex:1 0 100%;min-width:0;
+ border-block:1px solid var(--wj-rule);padding-block:6px
+}
+.inspector .booth .storyStatus{min-width:0;flex-basis:100%;color:var(--wj-win);line-height:1.65;white-space:pre-line;overflow-wrap:anywhere;font-size:13px}
+.inspector .booth .storyTransport button{flex:1 0 auto;min-width:0;min-height:30px;font-size:13px;padding:4px 7px}
+.inspector .booth :is(.storyTransport[hidden],.storyStatus:empty,.storyTransport button[hidden],.encounterBar button[hidden]){display:none!important}
+html[data-wj-theme] .inspector .storyTransport :is([data-op=releaseLine],[data-op=confirmStep],[data-op=stopGroup]):enabled{
+ background:var(--wj-win);color:var(--wj-panel-well);font-weight:bold;border-color:transparent
+}
+html[data-wj-theme] .inspector .booth .battleBar button{padding-inline:6px;white-space:nowrap}
+.inspector .booth .battleBar strong{flex:1 0 50px}
+#squad #sheetBody .storyChoices{display:grid;gap:10px;grid-template-columns:minmax(0,1fr);color:var(--wj-ink);overflow-wrap:anywhere}
+#squad .storyChoices :is(p,h3){margin:0;white-space:pre-line}
+#squad #sheetBody .storyChoices>strong{font:600 14px/1.5 var(--wj-font-sans);color:var(--wj-win);border-block-start:3px double var(--wj-rule-strong);padding-top:8px}
+#squad #sheetBody .storyChoices>.storyLocks{font-size:12px;line-height:1.6;color:var(--wj-ink-dim);border-inline-start:2px solid var(--wj-rule-strong);padding-inline-start:8px}
+#squad .storyChoices .formLine{display:grid;gap:5px;grid-template-columns:minmax(0,1fr)}
+#squad .storyChoices .formLine[hidden]{display:none}
+#squad #sheetBody .storyChoices select{min-width:0;width:100%}
+#squad #sheetBody .storyChoices button{margin:0;min-height:34px}
+#squad #sheetBody .storyBatch{display:flex;gap:6px;white-space:normal;align-items:center;margin-block:8px;font-size:13px}
+#squad #sheetBody .storyBatch input{width:16px;flex:none}
+#squad .storyEdit{padding-block:8px;margin-block:6px;border-block:1px solid var(--wj-rule-strong)}
+#squad .storyEdit summary{cursor:pointer;color:var(--wj-win)}
+#squad .gmActions button{min-width:0}
+
+#squad #sheetBody .transitionPreview{font-size:13px;line-height:1.65;min-width:0;white-space:normal;overflow-wrap:anywhere;color:var(--wj-ink-dim)}
+#squad #sheetBody .transitionPreview summary{cursor:pointer;color:var(--wj-win);padding-block:5px}
+#squad #sheetBody .transitionPreview div{padding:7px;background:var(--wj-panel-well);white-space:pre-line}
+#squad #sheetBody :is(.transitionPreview,.storyBatch)[hidden]{display:none!important}
+.inspector .booth .encounterBar .cuePin{font-size:12px;min-height:25px;color:var(--wj-win);padding:1px 6px;margin-inline-start:auto}
+.inspector .booth .cuePinned{min-width:0;max-height:7em;flex:1 0 100%;overflow:auto;overflow-wrap:anywhere;white-space:pre-wrap;box-sizing:border-box;padding:4px 6px;border-inline-start:2px solid var(--wj-rule-strong);color:var(--wj-ink-dim);font-size:13px;line-height:1.6}

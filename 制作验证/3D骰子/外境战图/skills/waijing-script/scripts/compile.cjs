@@ -18,6 +18,7 @@ const effects = ['雷霆', '余音', '烛火', '墨迹', '蝶翼']
 const times = [0, 1, 2, 3, 5, 6, 10, 15, 30, 60]
 const shapes = {方阵: 'grid', 横队: 'rank', 纵队: 'file'}
 const conditions = {第N组: 'nth', 同点: 'tie', 点差上限: 'gap', 总点上限: 'low', 指定单位: 'actor'}
+const modes = {叙事: 'story', 战斗: 'battle'}
 
 function fail(at, why) { throw Error(at + ' · ' + why) }
 
@@ -143,8 +144,52 @@ function cue(step, title, at) {
   return result
 }
 
+// Only an explicit option writes state. Scene order never implies a transition.
+function route(data, at) {
+  const result = {}
+  if (data.模式 !== undefined) result.mode = modes[choice(data.模式, Object.keys(modes), at + '.模式')]
+  function binding(v, p) {
+    const key = text(v.变量, 32, p + '.变量', true)
+    const value = text(v.值, 48, p + '.值', true)
+    return {key, value}
+  }
+  if (data.前置 !== undefined) {
+    const seen = new Map()
+    result.requires = list(data.前置, at + '.前置', 0).map((v, i) => {
+      const p = at + '.前置[' + (i+1) + ']'
+      keys(v, '变量 值', p)
+      const pair = binding(v, p)
+      if (seen.has(pair.key) && seen.get(pair.key) !== pair.value) fail(p, '同一变量的多个前置值互相冲突')
+      seen.set(pair.key, pair.value)
+      return pair
+    })
+  }
+  if (data.去向 !== undefined) {
+    result.options = list(data.去向, at + '.去向', 0).map((v, i) => {
+      const p = at + '.去向[' + (i+1) + ']'
+      keys(v, '选项 前往 变量 值', p)
+      const option = {label: text(v.选项, 36, p + '.选项', true), to: text(v.前往, 32, p + '.前往', true)}
+      if (v.变量 !== undefined || v.值 !== undefined) Object.assign(option, binding(v, p))
+      return option
+    })
+  }
+  return result
+}
+
+function checkRoutes(scenes, names) {
+  const writes = new Set()
+  const pair = v => JSON.stringify([v.key, v.value])
+  scenes.forEach(({route}, i) => route?.options?.forEach((v, j) => {
+    if (!names.has(v.to)) fail('遭遇[' + (i+1) + '].去向[' + (j+1) + '].前往', '目标场名不存在，请与本剧场名逐字核对')
+    if (v.key) writes.add(pair(v))
+  }))
+  scenes.forEach(({route}, i) => route?.requires?.forEach((v, j) => {
+    if (!writes.has(pair(v))) fail('遭遇[' + (i+1) + '].前置[' + (j+1) + ']', '本剧没有任何选项可设置该变量和值')
+  }))
+}
+
 function step(data, actor, at) {
-  keys(data, '标题 公开字幕 提词 待复查 试演秒数 主角 布景 特效 命中特效 天气 配乐 环境声', at)
+  keys(data, '标题 公开字幕 提词 待复查 试演秒数 主角 布景 特效 命中特效 天气 配乐 环境声 等回应 对白组 停留秒数 私密线索', at)
   const title = text(data.标题, 26, at + '.标题', true)
   const item = {
     title, actor: actor(data.主角, at + '.主角'), profile: '',
@@ -157,6 +202,16 @@ function step(data, actor, at) {
   if (scene) item.cue = scene
   if (!item.caption && !item.actor && !item.fx && !scene) fail(at, '至少指定公开字幕、主角、布景或特效之一。纯提词请合并到相邻步骤')
   if (data.试演秒数 !== undefined) item.rehearseSeconds = choice(data.试演秒数, times, at + '.试演秒数')
+  if (bool(data.等回应, at + '.等回应')) item.hold = true
+  if (data.对白组 !== undefined) item.group = text(data.对白组, 32, at + '.对白组', true)
+  if (data.停留秒数 !== undefined) item.seconds = number(data.停留秒数, 2, 60, at + '.停留秒数')
+  if (data.私密线索 !== undefined) {
+    keys(data.私密线索, '标题 正文', at + '.私密线索')
+    item.clue = {
+      title: text(data.私密线索.标题, 36, at + '.私密线索.标题', true),
+      text: text(data.私密线索.正文, 600, at + '.私密线索.正文', true)
+    }
+  }
   const memo = text(data.提词, 360, at + '.提词')
   if (memo) item.memo = memo
   if (bool(data.待复查, at + '.待复查')) item.flagged = true
@@ -169,7 +224,7 @@ function compile(draft) {
   const seen = new Set()
   const scenes = list(draft.遭遇, '剧本.遭遇').map((data, i) => {
     const at = '遭遇[' + (i + 1) + ']'
-    keys(data, '标题 队形 名单 暂停 步骤', at)
+    keys(data, '标题 队形 名单 暂停 步骤 模式 前置 去向', at)
     const title = text(data.标题, 32, at + '.标题', true)
     if (seen.has(title)) fail(at + '.标题', '遭遇重名，请加章节或序号区分')
     seen.add(title)
@@ -177,9 +232,12 @@ function compile(draft) {
     const {rows, monsters, actor} = roster(data.名单 === undefined ? [] : data.名单, at + '.名单')
     const steps = list(data.步骤, at + '.步骤').map((item, j) => step(item, actor, at + '.步骤[' + (j + 1) + ']'))
     const scene = {format: 'westmarch/encounter-1', plan: {name: title, steps}, shape, rows, monsters, profiles: []}
+    const links = route(data, at)
+    if (Object.keys(links).length) scene.route = links
     if (data.暂停 !== undefined) scene.pauseRule = pause(data.暂停, actor, at + '.暂停')
     return scene
   })
+  checkRoutes(scenes, seen)
   const script = {format: 'westmarch/script-1', name, scenes}
   // Allowlist shared fields. Never copy unknown private metadata to portable packages.
   const encounters = scenes.map(({format, plan, shape, rows, monsters, profiles}) => ({
@@ -208,8 +266,8 @@ function report(script) {
   const lines = [
     '# '+label(script.name)+' · 主持人核对表', '',
     '已通过结构检查，共 ' + script.scenes.length + ' 场。序号从 1 开始，按草案顺序排列。', '',
-    '- private.json 只交主持人，保留提词、复查标记和暂停条件。',
-    '- encounter-*.json 供主持人单独导入某一场，不包含上述三个字段。文件仍含标题、怪物与未播剧情，请勿当作玩家资料。',
+    '- private.json 只交主持人，保留提词、复查标记、暂停条件、分支、正式对白控制和私密线索。',
+    '- encounter-*.json 供主持人逐场导入，省略以上内容。文件仍含标题、怪物与未播剧情，请勿当作玩家资料。',
     '- 未填写的拼点加值按 0、数量按 1 生成，耐久留空。正式投放前核对。',
     '- 布景会替换此前天气。配乐和环境声未设置时沿用现场。试演只预览画面。', '',
     '| 场次 | 步骤 | 怪物枚数 | 私密提词 | 待复查步骤 | 手动推进步骤 | 首掷暂停 |',
@@ -229,15 +287,32 @@ function report(script) {
     lines.push('- '+label(plan.name)+'　'+stage+'，'+audio)
   }
   lines.push('', '遇到互斥分支，先核对上一场留下的天气与声音。选择场次不会自动执行第一步。')
+  if (script.scenes.some(s => s.route)) {
+    lines.push('', '## 分支核对', '',
+      '前置需同时满足。请按实际游玩顺序检查变量，尤其是回访和多条件汇合处。结构校验只确认剧中存在相应赋值。', '',
+      '| 场次与模式 | 前置 | 选项 → 目标与赋值 |', '| --- | --- | --- |')
+    const pair = v => label(v.key) + '＝' + label(v.value)
+    script.scenes.forEach(({plan, route}, i) => {
+      const mode = route?.mode === 'story' ? '叙事' : route?.mode === 'battle' ? '战斗' : '未指定'
+      const need = route?.requires?.map(pair).join('<br>') || '无'
+      const options = route?.options?.map(v => label(v.label) + ' → ' + label(v.to) + (v.key ? ' · ' + pair(v) : '')).join('<br>') || '无预设去向'
+      lines.push('| ' + (i+1) + ' · ' + label(plan.name) + ' · ' + mode + ' | ' + need + ' | ' + options + ' |')
+    })
+  }
   lines.push('', '## 播出核对单', '',
-    '正式执行时，玩家可看到登场名、公开字幕和画面效果。登场名以现场棋子为准。试演秒数和手动停步仅在本机生效，正式播出逐步点「执行」。',
+    '正式执行时，玩家可看到登场名、公开字幕和画面效果。登场名以现场棋子为准。试演秒数和试演手动推进仅在本机生效。',
     '未设布景时沿用现场画面、天气与声音。自定义图层依次为湿雾、干花、余火、血色。')
+  if (script.scenes.some(s => s.plan.steps.some(v => v.hold || v.group || v.seconds || v.clue))) {
+    lines.push('正式连播只在同场相邻同组对白之间推进，遇到等回应请等待玩家。私密线索需主持人核对接收者后定向发送。')
+  }
   script.scenes.forEach(({plan}, i) => {
     lines.push('', '### 第 ' + (i + 1) + ' 场 · ' + label(plan.name), '',
-      '| 步骤与试演 | 登场与公开字幕 | 画面与声音 |', '| --- | --- | --- |')
+      '| 步骤与控制 | 登场与公开字幕 | 画面与声音 |', '| --- | --- | --- |')
     plan.steps.forEach((s, j) => {
       const time = s.rehearseSeconds == null ? '跟随全场' : s.rehearseSeconds === 0 ? '手动推进' : s.rehearseSeconds + ' 秒'
-      const flags = [time, s.flagged && '待复查', s.memo && '有提词'].filter(Boolean).join(' · ')
+      const marks = ['试演 ' + time, s.flagged && '待复查', s.memo && '有提词', s.clue && '有私密线索'].filter(Boolean).join(' · ')
+      const live = [s.group && '对白组 ' + label(s.group), s.seconds && '正式停留 ' + s.seconds + ' 秒', s.hold && '等回应'].filter(Boolean).join(' · ')
+      const flags = [marks, live].filter(Boolean).join('<br>')
       const actor = actorName(s.actor)
       const caption = s.caption ? '「' + s.caption.split(/\r\n?|\n/).map(label).join('<br>') + '」' : actor ? '仅显示登场名' : '不显示字幕'
       const onAir = [actor, caption].filter(Boolean).join('<br>')

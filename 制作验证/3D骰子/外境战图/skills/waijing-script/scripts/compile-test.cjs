@@ -57,6 +57,61 @@ assert.match(special, /&#42;校对&#42;.*&#60;测试&#62;&#124;表头<br>&#91;�
 assert.match(special, /甲&#124;乙 #2.*仅显示登场名.*命中特效 · 墨迹/)
 assert.doesNotMatch(special, /私密占位内容|占位提词|<测试>|甲\|乙/)
 assert.deepEqual(draft, JSON.parse(raw))
+assert(!('route' in script.scenes[0]))
+const branching = require('../assets/branching.json')
+const routed = compile(branching)
+const [start, left, right, ending] = routed.script.scenes
+assert.deepEqual(start.route, {mode:'story', options:[
+  {label:'走甲路', to:'甲路', key:'路线', value:'甲'},
+  {label:'走乙路', to:'乙路', key:'路线', value:'乙'}
+]})
+assert.deepEqual(left.route, {mode:'battle', requires:[{key:'路线', value:'甲'}], options:[{label:'汇合', to:'终点'}]})
+assert.equal(right.route.options[0].to, ending.plan.name)
+assert.deepEqual(ending.route, {mode:'story'})
+const [line, wait] = start.plan.steps
+assert.equal(line.seconds, 4)
+assert.equal(line.rehearseSeconds, 2)
+assert.equal(line.group, wait.group)
+assert.equal(wait.hold, true)
+assert.deepEqual(wait.clue, {title:'占位线索甲', text:'仅发送给指定玩家的占位文字。'})
+assert.equal(routed.encounters[0].plan.steps[0].rehearseSeconds, 2)
+assert.doesNotMatch(JSON.stringify(routed.encounters), /"route"|"hold"|"group"|"seconds"|"clue"|占位线索甲|仅发送给|走甲路|开场对白/)
+const summary = report(routed.script)
+assert.match(summary, /走甲路 → 甲路 · 路线＝甲/)
+assert.match(summary, /试演 2 秒.*对白组 开场对白.*正式停留 4 秒/)
+assert.match(summary, /有私密线索.*等回应/)
+assert.doesNotMatch(summary, /占位线索甲|仅发送给|根据回应选择/)
+function routeVariation(edit) {
+  const copy = structuredClone(branching)
+  const [a,b,c,d] = copy.遭遇
+  edit(a,b,c,d,a.步骤[1])
+  return compile(copy)
+}
+const joint = routeVariation((a,b,c,d) => {
+  Object.assign(b.去向[0], {变量:'通行', 值:'许可'})
+  d.前置 = [{变量:'路线', 值:'甲'}, {变量:'通行', 值:'许可'}]
+  d.去向 = []
+  delete d.模式
+})
+assert.deepEqual(joint.script.scenes.at(-1).route, {requires:[{key:'路线',value:'甲'},{key:'通行',value:'许可'}],options:[]})
+for (const [edit, expected] of [
+  [a => { a.模式 = '未知' }, /模式/],
+  [a => { a.去向[0].前往 = '不存在' }, /前往/],
+  [a => { a.去向[0].选项 = '  ' }, /选项/],
+  [a => { delete a.去向[0].变量 }, /变量/],
+  [a => { delete a.去向[0].值 }, /值/],
+  [(a,b) => { b.前置[0].值 = '丙' }, /没有任何选项/],
+  [(a,b) => { b.前置.push({变量:'路线',值:'乙'}) }, /互相冲突/],
+  [(a,b) => { b.前置[0].运算 = '或' }, /不支持字段/],
+  [a => { a.步骤[0].停留秒数 = 1 }, /停留秒数/],
+  [a => { a.步骤[0].停留秒数 = 61 }, /停留秒数/],
+  [a => { a.步骤[0].停留秒数 = 2.5 }, /停留秒数/],
+  [a => { a.步骤[1].等回应 = 1 }, /等回应/],
+  [a => { a.步骤[1].对白组 = ' ' }, /对白组/],
+  [a => { a.步骤[1].私密线索.正文 = '字'.repeat(601) }, /正文/],
+  [a => { a.步骤[1].私密线索.收件人 = '默认' }, /不支持字段/],
+  [a => { a.步骤[1].私密线索.标题 = '' }, /私密线索.标题/]
+]) assert.throws(() => routeVariation(edit), expected)
 
 function variation(fn) {
   const doc = structuredClone(draft)
@@ -121,4 +176,4 @@ try {
   assert(path.basename(work).startsWith('waijing-compile-'))
   fs.rmSync(work, {recursive:true})
 }
-console.log('PASS script compilation, private notes, actor ordinals, climate, music, pause, field checks and CLI round trip')
+console.log('PASS script compilation, routes, dialogue controls, clue privacy, actor ordinals, climate, music, pause, field checks and CLI round trip')

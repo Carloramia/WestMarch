@@ -19,6 +19,31 @@ assert.equal(test.draft.遭遇[0].步骤[1].待复查, true)
 assert.equal(test.draft.遭遇[0].步骤[1].主角, '占位单位#2')
 assert.equal(test.draft.遭遇[0].暂停.参与者, '占位单位#2')
 assert.throws(() => unpack(encounters[0]), /private\.json/)
+const branching = require('../assets/branching.json')
+const routed = compile(branching).script
+const roundTrip = unpack(routed)
+assert.deepEqual(roundTrip.warnings, [])
+assert.deepEqual(compile(roundTrip.draft).script, routed)
+assert.deepEqual(roundTrip.draft.遭遇[0].步骤, branching.遭遇[0].步骤)
+assert.deepEqual(roundTrip.draft.遭遇[0].去向, branching.遭遇[0].去向)
+assert.deepEqual(roundTrip.draft.遭遇[1].前置, branching.遭遇[1].前置)
+assert.equal(roundTrip.draft.遭遇[1].模式, '战斗')
+const revised = structuredClone(routed)
+revised.scenes[0].plan.steps[1].clue.text = '修订后私密线索'
+revised.scenes[0].plan.steps[0].seconds = 60
+revised.scenes[3].route = {requires:[], options:[]}
+assert.deepEqual(compile(unpack(revised).draft).script, revised)
+for (const [edit, expected] of [
+  [p => { p.route.mode = 'unknown' }, /route.mode/],
+  [p => { p.route.options[0].to = '旧名称' }, /前往/],
+  [p => { p.route.options[0].extra = true }, /options\[1\].extra/],
+  [p => { p.plan.steps[1].clue.target = '某人' }, /clue.target/],
+  [p => { p.plan.steps[1].clue.text = '' }, /私密线索.正文/]
+]) {
+  const input = structuredClone(routed)
+  edit(input.scenes[0])
+  assert.throws(() => unpack(input), expected)
+}
 
 // Macro names, custom layers, audio and all pause predicates retain their identity.
 for (const 暂停 of [
@@ -98,4 +123,4 @@ try {
   assert(path.basename(dir).startsWith('waijing-unpack-'))
   fs.rmSync(dir, {recursive:true})
 }
-console.log('PASS editable host packages, canonical defaults, notes, weather, audio, pause, deployment, unsupported edits and overwrite protection')
+console.log('PASS editable host packages, canonical defaults, branches, dialogue, clues, notes, weather, audio, pause, deployment, unsupported edits and overwrite protection')

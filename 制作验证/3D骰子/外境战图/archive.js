@@ -16,9 +16,10 @@ function validateArchive(data,gm){
  const validPause=pause=>obj(pause)&&['off','nth','tie','gap','low','actor'].includes(pause.type)&&Number.isInteger(pause.n)&&str(pause.actor)&&(pause.only==null||str(pause.only))&&typeof pause.repeat==='boolean'
  check(b.pauseRule==null||validPause(b.pauseRule))
  check(obj(b.pauseRules??{})&&Object.values(b.pauseRules??{}).every(validPause))
- check(b.scriptBooks==null||list(b.scriptBooks,v=>obj(v)&&str(v.id)&&str(v.name)&&list(v.scenes,str)))
+ check(b.scriptBooks==null||list(b.scriptBooks,v=>obj(v)&&str(v.id)&&str(v.name)&&list(v.scenes,str)&&(v.facts==null||list(v.facts,x=>obj(x)&&storyText(x.key,32)&&storyText(x.value,48)))))
  check(b.encounterId==null||str(b.encounterId))
- check(list(b.encounters||[],p=>obj(p)&&str(p.id)&&str(p.name)&&list(p.steps,s=>{
+ check(list(b.encounters||[],p=>obj(p)&&str(p.id)&&str(p.name)&&validStoryRoute(p.route)&&list(p.steps,s=>{
+  if(!validStoryStep(s))return false
   if(!fields(s,'title actor profile fx motif caption')||!str(s.title)||!str(s.actor)||!str(s.caption)||s.caption.length>44)return false
   if(s.rehearseSeconds!=null&&s.rehearseSeconds!==0&&!rehearsalTimes.includes(s.rehearseSeconds))return false
   if(s.memo!=null&&(!str(s.memo)||s.memo.length>360)||s.flagged!=null&&typeof s.flagged!=='boolean')return false
@@ -76,7 +77,17 @@ function portableEncounter(plan,pack,monsters=[],profiles=[]){
   monsters:monsters.filter(m=>rows.some(r=>r.name===m.name)).map(m=>pick(m,'name mod durability art skill fx')),
   profiles:actors.map(p=>pick(p,'key id phase alias condition mod skill fx face size'))}
 }
-function mergeEncounter(file,book,aliases){
+// Allocate the suffix inside the field limit without splitting a surrogate pair.
+function uniquePackageName(name,list,max,reserved){
+ const fit=n=>name.slice(0,n).replace(/[\uD800-\uDBFF]$/,'')
+ const stem=fit(max)
+ let value=stem
+ for(let n=2;list.some(p=>p.name===value)||value!==stem&&reserved?.has(value);n++){
+  const suffix=' ('+n+')';value=fit(max-suffix.length)+suffix
+ }
+ return value
+}
+function mergeEncounter(file,book,aliases,reserved){
  if(file?.format!=='westmarch/encounter-1'||!file.plan||!Array.isArray(file.rows)||!Array.isArray(file.profiles)||!Array.isArray(file.monsters))throw Error('请使用单场遭遇包')
  const id=crypto.randomUUID(),plan={...file.plan,id},pack={key:id,shape:file.shape,rows:file.rows}
  const check={format:'westmarch/3.5',gm:true,notes:{},songs:[],slots:[],book:{encounters:[plan],packs:[pack],profiles:file.profiles,monsters:file.monsters}}
@@ -84,14 +95,7 @@ function mergeEncounter(file,book,aliases){
  if(new Set(pack.rows.map(r=>r.name)).size!==pack.rows.length)throw Error('遭遇名单里有重复的模板')
  const safe=portableEncounter(plan,pack,check.book.monsters,check.book.profiles)
  const encounters=book.encounters||[],profiles=[...(book.profiles||[])],library=[...(book.monsters||[])]
- function freeName(name,list,max,reserved=[]){
-  const stem=name.slice(0,max)
-  let value=stem
-  for(let n=2;list.some(p=>p.name===value)||value!==stem&&reserved.some(p=>p.name===value);n++){
-   const suffix=' ('+n+')';value=stem.slice(0,max-suffix.length)+suffix
-  }
-  return value
- }
+ reserved??=new Set(safe.rows.map(r=>r.name))
  const rename=new Map(),oldCount=library.length
  for(const m of safe.monsters){
   // Within a script, the same template variation should keep the same renamed binding.
@@ -99,14 +103,16 @@ function mergeEncounter(file,book,aliases){
   if(aliases?.has(signature)){rename.set(m.name,aliases.get(signature));continue}
   const prior=library.find(p=>p.name===m.name)
   if(prior&&['mod','durability','skill','fx','art'].every(k=>(prior[k]??'')===(m[k]??'')))continue
-  const name=freeName(m.name,library,18,safe.monsters)
+  const name=uniquePackageName(m.name,library,18,reserved)
   aliases?.set(signature,name)
   rename.set(m.name,name);library.push({...m,name})
  }
  if(library.length>200)throw Error('导入后怪物库将超过 200 项')
- const refs=new Map()
+ const refs=new Map(),used=new Set()
  for(const row of safe.rows){
   const name=rename.get(row.name)||row.name
+  if(used.has(name))throw Error('导入后演员重名，请区分名单模板')
+  used.add(name)
   for(let i=0;i<row.count;i++)refs.set(castSlot(row.name,i),castSlot(name,i))
   row.name=name
  }
@@ -118,12 +124,12 @@ function mergeEncounter(file,book,aliases){
  }
  for(const s of safe.plan.steps){
   if(s.profile)s.profile=phases.get(JSON.stringify([s.profile,s.actor]))||crypto.randomUUID()
-  if(s.actor.startsWith('@spawn:')){
-   if(!refs.has(s.actor))throw Error('本批演员不在名单内，请核对后再导入')
-   s.actor=refs.get(s.actor)
+  for(const entry of [s,s.cue])if(entry?.actor?.startsWith('@spawn:')){
+   if(!refs.has(entry.actor))throw Error('本批演员不在名单内，请核对后再导入')
+   entry.actor=refs.get(entry.actor)
   }
  }
- const name=freeName(safe.plan.name,encounters,32)
+ const name=uniquePackageName(safe.plan.name,encounters,32)
  const next={...book,encounterId:id,encounters:[...encounters,{...safe.plan,id,name}],monsters:library,profiles,
   packs:[...(book.packs||[]),{key:id,rows:safe.rows,shape:safe.shape}]}
  return {next,refs,description:name+' · '+safe.plan.steps.length+' 步 · 新增怪物 '+(library.length-oldCount)+' 种 · 需重选外链 '+safe.plan.steps.filter(s=>s.cue?.link).length+' 处'}
