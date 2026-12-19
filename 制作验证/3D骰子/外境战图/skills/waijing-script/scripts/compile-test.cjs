@@ -15,6 +15,21 @@ const [one, two] = script.scenes
 const [first, second, third] = one.plan.steps
 assert.equal(script.format, 'westmarch/script-1')
 assert.equal(script.scenes.length, 2)
+assert(!Object.hasOwn(script,'stagePolicy'))
+for (const [label, code] of [['仅战斗','battle'],['自由演出','free']]) {
+  const d = structuredClone(draft)
+  d.演出边界 = label
+  d.遭遇[1].模式 = '战斗'
+  const c = compile(d)
+  assert.equal(c.script.stagePolicy, code)
+  assert.doesNotMatch(JSON.stringify(c.encounters), /stagePolicy|演出边界/)
+  assert(report(c.script).includes('演出边界 · '+label))
+  if (code === 'battle') {
+    assert.match(report(c.script), /第 1 场 · 占位场景甲 · 主持人本机/)
+    assert.match(report(c.script), /第 2 场 · 占位场景乙 · 可手动开战/)
+  } else assert.doesNotMatch(report(c.script), /仅主持人推进/)
+}
+for(const bad of [null,'battle','战斗','__proto__',[],true])assert.throws(()=>compile({...draft,演出边界:bad}), /剧本.演出边界/)
 assert.equal(one.shape, 'rank')
 assert.equal(first.rehearseSeconds, 2)
 assert(first.cue.stage)
@@ -81,6 +96,30 @@ function changeBoss(edit) {
 const sandbox = require('node:vm').createContext({})
 const schema = fs.readFileSync(path.join(__dirname, 'boss-schema.js'), 'utf8')
 for (let i=0;i<2;i++) require('node:vm').runInContext(schema,sandbox)
+assert(!Object.hasOwn(boss,'reaction'))
+const reactionSample = require('../assets/reaction.json')
+const reactions = compile(reactionSample)
+assert.deepEqual(reactions.script.scenes[0].boss.reaction,{mode:'auto',base:1,large:false})
+assert.doesNotMatch(JSON.stringify(reactions.encounters), /"boss"|"reaction"|反应点|占位首领|占位限制/)
+assert.match(report(reactions.script), /反应点 · 基础 1 · 自动/)
+assert.match(report(reactions.script), /预约本轮结算/)
+const withReaction = 反应点 => changeBoss(b => {b.反应点 = 反应点}).script
+assert.deepEqual(withReaction({}).scenes[0].boss.reaction,{mode:'manual',base:1,large:false})
+for(const [label,mode] of [['自动','auto'],['手动','manual']]) {
+  for(const base of [0,1,99]) for(const large of [true,false]) {
+    const file=withReaction({模式:label,基础:base,大型及以上:large})
+    assert.deepEqual(file.scenes[0].boss.reaction,{mode,base,large})
+    assert(sandbox.validBoss(file.scenes[0].boss))
+    if(large)assert.match(report(file),/大型及以上，不可反应/)
+  }
+}
+for(const bad of [null,[],true,'auto',{未知:1},{模式:'auto'},{模式:true},{基础:-1},{基础:100},{基础:1.2},{基础:'2'},{大型及以上:1},{大型及以上:'false'}]) {
+  assert.throws(()=>withReaction(bad),/反应点/)
+}
+for(const bad of [null,{},[],{mode:'__proto__'},{mode:'自动'},{base:'1'},{base:-1},{base:100},{base:1.1},{large:0},{unknown:true}]) {
+  const reaction=bad && Object.keys(bad).length ? {...spec.reactionDefaults,...bad} : bad
+  assert(!sandbox.validBoss({...boss,reaction}))
+}
 const settlementSample = require('../assets/settlement.json')
 const auto = compile(settlementSample)
 const autoBoss = auto.script.scenes[0].boss
@@ -272,4 +311,4 @@ try {
   assert(path.basename(work).startsWith('waijing-compile-'))
   fs.rmSync(work, {recursive:true})
 }
-console.log('PASS script compilation, Boss settlement modes, effects and timing, routes, dialogue controls, clue privacy, actor ordinals, climate, music, pause, field checks and CLI round trip')
+console.log('PASS script compilation, stage policy, Boss reactions, settlement modes, effects and timing, routes, dialogue controls, clue privacy, actor ordinals, climate, music, pause, field checks and CLI round trip')

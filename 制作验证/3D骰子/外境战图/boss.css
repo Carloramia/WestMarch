@@ -55,3 +55,9 @@
 .inspector .bossVerdict button[aria-pressed=true]{color:var(--wj-win);background:var(--wj-panel-well)}
 #squad .bossMissing:empty{display:none}
 #squad .bossMissing{font-size:13px;line-height:1.55;color:var(--wj-win);margin:5px 0;overflow-wrap:anywhere}
+
+#squad #sheetBody .bossPanel .bossReaction{display:grid;gap:6px;border-block:1px solid var(--wj-rule-strong);padding-block:8px}
+#squad #sheetBody .bossReactionInfo{white-space:pre-line;line-height:1.7;font-variant-numeric:tabular-nums}
+#squad #sheetBody .bossReactionInfo::first-line{color:var(--wj-win);font-weight:650}
+.inspector .bossVerdict .reactionOffer{display:flex;align-items:center;gap:5px;flex-wrap:wrap;border-bottom:1px solid var(--wj-rule-strong);padding-bottom:5px;width:100%;overflow-wrap:anywhere}
+.inspector .bossVerdict .reactionOffer button{max-width:100%;white-space:normal}

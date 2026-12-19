@@ -1,7 +1,8 @@
 // Local, read-only projection of one imported book. No inferred links between
 // consecutive scenes: author-defined options are the only transitions.
 function storyGraph(plans,context){
- const nodes=plans.map((plan,i)=>({plan,i,links:[],inbound:[],rank:0,lock:context.label(plan)}))
+ // Boss sheets, enemies and keywords are not evidence that the scene is a battle.
+ const nodes=plans.map((plan,i)=>({plan,i,battle:plan.route?.mode==='battle',links:[],inbound:[],rank:0,lock:context.label(plan)}))
  const names=new Map(nodes.map(n=>[n.plan.name,n])),edges=[]
  for(const from of nodes)for(const option of from.plan.route?.options||[]){
   const to=names.get(option.to),answers=new Map(context.facts)
@@ -45,10 +46,11 @@ function storyGraph(plans,context){
  return {nodes,edges,rows}
 }
 
-function mountStoryTree({view,plans,context,packs,element,buttonFactory,sceneIndex,active,position,close,edit}){
+function mountStoryTree({view,plans,context,packs,element,buttonFactory,sceneIndex,active,position,close,edit,stagePolicy}){
  const {nodes,edges,rows}=storyGraph(plans,context)
  const current=nodes.find(n=>n.plan.id===active)
- let focus=nodes[sceneIndex],zoom=1,matches=nodes
+ const battles=nodes.filter(n=>n.battle)
+ let focus=nodes[sceneIndex],zoom=1,matches=nodes,battleOnly=false
  const tree=element(view,'div','storyTree')
  const button=(parent,label,fn,cls='',name='')=>{
   const b=buttonFactory(label,fn)
@@ -58,7 +60,7 @@ function mountStoryTree({view,plans,context,packs,element,buttonFactory,sceneInd
  }
  const bar=element(tree,'div','treeBar')
  button(bar,'‹ 目录',()=>close(),'treeBack','返回场次目录')
- button(bar,current?'当前':'起点',()=>locate(current||nodes[0]),'treeLocate',current?'定位当前场':'定位起点')
+ button(bar,current?'当前':'起点',()=>scope(false,current||nodes[0]),'treeLocate',current?'定位当前场':'定位起点')
  const minus=button(bar,'−',()=>scale(zoom-.15),'','缩小剧情树')
  const reset=button(bar,'100%',()=>scale(1),'treeReset','恢复原始大小')
  const plus=button(bar,'+',()=>scale(zoom+.15),'','放大剧情树')
@@ -70,7 +72,12 @@ function mountStoryTree({view,plans,context,packs,element,buttonFactory,sceneInd
  const prev=button(tools,'‹',()=>move(-1),'','上个节点')
  const next=button(tools,'›',()=>move(1),'','下个节点')
  const summary=element(tree,'div','treeSummary')
- const mark=element(summary,'span','')
+ const modes=element(summary,'div','treeModes')
+ modes.setAttribute('role','group')
+ modes.setAttribute('aria-label','剧情树定位范围')
+ const all=button(modes,'全剧 '+nodes.length,()=>scope(false,focus),'','定位全剧')
+ const combat=button(modes,'交锋 '+battles.length,()=>scope(true,focus.battle?focus:battles[0]),'','定位交锋')
+ combat.disabled=!battles.length
  const count=element(summary,'span','')
  count.setAttribute('role','status')
  const viewport=element(tree,'div','treeWindow')
@@ -101,8 +108,8 @@ function mountStoryTree({view,plans,context,packs,element,buttonFactory,sceneInd
   n.x=width/2+(k-(row.length-1)/2)*dx
   n.y=j*dy+20
   n.progress=position(n.plan)
-  n.label=[n===current?'当前':n.progress?'回访':'',n.lock?'待确认':n.progress||
-   (n.plan.route?.mode==='battle'?'交锋':n.plan.route?.mode==='story'?'叙事':'')+' '+n.plan.steps.length+' 步'].filter(Boolean).join(' · ')
+  n.mode=n.battle?'交锋':n.plan.route?.mode==='story'?'叙事':'未指定'
+  n.label=[n===current?'当前':n.progress?'回访':'',n.lock?'待确认':n.progress||n.plan.steps.length+' 步'].filter(Boolean).join(' · ')
   n.index=fold([n.plan.name,...n.plan.steps.map(s=>s.title),...n.links.map(e=>e.option.label),
    ...(packs.get(n.plan.id)?.rows||[]).map(r=>r.name)].join(' '))
   const b=n.el=button(canvas,'',()=>close(n.i),'treeNode')
@@ -110,12 +117,19 @@ function mountStoryTree({view,plans,context,packs,element,buttonFactory,sceneInd
   b.style.width=w+'px';b.style.height=h+'px'
   const top=element(b,'span','treeLine')
   element(top,'span','treeNumber',num(n))
-  element(top,'span','treeState',n.label)
+  if(n.battle){
+   b.classList.add('battle')
+   element(top,'span','treeBadge','交锋')
+  }
+  const short=n.battle&&(n.progress||n.lock)?(n.lock?'待确认':n.progress):
+   n!==current&&!n.battle&&!n.progress&&!n.lock?n.mode+' '+n.label:n.label
+  element(top,'span','treeState',short)
   element(b,'b','',n.plan.name)
   if(n===current)b.setAttribute('aria-current','step')
   if(n.lock)b.classList.add('locked')
   if(n.progress==='已播完')b.classList.add('complete')
-  b.title=[n.plan.name,n.label,n.lock&&'需 '+n.lock,'点击核对'].filter(Boolean).join(' · ')
+  b.title=[n.plan.name,n.mode,n.label,n.lock&&'需 '+n.lock,'点击核对'].filter(Boolean).join(' · ')
+  b.setAttribute('aria-label',num(n)+' · '+b.title)
   b.onfocus=()=>{if(focus!==n)paint(n)}
  }
  const port=(arr,e)=>Math.min(45,Math.max(-45,(arr.indexOf(e)-(arr.length-1)/2)*24))
@@ -173,22 +187,36 @@ function mountStoryTree({view,plans,context,packs,element,buttonFactory,sceneInd
    e.label.hidden=used.some(box=>box.y===y&&Math.abs(box.x-x)<box.limit+limit+3)
    if(!e.label.hidden)used.push({x,y,limit})
   }
-  mark.textContent='剧情树 · '+nodes.length+' 场'
-  count.textContent=search.value?matches.length?'匹配 '+matches.length+' 场':'没有匹配场次':'拖动空白处平移'
+  all.setAttribute('aria-pressed',String(!battleOnly))
+  combat.setAttribute('aria-pressed',String(battleOnly))
+  search.placeholder=battleOnly?'查找交锋场次':'场号、名称、步骤或分支'
+  const index=matches.indexOf(focus)
+  count.textContent=search.value&&!matches.length?'没有匹配场次':battleOnly||search.value?
+   index<0?'匹配 '+matches.length+' 场':(index+1)+' / '+matches.length:'拖动平移'
   prev.disabled=next.disabled=matches.length<2
   detail.replaceChildren()
   const title=element(detail,'div','treeTitle')
   element(title,'b','',num(n)+'　'+n.plan.name)
   button(title,'核对',()=>close(n.i))
   if(edit)button(detail,'编辑分支',()=>edit(n.i),'treeEdit')
-  const state=[n.label,n.merge&&'汇合',n.links.some(e=>e.loop)&&'回环',n.progress&&n.lock&&n.progress,n.links.length+' 条去向']
+  const state=[n.mode,n.label,n.merge&&'汇合',n.links.some(e=>e.loop)&&'回环',n.progress&&n.lock&&n.progress,n.links.length+' 条去向']
   element(detail,'div','treeMeta',state.filter(Boolean).join(' · '))
+  const limited=stagePolicy==='battle'
+  const note=n.battle?'开战、退场由主持人操作。':
+   limited?'仅供主持人提词，不向全桌播出。':n.plan.route?.mode==='story'?'核对场次不会播出。':'未标注模式，不计入交锋。'
+  element(detail,'div','treeBoundary'+(n.battle?' combat':''),(limited?'仅战斗':'自由演出')+' · '+note)
   if(n.lock)element(detail,'div','treeNeeds','需 '+n.lock+'。请在「剧情走向」核对记录。')
   const route=(e,parent=detail)=>{
    const incoming=parent!==detail
    const target=incoming?e.from:e.to,op=e.option
-   const row=button(parent,'',()=>{locate(target);viewport.focus({preventScroll:true});viewport.scrollIntoView({block:'nearest'})},'treeRoute')
-   const text=[op.label,op.key&&op.key+'＝'+op.value,e.lock&&'尚需 '+e.lock].filter(Boolean).join(' · ')
+   const row=button(parent,'',()=>{
+    if(!matches.includes(target))scope(battleOnly&&target.battle,target)
+    else locate(target)
+    viewport.focus({preventScroll:true});viewport.scrollIntoView({block:'nearest'})
+   },'treeRoute')
+   const transition=e.to&&e.from.battle!==e.to.battle?(e.to.battle?'入战':'退场'):''
+   if(transition)row.dataset.boundary=e.to.battle?'entry':'exit'
+   const text=[transition,op.label,op.key&&op.key+'＝'+op.value,e.lock&&'尚需 '+e.lock].filter(Boolean).join(' · ')
    element(row,'span','',incoming?'← '+num(target):!target?'缺失':(e.loop?'↺ ':'→ ')+num(target))
    const info=element(row,'div','')
    element(info,'b','',target?.plan.name||op.to)
@@ -201,6 +229,7 @@ function mountStoryTree({view,plans,context,packs,element,buttonFactory,sceneInd
    const incoming=element(detail,'details','')
    const arrivals=n.inbound.filter(e=>e.from!==n)
    element(incoming,'summary','', '来路 · '+arrivals.length)
+   incoming.open=n.battle
    for(const e of arrivals)route(e,incoming)
   }
  }
@@ -221,9 +250,16 @@ function mountStoryTree({view,plans,context,packs,element,buttonFactory,sceneInd
   const start=matches.indexOf(focus)
   locate(matches[start<0?0:(start+dir+matches.length)%matches.length])
  }
+ function scope(only,target){
+  battleOnly=only
+  search.value=''
+  matches=battleOnly?battles:nodes
+  locate(target)
+ }
  function filter(){
   const q=fold(search.value),words=q.split(/\s+/)
-  matches=!q?nodes:nodes.filter(n=>/^\d+$/.test(q)?n.i+1===Number(q):words.every(w=>n.index.includes(w)))
+  const range=battleOnly?battles:nodes
+  matches=!q?range:range.filter(n=>/^\d+$/.test(q)?n.i+1===Number(q):words.every(w=>n.index.includes(w)))
   if(q&&matches.length)locate(matches[0])
   else paint(focus)
  }
@@ -233,6 +269,7 @@ function mountStoryTree({view,plans,context,packs,element,buttonFactory,sceneInd
   if(e.key==='Escape'){
    e.preventDefault();e.stopPropagation()
    if(search.value){search.value='';filter()}
+   else if(battleOnly)scope(false,focus)
    else close()
   }else if(e.target===search){
    if(e.key==='Enter'){e.preventDefault();if(matches.length===1)close(matches[0].i);else move(1)}
@@ -271,6 +308,7 @@ function storyRouteEditor({view,plan,plans,element,buttonFactory,commit,back}){
  }
  const old=plan.route||{}
  const mode=select(panel,'场次模式',[['','未指定'],['story','叙事'],['battle','交锋']],old.mode)
+ element(panel,'small','','只有标为「交锋」的场次可用交锋定位。保存模式不会开战或切换现场。')
  const choices=[['','选择目标场次'],...plans.map((p,i)=>[p.name,(i+1)+' · '+p.name])]
  const sections={}
  function section(key,label,description,buttonText){

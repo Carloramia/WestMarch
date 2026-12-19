@@ -18,6 +18,23 @@ const bossFile = compile(bossSample).script
 assert.deepEqual(unpack(bossFile).draft.遭遇[0].Boss,bossSample.遭遇[0].Boss)
 const boss = bossFile.scenes[0].boss
 const settlementSample = require('../assets/settlement.json')
+const react = require('../assets/reaction.json')
+const managed=compile(react).script
+assert.deepEqual(unpack(managed).draft.遭遇[0].Boss,react.遭遇[0].Boss)
+assert.equal(unpack(managed).draft.演出边界,'仅战斗')
+assert(!Object.hasOwn(test.draft,'演出边界'))
+for(const bad of [null,[],['free'],false,'__proto__','bad'])assert.throws(()=>unpack({...managed,stagePolicy:bad}),/剧本.stagePolicy/)
+for(const key of ['base','large','mode']){
+  const file=structuredClone(managed)
+  delete file.scenes[0].boss.reaction[key]
+  assert.throws(()=>unpack(file),/第 1 场.boss.*反应点缺少/)
+}
+managed.stagePolicy='free'
+managed.scenes[0].boss.reaction={base:0,mode:'manual',large:true}
+managed.scenes[0].boss.settlement={...spec.defaults}
+assert.deepEqual(unpack(managed).draft.遭遇[0].Boss.反应点,{基础:0,模式:'手动',大型及以上:true})
+assert.equal(unpack(managed).draft.演出边界,'自由演出')
+assert.deepEqual(compile(unpack(managed).draft).script,managed)
 const autoFile = compile(settlementSample).script
 assert.deepEqual(unpack(autoFile).draft.遭遇[0].Boss, settlementSample.遭遇[0].Boss)
 const autoBoss = autoFile.scenes[0].boss
@@ -158,4 +175,4 @@ try {
   assert(path.basename(dir).startsWith('waijing-unpack-'))
   fs.rmSync(dir, {recursive:true})
 }
-console.log('PASS editable host packages, canonical defaults, Boss rules and settlement, branches, dialogue, clues, notes, weather, audio, pause, deployment, unsupported edits and overwrite protection')
+console.log('PASS editable host packages, canonical defaults, stage policy, Boss reactions, rules and settlement, branches, dialogue, clues, notes, weather, audio, pause, deployment, unsupported edits and overwrite protection')

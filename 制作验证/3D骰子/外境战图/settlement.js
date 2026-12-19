@@ -1,10 +1,10 @@
 // GM-only settlement plan. Only the resulting ordinary hit and public health go on the map.
 function bossAuto(boss){
  const p=boss?.settlement
- return !!p&&(p.damage!=='manual'||p.extras!=='manual'||!p.review)
+ return !!boss?.reaction||!!p&&(p.damage!=='manual'||p.extras!=='manual'||!p.review)
 }
 function bossFollowCount(boss,s,existing){
- const requested=boss.settlement.extras==='manual'?0:Math.max(0,bossValues(boss,s).attacks)
+ const requested=(boss.settlement?.extras||'manual')==='manual'?0:Math.max(0,bossValues(boss,s).attacks)
  return {requested,count:Math.max(0,requested-existing)}
 }
 function bossFollowTargets(policy,count,first,eligible){
@@ -47,6 +47,22 @@ function bossVerdictUI(el,d,r){
  const label=document.createElement('b'),math=document.createElement('small')
  label.textContent=v?d.names[v.k]+'　受伤 '+v.damage:'平局 · 暂不结伤'
  math.textContent=v?v.desc:''
+ if(ctx.reaction){
+  const p=ctx.reaction
+  const line=document.createElement('div');line.className='reactionOffer'
+  const cap=document.createElement('small')
+  cap.textContent='反应点 '+p.left+' / '+p.max+' · '+(p.blocked|| (d.respond?'接招后余 '+(p.left-1):'未接招'))
+  line.append(cap)
+  if(!p.blocked){
+   const b=document.createElement('button')
+   b.dataset.op='settleEdit';b.dataset.value='respond';b.textContent=d.respond?'保留反应点':'消耗 1 点接招'
+   b.setAttribute('aria-pressed',String(d.respond))
+   b.title='切换本击应对方式，恢复初次掷出的骰面'
+   line.append(b)
+   const help=document.createElement('small');help.textContent='先选是否接招。切换会还原本击手改。';line.append(help)
+  }
+  pane.append(line)
+ }
  pane.append(label,math)
  const button=(caption,value,active=false)=>{
   const b=document.createElement('button')
@@ -72,6 +88,11 @@ function bossVerdictUI(el,d,r){
 function bossRulingEdit(review,op){
  const c=review.settlement
  if(!c)return
+ if(op==='respond'&&review.options){
+  const selected=!review.respond
+  Object.assign(review,structuredClone(review.initial),structuredClone(review.options[+selected]))
+  return
+ }
  const m=review.ruling
  if(op==='reset')review.ruling={}
  if(['ignore','pierce','defer','stop'].includes(op))m[op]=!m[op]

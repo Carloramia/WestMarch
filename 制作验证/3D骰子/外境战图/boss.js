@@ -7,7 +7,13 @@ function newBossState(players=1){
 function validBossState(boss,s){
  if(!validBoss(boss)||!s||typeof s!=='object'||Array.isArray(s))return false
  const blank=newBossState()
- if(Object.keys(s).some(k=>!Object.hasOwn(blank,k)))return false
+ if(Object.keys(s).some(k=>k!=='reaction'&&!Object.hasOwn(blank,k)))return false
+ if(Object.hasOwn(s,'reaction')){
+  const t=s.reaction
+  if(!boss.reaction||!t||typeof t!=='object'||Array.isArray(t)||Object.keys(t).length!==3)return false
+  if(!['spent','responded','returned'].every(k=>Object.hasOwn(t,k)&&Number.isInteger(t[k])&&t[k]>=0&&t[k]<=9999))return false
+  if(t.spent+t.returned<t.responded)return false
+ }
  for(const [k,v] of Object.entries(blank)){
   if(typeof v==='boolean'&&typeof s[k]!=='boolean')return false
   if(typeof v==='number'&&(!Number.isInteger(s[k])||s[k]< (k==='boost'?-9999:0)||s[k]>9999))return false
@@ -35,6 +41,23 @@ function bossValues(boss,s){
   attacks:sum('attacks')+rules.filter(r=>r.effect==='perPlayers').reduce((n,r)=>n+Math.ceil(s.players/r.amount),0),
   reaction:s.ban?0:sum('reaction')}
 }
+// Spending survives changes to temporary bonuses. A refund never increases the cap.
+function reactionPool(boss,s){
+ if(!boss.reaction)return null
+ const {base,mode,large}=boss.reaction,v=bossValues(boss,s)
+ const {spent=0,responded=0,returned=0}=s.reaction||{}
+ const blocked=large?'大型及以上无反应':s.ban?'本轮禁用反应':''
+ const max=blocked?0:Math.max(0,base+v.reaction)
+ return {base,mode,blocked,max,spent,responded,returned,left:Math.max(0,max-spent)}
+}
+function reactionOpportunity(boss,s,{down=false,reach=''}={}){
+ const p=reactionPool(boss,s)
+ if(!p)return null
+ const v=bossValues(boss,s)
+ const blocked=p.blocked||(down?'已击倒':!p.left?'反应点不足':s.swap||s.risk?'已预留风险动作':
+  v.d6+v.d4<3?'骰池少于三枚':reach)
+ return {...p,blocked,selected:!blocked&&p.mode==='auto'}
+}
 function bossDie(sides){
  const byte=new Uint8Array(1)
  do{crypto.getRandomValues(byte)}while(byte[0]>=252)
@@ -57,7 +80,16 @@ function bossStep(boss,prior,event,die=bossDie){
   if(v.sum('stopReaction',when))s.nextBan=true
   for(const r of v.rules)if(r.effect==='note'&&r.when===when)record(r.name+' · '+(r.note||'请手动裁定'))
  }
+ const charge=(refund,reacted)=>{
+  const p=reactionPool(boss,s)
+  if(!p)throw Error('请先配置反应点')
+  if(refund?!p.spent:!p.left)throw Error(refund?'本轮没有已用反应点':p.blocked||'反应点不足')
+  s.reaction={spent:p.spent+(refund?-1:1),responded:p.responded+Number(reacted),returned:p.returned+Number(refund)}
+  return '反应 '+(refund?'+1':'−1')+' · 剩 '+reactionPool(boss,s).left+' / '+p.max
+ }
  switch(event.type){
+ case 'spend':case 'refund':
+  record('手动'+charge(event.type==='refund',false));break
  case 'roll':{
   if(!v.d4&&!v.d6)throw Error('当前没有可用骰子')
   s.pool=[6,4].flatMap(n=>Array.from({length:v['d'+n]},()=>[n,die(n)]))
@@ -86,21 +118,29 @@ function bossStep(boss,prior,event,die=bossDie){
  }
  case 'finish':{
   if(!s.pool.length)throw Error('请先掷出骰池')
+  const chargeText=event.reacted?charge(false,true)+' · ':''
   const count=Math.min(v.sum('loseHighest','after'),s.pool.length)
   highest(count,'injury');trigger('after')
   const spent=s.swap?' · 换骰结束':''
-  record((event.message||'本次拼点 '+v.score)+(count?' · 失去最高 '+count+' 枚':'')+spent)
+  record(chargeText+(event.message||'本次拼点 '+v.score)+(count?' · 失去最高 '+count+' 枚':'')+spent)
   s.swap=false;s.rival=false;s.risk=false;break
  }
- case 'round':
+ case 'round':{
+  const last=reactionPool(boss,s)
+  if(last)delete s.reaction
   s.round++;s.ban=s.nextBan;s.nextBan=false;s.boost=s.broken6=s.broken4=0
   s.swap=false;s.rival=s.risk=false
-  trigger('round');record(s.ban?'本轮禁用反应':'新回合');break
+  trigger('round')
+  const fresh=reactionPool(boss,s)
+  record((event.automatic?'自动换轮 · ':'')+(s.ban?'本轮禁用反应':'新回合')+
+   (last?' · 反应 '+fresh.left+' / '+fresh.max+' · 上轮接招 '+last.responded+' 次，净用 '+last.spent+' 点':''))
+  break
+ }
  case 'restore':
   s.injury6=s.injury4=0;record('已恢复旧伤扣除的骰，永久损失保留');break
  default:throw Error('未知首领操作')
  }
- if(event.type!=='roll')s.pool=[]
+ if(!['roll','spend','refund'].includes(event.type))s.pool=[]
  if(!validBossState(boss,s))throw Error('进度或骰池超出范围，未执行')
  return s
 }
@@ -110,7 +150,7 @@ function bossFirstRoll(boss,state,side,base,die){
  if(v.keep.length<3)throw Error('正式骰盘需要至少三枚骰，当前请在首领台单独裁定')
  const pools=base.pools.map(p=>p.slice()),mods=base.mods.slice()
  pools[side]=v.keep.slice(0,3).map(d=>d[1]);mods[side]+=v.mod
- if(Math.abs(mods[side])>99)throw Error('首领修正超过骰盘上限，请手裁')
+ if(Math.abs(mods[side])>99)throw Object.assign(Error('首领修正超过骰盘上限，请手裁'),{code:'BOSS_MOD_LIMIT'})
  return {roll:resolve({ids:base.ids,pools,mods}),state:rolled,
   reason:'首领 · '+v.keep.map(([n,x])=>'d'+n+'·'+x).join(' ')+'　修正 '+(v.mod>0?'+':'')+v.mod}
 }
@@ -162,6 +202,28 @@ function bossDesk({config,plan,work,field,control,act,players,actors,armed,oppon
   calc.addEventListener('change',explain);explain()
   el(calc,'small','','护甲和抗性仅作用于首领受击。无抗性时按原伤害。场地预伤按威力除三向下取整，扣除掩体、防御。拼点威力直接使用胜方总点数。自动扣耐久对双方生效，缺少血条则待裁。')
   el(calc,'small','','追加从第一组主动攻击派生，已有追加优先。依次分配按编队顺序轮换。关闭逐次复核后，仍可预约暂停。')
+  const reply=fold(panel,'反应点')
+  const startReply=draft.reaction||spec.reactionDefaults
+  const check=(parent,text,on)=>{
+   const line=el(parent,'label','bossCheck'),x=el(line,'input')
+   x.type='checkbox';x.checked=on;line.append(text);return x
+  }
+  const enabled=check(reply,'启用反应点',!!draft.reaction)
+  const replyOptions=el(reply,'div','bossPolicy')
+  const base=control(replyOptions,'基础反应点',startReply.base,2)
+  base.type='number';base.min=0;base.max=99
+  const mode=field(replyOptions,'来袭接招',Object.entries(spec.reaction.mode.options),startReply.mode)
+  const large=check(replyOptions,'大型及以上',startReply.large)
+  const replyHint=el(reply,'small')
+  const explainReply=()=>{
+   replyOptions.hidden=!enabled.checked
+   replyHint.textContent=!enabled.checked?'关闭时不管理点数，按原有单向命中处理。':
+    large.checked?'大型及以上单位不参与反应，已禁用接招。':
+    '演练选项 · 每轮基础点数加上生效的反应加值。仅预约后处理近战可达的单向来袭。'+
+    (mode.value==='auto'?'自动接招，复核时可保留点数。':'逐次询问，默认不接招。')+' 接招耗 1 点，不派生追加。正式结算完成后自动换轮。'
+   base.disabled=mode.disabled=large.checked
+  }
+  reply.addEventListener('change',explainReply);explainReply()
   const holder=el(panel,'section','bossRules')
   function add(rule){
    const row=fold(holder,rule?.name||'新机制')
@@ -203,6 +265,10 @@ function bossDesk({config,plan,work,field,control,act,players,actors,armed,oppon
   btn(bar,'保存机制',()=>{
    const data={name:name.value.trim(),rules:Array.from(holder.children,r=>r.read())}
    if(notes.value.trim())data.notes=notes.value.trim()
+   if(enabled.checked){
+    if(base.value===''||!Number.isInteger(+base.value)||+base.value<0||+base.value>99){reply.open=true;throw Error('基础反应点应为 0 至 99 的整数')}
+    data.reaction={mode:mode.value,base:+base.value,large:large.checked}
+   }
    const policy=settings()
    if(draft.settlement||Object.keys(policy).some(k=>policy[k]!==spec.defaults[k]))data.settlement=policy
    const error=bossRuleError(data)
@@ -212,8 +278,14 @@ function bossDesk({config,plan,work,field,control,act,players,actors,armed,oppon
     throw Error(error)
    }
    if(data.name===plan.boss?.name&&(data.notes||'')===(plan.boss?.notes||'')&&JSON.stringify(data.rules)===JSON.stringify(plan.boss.rules)){
-    if(Object.keys(policy).every(k=>policy[k]===(plan.boss.settlement||spec.defaults)[k]))return '没有修改'
-    save(data,plan.bossState);return '结算方式已保存 · 首领进度已保留'
+    if(Object.keys(policy).every(k=>policy[k]===(plan.boss.settlement||spec.defaults)[k])&&
+       ['mode','base','large'].every(k=>plan.boss.reaction?.[k]===data.reaction?.[k]))return '没有修改'
+    const state=structuredClone(plan.bossState)
+    if(state?.reaction&&!data.reaction){
+     if(last!==JSON.stringify(data)){last=JSON.stringify(data);return '再点保存确认关闭，本轮用点记录将清空'}
+     delete state.reaction
+    }
+    save(data,state);return '结算方式已保存 · 首领进度已保留'
    }
    if(plan.bossState&&last!==JSON.stringify(data)){last=JSON.stringify(data);return '再次点击保存机制，将清空此首领原有进度'}
    save(data,null);return '机制已保存 · 在表现层打开首领台'
@@ -241,6 +313,15 @@ function bossDesk({config,plan,work,field,control,act,players,actors,armed,oppon
   x.type='number';x.min=k==='players'?1:0;x.max=max
   x.onchange=()=>setInput(k,x.value===''?NaN:+x.value)
  }
+ let replyInfo,spend,refund
+ if(boss.reaction){
+  const reply=el(panel,'div','bossReaction')
+  replyInfo=el(reply,'div','bossReactionInfo')
+  const tools=el(reply,'div','bossBar')
+  spend=btn(tools,'手动消耗',()=>run({type:'spend'}))
+  refund=btn(tools,'返还一点',()=>run({type:'refund'}))
+  el(reply,'small','','能力、借机等其他消耗在此登记。预约轮完成后自动换轮，无需再点下一回合。')
+ }
  const tray=el(panel,'div','bossDice'),score=el(panel,'p','bossScore')
  const bar=el(panel,'div','bossBar')
  const roll=btn(bar,'试投骰池',()=>run({type:'roll'}),'bossPrimary')
@@ -251,7 +332,7 @@ function bossDesk({config,plan,work,field,control,act,players,actors,armed,oppon
   if(!undo.length)return
   const prior=undo.at(-1);save(boss,prior);undo.pop();binding='';s=prior;paint();return '已撤回本机操作'
  })
- const auto=bossAuto(boss),policy=boss.settlement
+ const auto=bossAuto(boss),policy=boss.settlement||spec.defaults
  const verdict=auto?el(panel,'p','bossEquation'):null
  let sample,example
  if(auto){
@@ -299,10 +380,10 @@ function bossDesk({config,plan,work,field,control,act,players,actors,armed,oppon
    }
   }
   save(boss,s);bind(target.value,other.value,cap?+cap.value:0);binding=target.value;undo=[];paint()
-  return auto?'已预约本轮 · '+(policy.review?'每击复核':'按条件暂停'):'已预约一次 · 匹配时暂停复核'
+  return auto?'已预约本轮 · '+(policy.review?'每击复核':boss.reaction?.mode==='manual'?'来袭可接招时暂停':'按条件暂停'):'已预约一次 · 匹配时暂停复核'
  },'bossPrimary')
  const cancel=btn(table,'取消预约',()=>{bind('');binding='';paint();return '已取消此次预约'})
- if(auto)el(table,'small','','对本轮匹配的攻防生效，单向受击不消耗首领骰池。限定对手时只处理该棋子。调整条件或换场后需重新预约。')
+ if(auto)el(table,'small','',(boss.reaction?'接招按默认近战检查，预留风险动作或换骰时跳过。':'单向受击不消耗首领骰池。')+'限定对手时只处理该棋子。调整条件或换场后需重新预约。')
  else el(table,'small','','正式投掷时重新投完整骰池，取最高三枚进入现有骰盘，高二计分。总加值包含棋子基础值。确认前可干涉或中断。修改首领状态会取消预约。')
  const loss=fold(panel,'摧毁骰子与刃性损失')
  const size=field(loss,'扣除骰型',[['6','d6'],['4','d4']],'6')
@@ -350,7 +431,13 @@ function bossDesk({config,plan,work,field,control,act,players,actors,armed,oppon
   }
   round.textContent='第 '+s.round+' 轮'
   stats.replaceChildren()
-  for(const [k,val] of [['攻击次数',signed(v.attacks)],['反应',s.ban?'禁用':signed(v.reaction)],['护甲',signed(v.armor)],['抗性',signed(v.resist)]]){
+  const p=reactionPool(boss,s)
+  if(p){
+   spend.disabled=!p.left;refund.disabled=!p.spent
+   replyInfo.textContent=(p.blocked||('反应点 '+p.left+' / '+p.max+' · '+(p.mode==='auto'?'自动接招':'手动接招')))+
+    '\n基础 '+p.base+'　加值 '+signed(v.reaction)+'　已用 '+p.spent+'　接招 '+p.responded+' 次'
+  }
+  for(const [k,val] of [['攻击次数',signed(v.attacks)],['反应',p?(p.blocked?'禁用':p.left+'/'+p.max):s.ban?'禁用':signed(v.reaction)],['护甲',signed(v.armor)],['抗性',signed(v.resist)]]){
    const card=el(stats,'div');el(card,'small','',k);el(card,'b','',val)
   }
   out.textContent=[v.d6+'d6 ＋ '+v.d4+'d4','每骰 '+signed(v.perDie),'终值 '+signed(v.flat),v.ignore&&'忽略旧伤',s.nextBan&&'下轮禁反应',s.swap&&'已换骰'].filter(Boolean).join('　')

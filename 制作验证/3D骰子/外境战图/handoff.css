@@ -35,3 +35,17 @@ html[data-wj-theme] #squad #sheetBody .handoffPanel .handoffToggle{
 }
 html[data-wj-theme] #squad #sheetBody .handoffPanel .handoffToggle input{margin:0;width:16px;height:16px;flex:none}
 #squad .handoffPanel .handoffToggle span{color:var(--wj-ink)}
+
+#squad .cloudDesk{border-block:1px solid var(--wj-rule-strong);padding-block:6px;min-width:0;overflow-wrap:anywhere}
+#squad .cloudDesk summary{cursor:pointer;color:var(--wj-win);font-size:14px;line-height:1.8}
+#squad .cloudDesk small{display:block;font-size:12px;line-height:1.55;color:var(--wj-ink-dim);margin:5px 0}
+#squad .cloudDesk p{font-size:13px;margin:6px 0;line-height:1.65;background:var(--wj-win-soft);border-left:2px solid var(--wj-win);padding:5px 8px}
+#squad .cloudDesk input{box-sizing:border-box;width:100%;min-width:0;font-size:13px;font-family:monospace;padding:5px 6px}
+#squad .cloudDesk>div{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(106px,100%),1fr));gap:6px;margin:7px 0}
+#squad #sheetBody .cloudDesk button{min-width:0;white-space:normal;font-size:12px;padding:4px;min-height:32px}
+#squad .cloudDesk [hidden]{display:none!important}
+
+#squad .gmActions button[data-cloud=live]{box-shadow:inset 0 -2px 0 var(--wj-win)}
+#squad .gmActions button[data-cloud=read]{border-bottom:2px dotted var(--wj-win)}
+#squad .gmActions button[data-cloud=saving]{border-bottom:2px dashed var(--wj-ink-dim)}
+#squad .gmActions button[data-cloud=warn]{box-shadow:inset 0 -3px 0 var(--wj-accent)}

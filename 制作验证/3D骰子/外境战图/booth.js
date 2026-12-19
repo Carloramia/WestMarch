@@ -88,7 +88,7 @@ function mountCueDesk(bar,picker){
   const n=plan.steps.length,done=at>=n,prep=state.workspace==='config'
   const alert=plan.retry||plan.summary?.error
   bar.dataset.cueMode=preview?'preview':done?'done':alert?'warning':prep?'prep':'live'
-  mode.textContent=preview?'本机试演':plan.waiting?'等待回应':plan.autoUntil?'对白连播':plan.confirming?'确认播出':done?'已播完':plan.retry?'待补播':alert?'待核对':prep?'编排预览':state.battle?'全桌待播':plan.mode==='story'?'演出待机':'尚未开战'
+  mode.textContent=preview?'本机试演':plan.deskOnly?(done?'提词结束':plan.waiting?'等待回应':'本机提词'):plan.waiting?'等待回应':plan.autoUntil?'对白连播':plan.confirming?'确认播出':done?'已播完':plan.retry?'待补播':alert?'待核对':prep?'编排预览':state.battle?'全桌待播':plan.mode==='story'?'演出待机':'尚未开战'
   ordinal.textContent=num(Math.min(n,at+1))+' / '+num(n)
   track.style.setProperty('--mark',100*(done?1:(at+.5)/n)+'%')
   track.style.setProperty('--tick',100/Math.max(1,Math.min(24,n))+'%')
@@ -96,7 +96,7 @@ function mountCueDesk(bar,picker){
   if(!directory.hidden)renderDirectory()
   const label=done?'重新选步':plan.steps[at]
   title.textContent=label;now.title=label+' · '+plan.name
-  const note=plan.retry?'阶段已同步 · 待补播 '+plan.steps[plan.index]:plan.last?'上次播出 · '+plan.last:plan.name
+  const note=plan.retry?'阶段已同步 · 待补播 '+plan.steps[plan.index]:plan.last?(plan.deskOnly?'上次提词 · ':'上次播出 · ')+plan.last:plan.name
   const text=preview?preview.replace(/^\d+ \/ \d+\s+/,''):note
   if(trail.textContent!==text)trail.textContent=text
   trail.title=plan.name
@@ -159,8 +159,8 @@ function makeBooth(node,send){
   const plan=view?.encounter,remaining=guardUntil-performance.now()
   const blocked=remaining>0
   go.classList.toggle('guarding',blocked)
-  go.disabled=blocked||locked||!plan||!!plan.blocked||!!plan.waiting||!!plan.autoUntil||!!plan.confirming||view.workspace!=='live'||plan.index>=plan.steps.length||!view.battle||!!view.ruling.block
-  go.title=blocked?'防连点保护中':!view?.battle?(plan?.mode==='story'?'请先开始演出':'请先开战'):view.ruling.block||'切换至选定步骤'
+  go.disabled=blocked||locked||!plan||!!plan.blocked||!!plan.waiting||!!plan.autoUntil||!!plan.confirming||view.workspace!=='live'||plan.index>=plan.steps.length||(plan.deskOnly?!!view.battle||view.ruling.playing:!view.battle||!!view.ruling.block)
+  go.title=blocked?'防连点保护中':plan?.deskOnly?'仅推进主持人记录，不向玩家播出':!view?.battle?(plan?.mode==='story'?'请先开始演出':'请先开战'):view.ruling.block||'切换至选定步骤'
   clearTimeout(guardTimer)
   if(blocked)guardTimer=setTimeout(paintGo,Math.ceil(remaining))
  }
@@ -251,12 +251,12 @@ function makeBooth(node,send){
    const button=q('[data-op='+op+']')
    button.hidden=!visible;button.disabled=locked||!!disabled
   }
-  const text=plan?.waiting?'等回应　'+plan.request:plan?.blocked?'前置未满足　'+plan.blocked:
+  const text=plan?.deskOnly&&!plan.waiting&&!plan.blocked?(plan.caption?'提词　'+plan.caption:'仅战斗 · 本机推进'):plan?.waiting?'等回应　'+plan.request:plan?.blocked?'前置未满足　'+plan.blocked:
    plan?.confirming?'核对后才会上屏　'+plan.caption:plan?.autoUntil?'连播中　'+plan.group:
    [plan?.group&&'对白 · '+plan.group,plan?.willHold&&'播出后等待回应',plan?.clue&&'私密 · '+plan.clue].filter(Boolean).join('　')
   q('.storyStatus').textContent=text||''
   one('stopGroup',live&&plan?.autoUntil)
-  one('playGroup',active&&!busy&&plan?.group&&!plan?.flagged,!enabled)
+  one('playGroup',active&&!plan?.deskOnly&&!busy&&plan?.group&&!plan?.flagged,!enabled)
   one('releaseLine',live&&plan?.waiting)
   one('sendClue',live&&plan?.clue&&!plan?.autoUntil&&!plan?.blocked&&!plan?.confirming)
   one('choices',live&&plan?.hasChoices&&!busy)
@@ -374,7 +374,7 @@ function makeBooth(node,send){
  q('.cueNext').disabled=frozen||done||index+1>=plan.steps.length
  paintDesk(view)
  storyControls(plan)
- q('[data-op=playStep]').textContent=plan?.retry?'仅补播演出':plan?.flagged?'复核后播出':'执行'
+ q('[data-op=playStep]').textContent=plan?.deskOnly?'推进提词':plan?.retry?'仅补播演出':plan?.flagged?'复核后播出':'执行'
  q('[data-op=skipRetry]').hidden=!plan?.retry||view.workspace!=='live'
  q('[data-op=stopStepPreview]').hidden=!plan?.preview
  q('.auditionPrefs').hidden=q('[data-op=rehearsePlan]').hidden=view.workspace!=='config'||!!plan?.preview
@@ -384,13 +384,13 @@ function makeBooth(node,send){
  q('[data-op=previewStep]').disabled=locked||done||view.ruling.playing
  q('[data-op=editEncounter]').disabled=locked||view.ruling.playing
  const story=view.story||!view.battle&&plan?.mode==='story'
- q('.liveName').textContent=view.battle?view.label:story?'演出待机':'备战'
- q('.battleBar strong').textContent=view.workspace==='config'?'备场 · 舞台仅本机试演':view.story?'叙事中':view.battle?'战斗中 · 换轮保留舞台':story?'叙事':'备战 · 仅本机试演'
- q('[data-op=beginStory]').hidden=view.story||view.battle&&plan?.mode!=='story'||view.workspace!=='live'
+ q('.liveName').textContent=plan?.deskOnly?'仅主持人':view.battle?view.label:story?'演出待机':'备战'
+ q('.battleBar strong').textContent=view.workspace==='config'?'备场 · 舞台仅本机试演':plan?.deskOnly?'仅战斗 · 提词不上屏':view.story?'叙事中':view.battle?'战斗中 · 换轮保留舞台':story?'叙事':'备战 · 仅本机试演'
+ q('[data-op=beginStory]').hidden=!!plan?.limited||view.story||view.battle&&plan?.mode!=='story'||view.workspace!=='live'
  q('[data-op=beginStory]').textContent=view.battle?'回到叙事':'开始演出'
- q('[data-op=beginBattle]').hidden=view.battle&&!view.story
+ q('[data-op=beginBattle]').hidden=!!plan?.deskOnly||view.battle&&!view.story
  q('[data-op=beginBattle]').textContent=view.story?'进入交锋':'开战'
- for(const op of ['beginBattle','beginStory'])q('[data-op='+op+']').disabled=locked||view.ruling.playing||!!plan?.waiting
+ for(const op of ['beginBattle','beginStory'])q('[data-op='+op+']').disabled=locked||view.ruling.playing||!!plan?.waiting||!!(plan?.limited&&plan.blocked)
  q('[data-op=end]').textContent=view.story?'结束演出':'结束战斗'
  q('[data-op=end]').hidden=!view.battle
  q('[data-op=end]').disabled=locked||view.ruling.playing

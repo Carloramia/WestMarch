@@ -53,6 +53,10 @@ function mergeScript(file,book,motifs){
  const shelf=scriptShelf(book),base=file.name.trim()
  const name=uniquePackageName(base,shelf,64)
  const script={name,id:crypto.randomUUID(),scenes}
+ if(file.stagePolicy!==undefined){
+  if(!['battle','free'].includes(file.stagePolicy))throw Error('演出边界应为仅战斗或自由演出')
+  script.stagePolicy=file.stagePolicy
+ }
  return {script,duplicate:name!==base,next:{...next,encounterId:scenes[0],scriptBooks:[...shelf,script]}}
 }
 
@@ -79,6 +83,7 @@ function scriptSnapshot(script,book,motifs){
   return scene
  })
  const file={format:'westmarch/script-1',name:script.name,scenes}
+ if(script.stagePolicy)file.stagePolicy=script.stagePolicy
  mergeScript(file,{},motifs)
  return file
 }
@@ -215,7 +220,7 @@ function scriptDesk({work,editRoute,transitionSummary,browse,batches,buttonFacto
    view.replaceChildren();actions.replaceChildren()
    status.textContent=(pending?'导入预览':'本机浏览')+' · 点场次核对，不播出'
    area.scrollTop=0
-   mountStoryTree({view,plans,context,packs,element,buttonFactory,sceneIndex,
+   mountStoryTree({view,plans,context,packs,element,buttonFactory,sceneIndex,stagePolicy:script.stagePolicy,
     active:pending?null:active,position:pending?()=>'':position,
     edit:pending||!config||!editRoute?null:i=>{
      status.textContent='编辑本机分支 · 保存后更新剧情树'

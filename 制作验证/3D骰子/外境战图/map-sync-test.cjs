@@ -84,6 +84,7 @@ function host(role,crowded) {
   const d = m.data
   const data = {ready:true,width:innerWidth,height:innerHeight,role,dpi:100,id:role,metadata,items,selection:[]}
   if(m.id==='OBR_PLAYER_GET_ROLE'&&window.blockWrite)data.role='PLAYER'
+  if(m.id==='OBR_SCENE_IS_READY'&&window.sceneUnavailable)data.ready=false
   data.connectionId=role==='GM'?'gm-1':'player-1'
   data.players=role==='GM'?[{id:'PLAYER',connectionId:'player-1',role:'PLAYER',name:'旅客'}]:[{id:'GM',connectionId:'gm-1',role:'GM',name:'主持人'}]
   if(m.id==='OBR_SCENE_LOCAL_ADD_ITEMS')localFX.push(...d.items)

@@ -1,6 +1,11 @@
 // Shared by the Node skill and the browser bundle. No room or DOM dependencies.
 // A classic browser script may load this declaration more than once.
 var bossRuleSpec={
+ reaction:{
+  mode:{label:'模式',options:{manual:'手动',auto:'自动'}},
+  base:{label:'基础'},large:{label:'大型及以上'}
+ },
+ reactionDefaults:{mode:'manual',base:1,large:false},
  settlement:{
   damage:{label:'伤害',options:{manual:'手动',record:'自动记录',apply:'自动扣耐久'}},
   base:{label:'伤害基数',options:{field:'场地预伤',power:'拼点威力'}},
@@ -32,11 +37,21 @@ function bossRuleError(boss){
  const fields=(o,keys)=>o&&typeof o==='object'&&!Array.isArray(o)&&Object.keys(o).every(k=>keys.includes(k))
  const text=(s,max)=>typeof s==='string'&&s.length<=max&&!/[\u0000-\u0008\u000b\u000c\u000e-\u001f]/.test(s)
  const named=(s,max)=>text(s,max)&&!!s.trim()
- if(!fields(boss,['name','notes','rules','settlement']))return '需要 Boss 对象，仅支持名称、说明、规则与结算'
+ if(!fields(boss,['name','notes','rules','settlement','reaction']))return '需要 Boss 对象，仅支持名称、说明、规则、结算与反应点'
  if(!named(boss.name,32))return '名称须为 1–32 字'
  if(boss.notes!==undefined&&!text(boss.notes,1200))return '说明须为 1200 字内的文本'
  if(!Array.isArray(boss.rules)||boss.rules.length<1||boss.rules.length>32)return '规则须有 1–32 条'
  const names=new Set(),spec=bossRuleSpec
+ if(Object.hasOwn(boss,'reaction')){
+  const config=boss.reaction
+  if(!fields(config,Object.keys(spec.reaction)))return '反应点格式或字段不受支持'
+  for(const [k,{label}] of Object.entries(spec.reaction)){
+   if(!Object.hasOwn(config,k))return '反应点缺少'+label
+  }
+  if(typeof config.mode!=='string'||!Object.hasOwn(spec.reaction.mode.options,config.mode))return '反应点 · 模式不受支持'
+  if(!Number.isInteger(config.base)||config.base<0||config.base>99)return '反应点 · 基础须为 0 至 99 的整数'
+  if(typeof config.large!=='boolean')return '反应点 · 大型及以上须为布尔值'
+ }
  if(Object.hasOwn(boss,'settlement')){
   const config=boss.settlement
   if(!fields(config,Object.keys(spec.settlement)))return '结算格式或字段不受支持'

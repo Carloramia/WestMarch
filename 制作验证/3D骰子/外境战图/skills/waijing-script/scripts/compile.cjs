@@ -20,6 +20,7 @@ const times = [0, 1, 2, 3, 5, 6, 10, 15, 30, 60]
 const shapes = {方阵: 'grid', 横队: 'rank', 纵队: 'file'}
 const conditions = {第N组: 'nth', 同点: 'tie', 点差上限: 'gap', 总点上限: 'low', 指定单位: 'actor'}
 const modes = {叙事: 'story', 战斗: 'battle'}
+const stagePolicies = {battle: '仅战斗', free: '自由演出'}
 
 function fail(at, why) { throw Error(at + ' · ' + why) }
 
@@ -236,11 +237,25 @@ function compileSettlement(data, at) {
   return result
 }
 
+function compileReaction(data, at) {
+  const {mode, base, large} = bossRuleSpec.reaction
+  keys(data, [mode.label, base.label, large.label].join(' '), at)
+  const value = {...bossRuleSpec.reactionDefaults}
+  if (Object.hasOwn(data, mode.label)) {
+    const name = choice(data[mode.label], Object.values(mode.options), at + '.' + mode.label)
+    value.mode = Object.keys(mode.options).find(k => mode.options[k] === name)
+  }
+  if (Object.hasOwn(data, base.label)) value.base = number(data[base.label], 0, 99, at + '.' + base.label)
+  if (Object.hasOwn(data, large.label)) value.large = bool(data[large.label], at + '.' + large.label)
+  return value
+}
+
 function compileBoss(data, at) {
-  keys(data, '名称 说明 规则 结算', at)
+  keys(data, '名称 说明 规则 结算 反应点', at)
   const boss = {name: text(data.名称, 32, at + '.名称', true)}
   if (data.说明 !== undefined) boss.notes = data.说明
   if (data.结算 !== undefined) boss.settlement = compileSettlement(data.结算, at + '.结算')
+  if (data.反应点 !== undefined) boss.reaction = compileReaction(data.反应点, at + '.反应点')
   boss.rules = list(data.规则, at + '.规则').map((v, i) => {
     const p = at + '.规则[' + (i + 1) + ']'
     keys(v, '名称 时机 条件 效果 数值 备注', p)
@@ -262,7 +277,7 @@ function compileBoss(data, at) {
 
 function compile(draft) {
   if (['westmarch/handoff-1', 'westmarch/handoff-2'].includes(draft?.format)) fail('输入', '请先在战图「进度交接」接续并另导出主持人包。用 unpack.cjs 还原中文草稿后再编译')
-  keys(draft, '标题 遭遇', '剧本')
+  keys(draft, '标题 遭遇 演出边界', '剧本')
   const name = text(draft.标题, 64, '剧本.标题', true)
   const seen = new Set()
   const scenes = list(draft.遭遇, '剧本.遭遇').map((data, i) => {
@@ -283,6 +298,10 @@ function compile(draft) {
   })
   checkRoutes(scenes, seen)
   const script = {format: 'westmarch/script-1', name, scenes}
+  if (Object.hasOwn(draft, '演出边界')) {
+    const policy = choice(draft.演出边界, Object.values(stagePolicies), '剧本.演出边界')
+    script.stagePolicy = Object.keys(stagePolicies).find(k => stagePolicies[k] === policy)
+  }
   // Allowlist shared fields. Never copy unknown private metadata to portable packages.
   const encounters = scenes.map(({format, plan, shape, rows, monsters, profiles}) => ({
     format, shape, rows, monsters, profiles, plan: {name: plan.name, steps: plan.steps.map(s => {
@@ -307,9 +326,13 @@ function report(script) {
     const condition={gap:'点差 ≤ '+rule.n,low:'任一总点 ≤ '+rule.n,nth:'第 '+rule.n+' 组',tie:'同点',actor:'指定单位'}[rule.type]
     return [condition,actorName(rule.actor||rule.only),rule.repeat?'每次':'一次'].filter(Boolean).join(' · ')
   }
+  const localOnly = scene => script.stagePolicy === 'battle' && scene.route?.mode !== 'battle'
   const lines = [
     '# '+label(script.name)+' · 主持人核对表', '',
     '已通过结构检查，共 ' + script.scenes.length + ' 场。序号从 1 开始，按草案顺序排列。', '',
+    ...(script.stagePolicy ? ['- 演出边界 · ' + stagePolicies[script.stagePolicy] + '。' + (script.stagePolicy === 'battle'
+      ? '只有标为战斗的场次允许主持人启动全桌舞台。其他场次在主持人端推进。单场包不继承此限制，带团请使用整剧。'
+      : '各场次可由主持人决定是否使用全桌舞台。')] : []),
     '- private.json 只交主持人，保留提词、复查标记、暂停条件、分支、正式对白控制、私密线索和 Boss 规则。',
     '- encounter-*.json 供主持人逐场导入，省略以上内容。文件仍含标题、怪物与未播剧情，请勿当作玩家资料。',
     '- 未填写的拼点加值按 0、数量按 1 生成，耐久留空。正式投放前核对。',
@@ -324,7 +347,12 @@ function report(script) {
       pauseText(pauseRule)].join(' | ') + ' |')
   })
   lines.push('', '## 切场核对', '')
-  for (const {plan} of script.scenes) {
+  for (const scene of script.scenes) {
+    const {plan} = scene
+    if (localOnly(scene)) {
+      lines.push('- ' + label(plan.name) + '　仅主持人推进，核对本机提词。')
+      continue
+    }
     const c=plan.steps[0].cue
     const stage=!c?'沿用现场布景与天气':c.front?'全屏'+c.front.kind:'替换布景并清除天气'
     const audio=!c||c.stage?'沿用现场声音':(songs[c.slot]||'无配乐')+' · '+beds[c.bed]
@@ -374,11 +402,18 @@ function report(script) {
         }
         lines.push('- 额外攻击 ' + extras.options[mode.extras] + '。' +
           (mode.extras === 'manual' ? '' : '核对首条匹配的主动攻击和目标。先扣除已编排的追加动作，单轮最多自动追加 12 次。'))
-        const auto = mode.damage !== 'manual' || mode.extras !== 'manual' || !mode.review
+        const auto = !!boss.reaction || mode.damage !== 'manual' || mode.extras !== 'manual' || !mode.review
         lines.push('- ' + (mode.review ? '逐次复核。' : '已关闭逐次复核。开团前核对暂停条件。') +
           '在首领台选棋子，点「' + (auto ? '预约本轮结算' : '预约下次正式拼点') + '」。')
       } else {
         lines.push('未配置自动结算。请手动处理伤害和额外攻击。')
+      }
+      if (boss.reaction) {
+        const {mode: trigger, base, large} = boss.reaction
+        lines.push('- 反应点 · 基础 ' + base + ' · ' + spec.reaction.mode.options[trigger] +
+          (large ? ' · 大型及以上，不可反应。' : '。核对生效的加成、余量和本轮禁反应状态。'))
+        if (!mode) lines.push('- 在首领台选棋子，点「预约本轮结算」。')
+        lines.push('- 互攻不扣反应点。单向来袭时先核对能否接招。平局重投不重复扣点。')
       }
       lines.push('', '| 规则 | 时机与条件 | 效果 |', '| --- | --- | --- |')
       boss.rules.forEach((r, j) => lines.push('| ' + (j+1) + ' · ' + label(r.name) + (r.note?'（有备注）':'') +
@@ -386,13 +421,15 @@ function report(script) {
     })
   }
   lines.push('', '## 播出核对单', '',
-    '正式执行时，玩家可看到登场名、公开字幕和画面效果。登场名以现场棋子为准。试演秒数和试演手动推进仅在本机生效。',
+    '全桌舞台正式执行时，玩家可看到登场名、公开字幕和画面效果。登场名以现场棋子为准。试演秒数和试演手动推进仅在本机生效。',
     '未设布景时沿用现场画面、天气与声音。自定义图层依次为湿雾、干花、余火、血色。')
   if (script.scenes.some(s => s.plan.steps.some(v => v.hold || v.group || v.seconds || v.clue))) {
     lines.push('正式连播只在同场相邻同组对白之间推进，遇到等回应请等待玩家。私密线索需主持人核对接收者后定向发送。')
   }
-  script.scenes.forEach(({plan}, i) => {
-    lines.push('', '### 第 ' + (i + 1) + ' 场 · ' + label(plan.name), '',
+  script.scenes.forEach((scene, i) => {
+    const {plan} = scene
+    const stage = script.stagePolicy === 'battle' ? localOnly(scene) ? ' · 主持人本机' : ' · 可手动开战' : ''
+    lines.push('', '### 第 ' + (i + 1) + ' 场 · ' + label(plan.name) + stage, '',
       '| 步骤与控制 | 登场与公开字幕 | 画面与声音 |', '| --- | --- | --- |')
     plan.steps.forEach((s, j) => {
       const time = s.rehearseSeconds == null ? '跟随全场' : s.rehearseSeconds === 0 ? '手动推进' : s.rehearseSeconds + ' 秒'
@@ -457,4 +494,4 @@ if (require.main === module) {
   try { main(process.argv.slice(2)) }
   catch (error) { console.error(error.message); process.exitCode = 1 }
 }
-module.exports = {compile, parse, report}
+module.exports = {compile, parse, report, stagePolicies}

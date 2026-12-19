@@ -1,4 +1,4 @@
 interface:
   display_name: "外境 · 剧本转战图"
-  short_description: "把跑团剧本转成可导入的剧情分支、对白、私密线索与首领结算配置"
-  default_prompt: "请用 $waijing-script 将这份剧本转换成外境战图配置，保留分支、首领规则、结算设置与手动调整，区分公开字幕、提词和私密线索，列出待复查项。"
+  short_description: "把跑团剧本转成剧情树、演出边界、私密线索与首领反应及结算配置"
+  default_prompt: "请用 $waijing-script 将这份剧本转换成外境战图配置，核对全桌演出边界，保留分支、首领规则、反应点、结算设置与手动调整，区分公开字幕、提词和私密线索，列出待复查项。"

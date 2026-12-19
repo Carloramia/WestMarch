@@ -4,7 +4,7 @@
 // verify that all gameplay, visuals, notes and bindings survive the round trip.
 const fs = require('node:fs')
 const path = require('node:path')
-const {compile, parse} = require('./compile.cjs')
+const {compile, parse, stagePolicies} = require('./compile.cjs')
 const {bossRuleSpec, bossRuleError} = require('./boss-schema.js')
 
 const shapes = {grid: '方阵', rank: '横队', file: '纵队'}
@@ -193,6 +193,10 @@ function readBoss(boss, where) {
       item.结算[label] = options ? options[value] : value
     }
   }
+  if (boss.reaction) {
+    const {mode, base, large} = boss.reaction
+    item.反应点 = {模式: spec.reaction.mode.options[mode], 基础: base, 大型及以上: large}
+  }
   item.规则 = boss.rules.map(r => {
     const v = {名称: r.name, 时机: spec.when[r.when], 条件: spec.condition[r.condition], 效果: spec.effect[r.effect], 数值: r.amount}
     if (r.note !== undefined) v.备注 = r.note
@@ -225,6 +229,10 @@ function unpack(file) {
     return draft
   })
   const draft = {标题: source.name, 遭遇: scenes}
+  if (Object.hasOwn(source, 'stagePolicy')) {
+    if (typeof source.stagePolicy !== 'string' || !Object.hasOwn(stagePolicies, source.stagePolicy)) fail('剧本.stagePolicy', '不支持的演出边界')
+    draft.演出边界 = stagePolicies[source.stagePolicy]
+  }
   const {script} = compile(draft)
   // A preset without explicit layers renders its defaults. A hand-modified
   // named preset must retain both its strength and its preset-bound hotkeys.

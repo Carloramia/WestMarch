@@ -1,5 +1,6 @@
 const assert=require('node:assert/strict')
 const {chromium}=require('playwright')
+const fs=require('node:fs'),path=require('node:path')
 const {client}=require('./map-sync-test.cjs')
 const {compile}=require('./skills/waijing-script/scripts/compile.cjs')
 const click=(f,name)=>f.getByRole('button',{name,exact:true}).first().click()
@@ -31,6 +32,21 @@ async function test(){
   assert.equal(await d.locator('.scriptActions:visible').count(),0)
   assert.equal(await p.left.locator('.storyTree,.scriptTreeOpen').count(),0)
   assert(!/占位线索甲|取得线索/.test(await d.locator('.storyTree').innerText()))
+  assert.equal(await d.locator('.treeNode.battle').count(),1)
+  await click(d,'定位交锋')
+  assert.equal(await d.locator('.treeNode.battle.locked.chosen').count(),1)
+  assert.match(await d.locator('.treeBoundary').innerText(),/由主持人操作/)
+  assert.equal(await d.locator('.treeRoute[data-boundary=entry]:visible').count(),1)
+  assert.equal(await d.locator('.treeRoute[data-boundary=exit]:visible').count(),1)
+  assert(await d.getByRole('button',{name:'下个节点'}).isDisabled())
+  await find.fill('起点')
+  assert.match(await d.locator('.treeSummary').innerText(),/没有匹配/)
+  await find.press('Escape')
+  assert.equal(await d.getByRole('button',{name:'定位交锋'}).getAttribute('aria-pressed'),'true')
+  await find.press('Escape')
+  assert.equal(await d.getByRole('button',{name:'定位全剧'}).getAttribute('aria-pressed'),'true')
+  assert.equal(await writes(),before)
+  assert.equal(await saved(),initial)
   await find.fill('回到起点')
   assert.match(await d.locator('.treeMeta').innerText(),/汇合.*回环/)
   await click(d,'放大剧情树')
@@ -66,8 +82,18 @@ async function test(){
   assert.equal(await d.locator('.treeWire').count(),7)
   await click(d,'编辑分支')
   await edit.getByRole('button',{name:'移除此条'}).last().click()
+  await edit.getByLabel('场次模式').selectOption('battle')
   await click(edit,'保存分支')
   assert.equal(await d.locator('.treeWire').count(),6)
+  assert.equal(await d.locator('.treeNode.battle').count(),2)
+  await click(d,'定位交锋')
+  await click(d,'下个节点')
+  assert.match(await d.locator('.treeTitle').innerText(),/甲路/)
+  await click(d,'下个节点')
+  assert.match(await d.locator('.treeTitle').innerText(),/起点/)
+  await click(d,'编辑分支')
+  await edit.getByLabel('场次模式').selectOption('story')
+  await click(edit,'保存分支')
   assert.equal(await writes(),before)
   await click(d,'关闭')
   await click(l,'表现')
@@ -80,7 +106,8 @@ async function test(){
    await gm.locator('#action').evaluate((f,w)=>f.style.width=w+'px',width)
    await find.fill('3')
    await find.fill('2')
-   const bad=await d.evaluate(el=>[...el.querySelectorAll('.storyTree,.treeBar,.treeFind,.treeTitle,.treeRoute,.treeNode,.treeSummary,button')]
+   await click(d,'定位交锋')
+   const bad=await d.evaluate(el=>[...el.querySelectorAll('.storyTree,.treeBar,.treeFind,.treeTitle,.treeRoute,.treeNode,.treeSummary,.treeModes,.treeState,.treeBoundary,button')]
     .filter(n=>n.clientWidth&&n.scrollWidth>n.clientWidth+2).map(n=>n.className))
    assert.deepEqual(bad,[],width+'px')
    const centered=await d.locator('.treeWindow').evaluate(win=>{
@@ -88,6 +115,7 @@ async function test(){
     return n.left>=box.left-1&&n.right<=box.right+1
    })
    assert(centered,'selected scene clipped at '+width+'px')
+   await click(d,'定位全剧')
   }
   await find.fill('没有此场')
   assert.match(await d.locator('.treeSummary').innerText(),/没有匹配/)
@@ -111,8 +139,67 @@ async function test(){
   await click(d,'剧情树')
   assert.match(await d.locator('[aria-current=step]').innerText(),/终点/)
   assert.match(await nodes.first().innerText(),/回访.*待播 2/)
+  await click(d,'关闭')
+  await click(l,'配置')
+  await click(l,'导入剧本')
+  const legacy=structuredClone(script)
+  for(const scene of legacy.scenes)delete scene.route.mode
+  const count=await writes(),data=await saved()
+  await d.locator('input[type=file]').setInputFiles(payload(legacy))
+  await d.locator('.boothNotice').filter({hasText:/预览|核对/}).waitFor()
+  await click(d,'剧情树')
+  assert.equal(await d.locator('.treeNode.battle').count(),0)
+  assert(await d.getByRole('button',{name:'定位交锋'}).isDisabled())
+  assert.match(await d.locator('.treeMeta').innerText(),/未指定/)
+  assert.equal(await writes(),count)
+  assert.equal(await saved(),data)
   assert.deepEqual(errors,[])
   console.log('PASS preview and live story graph, loops, merge, locks, search, zoom, 260–465px route editing, rollback and read-only live navigation')
  }finally{await browser.close()}
 }
-test().catch(e=>{console.error(e);process.exitCode=1})
+// Optional rehearsal against a GM-supplied package. Only the caller's output directory receives screenshots.
+async function rehearse(file,out){
+ const source=JSON.parse(fs.readFileSync(file,'utf8'))
+ const battles=source.scenes.filter(s=>s.route?.mode==='battle')
+ assert(battles.length)
+ const browser=await chromium.launch({channel:'msedge'}),errors=[]
+ try{
+  const opts={viewport:{width:1850,height:1240}}
+  const gm=await browser.newPage(opts),player=await browser.newPage(opts)
+  const g=await client(gm,'GM',player,errors),p=await client(player,'PLAYER',gm,errors)
+  const l=g.left,d=l.locator('#sheet')
+  const writes=()=>gm.evaluate(()=>logs.writes.length)
+  const before=await writes()
+  await click(l,'配置');await click(l,'导入剧本')
+  await d.locator('input[type=file]').setInputFiles(payload(source))
+  await click(d,'剧情树')
+  await click(d,'定位交锋')
+  assert.equal(await d.locator('.treeNode.battle').count(),battles.length)
+  assert((await d.locator('.treeTitle').innerText()).includes(battles[0].plan.name))
+  if(source.stagePolicy==='battle')assert.match(await d.locator('.treeBoundary').innerText(),/仅战斗/)
+  const results={scenes:source.scenes.length,battles:battles.length,
+   arrivals:await d.locator('.treeRoute[data-boundary=entry]').count(),
+   exits:await d.locator('.treeRoute[data-boundary=exit]').count(),widths:[]}
+  for(const width of [260,280,300,320,465]){
+   await gm.locator('#action').evaluate((f,w)=>f.style.width=w+'px',width)
+   await click(d,'定位交锋')
+   const overflow=await d.evaluate(el=>[...el.querySelectorAll('.storyTree,.treeBar,.treeFind,.treeTitle,.treeRoute,.treeNode,.treeSummary,.treeModes,.treeState,.treeBoundary,button')]
+    .filter(n=>n.clientWidth&&n.scrollWidth>n.clientWidth+2).map(n=>[n.className,n.scrollWidth,n.clientWidth]))
+   assert.deepEqual(overflow,[],width+'px')
+   results.widths.push(width)
+   if(out&&(width===260||width===465))await d.screenshot({path:path.join(out,'剧情树-交锋定位-'+width+'.png')})
+  }
+  if(results.exits){
+   await d.locator('.treeRoute[data-boundary=exit]').first().click()
+   assert.equal(await d.locator('.treeNode.battle.chosen').count(),0)
+   assert.equal(await d.locator('.treeNode[aria-current]').count(),0)
+   if(out)await d.screenshot({path:path.join(out,'剧情树-退场核对.png')})
+  }
+  assert.equal(await writes(),before)
+  assert.equal(await p.left.locator('.storyTree,.scriptTreeOpen').count(),0)
+  assert.deepEqual(errors,[])
+  console.log('PASS private graph navigation',results)
+ }finally{await browser.close()}
+}
+if(require.main===module)(process.env.TREE_SCRIPT?rehearse(process.env.TREE_SCRIPT,process.env.TREE_OUT):test()).catch(e=>{console.error(e);process.exitCode=1})
+module.exports={test,rehearse}

@@ -16,7 +16,7 @@ function validateArchive(data,gm){
  const validPause=pause=>obj(pause)&&['off','nth','tie','gap','low','actor'].includes(pause.type)&&Number.isInteger(pause.n)&&str(pause.actor)&&(pause.only==null||str(pause.only))&&typeof pause.repeat==='boolean'
  check(b.pauseRule==null||validPause(b.pauseRule))
  check(obj(b.pauseRules??{})&&Object.values(b.pauseRules??{}).every(validPause))
- check(b.scriptBooks==null||list(b.scriptBooks,v=>obj(v)&&str(v.id)&&str(v.name)&&list(v.scenes,str)&&(v.facts==null||list(v.facts,x=>obj(x)&&storyText(x.key,32)&&storyText(x.value,48)))))
+ check(b.scriptBooks==null||list(b.scriptBooks,v=>obj(v)&&str(v.id)&&str(v.name)&&(v.stagePolicy===undefined||['battle','free'].includes(v.stagePolicy))&&list(v.scenes,str)&&(v.facts==null||list(v.facts,x=>obj(x)&&storyText(x.key,32)&&storyText(x.value,48)))))
  check(b.encounterId==null||str(b.encounterId))
  check(list(b.encounters||[],p=>obj(p)&&str(p.id)&&str(p.name)&&validStoryRoute(p.route)&&(p.boss==null||validBoss(p.boss))&&(p.bossState==null||validBossState(p.boss,p.bossState))&&list(p.steps,s=>{
   if(!validStoryStep(s))return false

@@ -169,7 +169,7 @@ function downloadHandoff(data){
  link.download='WestMarch-Handoff-'+data.savedAt+'.json'
  link.click();setTimeout(()=>URL.revokeObjectURL(link.href),5000)
 }
-function handoffDesk({work,book,motifs,volume,read,apply,scene}){
+function handoffDesk({work,book,motifs,volume,read,apply,scene,cloud}){
  const {area,button,status}=work('进度交接 · 仅主持人')
  area.dataset.private='true'
  const el=(parent,tag,cls,value)=>{
@@ -191,7 +191,7 @@ function handoffDesk({work,book,motifs,volume,read,apply,scene}){
  const guard=()=>{
   if(localStorage.getItem(ctx.scope)!==original)throw Error('本机战役已在别处更新，请刷新后再接续')
  }
- const needsCurrent=handoffPlans(volume||{scenes:[]},book).some(p=>p?.boss?.settlement)
+ const needsCurrent=!!volume?.stagePolicy||handoffPlans(volume||{scenes:[]},book).some(p=>p?.boss?.settlement||p?.boss?.reaction)
  function snapshot(){
   guard()
   const file=read()
@@ -238,8 +238,9 @@ function handoffDesk({work,book,motifs,volume,read,apply,scene}){
   restore.disabled=!file;backup.disabled=!volume;older.disabled=!volume||needsCurrent
  }
  more.append(backup,restore,older)
- el(more,'small','','本浏览器按房间和主持人保留最近一份。导出新版也会更新。'+(needsCurrent?'本剧含新版首领结算，无法导出旧版。':'旧版仅带剧情进度，不带投放关联。'))
+ el(more,'small','','本浏览器按房间和主持人保留最近一份。导出新版也会更新。'+(needsCurrent?'本剧含新版演出边界或首领配置，无法导出旧版。':'旧版仅带剧情进度，不带投放关联。'))
  updateRecent()
+ cloud?.mount(panel,(file,head)=>load([new Blob([JSON.stringify(file)])],head))
  const drop=el(panel,'label','handoffDrop')
  el(drop,'strong','','选择或拖入交接包')
  el(drop,'span','','WestMarch-Handoff-*.json')
@@ -259,7 +260,7 @@ function handoffDesk({work,book,motifs,volume,read,apply,scene}){
   generation++;details.replaceChildren();footer.replaceChildren();input.value=''
   save.disabled=!volume;more.hidden=false;status.textContent=help
  }
- async function load(files){
+ async function load(files,cloudHead=null){
   reset()
   const id=generation
   if(files.length!==1){status.textContent='请一次选择一个交接包';return}
@@ -331,12 +332,14 @@ function handoffDesk({work,book,motifs,volume,read,apply,scene}){
    for(const h of history)el(stats,'small','',h.time+'　'+h.name)
    const confirm=button('确认接续',async()=>{
     const selected=new Set(picks.filter(([,box])=>box.checked).map(([index])=>index))
+    if(cloudHead)await cloud.verify(cloudHead)
     await adoptTransferCasts(data,selected,scene,()=>{
      if(generation!==id||!panel.isConnected)throw Error('预览已变化，请重新读取')
      if(picks.some(([i,box])=>box.checked!==selected.has(i)))throw Error('批次选择已变化，请重新确认')
      if(caution&&!caution.checked)throw Error('请先核对本机存档')
      guard()
-     apply(data);generation++
+     cloud?.check(cloudHead)
+     apply(data);cloud?.adopted(cloudHead,incoming.id);generation++
     })
    })
    if(caution){confirm.disabled=true;caution.onchange=()=>{confirm.disabled=!caution.checked}}

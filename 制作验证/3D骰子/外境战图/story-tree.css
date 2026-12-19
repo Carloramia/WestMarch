@@ -15,7 +15,10 @@ html[data-wj-theme] #squad #sheetBody .storyTree button{
 }
 #squad #sheetBody .storyTree .treeFind input{width:0;min-width:0;flex:1;font:13px var(--wj-font-sans);padding:0 7px}
 #squad .treeSummary{font-size:12px;color:var(--wj-ink-dim);justify-content:space-between}
-#squad .treeSummary span:first-child{color:var(--wj-win)}
+#squad .treeModes{display:inline-flex;gap:2px;flex:none}
+html[data-wj-theme] #squad #sheetBody .storyTree .treeModes button{min-height:25px;padding:2px 6px;border-color:transparent;font-size:12px;background:transparent;color:var(--wj-ink-dim)}
+html[data-wj-theme] #squad #sheetBody .storyTree .treeModes button[aria-pressed=true]{color:var(--wj-win);border-color:var(--wj-rule-strong);background:var(--wj-win-soft)}
+#squad .treeSummary span{text-align:right}
 #squad .treeWindow{
  height:clamp(210px,44vh,510px);max-height:100%;box-sizing:border-box;overflow:auto;overscroll-behavior:contain;
  border-block:3px double var(--wj-rule-strong);background-color:var(--wj-panel-well);
@@ -46,6 +49,9 @@ html[data-wj-theme] #squad #sheetBody .storyTree button.treeNode{
 }
 #squad .treeNode .treeLine{display:flex;align-items:center;gap:4px;font-size:12px;justify-content:space-between;color:var(--wj-ink-dim)}
 #squad .treeNode .treeNumber{font:600 13px var(--wj-font-mono);color:var(--wj-win);letter-spacing:1px}
+#squad .treeNode .treeState{min-width:0;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+#squad .treeNode .treeBadge{background:var(--wj-win);color:var(--wj-panel-well);font:600 12px/1.4 var(--wj-font-sans);padding:0 4px;border-radius:2px;flex:none}
+html[data-wj-theme] #squad #sheetBody .storyTree button.treeNode.battle{border-color:var(--wj-win);border-top:3px double var(--wj-win);padding-top:4px}
 #squad .treeNode b{margin-block:auto;font:600 14px/1.38 var(--wj-font-serif);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;overflow-wrap:anywhere;text-wrap:balance}
 #squad .treeWindow:focus:not(:focus-visible){outline:none}
 #squad .treeNode.complete .treeNumber:after{content:' ✓'}
@@ -59,16 +65,20 @@ html[data-wj-theme] #squad #sheetBody .storyTree button.treeNode.chosen{
 }
 #squad .treeDetail{display:grid;gap:5px;grid-template-columns:minmax(0,1fr)}
 #squad .treeDetail .treeTitle{justify-content:space-between}
-#squad .treeTitle b{font:600 16px/1.5 var(--wj-font-serif)}
+#squad .treeTitle b{font:600 16px/1.5 var(--wj-font-serif);text-wrap:balance}
 html[data-wj-theme] #squad #sheetBody .storyTree .treeTitle button{flex:none;background:var(--wj-win-soft);color:var(--wj-win)}
 #squad .treeDetail :is(small,.treeMeta,summary){font-size:12px;color:var(--wj-ink-dim)}
 #squad .treeDetail summary{cursor:pointer}
+#squad .treeBoundary{color:var(--wj-ink-dim);font-size:12px;line-height:1.6;border-top:1px solid var(--wj-rule);padding-top:5px}
+#squad .treeBoundary.combat{color:var(--wj-win)}
 #squad .treeNeeds{color:var(--wj-win);border-left:2px solid;padding-left:8px}
 html[data-wj-theme] #squad #sheetBody .storyTree button.treeRoute{
  display:flex;width:100%;min-width:0;text-align:left;align-items:baseline;gap:10px;
  border:0;border-radius:0;border-top:1px solid var(--wj-rule);padding:6px 2px;background:transparent
 }
 #squad .treeRoute span{color:var(--wj-win);font:13px var(--wj-font-mono);white-space:nowrap}
+#squad .treeRoute>div,#squad .treeTitle b{min-width:0;overflow-wrap:anywhere}
+#squad .treeRoute[data-boundary] small{color:var(--wj-win)}
 #squad .treeRoute small{display:block}
 @container(max-width:280px){
  html[data-wj-theme] #squad #sheetBody .storyTree .treeBar button{font-size:12px;padding:2px 4px;min-width:23px}
