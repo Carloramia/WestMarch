@@ -19,6 +19,7 @@ function validateArchive(data,gm){
  check(b.encounterId==null||str(b.encounterId))
  check(list(b.encounters||[],p=>obj(p)&&str(p.id)&&str(p.name)&&list(p.steps,s=>{
   if(!fields(s,'title actor profile fx motif caption')||!str(s.title)||!str(s.actor)||!str(s.caption)||s.caption.length>44)return false
+  if(s.rehearseSeconds!=null&&s.rehearseSeconds!==0&&!rehearsalTimes.includes(s.rehearseSeconds))return false
   if(s.memo!=null&&(!str(s.memo)||s.memo.length>360)||s.flagged!=null&&typeof s.flagged!=='boolean')return false
   const c=s.cue
   if(!c)return true
@@ -57,7 +58,7 @@ function portableEncounter(plan,pack,monsters=[],profiles=[]){
  if(!plan?.name?.trim()||!plan.steps.length)throw Error('请先保存有效的遭遇')
  const links=new Map()
  const steps=plan.steps.map(s=>{
-  const t=pick(s,'title actor profile fx motif caption')
+  const t=pick(s,'title actor profile fx motif caption rehearseSeconds')
   if(s.cue){
    t.cue=pick(s.cue,'name preset actor caption effect slot bed stage layers')
    if(s.cue.link){

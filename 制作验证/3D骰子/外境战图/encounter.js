@@ -1,4 +1,8 @@
 // The GM owns the plan. Only the current public cue and phase are published.
+const rehearsalTimes=[1,2,3,5,6,10,15,30,60]
+function timedStepTitle(step){
+ return step.title+(step.rehearseSeconds==null?'':step.rehearseSeconds===0?' · 手动':' · '+step.rehearseSeconds+' 秒')
+}
 function encounterEditor({work,control,field,cueCard,book,save,draftPrefix,units,maps=[],stages,slots,external=[],motifs,resolve,inspect,initial,startIndex=0}){
  const {area,button,status}=work('战斗遭遇 · 编排')
  area.dataset.private='true'
@@ -28,7 +32,9 @@ function encounterEditor({work,control,field,cueCard,book,save,draftPrefix,units
  const memo=control(area,'主持人提词 · 不公开','',360,true)
  memo.rows=2;memo.placeholder='只在主持人演出席显示，不加入单场遭遇包'
  const flagged=field(area,'排练标记',[['','无'],['check','待复查 · 提醒我开场前检查']],'')
- function loadNotes(step){memo.value=step.memo||'';flagged.value=step.flagged?'check':''}
+ const timing=field(area,'整场试演停留',[['','跟随全场时长'],['0','手动推进'],...rehearsalTimes.map(n=>[String(n),n+' 秒'])],'')
+ timing.title='仅影响本机整场试演。正式播出仍由主持人逐步执行。'
+ function loadNotes(step){timing.value=String(step.rehearseSeconds??'');memo.value=step.memo||'';flagged.value=step.flagged?'check':''}
  const tip=document.createElement('small')
  tip.textContent='舞台或场次保存为快照，阶段按档案关联，忽略档案原有的场次联动。主角命中特效仅在本步骤生效。'
  area.append(tip)
@@ -185,7 +191,7 @@ function encounterEditor({work,control,field,cueCard,book,save,draftPrefix,units
   source.value=entry.cue?'keep':''
   sequence.replaceChildren()
   draft.forEach((line,j)=>{
-   const row=button((line.flagged?'⚑ ':'')+(j+1)+'　'+line.title,()=>{if(dirty)capture();edit(j);return '正在编辑 '+line.title})
+   const row=button((line.flagged?'⚑ ':'')+(j+1)+'　'+timedStepTitle(line),()=>{if(dirty)capture();edit(j);return '正在编辑 '+line.title})
    row.classList.toggle('goCue',j===index);sequence.append(row)
   })
   filterSteps()
@@ -232,6 +238,7 @@ function encounterEditor({work,control,field,cueCard,book,save,draftPrefix,units
    actor:who.value,profile:phase.value,fx:fx.value,motif:motif.value,caption:caption.value.trim(),cue}
   if(memo.value.trim())step.memo=memo.value.trim()
   if(flagged.value)step.flagged=true
+  if(timing.value!=='')step.rehearseSeconds=Number(timing.value)
   return step
  }
  function capture(){

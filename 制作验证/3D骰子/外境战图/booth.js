@@ -127,6 +127,21 @@ function makeBooth(node,send){
  box.dataset.sent=crypto.randomUUID();send({type:'booth',encounter:view?.encounter?.id,cueVersion:view?.encounter?.version,step:q('.encounterSteps').value,request:box.dataset.sent,op,...extra,front:box.front(),mode:q('.emberMode').value,target:q('.emberTarget').value,effect:q('.opening').value,slot:q('.slots').value,actor:q('.actor').value,caption:q('.caption').value,preset:q('.weather').value,layers:box.layers(),song:q('.songs').value,bed:+q('.ambience').value})
  }
  const picker=q('.encounterSteps')
+ const copy=document.createElement('div')
+ copy.className='auditionCopy';q('.cueMemo').before(copy)
+ const clock=document.createElement('small')
+ clock.className='auditionClock';clock.setAttribute('role','timer')
+ q('.cuePick').after(clock)
+ let tick
+ function updateClock(until){
+  clearTimeout(tick)
+  clock.hidden=!until
+  if(!until)return
+  const left=Math.max(0,until-Date.now())
+  clock.textContent='本步剩余 '+Math.ceil(left/1000)+' 秒'
+  if(left)tick=setTimeout(()=>updateClock(until),(left-1)%1000+1)
+ }
+ window.addEventListener('pagehide',()=>clearTimeout(tick),{once:true})
  picker.onchange=()=>sendOp(view.encounter.rehearsal?'seekRehearsal':'pickStep')
  function seek(delta){
   const i=(view.encounter.rehearsal?.index??view.encounter.index)+delta
@@ -160,6 +175,7 @@ function makeBooth(node,send){
  node.dataset.workspace=data.host?data.booth?.workspace||'':''
  box.hidden=!data.host
  if(!data.host){
+ updateClock(0)
  if(owner){view=null;node.querySelector('.fold').textContent='收起骰盘';owner='';delete node.dataset.pool;for(let s of ['.personal','.inspect','.reports'])node.querySelector(s).hidden=false;node.querySelector('.reports').previousElementSibling.querySelector('b').hidden=false}
  return
  }
@@ -184,7 +200,10 @@ function makeBooth(node,send){
  const audition=plan?.rehearsal,index=audition?.index??plan?.index
  const frozen=locked||(!audition&&!!plan?.retry)
  q('[data-op=toggleRehearsal]').hidden=!audition
- q('[data-op=toggleRehearsal]').textContent=audition?.paused?'继续试演':'停在本步'
+ updateClock(audition?.until)
+ copy.hidden=!audition?.caption
+ copy.textContent=audition?.caption?'公开字幕预览 · '+audition.caption:''
+ q('[data-op=toggleRehearsal]').textContent=audition?.manual?(index===plan.steps.length-1?'结束试演':'推进下一步'):audition?.paused?'继续试演':'停在本步'
  q('[data-op=previewStep]').hidden=!!audition
  steps.setAttribute('aria-label',audition?'试演步骤':'遭遇步骤')
  const done=!plan||index>=plan.steps.length

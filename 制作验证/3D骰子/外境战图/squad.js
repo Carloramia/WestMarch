@@ -960,7 +960,7 @@ function squad(obr,buildLabel,curve,legacy,buildImage,buildEffect){
    roster.textContent=plan.name+' · '+(pack.rows.map(r=>r.name+' × '+r.count).join('、')||'未配置怪物')
    preview.replaceChildren(roster,pick)
    const draw=cueCard(preview)
-   plan.steps.forEach((s,i)=>pick.add(new Option((i+1)+' / '+plan.steps.length+' · '+s.title,i)))
+   plan.steps.forEach((s,i)=>pick.add(new Option((i+1)+' / '+plan.steps.length+' · '+timedStepTitle(s),i)))
    pick.onchange=()=>{
     const n=pick.selectedIndex,s=plan.steps[n],c=s.cue
     const base=c||plan.steps.slice(0,n).reverse().find(v=>v.cue)?.cue||manualBase()
@@ -1993,9 +1993,9 @@ function squad(obr,buildLabel,curve,legacy,buildImage,buildEffect){
   }
   if(!plan)return null
   const current=plan.steps[rehearsal?.index??cueIndex]
-  return {id:plan.id,name:plan.name,steps:plan.steps.map(s=>(s.flagged?'⚑ ':'')+s.title),index:cueIndex,version:cueVersion,
+  return {id:plan.id,name:plan.name,steps:plan.steps.map(s=>(s.flagged?'⚑ ':'')+(workspace==='config'?timedStepTitle(s):s.title)),index:cueIndex,version:cueVersion,
    memo:current?.memo||'',flagged:!!current?.flagged,
-   rehearsal:rehearsal&&{index:rehearsal.index,paused:rehearsal.paused},summary:rehearsal?null:cueSummary(plan),last:cueLast,preview:cuePreview,retry:cueRetry?.index===cueIndex}
+   rehearsal:rehearsal&&{index:rehearsal.index,paused:rehearsal.paused,manual:rehearsal.manual,until:rehearsal.until,caption:rehearsal.caption},summary:rehearsal?null:cueSummary(plan),last:cueLast,preview:cuePreview,retry:cueRetry?.index===cueIndex}
  }
  function rehearsePlan(plan,options){
   const seconds=[1,3,6,10].includes(options.seconds)?options.seconds:3
@@ -2010,7 +2010,9 @@ function squad(obr,buildLabel,curve,legacy,buildImage,buildEffect){
    }
    const step=plan.steps[i]
    const checkpoint=automatic&&options.stopFlagged===true&&step.flagged
-   if(checkpoint)paused=true
+   const manual=step.rehearseSeconds===0
+   const duration=step.rehearseSeconds||seconds
+   if(checkpoint||manual)paused=true
    try{
     const {data,p,standIn}=resolveStep(step,plan.id,true)
     if(!step.cue){
@@ -2021,9 +2023,9 @@ function squad(obr,buildLabel,curve,legacy,buildImage,buildEffect){
     stage.climate({layers:data.layers||villagePresets[data.preset]||[0,0,0,0],speed:1,front:data.front,
      show:{...data,effect:data.effect||data.signature,start:Date.now(),name:standIn||p?.alias||(data.actor?title(data.actor):'')}})
     cuePreview=(i+1)+' / '+plan.steps.length+'　'+step.title+(standIn?' · '+standIn:'')
-    rehearsal={index:i,paused,next}
-    boothMessage=checkpoint?'待复查 · 已停步，确认后点「继续试演」':paused?'已停步 · 左右回看，继续时从本步重播':'整场试演 · 每步 '+seconds+' 秒 · 选步会暂停'
-    if(!paused)rehearsalTimer=setTimeout(()=>next(i+1),seconds*1000)
+    rehearsal={index:i,paused,next,manual,caption:data.caption,until:paused?0:Date.now()+duration*1000}
+    boothMessage=manual?(checkpoint?'待复查 · ':'')+'手动推进 · 仅本机画面':checkpoint?'待复查 · 已停步，确认后点「继续试演」':paused?'已停步 · 左右回看，继续时从本步重播':'整场试演 · 本步 '+duration+' 秒 · 选步会暂停'
+    if(!paused)rehearsalTimer=setTimeout(()=>next(i+1),duration*1000)
    }catch(e){climate();boothMessage='试演中止 · 第 '+(i+1)+' 步 · '+e.message}
    inspect()
   }
@@ -2144,7 +2146,10 @@ function squad(obr,buildLabel,curve,legacy,buildImage,buildEffect){
  if(op==='seekRehearsal'||op==='toggleRehearsal'){
   const n=Number(b.step),plan=selectedEncounter()
   if(!rehearsal||!plan||workspace!=='config'||plan.id!==b.encounter||cueVersion!==b.cueVersion||!Number.isInteger(n)||!plan.steps[n])throw Error('试演已变化，请重新试演')
-  rehearsal.next(n,op==='seekRehearsal'||!rehearsal.paused,false);return
+  if(op==='toggleRehearsal'&&n!==rehearsal.index)throw Error('试演已换步，请核对当前画面')
+  if(op==='toggleRehearsal'&&rehearsal.manual)rehearsal.next(n+1)
+  else rehearsal.next(n,op==='seekRehearsal'||!rehearsal.paused,false)
+  return
  }
  if(op==='stopStepPreview'){climate();boothMessage='已返回现场';return}
  if(rehearsal&&['pickStep','previewStep','playStep'].includes(op))throw Error('请先返回现场')

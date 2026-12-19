@@ -1610,3 +1610,7 @@ html[data-wj-theme] .inspector .studioNav button{padding-inline:4px;min-width:0;
 #squad .monsterDrop{padding:8px;border:1px dashed var(--wj-rule-strong);font-size:12px;color:var(--wj-ink-dim)}
 #squad .monsterDrop.over{border-color:var(--wj-win);background:var(--wj-win-soft)}
 #squad .monsterDrop input{display:block;max-width:100%;margin-top:6px}
+
+.inspector .auditionClock{flex:1 0 100%;font-size:12px;color:var(--wj-win);font-variant-numeric:tabular-nums}
+
+.inspector .auditionCopy{flex:1 0 100%;min-width:0;white-space:pre-wrap;overflow-wrap:anywhere;color:var(--wj-ink);font-size:13px;line-height:1.6;padding:4px 6px;border-inline-start:2px solid var(--wj-win);box-sizing:border-box}

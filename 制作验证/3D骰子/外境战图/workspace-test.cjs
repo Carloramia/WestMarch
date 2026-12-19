@@ -166,6 +166,7 @@ async function test(){
   await click(left.locator('.gmActions'),'遭遇编排')
   const field=name=>dialog.locator('label').filter({hasText:name}).locator('input,select').first()
   await field('遭遇名').fill('私密队形')
+  await field('整场试演停留').selectOption('0')
   await field('登场字幕').fill('占位字幕')
   await dialog.locator('textarea').fill('私密提词不随包')
   await click(dialog,'保存遭遇')
@@ -238,6 +239,7 @@ async function test(){
   const data=JSON.parse(require('node:fs').readFileSync(await downloaded.path(),'utf8'))
   assert.equal(data.format,'westmarch/encounter-1')
   assert.equal(data.monsters.length,1)
+  assert.equal(data.plan.steps[0].rehearseSeconds,0)
   assert(!JSON.stringify(data).includes('私密提词不随包'))
   assert(!data.notes&&!data.book&&!data.songs)
   data.monsters[0].mod=4
@@ -248,6 +250,7 @@ async function test(){
   await click(dialog,'导入为新遭遇')
   await dialog.locator('.boothNotice').filter({hasText:'已选中'}).waitFor()
   await click(dialog,'关闭')
+  await right.locator('.encounterSteps option:checked').filter({hasText:'手动'}).waitFor({state:'attached'})
   assert.match(await left.locator('.prepSummary').innerText(),/私密队形 \(2\)/)
   await click(left,'遭遇名单')
   assert.match(await dialog.innerText(),/占位 \(2\) × 1/)

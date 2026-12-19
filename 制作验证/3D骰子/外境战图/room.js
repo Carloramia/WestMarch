@@ -14753,6 +14753,10 @@ async function publishSky(obr,front){
 }
 
 // The GM owns the plan. Only the current public cue and phase are published.
+const rehearsalTimes=[1,2,3,5,6,10,15,30,60]
+function timedStepTitle(step){
+ return step.title+(step.rehearseSeconds==null?'':step.rehearseSeconds===0?' · 手动':' · '+step.rehearseSeconds+' 秒')
+}
 function encounterEditor({work,control,field,cueCard,book,save,draftPrefix,units,maps=[],stages,slots,external=[],motifs,resolve,inspect,initial,startIndex=0}){
  const {area,button,status}=work('战斗遭遇 · 编排')
  area.dataset.private='true'
@@ -14782,7 +14786,9 @@ function encounterEditor({work,control,field,cueCard,book,save,draftPrefix,units
  const memo=control(area,'主持人提词 · 不公开','',360,true)
  memo.rows=2;memo.placeholder='只在主持人演出席显示，不加入单场遭遇包'
  const flagged=field(area,'排练标记',[['','无'],['check','待复查 · 提醒我开场前检查']],'')
- function loadNotes(step){memo.value=step.memo||'';flagged.value=step.flagged?'check':''}
+ const timing=field(area,'整场试演停留',[['','跟随全场时长'],['0','手动推进'],...rehearsalTimes.map(n=>[String(n),n+' 秒'])],'')
+ timing.title='仅影响本机整场试演。正式播出仍由主持人逐步执行。'
+ function loadNotes(step){timing.value=String(step.rehearseSeconds??'');memo.value=step.memo||'';flagged.value=step.flagged?'check':''}
  const tip=document.createElement('small')
  tip.textContent='舞台或场次保存为快照，阶段按档案关联，忽略档案原有的场次联动。主角命中特效仅在本步骤生效。'
  area.append(tip)
@@ -14939,7 +14945,7 @@ function encounterEditor({work,control,field,cueCard,book,save,draftPrefix,units
   source.value=entry.cue?'keep':''
   sequence.replaceChildren()
   draft.forEach((line,j)=>{
-   const row=button((line.flagged?'⚑ ':'')+(j+1)+'　'+line.title,()=>{if(dirty)capture();edit(j);return '正在编辑 '+line.title})
+   const row=button((line.flagged?'⚑ ':'')+(j+1)+'　'+timedStepTitle(line),()=>{if(dirty)capture();edit(j);return '正在编辑 '+line.title})
    row.classList.toggle('goCue',j===index);sequence.append(row)
   })
   filterSteps()
@@ -14986,6 +14992,7 @@ function encounterEditor({work,control,field,cueCard,book,save,draftPrefix,units
    actor:who.value,profile:phase.value,fx:fx.value,motif:motif.value,caption:caption.value.trim(),cue}
   if(memo.value.trim())step.memo=memo.value.trim()
   if(flagged.value)step.flagged=true
+  if(timing.value!=='')step.rehearseSeconds=Number(timing.value)
   return step
  }
  function capture(){
@@ -15249,6 +15256,21 @@ function makeBooth(node,send){
  box.dataset.sent=crypto.randomUUID();send({type:'booth',encounter:view?.encounter?.id,cueVersion:view?.encounter?.version,step:q('.encounterSteps').value,request:box.dataset.sent,op,...extra,front:box.front(),mode:q('.emberMode').value,target:q('.emberTarget').value,effect:q('.opening').value,slot:q('.slots').value,actor:q('.actor').value,caption:q('.caption').value,preset:q('.weather').value,layers:box.layers(),song:q('.songs').value,bed:+q('.ambience').value})
  }
  const picker=q('.encounterSteps')
+ const copy=document.createElement('div')
+ copy.className='auditionCopy';q('.cueMemo').before(copy)
+ const clock=document.createElement('small')
+ clock.className='auditionClock';clock.setAttribute('role','timer')
+ q('.cuePick').after(clock)
+ let tick
+ function updateClock(until){
+  clearTimeout(tick)
+  clock.hidden=!until
+  if(!until)return
+  const left=Math.max(0,until-Date.now())
+  clock.textContent='本步剩余 '+Math.ceil(left/1000)+' 秒'
+  if(left)tick=setTimeout(()=>updateClock(until),(left-1)%1000+1)
+ }
+ window.addEventListener('pagehide',()=>clearTimeout(tick),{once:true})
  picker.onchange=()=>sendOp(view.encounter.rehearsal?'seekRehearsal':'pickStep')
  function seek(delta){
   const i=(view.encounter.rehearsal?.index??view.encounter.index)+delta
@@ -15282,6 +15304,7 @@ function makeBooth(node,send){
  node.dataset.workspace=data.host?data.booth?.workspace||'':''
  box.hidden=!data.host
  if(!data.host){
+ updateClock(0)
  if(owner){view=null;node.querySelector('.fold').textContent='收起骰盘';owner='';delete node.dataset.pool;for(let s of ['.personal','.inspect','.reports'])node.querySelector(s).hidden=false;node.querySelector('.reports').previousElementSibling.querySelector('b').hidden=false}
  return
  }
@@ -15306,7 +15329,10 @@ function makeBooth(node,send){
  const audition=plan?.rehearsal,index=audition?.index??plan?.index
  const frozen=locked||(!audition&&!!plan?.retry)
  q('[data-op=toggleRehearsal]').hidden=!audition
- q('[data-op=toggleRehearsal]').textContent=audition?.paused?'继续试演':'停在本步'
+ updateClock(audition?.until)
+ copy.hidden=!audition?.caption
+ copy.textContent=audition?.caption?'公开字幕预览 · '+audition.caption:''
+ q('[data-op=toggleRehearsal]').textContent=audition?.manual?(index===plan.steps.length-1?'结束试演':'推进下一步'):audition?.paused?'继续试演':'停在本步'
  q('[data-op=previewStep]').hidden=!!audition
  steps.setAttribute('aria-label',audition?'试演步骤':'遭遇步骤')
  const done=!plan||index>=plan.steps.length
@@ -17568,6 +17594,7 @@ function validateArchive(data,gm){
  check(b.encounterId==null||str(b.encounterId))
  check(list(b.encounters||[],p=>obj(p)&&str(p.id)&&str(p.name)&&list(p.steps,s=>{
   if(!fields(s,'title actor profile fx motif caption')||!str(s.title)||!str(s.actor)||!str(s.caption)||s.caption.length>44)return false
+  if(s.rehearseSeconds!=null&&s.rehearseSeconds!==0&&!rehearsalTimes.includes(s.rehearseSeconds))return false
   if(s.memo!=null&&(!str(s.memo)||s.memo.length>360)||s.flagged!=null&&typeof s.flagged!=='boolean')return false
   const c=s.cue
   if(!c)return true
@@ -17606,7 +17633,7 @@ function portableEncounter(plan,pack,monsters=[],profiles=[]){
  if(!plan?.name?.trim()||!plan.steps.length)throw Error('请先保存有效的遭遇')
  const links=new Map()
  const steps=plan.steps.map(s=>{
-  const t=pick(s,'title actor profile fx motif caption')
+  const t=pick(s,'title actor profile fx motif caption rehearseSeconds')
   if(s.cue){
    t.cue=pick(s.cue,'name preset actor caption effect slot bed stage layers')
    if(s.cue.link){
@@ -19605,7 +19632,7 @@ function squad(obr,buildLabel,curve,legacy,buildImage,buildEffect){
    roster.textContent=plan.name+' · '+(pack.rows.map(r=>r.name+' × '+r.count).join('、')||'未配置怪物')
    preview.replaceChildren(roster,pick)
    const draw=cueCard(preview)
-   plan.steps.forEach((s,i)=>pick.add(new Option((i+1)+' / '+plan.steps.length+' · '+s.title,i)))
+   plan.steps.forEach((s,i)=>pick.add(new Option((i+1)+' / '+plan.steps.length+' · '+timedStepTitle(s),i)))
    pick.onchange=()=>{
     const n=pick.selectedIndex,s=plan.steps[n],c=s.cue
     const base=c||plan.steps.slice(0,n).reverse().find(v=>v.cue)?.cue||manualBase()
@@ -20638,9 +20665,9 @@ function squad(obr,buildLabel,curve,legacy,buildImage,buildEffect){
   }
   if(!plan)return null
   const current=plan.steps[rehearsal?.index??cueIndex]
-  return {id:plan.id,name:plan.name,steps:plan.steps.map(s=>(s.flagged?'⚑ ':'')+s.title),index:cueIndex,version:cueVersion,
+  return {id:plan.id,name:plan.name,steps:plan.steps.map(s=>(s.flagged?'⚑ ':'')+(workspace==='config'?timedStepTitle(s):s.title)),index:cueIndex,version:cueVersion,
    memo:current?.memo||'',flagged:!!current?.flagged,
-   rehearsal:rehearsal&&{index:rehearsal.index,paused:rehearsal.paused},summary:rehearsal?null:cueSummary(plan),last:cueLast,preview:cuePreview,retry:cueRetry?.index===cueIndex}
+   rehearsal:rehearsal&&{index:rehearsal.index,paused:rehearsal.paused,manual:rehearsal.manual,until:rehearsal.until,caption:rehearsal.caption},summary:rehearsal?null:cueSummary(plan),last:cueLast,preview:cuePreview,retry:cueRetry?.index===cueIndex}
  }
  function rehearsePlan(plan,options){
   const seconds=[1,3,6,10].includes(options.seconds)?options.seconds:3
@@ -20655,7 +20682,9 @@ function squad(obr,buildLabel,curve,legacy,buildImage,buildEffect){
    }
    const step=plan.steps[i]
    const checkpoint=automatic&&options.stopFlagged===true&&step.flagged
-   if(checkpoint)paused=true
+   const manual=step.rehearseSeconds===0
+   const duration=step.rehearseSeconds||seconds
+   if(checkpoint||manual)paused=true
    try{
     const {data,p,standIn}=resolveStep(step,plan.id,true)
     if(!step.cue){
@@ -20666,9 +20695,9 @@ function squad(obr,buildLabel,curve,legacy,buildImage,buildEffect){
     stage.climate({layers:data.layers||villagePresets[data.preset]||[0,0,0,0],speed:1,front:data.front,
      show:{...data,effect:data.effect||data.signature,start:Date.now(),name:standIn||p?.alias||(data.actor?title(data.actor):'')}})
     cuePreview=(i+1)+' / '+plan.steps.length+'　'+step.title+(standIn?' · '+standIn:'')
-    rehearsal={index:i,paused,next}
-    boothMessage=checkpoint?'待复查 · 已停步，确认后点「继续试演」':paused?'已停步 · 左右回看，继续时从本步重播':'整场试演 · 每步 '+seconds+' 秒 · 选步会暂停'
-    if(!paused)rehearsalTimer=setTimeout(()=>next(i+1),seconds*1000)
+    rehearsal={index:i,paused,next,manual,caption:data.caption,until:paused?0:Date.now()+duration*1000}
+    boothMessage=manual?(checkpoint?'待复查 · ':'')+'手动推进 · 仅本机画面':checkpoint?'待复查 · 已停步，确认后点「继续试演」':paused?'已停步 · 左右回看，继续时从本步重播':'整场试演 · 本步 '+duration+' 秒 · 选步会暂停'
+    if(!paused)rehearsalTimer=setTimeout(()=>next(i+1),duration*1000)
    }catch(e){climate();boothMessage='试演中止 · 第 '+(i+1)+' 步 · '+e.message}
    inspect()
   }
@@ -20789,7 +20818,10 @@ function squad(obr,buildLabel,curve,legacy,buildImage,buildEffect){
  if(op==='seekRehearsal'||op==='toggleRehearsal'){
   const n=Number(b.step),plan=selectedEncounter()
   if(!rehearsal||!plan||workspace!=='config'||plan.id!==b.encounter||cueVersion!==b.cueVersion||!Number.isInteger(n)||!plan.steps[n])throw Error('试演已变化，请重新试演')
-  rehearsal.next(n,op==='seekRehearsal'||!rehearsal.paused,false);return
+  if(op==='toggleRehearsal'&&n!==rehearsal.index)throw Error('试演已换步，请核对当前画面')
+  if(op==='toggleRehearsal'&&rehearsal.manual)rehearsal.next(n+1)
+  else rehearsal.next(n,op==='seekRehearsal'||!rehearsal.paused,false)
+  return
  }
  if(op==='stopStepPreview'){climate();boothMessage='已返回现场';return}
  if(rehearsal&&['pickStep','previewStep','playStep'].includes(op))throw Error('请先返回现场')
