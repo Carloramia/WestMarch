@@ -6,7 +6,7 @@ const {client}=require('./map-sync-test.cjs')
 const {compile}=require('./skills/waijing-script/scripts/compile.cjs')
 const fixture=()=>compile(require('./skills/waijing-script/assets/reaction.json')).script
 
-async function run(script=fixture(),output){
+async function run(script=fixture(),output,scenario){
  const index=script.scenes.findIndex(s=>s.boss),scene=script.scenes[index]
  const browser=await chromium.launch({channel:'msedge'}),errors=[]
  const opts={viewport:{width:1850,height:1080}},gm=await browser.newPage(opts),pc=await browser.newPage(opts)
@@ -19,7 +19,7 @@ async function run(script=fixture(),output){
  const read=()=>l.locator('body').evaluate(()=>{
   const book=JSON.parse(localStorage.getItem(Object.keys(localStorage).find(k=>k.startsWith('wm:campaign/')&&k.split('/').length===3)))
   const s=book.encounters.find(s=>s.id===book.encounterId)
-  return {policy:s.boss.reaction,state:s.bossState}
+  return {policy:s.boss.reaction,state:s.bossState,reactions:book.reactions||[]}
  })
  const report={boss:scene.rows[0].name,widths:[],round:[],errors}
  try{
@@ -101,6 +101,9 @@ async function run(script=fixture(),output){
    await pc.waitForFunction(([round,count])=>snapshot().state.round===round&&snapshot().state.log.length===count,[round,count])
    return pc.evaluate(()=>snapshot().state.log.at(-1))
   }
+  // Reuse the same two private browser contexts and deployment flow in the
+  // mixed-budgets and drill regression, without changing the legacy scenario.
+  if(scenario)return await scenario({gm,pc,g,p,l,r,d,panel,verdict,button,click,shot,read,report,reserve,assign,play,confirm,actor,output})
   const prior=await reserve(true)
   await assign(['A'],3)
   await play()

@@ -1,6 +1,15 @@
 const {readFileSync}=require('node:fs')
 const assert=require('node:assert/strict')
-const {parse,offsets,place,importedMonsters,spawnNames}=new Function(['vitals.js','monsters.js'].map(name=>readFileSync(__dirname+'/'+name,'utf8')).join('\n')+'\nreturn {importedMonsters,spawnNames,parse:parseMonsterText,offsets:spawnOffsets,place:spawnPositions}')()
+const {parse,offsets,place,importedMonsters,spawnNames}=new Function(['skills/waijing-script/scripts/boss-schema.js','vitals.js','monsters.js'].map(name=>readFileSync(__dirname+'/'+name,'utf8')).join('\n')+'\nreturn {importedMonsters,spawnNames,parse:parseMonsterText,offsets:spawnOffsets,place:spawnPositions}')()
+const unitTable='名称,反应模式,基础反应点,大型及以上\n占位甲,自动,2,否\n占位乙,手动,0,是\n占位丙,,,'
+const templates=parse(unitTable)
+assert.deepEqual(templates.map(m=>m.reaction),[{base:2,mode:'auto',large:false},{base:0,mode:'manual',large:true},undefined])
+assert.deepEqual(parse(unitTable.replaceAll(',','\t')),templates)
+assert.deepEqual(parse(JSON.stringify(templates)),templates)
+assert(!Object.hasOwn(templates.at(-1),'reaction'))
+assert.equal(importedMonsters(parse('名称,反应模式\n占位甲,自动'),templates,true).fresh[0].name,'占位甲 (2)')
+for(const bad of ['需手动,1,是','自动,-1,否','手动,100,否','手动,1,未知'])assert.throws(()=>parse('名称,反应模式,基础反应点,大型及以上\n单位,'+bad))
+for(const reaction of [{base:1,mode:'auto'},{base:1,mode:'auto',large:false,spent:1},null])assert.throws(()=>parse(JSON.stringify([{name:'单位',reaction}])),/反应点/)
 const tsv='\uFEFF名称\t拼点加值\t耐久\t公开能力\t公开效果\r\n占位\t+2\t6/6\t"前行\n后行"\t'
 const csv='mod,name,skill,fx,durability\n2,"占位","前行\n后行",,6/6'
 assert.deepEqual(parse(tsv),parse(csv))

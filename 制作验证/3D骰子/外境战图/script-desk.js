@@ -15,7 +15,7 @@ function mergeScript(file,book,motifs){
  for(const [i,scene] of file.scenes.entries()){
   try{
    if(!Array.isArray(scene?.plan?.steps)||!scene.plan.steps.length)throw Error('缺少演出步骤')
-   const result=mergeEncounter(scene,next,aliases,reserved)
+   const result=mergeEncounter(scene,next,aliases,reserved,true)
    next=result.next
    const plan=next.encounters.at(-1)
    if(scene.profiles.length||scene.monsters.some(m=>m.art))throw Error('请在导入后绑定本机头像和阶段档案')
@@ -66,7 +66,7 @@ function scriptSnapshot(script,book,motifs){
  const scenes=script.scenes.map(id=>{
   const plan=book.encounters.find(p=>p.id===id)
   const pack=book.packs?.find(p=>p.key===id)
-  const scene=portableEncounter(plan,pack,book.monsters,book.profiles)
+  const scene=portableEncounter(plan,pack,book.monsters,book.profiles,true)
   if(plan.boss)scene.boss=structuredClone(plan.boss)
   if(plan.route)scene.route=structuredClone(plan.route)
   scene.plan.steps.forEach((s,i)=>{
@@ -254,7 +254,10 @@ function scriptDesk({work,editRoute,transitionSummary,browse,batches,buttonFacto
   if(plans.length>=4)sceneSearch(rail,list,plans,packs,panel,element)
   const on=list.children[sceneIndex]
   list.scrollTop=Math.max(0,on.offsetTop-list.offsetTop-list.clientHeight/2)
-  const cast=pack?.rows.map(r=>r.name+' × '+r.count).join('、')||'无预设怪物'
+  const cast=pack?.rows.map(r=>{
+   const m=data.monsters?.find(x=>x.name===r.name)
+   return r.name+' × '+r.count+(m?.reaction?'（'+monsterReactionSummary(m)+'）':'')
+  }).join('、')||'无预设怪物'
   const rule=data.pauseRules?.[plan.id]
   element(rail,'p','scriptCast','名单　'+cast)
   if(rule&&rule.type!=='off'){

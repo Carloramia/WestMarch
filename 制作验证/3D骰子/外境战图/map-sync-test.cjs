@@ -157,11 +157,11 @@ function host(role,crowded) {
  document.body.append(action)
 }
 
-async function client(page,role,peer,errors,crowded=false) {
+async function client(page,role,peer,errors,crowded=false,assetPort=0) {
  page.setDefaultTimeout(6000)
  page.on('pageerror',e => errors.push(role+' '+e.stack))
  await page.exposeFunction('relay',m => peer.evaluate(message => deliver(message),m))
- await page.route('**/*',route => {
+ await page.route('**/*',async route => {
   const name = new URL(route.request().url()).pathname.slice(1)
   if(!name)return route.fulfill({contentType:'text/html',body:`<!doctype html><meta charset="utf-8">
    <style>
@@ -173,6 +173,7 @@ async function client(page,role,peer,errors,crowded=false) {
      text-shadow:1px 2px 3px black;box-shadow:0 3px 16px #000}
    </style><body><script>(${host.toString()})('${role}',${crowded})</script>`})
   if(!['index.html','board.js','room.js','style.css','clues.css','cast-batches.css','story-tree.css','handoff.css','boss.css','station.png','portraits.png'].includes(name))return route.abort()
+  if(assetPort)return route.fulfill({response:await route.fetch({url:'http://127.0.0.1:'+assetPort+'/'+name})})
   return route.fulfill({path:path.join(__dirname,name)})
  })
  await page.goto('http://localhost:5173/')

@@ -1,8 +1,8 @@
 {
   "name": "外境 · 轮战白板",
-  "version": "3.19.0",
+  "version": "3.20.0",
   "manifest_version": 1,
-  "description": "可视化剧情树、主持人进度交接、首领机制与叙事交锋",
+  "description": "全员反应点、主持人云端接续、可视化剧情树与首领机制",
   "icon": "/icon.svg",
   "action": {
     "title": "外境 · 轮战",

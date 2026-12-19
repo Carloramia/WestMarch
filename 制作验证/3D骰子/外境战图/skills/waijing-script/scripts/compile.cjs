@@ -77,7 +77,7 @@ function roster(rows, at) {
   const names = new Set()
   for (const [i, row] of list(rows, at, 0).entries()) {
     const p = at + '[' + (i + 1) + ']'
-    keys(row, '名称 数量 拼点加值 耐久 公开能力 公开效果', p)
+    keys(row, '名称 数量 拼点加值 耐久 公开能力 公开效果 反应点', p)
     const name = text(row.名称, 18, p + '.名称', true)
     if (names.has(name)) fail(p + '.名称', '同一场中名称重复，请合并数量或为变体改名')
     names.add(name)
@@ -89,7 +89,8 @@ function roster(rows, at) {
       mod: number(row.拼点加值 === undefined ? 0 : row.拼点加值, -99, 99, p + '.拼点加值'),
       durability: durability(row.耐久, p + '.耐久'),
       skill: text(row.公开能力, 360, p + '.公开能力'),
-      fx: text(row.公开效果, 160, p + '.公开效果')
+      fx: text(row.公开效果, 160, p + '.公开效果'),
+      ...(row.反应点 === undefined ? {} : {reaction: compileReaction(row.反应点, p + '.反应点')})
     })
     for (let j = 0; j < count; j++) {
       slots.set(name + '#' + (j + 1), '@spawn:' + JSON.stringify([name, j]))
@@ -304,7 +305,9 @@ function compile(draft) {
   }
   // Allowlist shared fields. Never copy unknown private metadata to portable packages.
   const encounters = scenes.map(({format, plan, shape, rows, monsters, profiles}) => ({
-    format, shape, rows, monsters, profiles, plan: {name: plan.name, steps: plan.steps.map(s => {
+    format, shape, rows,
+    monsters: monsters.map(({name, mod, durability, skill, fx}) => ({name, mod, durability, skill, fx})),
+    profiles, plan: {name: plan.name, steps: plan.steps.map(s => {
       const item = {title: s.title, actor: s.actor, profile: s.profile, caption: s.caption, fx: s.fx, motif: s.motif}
       if (s.cue) item.cue = s.cue
       if (s.rehearseSeconds !== undefined) item.rehearseSeconds = s.rehearseSeconds
@@ -369,6 +372,19 @@ function report(script) {
       const need = route?.requires?.map(pair).join('<br>') || '无'
       const options = route?.options?.map(v => label(v.label) + ' → ' + label(v.to) + (v.key ? ' · ' + pair(v) : '')).join('<br>') || '无预设去向'
       lines.push('| ' + (i+1) + ' · ' + label(plan.name) + ' · ' + mode + ' | ' + need + ' | ' + options + ' |')
+    })
+  }
+  if (script.scenes.some(s => s.monsters.some(m => m.reaction))) {
+    lines.push('', '## 名单反应点核对', '',
+      '每枚棋子独立计数。投放时只把反应配置写入本机主持人名册。单场包不带此设置，已有棋子请在名册中单独核对。', '',
+      '| 场次 | 模板 | 数量 | 模式 | 基础 | 体型限制 |', '| --- | --- | --- | --- | --- | --- |')
+    script.scenes.forEach(({plan, rows, monsters}, i) => {
+      for (const {name, reaction} of monsters) if (reaction) {
+        const count = rows.find(r => r.name === name).count
+        lines.push('| ' + [(i+1)+' · '+label(plan.name), label(name), count,
+          bossRuleSpec.reaction.mode.options[reaction.mode], reaction.base,
+          reaction.large ? '大型及以上，不可反应' : '无'].join(' | ') + ' |')
+      }
     })
   }
   if (script.scenes.some(s => s.boss)) {

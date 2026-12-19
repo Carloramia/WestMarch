@@ -1,0 +1,160 @@
+'use strict'
+// Simulation only. Reuse the isolated GM/player harness, never a live room.
+const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path')
+const {run:deployed}=require('./reaction-ui-test.cjs')
+
+async function mixed({gm,pc,p,l,r,d,panel,verdict,button,click,shot,read,report,reserve,assign,play,confirm,actor,output}){
+ const roster=d.locator('.reactionRoster'),offer=verdict.locator('.reactionOffer')
+ delete report.widths
+ const row=id=>roster.locator('.reactionUnit[data-id="'+id+'"]')
+ const open=async()=>{await click(l,'反应点');await roster.waitFor()}
+ const close=()=>click(d,'关闭')
+ const all=async()=>{
+  await roster.getByLabel('接招模式').first().selectOption('auto')
+  await click(roster,'启用全队')
+ }
+ const budget=async()=>l.locator('body').evaluate(()=>{
+  const key=Object.keys(sessionStorage).find(k=>k.startsWith('wm:campaign/')&&k.includes('/drill-reactions/'))
+  return key?JSON.parse(sessionStorage.getItem(key)):null
+ })
+ const undo=async()=>{
+  await click(l,'找工具')
+  await d.locator('.toolGrid button').filter({hasText:'恢复上一轮前的编排'}).click()
+  await click(d,'确认恢复')
+  await pc.waitForFunction(()=>snapshot().state.round===0)
+  await open()
+ }
+ const actorRow=async id=>(await read()).reactions.find(u=>u.id===id)
+ // Exhaust the boss's ordinary pool first. A reserved boss must instead use
+ // the special pool, even after an ordinary player replies to its first attack.
+ await open();await all()
+ const initialBoss=await actorRow(actor)
+ if(initialBoss.large||initialBoss.base!==1){
+  await click(row(actor),'设置')
+  const form=row(actor).locator('.reactionEditor')
+  await form.getByLabel('大型及以上').uncheck()
+  await form.getByLabel('基础反应点').fill('1')
+  await click(form,'保存设置')
+ }
+ await click(row(actor),'消耗')
+ await click(row('A'),'下轮禁用')
+ await close()
+ const prior=await reserve(true)
+ const base=(await read()).reactions
+ assert.equal(base.length,5)
+ assert.equal((await actorRow('A')).spent,0)
+ const genericBoss=await actorRow(actor)
+ assert.equal(genericBoss.spent,genericBoss.base)
+ await assign([actor],2)
+ await pc.waitForFunction(id=>snapshot().state.units.find(u=>u.id===id)?.target==='A',actor)
+ await play()
+ await offer.filter({hasText:'反应点 1 / 1'}).waitFor()
+ await button(offer,'保留反应点').waitFor()
+ if(await button(verdict,'取消后续追加').count())await click(verdict,'取消后续追加')
+ await shot('混合接招-普通单位')
+ const first=await confirm(1,1)
+ assert.equal(first.dir,'both')
+ assert.equal(first.arts[0].label,'接招')
+ report.round.push({defender:'普通单位',leftBefore:1,dir:first.dir})
+ for(const [i,left] of [2,1].entries()){
+  await offer.filter({hasText:'反应点 '+left+' / 2'}).waitFor()
+  assert.equal((await read()).state.reaction?.responded||0,i,'主动攻击不得扣首领反应')
+  assert.equal((await actorRow('A')).spent,1)
+  assert.equal((await actorRow('A')).responded,1)
+  assert.deepEqual(await actorRow(actor),genericBoss,'预约首领不能再扣普通名册')
+  if(i===0)await shot('混合接招-首领')
+  const hit=await confirm(1,i+2)
+  assert.equal(hit.dir,'both')
+  assert.equal(hit.arts[1].label,'接招')
+  report.round.push({defender:'首领',leftBefore:left,dir:hit.dir})
+ }
+ await open()
+ assert.equal((await actorRow('A')).banned,true)
+ assert((await read()).reactions.every(u=>!u.spent&&!u.responded))
+ assert.match((await read()).state.history[0],/上轮接招 2 次/)
+ await close()
+ await undo()
+ assert.deepEqual((await read()).state,prior)
+ assert.deepEqual((await read()).reactions,base)
+ report.mixedUndo=true
+ await close()
+
+ // A drill deliberately reuses real token IDs. Its session-only ledger must
+ // neither inherit nor overwrite the pre-drill campaign ledger.
+ const initial=await read()
+ const reset=l.locator('#resetFive'),restore=l.locator('#restoreFive')
+ assert(await p.left.locator('#resetFive').isHidden())
+ await reset.click()
+ await restore.waitFor()
+ await pc.waitForFunction(()=>snapshot().state.units.length===10)
+ await l.locator('.unit').nth(9).waitFor()
+ await open()
+ assert.equal(await budget(),null)
+ assert.equal(await roster.locator('.reactionUnit').count(),10)
+ assert.equal(await roster.getByRole('button',{name:'启用',exact:true}).count(),10)
+ await all()
+ await click(row('A'),'消耗')
+ await click(row('D'),'下轮禁用')
+ const temp=await budget()
+ assert.equal(temp.length,10)
+ assert.equal(temp.find(x=>x.id==='A').spent,1)
+ assert.deepEqual(await read(),initial)
+ await shot('5v5-临时名册','#action')
+ await close()
+ await gm.evaluate(()=>{
+  for(const f of document.querySelectorAll('iframe:not(#action)'))f.remove()
+  document.getElementById('action').contentWindow.location.reload()
+ })
+ await l.locator('.unit').nth(9).waitFor()
+ await open()
+ assert.deepEqual(await budget(),temp)
+ assert.deepEqual(await read(),initial)
+ await click(row('A'),'返还')
+ const pending=await budget()
+ await close()
+ await assign(['D'])
+ await pc.waitForFunction(()=>snapshot().state.units.find(u=>u.id==='D')?.target==='A')
+ await click(l,'下组复核')
+ await play()
+ await button(offer,'保留反应点').waitFor()
+ const practice=await confirm(1,1)
+ assert.equal(practice.arts[0].label,'接招')
+ assert.equal(practice.dir,'both')
+ await open()
+ assert.equal((await budget()).find(x=>x.id==='D').banned,true)
+ assert.deepEqual(await read(),initial)
+ await close()
+ await undo()
+ assert.deepEqual(await budget(),pending)
+ assert.deepEqual(await read(),initial)
+ await close()
+ const old=await gm.evaluate(()=>snapshot().state.resetId)
+ await reset.click()
+ await gm.waitForFunction(id=>snapshot().state.resetId!==id,old)
+ await open()
+ assert.equal(await budget(),null)
+ await all();await close()
+ await restore.click()
+ await restore.waitFor({state:'hidden'})
+ await pc.waitForFunction(()=>!snapshot().state.drill&&snapshot().state.units.length===5)
+ await open()
+ assert.equal(await budget(),null)
+ assert.deepEqual(await read(),initial)
+ assert.equal(await roster.locator('.reactionUnit').count(),5)
+ await close()
+ report.drill={units:10,isolated:true,refresh:true,reply:true,undo:true,reset:true,restore:true}
+ const data=await pc.evaluate(()=>JSON.stringify([logs.messages,sceneData(),logs.cast,logs.writes]))
+ for(const secret of ['bossState','bossVerdict','reaction','反应点','banNext','responded'])assert(!data.includes(secret),'泄露私密规则 '+secret)
+ assert.equal(await pc.evaluate(()=>logs.writes.length),0)
+ assert.deepEqual(report.errors,[])
+ report.privacy=true
+ if(output)fs.writeFileSync(path.join(output,'mixed-reaction.json'),JSON.stringify(report,null,2))
+ console.log('PASS mixed boss and ordinary replies, reserved pool precedence, same-round undo, isolated drill, refresh, reset, restore and GM privacy')
+ return report
+}
+async function run(script,output){
+ if(output)fs.mkdirSync(output,{recursive:true})
+ return deployed(script,output,mixed)
+}
+module.exports={run}
+if(require.main===module)run().catch(e=>{console.error(e);process.exitCode=1})

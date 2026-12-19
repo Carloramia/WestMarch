@@ -5,7 +5,7 @@
 const fs = require('node:fs')
 const path = require('node:path')
 const {compile, parse, stagePolicies} = require('./compile.cjs')
-const {bossRuleSpec, bossRuleError} = require('./boss-schema.js')
+const {bossRuleSpec, bossRuleError, templateReactionError} = require('./boss-schema.js')
 
 const shapes = {grid: '方阵', rank: '横队', file: '纵队'}
 const pauses = {nth: '第N组', tie: '同点', gap: '点差上限', low: '总点上限', actor: '指定单位'}
@@ -117,6 +117,7 @@ function readRoster(scene, where) {
     if (m.durability) item.耐久 = m.durability
     if (m.skill) item.公开能力 = m.skill
     if (m.fx) item.公开效果 = m.fx
+    if (Object.hasOwn(m, 'reaction')) item.反应点 = readReaction(m.reaction, field + '.reaction')
     return item
   })
   if (byName.size) fail(where + '.monsters', '含未列入名单的模板，不能自动舍弃')
@@ -180,6 +181,12 @@ function readStep(s, where, warnings) {
   return step
 }
 
+function readReaction(value, where) {
+  const error = templateReactionError(value)
+  if (error) fail(where, error)
+  return {模式: bossRuleSpec.reaction.mode.options[value.mode], 基础: value.base, 大型及以上: value.large}
+}
+
 function readBoss(boss, where) {
   const error = bossRuleError(boss)
   if (error) fail(where, error)
@@ -193,10 +200,7 @@ function readBoss(boss, where) {
       item.结算[label] = options ? options[value] : value
     }
   }
-  if (boss.reaction) {
-    const {mode, base, large} = boss.reaction
-    item.反应点 = {模式: spec.reaction.mode.options[mode], 基础: base, 大型及以上: large}
-  }
+  if (boss.reaction) item.反应点 = readReaction(boss.reaction, where + '.reaction')
   item.规则 = boss.rules.map(r => {
     const v = {名称: r.name, 时机: spec.when[r.when], 条件: spec.condition[r.condition], 效果: spec.effect[r.effect], 数值: r.amount}
     if (r.note !== undefined) v.备注 = r.note

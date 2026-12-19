@@ -97,6 +97,23 @@ const sandbox = require('node:vm').createContext({})
 const schema = fs.readFileSync(path.join(__dirname, 'boss-schema.js'), 'utf8')
 for (let i=0;i<2;i++) require('node:vm').runInContext(schema,sandbox)
 assert(!Object.hasOwn(boss,'reaction'))
+const unitSample = require('../assets/units.json')
+const units = compile(unitSample)
+assert.deepEqual(units.script.scenes[0].monsters.map(m=>m.reaction), [
+  {mode:'auto',base:1,large:false},{mode:'manual',base:2,large:false},{mode:'auto',base:1,large:true}
+])
+assert.deepEqual(units.script.scenes[0].rows.map(r=>r.count),[2,1,1])
+assert.doesNotMatch(JSON.stringify(units.encounters), /reaction|反应点|自动|占位限制/)
+assert.match(report(units.script), /名单反应点核对/)
+assert.match(report(units.script), /占位守卫 \| 2 \| 自动 \| 1/)
+assert.match(report(units.script), /占位巨像 .*大型及以上，不可反应/)
+const template = 反应点 => {
+  const d=structuredClone(unitSample)
+  d.遭遇[0].名单[0].反应点=反应点
+  return compile(d).script.scenes[0].monsters[0]
+}
+assert.deepEqual(template({基础:0}).reaction,{mode:'manual',base:0,large:false})
+for(const bad of [{模式:'始终'},{基础:1.1},{大型及以上:'否'},{余量:3},null])assert.throws(()=>template(bad),/名单\[1\].反应点/)
 const reactionSample = require('../assets/reaction.json')
 const reactions = compile(reactionSample)
 assert.deepEqual(reactions.script.scenes[0].boss.reaction,{mode:'auto',base:1,large:false})
@@ -311,4 +328,4 @@ try {
   assert(path.basename(work).startsWith('waijing-compile-'))
   fs.rmSync(work, {recursive:true})
 }
-console.log('PASS script compilation, stage policy, Boss reactions, settlement modes, effects and timing, routes, dialogue controls, clue privacy, actor ordinals, climate, music, pause, field checks and CLI round trip')
+console.log('PASS script compilation, stage policy, private template reactions, Boss reactions, settlement modes, effects and timing, routes, dialogue controls, clue privacy, actor ordinals, climate, music, pause, field checks and CLI round trip')

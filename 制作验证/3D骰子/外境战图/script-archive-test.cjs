@@ -2,8 +2,8 @@ const assert=require('node:assert/strict')
 const {readFileSync}=require('node:fs')
 const {compile}=require('./skills/waijing-script/scripts/compile.cjs')
 const {unpack}=require('./skills/waijing-script/scripts/unpack.cjs')
-const src=['vitals','monsters','encounter','story','archive','script-desk'].map(f=>readFileSync(__dirname+'/'+f+'.js','utf8')).join('\n')
-const {mergeScript,mergeEncounter,scriptSnapshot,checkStoryAssignments}=new Function('crypto',src+'\nreturn {mergeScript,mergeEncounter,scriptSnapshot,checkStoryAssignments}')(require('node:crypto'))
+const src=['skills/waijing-script/scripts/boss-schema','reactions','vitals','monsters','encounter','story','archive','script-desk'].map(f=>readFileSync(__dirname+'/'+f+'.js','utf8')).join('\n')
+const {mergeScript,mergeEncounter,scriptSnapshot,checkStoryAssignments,portableEncounter,withSpawnReactions,validateArchive}=new Function('crypto',src+'\nreturn {mergeScript,mergeEncounter,scriptSnapshot,checkStoryAssignments,portableEncounter,withSpawnReactions,validateArchive}')(require('node:crypto'))
 const load=(file,book={})=>mergeScript(file,book,[])
 const snapshot=r=>scriptSnapshot(r.script,r.next,[])
 
@@ -43,4 +43,27 @@ for(const name of ['甲'.repeat(64),'甲'.repeat(59)+'🎭'+'乙'.repeat(3)]){
  assert.equal(draft.标题,duplicate.script.name)
  assert.equal(draft.遭遇[0].去向[0].前往,draft.遭遇[1].标题)
 }
-console.log('PASS script aliases, cast bindings, prerequisites, bounded duplicate titles and branch round trips')
+// Ordinary reactions stay private. Copies of one template must each get their own budget.
+const sample=compile(require('./skills/waijing-script/assets/units.json'))
+const importedUnits=load(sample.script),saved=snapshot(importedUnits)
+assert.deepEqual(compile(unpack(saved).draft).script,sample.script)
+const {packs,encounters:plans,monsters}=importedUnits.next
+const templates=packs[0].rows.flatMap(r=>Array(r.count).fill(monsters.find(m=>m.name===r.name)))
+const units=templates.map((m,i)=>({id:'actor'+i}))
+const book=withSpawnReactions({},templates,units)
+assert.deepEqual(book.reactions.map(r=>[r.id,r.mode,r.base,r.large]),[
+ ['actor0','auto',1,false],['actor1','auto',1,false],['actor2','manual',2,false],['actor3','auto',1,true]])
+book.reactions[0].spent++
+assert.equal(book.reactions[1].spent,0)
+assert(units.every(u=>Object.keys(u).length===1))
+assert(!portableEncounter(plans[0],packs[0],monsters).monsters.some(m=>m.reaction))
+assert(!mergeEncounter(sample.script.scenes[0],{}).next.monsters.some(m=>m.reaction))
+const gmArchive={format:'westmarch/3.5',gm:true,notes:{},songs:[],slots:[],book}
+assert.deepEqual(validateArchive(gmArchive,true).book,book)
+assert(!Object.hasOwn(validateArchive({...gmArchive,gm:false},false).book,'reactions'))
+assert.throws(()=>validateArchive({...gmArchive,book:{reactions:[...book.reactions,book.reactions[0]]}},true),/存档格式/)
+const copy=load(sample.script,{monsters:[{...sample.script.scenes[0].monsters[0],reaction:{mode:'manual',base:1,large:false}}]})
+assert.equal(copy.next.encounters[0].steps[0].actor,'@spawn:["占位守卫 (2)",0]')
+assert.equal(copy.next.monsters[0].reaction.mode,'manual')
+assert.equal(copy.next.monsters[1].reaction.mode,'auto')
+console.log('PASS script aliases, cast bindings, prerequisites, branch round trips, private reaction templates and independent unit budgets')

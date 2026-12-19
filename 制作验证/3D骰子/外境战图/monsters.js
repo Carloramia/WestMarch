@@ -15,8 +15,31 @@ function monsterRows(input){
   names.add(name)
   if(!Number.isInteger(mod)||Math.abs(mod)>99)fail('拼点加值须为 -99 到 99 的整数')
   if(durability&&!readDurability(durability))fail('耐久格式示例 6/6 或 3｜3')
-  return {name,mod,durability,art:text('art',128),skill:text('skill',360),fx:text('fx',160)}
+  const item={name,mod,durability,art:text('art',128),skill:text('skill',360),fx:text('fx',160)}
+  if(Object.hasOwn(v,'reaction')){
+   const reason=templateReactionError(v.reaction)
+   if(reason)fail(reason)
+   const {mode,base,large}=v.reaction
+   item.reaction={mode,base,large}
+  }
+  return item
  })
+}
+function sameMonster(a,b){
+ return ['mod','durability','skill','fx','art'].every(k=>(a[k]??'')===(b[k]??''))&&
+  ['mode','base','large'].every(k=>a.reaction?.[k]===b.reaction?.[k])
+}
+// Only call after the map accepted the pieces. Never add private settings to published units.
+function withSpawnReactions(book,templates,units){
+ const added=templates.flatMap((m,i)=>m.reaction?[newReactionUnit(units[i].id,m.reaction)]:[])
+ if(!added.length)return book
+ const reactions=[...(book.reactions||[]),...added]
+ if(!validReactionRoster(reactions))throw Error('请检查反应名册容量和重复单位')
+ return {...book,reactions}
+}
+function monsterReactionSummary(m){
+ const r=m.reaction
+ return r?'反应 '+r.base+' · '+(r.large?'大型禁用':r.mode==='auto'?'自动接招':'手动接招'):''
 }
 // Accept UTF-8 CSV and clipboard TSV. Quoted newlines are part of a single cell.
 function parseMonsterText(raw){
@@ -51,9 +74,10 @@ function parseMonsterText(raw){
  }
  if(quoted)throw Error('第 '+(rows.length+1)+' 行 · 引号未闭合')
  const labels=new Map([['名称','name'],['怪物名称','name'],['拼点加值','mod'],['加值','mod'],['耐久','durability'],['公开能力','skill'],['能力','skill'],['公开效果','fx'],['效果','fx']])
+ for(const [label,k] of [['反应模式','reactionmode'],['基础反应点','reactionbase'],['大型及以上','reactionlarge']])labels.set(label,k)
  const keys=(rows.shift()||[]).map(v=>labels.get(v)||v.toLowerCase())
  if(!keys.includes('name'))throw Error('首行需要「名称」或 name 列')
- const extra=keys.filter(k=>!['name','mod','durability','skill','fx'].includes(k))
+ const extra=keys.filter(k=>!['name','mod','durability','skill','fx','reactionmode','reactionbase','reactionlarge'].includes(k))
  if(extra.length)throw Error('无法识别表头，请移除多余列或修改列名 · '+extra.join('、'))
  if(new Set(keys).size!==keys.length)throw Error('存在重复属性列')
  if(!rows.length)throw Error('表头下没有怪物数据')
@@ -62,6 +86,12 @@ function parseMonsterText(raw){
   const m=Object.fromEntries(keys.map((k,j)=>[k,cells[j]]))
   if(m.mod&&!/^[+-]?\d+$/.test(m.mod))throw Error('第 '+(i+2)+' 行 · 拼点加值须为整数')
   m.mod=Number(m.mod||0)
+  if(m.reactionmode||m.reactionbase||m.reactionlarge){
+   const mode=m.reactionmode||'manual',large=m.reactionlarge||'false'
+   if(m.reactionbase&&!/^\d+$/.test(m.reactionbase))throw Error('第 '+(i+2)+' 行 · 基础反应点须为 0–99 的整数')
+   if(!['是','否','true','false'].includes(large))throw Error('第 '+(i+2)+' 行 · 大型及以上填是或否')
+   m.reaction={mode:mode==='自动'?'auto':mode==='手动'?'manual':mode,base:Number(m.reactionbase||1),large:large==='是'||large==='true'}
+  }
   return m
  }))
 }
@@ -71,7 +101,7 @@ function importedMonsters(rows,library,copy=false){
  const fresh=[],preview=[]
  for(const row of rows){
   const prior=original.get(row.name)
-  const differs=prior&&['mod','durability','skill','fx','art'].some(k=>(prior[k]??'')!==(row[k]??''))
+  const differs=prior&&!sameMonster(prior,row)
   if(prior&&(!copy||!differs)){
    preview.push([differs?'同名不同内容 · 跳过':'相同 · 跳过',row]);continue
   }
@@ -143,7 +173,7 @@ function monsterDesk({work,field,control,book,save,plan,place,source,mode,artwor
  }
  if(mode!=='pack'&&library.length)area.append(button('返回名单',()=>{open('pack')}))
  if(mode==='import'){
-  hint('选择 JSON、UTF-8 CSV / TSV 或从表格连同表头一起粘贴。首列可用「名称」，其余为拼点加值、耐久、公开能力、公开效果。库内同名跳过。')
+  hint('选择 JSON、UTF-8 CSV / TSV 或从表格连同表头一起粘贴。首列可用「名称」，其余为拼点加值、耐久、公开能力、公开效果。另可填反应模式（手动或自动）、基础反应点、大型及以上（是或否），三列全空则不启用。库内同名跳过。')
   const file=document.createElement('input')
   file.type='file';file.accept='.json,.csv,.tsv,application/json,text/csv,text/tab-separated-values';area.append(file)
   const raw=control(area,'表格或 JSON','',500000,true)
@@ -164,7 +194,7 @@ function monsterDesk({work,field,control,book,save,plan,place,source,mode,artwor
     preview.append('新增 '+fresh.length+' 项 · 同名跳过 '+(parsed.length-fresh.length)+' 项')
     for(const [action,m] of parsed){
      const row=document.createElement('div')
-     row.textContent=[action,m.name,'拼点 '+m.mod,m.durability,m.skill,m.fx].filter(Boolean).join(' · ')
+     row.textContent=[action,m.name,'拼点 '+m.mod,m.durability,m.skill,m.fx,monsterReactionSummary(m)].filter(Boolean).join(' · ')
      preview.append(row)
     }
    }catch(e){preview.textContent=e.message}
@@ -212,7 +242,7 @@ function monsterDesk({work,field,control,book,save,plan,place,source,mode,artwor
    }
   }
   const example=JSON.stringify([{name:'占位怪物',mod:0,durability:'',skill:'',fx:''}],null,2)
-  const sheet='名称\t拼点加值\t耐久\t公开能力\t公开效果\n占位怪物\t0\t\t\t'
+  const sheet='名称\t拼点加值\t耐久\t公开能力\t公开效果\t反应模式\t基础反应点\t大型及以上\n占位怪物\t0\t\t\t\t\t\t'
   raw.placeholder=sheet
   area.append(button('表格示例',()=>{if(raw.value)return '请先清空输入框';raw.value=sheet;raw.oninput()}))
   area.append(button('下载模板',()=>download(JSON.parse(example),'外境-怪物模板')),button('下载 CSV 模板',()=>download(sheet,'外境-怪物模板',true)))
@@ -227,7 +257,18 @@ function monsterDesk({work,field,control,book,save,plan,place,source,mode,artwor
   const inputs=[['name','名称',18],['mod','拼点加值',4],['durability','耐久（如 6/6，可空）',48],['skill','公开能力',360],['fx','公开效果',160]].map(([k,label,n])=>[k,control(area,label,k==='mod'?0:'',n,n>100)])
   const art=field(area,'棋子外观 · 取当前地图图片',[['','文字名牌'],...artwork],'')
   inputs.push(['art',art])
+  const trigger=field(area,'来袭反应 · 仅主持人',[['','不启用'],['manual','手动接招'],['auto','自动接招']],'')
+  const base=control(area,'基础反应点',1,2)
+  base.type='number';base.min=0;base.max=99
+  const size=field(area,'反应体型',[['standard','普通'],['large','大型及以上 · 禁用']],'standard')
+  trigger.onchange=()=>{
+   base.disabled=size.disabled=!trigger.value
+   for(const el of [base,size])el.parentElement.style.display=trigger.value?'':'none'
+  }
+  trigger.onchange()
   function fill(v){
+   const r=v?.reaction||(v===source&&source?.id?book.reactions?.find(x=>x.id===source.id):null)
+   trigger.value=r?.mode||'';base.value=r?.base??1;size.value=r?.large?'large':'standard';trigger.onchange()
    art.querySelector('[data-missing]')?.remove()
    if(v?.art&&!artwork.some(([id])=>id===v.art)){
     const missing=new Option('原图已离场 · 保留引用',v.art);missing.dataset.missing='';art.add(missing)
@@ -271,10 +312,15 @@ function monsterDesk({work,field,control,book,save,plan,place,source,mode,artwor
   pick.onchange=()=>{fill(library.find(v=>v.name===pick.value));syncUse()}
   if(library.length)area.append(uses,copy,remove,confirmRow)
   syncUse()
+  if(library.some(m=>m.reaction))hint('怪物库包含反应点设置，仅供主持人使用。分享单场遭遇时会自动去掉这些设置。')
   if(library.length)area.append(button('导出怪物库',()=>download(library,'外境-怪物库')))
   if(source)area.append(button('从选中单位填写',()=>{pick.value='';fill(source);syncUse()}))
   area.append(button('保存模板',()=>{
    const data=Object.fromEntries(inputs.map(([k,el])=>[k,k==='mod'?Number(el.value):el.value]))
+   if(trigger.value){
+    if(!base.value||!base.checkValidity())return '请填写 0–99 的整数基础反应点'
+    data.reaction={mode:trigger.value,base:Number(base.value),large:size.value==='large'}
+   }
    if(pick.value&&pick.value!==data.name.trim())return '请用「复制为新模板」改名，原名单将保留'
    commit([...library.filter(m=>m.name!==pick.value),data],'模板已保存')
   }),button('导入表格或 JSON',()=>{open('import')}))
@@ -286,7 +332,7 @@ function monsterDesk({work,field,control,book,save,plan,place,source,mode,artwor
    const summary=document.createElement('small');area.append(summary)
    pick.onchange=()=>{
     const m=library.find(v=>v.name===pick.value)
-    summary.textContent=m?['拼点 '+m.mod,m.durability&&'耐久 '+m.durability,m.skill,m.fx].filter(Boolean).join(' · '):'没有匹配的模板'
+    summary.textContent=m?['拼点 '+m.mod,m.durability&&'耐久 '+m.durability,m.skill,m.fx,monsterReactionSummary(m)].filter(Boolean).join(' · '):'没有匹配的模板'
    }
    search.oninput=()=>{
     const matches=library.filter(v=>[v.name,v.skill,v.fx].join(' ').toLowerCase().includes(search.value.trim().toLowerCase()))

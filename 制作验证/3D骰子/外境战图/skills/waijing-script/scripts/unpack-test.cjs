@@ -18,6 +18,11 @@ const bossFile = compile(bossSample).script
 assert.deepEqual(unpack(bossFile).draft.遭遇[0].Boss,bossSample.遭遇[0].Boss)
 const boss = bossFile.scenes[0].boss
 const settlementSample = require('../assets/settlement.json')
+const units=compile(require('../assets/units.json')).script
+assert.deepEqual(compile(unpack(units).draft).script,units)
+const invalidUnit=structuredClone(units)
+invalidUnit.scenes[0].monsters[1].reaction.spent=2
+assert.throws(()=>unpack(invalidUnit),/第 1 场.*反应点格式/)
 const react = require('../assets/reaction.json')
 const managed=compile(react).script
 assert.deepEqual(unpack(managed).draft.遭遇[0].Boss,react.遭遇[0].Boss)
@@ -175,4 +180,4 @@ try {
   assert(path.basename(dir).startsWith('waijing-unpack-'))
   fs.rmSync(dir, {recursive:true})
 }
-console.log('PASS editable host packages, canonical defaults, stage policy, Boss reactions, rules and settlement, branches, dialogue, clues, notes, weather, audio, pause, deployment, unsupported edits and overwrite protection')
+console.log('PASS editable host packages, canonical defaults, stage policy, private unit templates, Boss reactions, rules and settlement, branches, dialogue, clues, notes, weather, audio, pause, deployment, unsupported edits and overwrite protection')

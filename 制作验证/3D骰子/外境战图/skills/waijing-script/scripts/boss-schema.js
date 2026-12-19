@@ -33,6 +33,18 @@ var bossRuleSpec={
  },
  positive:['perPlayers','d4','swap','loseHighest','loseDie']
 }
+// One schema for template and Boss reaction settings, with no live counters.
+function templateReactionError(config){
+ const spec=bossRuleSpec.reaction
+ if(!config||typeof config!=='object'||Array.isArray(config)||Object.keys(config).some(k=>!Object.hasOwn(spec,k)))return '反应点格式或字段不受支持'
+ for(const [k,{label}] of Object.entries(spec)){
+  if(!Object.hasOwn(config,k))return '反应点缺少'+label
+ }
+ if(typeof config.mode!=='string'||!Object.hasOwn(spec.mode.options,config.mode))return '反应点 · 模式不受支持'
+ if(!Number.isInteger(config.base)||config.base<0||config.base>99)return '反应点 · 基础须为 0 至 99 的整数'
+ if(typeof config.large!=='boolean')return '反应点 · 大型及以上须为布尔值'
+ return ''
+}
 function bossRuleError(boss){
  const fields=(o,keys)=>o&&typeof o==='object'&&!Array.isArray(o)&&Object.keys(o).every(k=>keys.includes(k))
  const text=(s,max)=>typeof s==='string'&&s.length<=max&&!/[\u0000-\u0008\u000b\u000c\u000e-\u001f]/.test(s)
@@ -43,14 +55,8 @@ function bossRuleError(boss){
  if(!Array.isArray(boss.rules)||boss.rules.length<1||boss.rules.length>32)return '规则须有 1–32 条'
  const names=new Set(),spec=bossRuleSpec
  if(Object.hasOwn(boss,'reaction')){
-  const config=boss.reaction
-  if(!fields(config,Object.keys(spec.reaction)))return '反应点格式或字段不受支持'
-  for(const [k,{label}] of Object.entries(spec.reaction)){
-   if(!Object.hasOwn(config,k))return '反应点缺少'+label
-  }
-  if(typeof config.mode!=='string'||!Object.hasOwn(spec.reaction.mode.options,config.mode))return '反应点 · 模式不受支持'
-  if(!Number.isInteger(config.base)||config.base<0||config.base>99)return '反应点 · 基础须为 0 至 99 的整数'
-  if(typeof config.large!=='boolean')return '反应点 · 大型及以上须为布尔值'
+  const error=templateReactionError(boss.reaction)
+  if(error)return error
  }
  if(Object.hasOwn(boss,'settlement')){
   const config=boss.settlement
@@ -90,4 +96,4 @@ function bossRuleError(boss){
  return ''
 }
 function validBoss(boss){return bossRuleError(boss)===''}
-if(typeof module!=='undefined'&&module.exports)module.exports={bossRuleSpec,bossRuleError,validBoss}
+if(typeof module!=='undefined'&&module.exports)module.exports={bossRuleSpec,bossRuleError,validBoss,templateReactionError}

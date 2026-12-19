@@ -49,3 +49,7 @@ html[data-wj-theme] #squad #sheetBody .handoffPanel .handoffToggle input{margin:
 #squad .gmActions button[data-cloud=read]{border-bottom:2px dotted var(--wj-win)}
 #squad .gmActions button[data-cloud=saving]{border-bottom:2px dashed var(--wj-ink-dim)}
 #squad .gmActions button[data-cloud=warn]{box-shadow:inset 0 -3px 0 var(--wj-accent)}
+
+#squad .cloudTrial{display:grid;gap:6px;min-width:0;padding:8px;border:1px solid var(--wj-rule-strong);background:var(--wj-win-soft)}
+#squad .cloudTrial>strong{font-size:14px;color:var(--wj-win)}
+#squad .cloudTrial [hidden]{display:none!important}

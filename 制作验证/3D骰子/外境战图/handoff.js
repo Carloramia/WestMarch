@@ -34,11 +34,18 @@ function transferSeries(volume){return volume?.handoff?.series||volume?.id}
 function transferCasts(volume,ctx){
  const {room,saved,offline,dirty,items,state}=ctx
  const source={series:transferSeries(volume),room:offline?'':room||'',stamp:'',batches:[],skipped:0}
- if(!source.room)return source
+ // A drill can reuse real token IDs. Neither the private campaign balances
+ // nor the temporary ones belong to its published formation.
+ if(!source.room||state.drill)return source
  if(!dirty)source.stamp=saved||''
  const slots=volume.scenes.map(id=>castOptions(ctx.book.packs?.find(pack=>pack.key===id)).map(([slot])=>slot))
  const live=new Set(state.units.map(u=>u.id))
  const byId=new Map(items.map(p=>[p.id,p]))
+ // Budgets belong to published token instances. Never bind them by character name.
+ const roster=(ctx.book.reactions||[]).filter(row=>live.has(row.id))
+ const transferable=source.stamp?roster.filter(row=>byId.get(row.id)?.layer==='CHARACTER'&&byId.get(row.id).visible!==false):[]
+ if(transferable.length)source.reactions=structuredClone(transferable)
+ if(transferable.length!==roster.length)source.heldReactions=roster.length-transferable.length
  for(const b of transferRoster(ctx).rows){
   const scene=volume.scenes.indexOf(b.plan)
   if(scene<0)continue
@@ -56,9 +63,11 @@ function validateTransferCasts(source,plans,book){
  const uuid=s=>typeof s==='string'&&/^[\da-f]{8}(?:-[\da-f]{4}){3}-[\da-f]{12}$/i.test(s)
  const fields=(obj,keys)=>obj&&typeof obj==='object'&&!Array.isArray(obj)&&Object.keys(obj).every(k=>keys.includes(k))
  const text=s=>typeof s==='string'&&s.length<=256
- if(!fields(source,['series','room','stamp','batches','skipped'])||!uuid(source.series)||!text(source.room)||!text(source.stamp)||
+ if(!fields(source,['series','room','stamp','batches','skipped','reactions','heldReactions'])||!uuid(source.series)||!text(source.room)||!text(source.stamp)||
     !Number.isSafeInteger(source.skipped)||source.skipped<0||!Array.isArray(source.batches)||
     source.batches.length>10000||source.batches.length&&(!source.room||!source.stamp))throw Error('交接来源或编队版本不正确')
+ if(Object.hasOwn(source,'reactions')&&(!source.room||!source.stamp||!validReactionRoster(source.reactions)))throw Error('反应点记录与编队不匹配，或棋子编号重复')
+ if(Object.hasOwn(source,'heldReactions')&&(!Number.isSafeInteger(source.heldReactions)||source.heldReactions<0||source.heldReactions>4096))throw Error('未关联的反应点数量错误')
  const ids=new Set()
  function unique(id){if(!uuid(id)||ids.has(id))return false;ids.add(id);return true}
  const sizes=new Map((book.packs||[]).map(pack=>[pack.key,castOptions(pack).length]))
@@ -79,6 +88,7 @@ function transferPiece(p,ctx,batchId){
  return p?.layer==='CHARACTER'&&p.visible!==false&&p.metadata?.[ctx.key+'/monster']===true&&p.metadata?.[ctx.registry.tag]===batchId
 }
 function inspectTransferCasts(source,ctx,rows){
+ if(ctx.state.drill)return '5v5 演练中，仅接续剧本进度'
  if(!source)return '旧版交接包，未附投放编号'
  if(!source.room||ctx.offline)return '离线交接，仅接续剧本进度'
  if(source.room!==ctx.room)return '房间不同，仅接续剧本进度'
@@ -95,8 +105,14 @@ function inspectTransferCasts(source,ctx,rows){
 }
 // Only create local ownership records. The existing cast store resolves actors
 // from these records; never re-deploy pieces or replay a formation on import.
-async function adoptTransferCasts(data,selection,scene,commit){
- if(!selection.size){commit();return}
+function transferableBudgets(src,ctx){
+ if(ctx.state.drill||!src?.reactions?.length||!src.room||ctx.offline||src.room!==ctx.room||!src.stamp||ctx.dirty||ctx.saved!==src.stamp)return false
+ const live=new Set(ctx.state.units.map(u=>u.id))
+ const map=new Set(ctx.items.filter(t=>t.layer==='CHARACTER'&&t.visible!==false).map(t=>t.id))
+ return src.reactions.every(r=>live.has(r.id)&&map.has(r.id))
+}
+async function adoptTransferCasts(data,selection,scene,commit,restoreBudgets=false){
+ if(!selection.size&&!restoreBudgets){commit();return}
  const {file:{source,savedAt},plans,next}=data
  const {obr,key}=scene()
  const [role,metadata,items]=await Promise.all([obr.player.getRole(),obr.scene.getMetadata(),obr.scene.items.getItems()])
@@ -105,8 +121,12 @@ async function adoptTransferCasts(data,selection,scene,commit){
   if(!Array.isArray(report)||[...selection].some(i=>report[i]!==''))throw Error('编队或投放已变化，请重新读取交接包')
  }
  if(role!=='GM'||!Array.isArray(metadata[key]?.units))throw Error('请先核对主持人身份和已发布编队')
+ const live={...ctx,state:metadata[key],saved:metadata[key].stamp,items}
+ if(ctx.state.drill||live.state.drill)throw Error('5v5 演练中，不能接管批次或反应点。请还原现场后重新预览')
+ if(restoreBudgets&&(!transferableBudgets(source,ctx)||!transferableBudgets(source,live)))throw Error('对应棋子或编队已变化，请重新核对反应点')
+ if(!selection.size){commit();return}
  check(inspectTransferCasts(source,ctx,rows))
- check(inspectTransferCasts(source,{...ctx,state:metadata[key],saved:metadata[key].stamp,items},rows))
+ check(inspectTransferCasts(source,live,rows))
  source.batches.forEach(({id,scene:i,actors},index)=>{
   if(!selection.has(index))return
   const plan=plans[i]
@@ -191,7 +211,7 @@ function handoffDesk({work,book,motifs,volume,read,apply,scene,cloud}){
  const guard=()=>{
   if(localStorage.getItem(ctx.scope)!==original)throw Error('本机战役已在别处更新，请刷新后再接续')
  }
- const needsCurrent=!!volume?.stagePolicy||handoffPlans(volume||{scenes:[]},book).some(p=>p?.boss?.settlement||p?.boss?.reaction)
+ const needsCurrent=!!book.reactions?.length||!!book.monsters?.some(m=>m.reaction)||!!volume?.stagePolicy||handoffPlans(volume||{scenes:[]},book).some(p=>p?.boss?.settlement||p?.boss?.reaction)
  function snapshot(){
   guard()
   const file=read()
@@ -201,6 +221,7 @@ function handoffDesk({work,book,motifs,volume,read,apply,scene,cloud}){
  }
  const time=at=>new Date(at).toLocaleString('zh-CN')
  function keep(file){
+  if(scene().state.drill)return '5v5 演练中，保留正式恢复点'
   try{localStorage.setItem(localKey,JSON.stringify(file));updateRecent();return '已更新本机恢复点'}
   catch{return '本机恢复点保存失败，请保留下载文件'}
  }
@@ -235,10 +256,10 @@ function handoffDesk({work,book,motifs,volume,read,apply,scene,cloud}){
  const updateRecent=()=>{
   const file=recent()
   point.textContent=file?file.script.name+'　·　第 '+(file.active+1)+' 场　·　'+time(file.savedAt):'本机还没有恢复点'
-  restore.disabled=!file;backup.disabled=!volume;older.disabled=!volume||needsCurrent
+  restore.disabled=!file;backup.disabled=!volume||!!scene().state.drill;older.disabled=!volume||needsCurrent
  }
  more.append(backup,restore,older)
- el(more,'small','','本浏览器按房间和主持人保留最近一份。导出新版也会更新。'+(needsCurrent?'本剧含新版演出边界或首领配置，无法导出旧版。':'旧版仅带剧情进度，不带投放关联。'))
+ el(more,'small','','本浏览器按房间和主持人保留最近一份。'+(ctx.state.drill?'5v5 演练期间保留原恢复点。':'导出新版也会更新。')+(needsCurrent?'已配置演出边界、首领机制或反应点，无法导出旧版。':'旧版仅带剧情进度，不带投放关联。'))
  updateRecent()
  cloud?.mount(panel,(file,head)=>load([new Blob([JSON.stringify(file)])],head))
  const drop=el(panel,'label','handoffDrop')
@@ -247,7 +268,7 @@ function handoffDesk({work,book,motifs,volume,read,apply,scene,cloud}){
  const input=el(drop,'input','')
  input.type='file';input.accept='.json,application/json';input.setAttribute('aria-label','读取进度交接包')
  const details=el(panel,'section','handoffPreview')
- const hint=el(panel,'p','handoffHint','只接续主持人进度。同房可勾选在场批次，暂藏批次与玩家资料不转移。不会写地图、公开编队或重发线索。')
+ const hint=el(panel,'p','handoffHint',ctx.state.drill?'5v5 演练中仅交接剧本进度。正式和临时反应点都不转移，接管批次前请还原现场。':'只接续主持人进度。同房可勾选在场批次和反应点，暂藏批次与玩家资料不转移。不会写地图、公开编队或重发线索。')
  const footer=el(panel,'div','handoffActions')
  const help='选择文件可预览，不会自动保存或播出'
  status.textContent=help
@@ -322,6 +343,21 @@ function handoffDesk({work,book,motifs,volume,read,apply,scene,cloud}){
     el(body,'small','',typeof report==='string'?report:'同房编队一致 · 无待接管批次')
    }
    if(src?.skipped)el(body,'small','','原设备另有 '+src.skipped+' 批暂藏、未发布或与名单不符，请手动核对。')
+   let reactionPick
+   if(src?.reactions?.length){
+    if(transferableBudgets(src,now)){
+     const priorIds=new Set((book.reactions||[]).map(r=>r.id))
+     const overlap=src.reactions.filter(r=>priorIds.has(r.id)).length
+     reactionPick=toggle(body,'接续 '+src.reactions.length+' 枚棋子的反应点'+(overlap?' · 更新本机 '+overlap+' 枚':''),'handoffReactions')
+     const costs=el(body,'details','')
+     el(costs,'summary','','核对点数与禁用状态')
+     for(const r of src.reactions){
+      const info=partyOpportunity(r),name=now.state.units.find(u=>u.id===r.id)?.name
+      el(costs,'p','',(name||'棋子')+' · '+r.id.slice(-4)+'　'+info.left+'/'+info.max+' · '+(r.mode==='auto'?'自动':'手动')+(r.banned?' · 本轮禁用':'')+(r.banNext?' · 下轮禁用':'')+(r.large?' · 大型':''))
+     }
+    }else el(body,'small','handoffWarn',now.state.drill?'5v5 演练中不接续反应点，请还原现场后重新预览。':'现场版本或棋子不符，未关联 '+src.reactions.length+' 枚棋子的反应点。')
+   }
+   if(src?.heldReactions)el(body,'small','handoffWarn','原设备有 '+src.heldReactions+' 枚未发布或暂藏的反应点，请手动核对。')
    const stats=el(details,'details','')
    el(stats,'summary','','逐场位置 · '+facts.length+' 个变量 · '+history.length+' 条演出记录')
    for(const [i,p] of plans.entries()){
@@ -332,6 +368,7 @@ function handoffDesk({work,book,motifs,volume,read,apply,scene,cloud}){
    for(const h of history)el(stats,'small','',h.time+'　'+h.name)
    const confirm=button('确认接续',async()=>{
     const selected=new Set(picks.filter(([,box])=>box.checked).map(([index])=>index))
+    const restoreBudgets=!!reactionPick?.checked
     if(cloudHead)await cloud.verify(cloudHead)
     await adoptTransferCasts(data,selected,scene,()=>{
      if(generation!==id||!panel.isConnected)throw Error('预览已变化，请重新读取')
@@ -339,8 +376,16 @@ function handoffDesk({work,book,motifs,volume,read,apply,scene,cloud}){
      if(caution&&!caution.checked)throw Error('请先核对本机存档')
      guard()
      cloud?.check(cloudHead)
-     apply(data);cloud?.adopted(cloudHead,incoming.id);generation++
-    })
+     if(restoreBudgets!==!!reactionPick?.checked)throw Error('反应点选择有变化，请重新确认')
+     let chosen=data
+     if(restoreBudgets){
+      const ids=new Set(src.reactions.map(r=>r.id))
+      const reactions=[...(book.reactions||[]).filter(r=>!ids.has(r.id)),...structuredClone(src.reactions)]
+      if(!validReactionRoster(reactions))throw Error('名册数量超出限制，请整理后接续')
+      chosen={...data,next:{...data.next,reactions}}
+     }
+     apply(chosen);cloud?.adopted(cloudHead,incoming.id);generation++
+    },restoreBudgets)
    })
    if(caution){confirm.disabled=true;caution.onchange=()=>{confirm.disabled=!caution.checked}}
    const cancel=button('取消导入',()=>{reset();return '已取消，原剧本不变'})

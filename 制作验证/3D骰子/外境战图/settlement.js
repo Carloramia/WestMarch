@@ -51,7 +51,12 @@ function bossVerdictUI(el,d,r){
   const p=ctx.reaction
   const line=document.createElement('div');line.className='reactionOffer'
   const cap=document.createElement('small')
-  cap.textContent='反应点 '+p.left+' / '+p.max+' · '+(p.blocked|| (d.respond?'接招后余 '+(p.left-1):'未接招'))
+  const budget=document.createElement('span'),decision=document.createElement('span')
+  budget.textContent='反应点 '+p.left+' / '+p.max
+  decision.textContent=p.blocked||(d.respond?'接招后余 '+(p.left-1):'未接招')
+  cap.className='reactionStatus'
+  if(p.name){const target=document.createElement('span');target.textContent=p.name;cap.append(target)}
+  cap.append(budget,decision)
   line.append(cap)
   if(!p.blocked){
    const b=document.createElement('button')
@@ -71,7 +76,7 @@ function bossVerdictUI(el,d,r){
  }
  if(v){
   button('伤害 −1','less');button('伤害 +1','more')
-  if(v.k===ctx.side){
+  if(v.k===ctx.side&&!ctx.rosterOnly){
    button('忽略护甲','pierce',edit.pierce);button('忽略抗性','ignore',edit.ignore)
   }
   if(ctx.policy.damage!=='manual')button('仅本击待裁','defer',edit.defer)

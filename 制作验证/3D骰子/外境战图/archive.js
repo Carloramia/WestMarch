@@ -11,6 +11,7 @@ function validateArchive(data,gm){
  check(list(b.cards||[],x=>fields(x,'id name rank resource skills rituals aspect notes')&&str(x.id)&&str(x.name)))
  check(obj(b.links||{})&&Object.values(b.links||{}).every(str))
  if(!gm)return {book:{cards:b.cards||[],links:b.links||{}},notes:data.notes}
+ if(Object.hasOwn(b,'reactions'))check(validReactionRoster(b.reactions))
  if(b.monsters!=null){check(Array.isArray(b.monsters));if(b.monsters.length)b.monsters=monsterRows(b.monsters)}
  check(list(b.packs??[],p=>obj(p)&&str(p.key)&&(p.shape==null||['grid','rank','file'].includes(p.shape))&&list(p.rows,r=>obj(r)&&b.monsters?.some(m=>m.name===r.name)&&Number.isInteger(r.count)&&r.count>0)&&p.rows.reduce((n,r)=>n+r.count,0)<=20))
  const validPause=pause=>obj(pause)&&['off','nth','tie','gap','low','actor'].includes(pause.type)&&Number.isInteger(pause.n)&&str(pause.actor)&&(pause.only==null||str(pause.only))&&typeof pause.repeat==='boolean'
@@ -55,7 +56,7 @@ function archiveFile(data){
 
 // Portable encounter packages deliberately exclude campaign notes, pilot assignments,
 // battle records, private cue memos and external media URLs.
-function portableEncounter(plan,pack,monsters=[],profiles=[]){
+function portableEncounter(plan,pack,monsters=[],profiles=[],privateScript=false){
  const pick=(o,keys)=>Object.fromEntries(keys.split(' ').filter(k=>Object.hasOwn(o,k)).map(k=>[k,o[k]]))
  if(!plan?.name?.trim()||!plan.steps.length)throw Error('请先保存有效的遭遇')
  const links=new Map()
@@ -74,7 +75,11 @@ function portableEncounter(plan,pack,monsters=[],profiles=[]){
  const rows=(pack?.rows||[]).map(r=>pick(r,'name count'))
  const actors=profiles.filter(p=>steps.some(s=>s.profile&&s.profile===p.key&&s.actor===p.id))
  return {format:'westmarch/encounter-1',plan:{name:plan.name,steps},shape:pack?.shape||'grid',rows,
-  monsters:monsters.filter(m=>rows.some(r=>r.name===m.name)).map(m=>pick(m,'name mod durability art skill fx')),
+  monsters:monsters.filter(m=>rows.some(r=>r.name===m.name)).map(m=>{
+   const item=pick(m,'name mod durability art skill fx')
+   if(privateScript&&m.reaction)item.reaction=structuredClone(m.reaction)
+   return item
+  }),
   profiles:actors.map(p=>pick(p,'key id phase alias condition mod skill fx face size'))}
 }
 // Allocate the suffix inside the field limit without splitting a surrogate pair.
@@ -87,13 +92,13 @@ function uniquePackageName(name,list,max,reserved){
  }
  return value
 }
-function mergeEncounter(file,book,aliases,reserved){
+function mergeEncounter(file,book,aliases,reserved,privateScript=false){
  if(file?.format!=='westmarch/encounter-1'||!file.plan||!Array.isArray(file.rows)||!Array.isArray(file.profiles)||!Array.isArray(file.monsters))throw Error('请使用单场遭遇包')
  const id=crypto.randomUUID(),plan={...file.plan,id},pack={key:id,shape:file.shape,rows:file.rows}
  const check={format:'westmarch/3.5',gm:true,notes:{},songs:[],slots:[],book:{encounters:[plan],packs:[pack],profiles:file.profiles,monsters:file.monsters}}
  validateArchive(check,true)
  if(new Set(pack.rows.map(r=>r.name)).size!==pack.rows.length)throw Error('遭遇名单里有重复的模板')
- const safe=portableEncounter(plan,pack,check.book.monsters,check.book.profiles)
+ const safe=portableEncounter(plan,pack,check.book.monsters,check.book.profiles,privateScript)
  const encounters=book.encounters||[],profiles=[...(book.profiles||[])],library=[...(book.monsters||[])]
  reserved??=new Set(safe.rows.map(r=>r.name))
  const rename=new Map(),oldCount=library.length
@@ -102,7 +107,7 @@ function mergeEncounter(file,book,aliases,reserved){
   const signature=JSON.stringify(m)
   if(aliases?.has(signature)){rename.set(m.name,aliases.get(signature));continue}
   const prior=library.find(p=>p.name===m.name)
-  if(prior&&['mod','durability','skill','fx','art'].every(k=>(prior[k]??'')===(m[k]??'')))continue
+  if(prior&&sameMonster(prior,m))continue
   const name=uniquePackageName(m.name,library,18,reserved)
   aliases?.set(signature,name)
   rename.set(m.name,name);library.push({...m,name})

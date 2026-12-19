@@ -61,3 +61,19 @@
 #squad #sheetBody .bossReactionInfo::first-line{color:var(--wj-win);font-weight:650}
 .inspector .bossVerdict .reactionOffer{display:flex;align-items:center;gap:5px;flex-wrap:wrap;border-bottom:1px solid var(--wj-rule-strong);padding-bottom:5px;width:100%;overflow-wrap:anywhere}
 .inspector .bossVerdict .reactionOffer button{max-width:100%;white-space:normal}
+
+#squad #sheetBody .reactionRoster .reactionList{display:grid;gap:12px;min-width:0}
+#squad #sheetBody .reactionUnit{display:grid;gap:5px;grid-template-columns:minmax(0,1fr);padding-top:9px;border-top:1px solid var(--wj-rule-strong);font-variant-numeric:tabular-nums}
+#squad #sheetBody .reactionHeading{display:flex;align-items:baseline;justify-content:space-between;gap:6px}
+#squad #sheetBody .reactionHeading small{flex-shrink:0}
+#squad #sheetBody .reactionRoster :is(small,summary,.reactionSummary){font-size:12px;color:var(--wj-ink-dim)}
+#squad #sheetBody .reactionUnit :is(.reactionBalance,.reactionWarning){color:var(--wj-win)}
+#squad #sheetBody .reactionRoster .reactionActions{display:flex;flex-wrap:wrap;gap:4px}
+#squad #sheetBody .reactionRoster .reactionActions button{flex:1 0 auto;min-height:30px}
+#squad #sheetBody .reactionRoster .reactionEditor{display:grid;gap:6px;padding:6px 9px;background:var(--wj-panel-well);border-left:2px solid var(--wj-win)}
+#squad #sheetBody .reactionRoster .reactionHelp{border-block-start:1px solid var(--wj-rule);padding-block:6px 12px}
+#squad #sheetBody .reactionRoster .reactionHelp p{margin-top:6px}
+
+.inspector .bossVerdict .reactionStatus{display:flex;flex-wrap:wrap;column-gap:9px;align-items:baseline}
+.inspector .bossVerdict .reactionStatus span{overflow-wrap:anywhere;min-width:0}
+.inspector .bossVerdict .reactionStatus span:last-child{color:var(--wj-win)}

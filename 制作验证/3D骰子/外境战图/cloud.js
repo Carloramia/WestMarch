@@ -1,6 +1,8 @@
 // The scene is visible to players. Only sealed, compressed packets belong here.
 // The recovery code stays in the GM tab and is never part of a transfer or map marker.
-function campaignCloud({obr,host,volume,snapshot,validate,notify}){
+function campaignCloud({obr,host,volume,snapshot,validate,notify,trial=false,clearTrial=()=>{}}){
+ let rehearsal=null
+ const prefix=trial?'WJT':'WJ1'
  const enc=new TextEncoder(),dec=new TextDecoder('utf-8',{fatal:true})
  const random=n=>crypto.getRandomValues(new Uint8Array(n))
  function encode(bytes){
@@ -21,10 +23,11 @@ function campaignCloud({obr,host,volume,snapshot,validate,notify}){
   return new Uint8Array(await new Blob(parts).arrayBuffer())
  }
  async function openKey(code){
-  const m=/^WJ1\.([\w-]{16})\.([\w-]{43})$/.exec(code.trim())
+  const m=/^WJ[1T]\.([\w-]{16})\.([\w-]{43})$/.exec(code.trim())
+  if(m&&!code.trim().startsWith(prefix+'.'))throw Error(trial?'演练只能使用试存码':'试存码请在联机试存中使用')
   if(!m||encode(decode(m[2]))!==m[2])throw Error('请完整粘贴主持人接续码')
   const key=await crypto.subtle.importKey('raw',decode(m[2]),'AES-GCM',false,['encrypt','decrypt'])
-  const name='cn.westmarch/cloud1/'+m[1]
+  const name=(trial?'cn.westmarch/rehearsal1/':'cn.westmarch/cloud1/')+m[1]
   const algo=(iv,label)=>({name:'AES-GCM',iv,additionalData:enc.encode(name+'/'+label)})
   return {name,code:code.trim(),async seal(json,label){
    const iv=random(12),data=await transform(enc.encode(json),new CompressionStream('gzip'))
@@ -95,6 +98,7 @@ function campaignCloud({obr,host,volume,snapshot,validate,notify}){
   for(let i=0;i<ref.n;i++)meta[c.name+'/'+section+'/'+ref.id+'/'+i]=null
  }
  function cache(){
+  if(!session)return
   try{
    if(connection){
     const {code,header,target,writing}=connection
@@ -153,6 +157,7 @@ function campaignCloud({obr,host,volume,snapshot,validate,notify}){
   try{await save(c,v)}
   catch(e){
    if(v!==version)return
+   if(e.drill){say(e.message);return}
    if(e.wait){mark();return}
    c.fault=true;c.writing=false;c.accepted=c.head;cache()
    say('同步暂停 · '+e.message+'。请重试或导出文件')
@@ -174,12 +179,25 @@ function campaignCloud({obr,host,volume,snapshot,validate,notify}){
   connection=c;cache();say('只读跟随 · '+latest(c))
  }
  function receive(meta){
+  rehearsal?.receive(meta)
   const c=connection,v=version
-  if(!c||!meta||!Object.hasOwn(meta,c.name)||meta[c.name]===c.head||meta[c.name]===c.sending)return
+  if(!c||!meta)return
+  // Some clients omit deleted keys, others deliver an explicit undefined.
+  // Confirm absence against the scene before dropping a peer's trial preview.
+  if(trial&&meta[c.name]==null&&!c.cleaning){
+   readMap(v).then(map=>{
+    if(v!==version||c!==connection||c.cleaning||map[c.name]!=null)return
+    version++;clearTimeout(timer);connection=null;changed=false;clearTrial()
+    say('另一端已清理本次试存 · 正式存档未变')
+   }).catch(()=>{})
+   return
+  }
+  if(!Object.hasOwn(meta,c.name)||meta[c.name]===c.head||meta[c.name]===c.sending)return
   if(c.writing){conflict(c);return}
   if(!busy)load(c,v).catch(e=>{if(v===version)say(e.message)})
  }
  function reset(){
+  rehearsal?.reset();rehearsal=null
   clearTimeout(timer);version++;connection=null;changed=false;last='';refresh=()=>{};session=''
  }
  function start(scope){
@@ -206,10 +224,28 @@ function campaignCloud({obr,host,volume,snapshot,validate,notify}){
    add(view,'small','在联网的 Owlbear 主持人端打开同一场景即可使用。离线时请保存交接包。')
    return
   }
-  add(view,'small','在当前场景保存加密剧本和进度。接续码能解锁未公开内容，仅私下交给接任主持人。换场景或关闭标签页前请另存交接包。')
+  if(!trial){
+   const practice=add(view,'button','联机试存')
+   practice.type='button'
+   practice.onclick=()=>{
+    if(!host()||!view.isConnected)return
+    const sandbox=add(panel,'section')
+    sandbox.className='cloudTrial'
+    view.after(sandbox)
+    if(!rehearsal)rehearsal=cloudRehearsal({obr,host,validate,notify})
+    rehearsal.mount(sandbox)
+    practice.hidden=true
+    view.open=false
+   }
+  }
+  add(view,'small',trial?'仅操作占位剧本。请留在本场景，另一端也打开「联机试存」，粘贴试存码。':'在当前场景保存加密剧本和进度。接续码能解锁未公开内容，仅私下交给接任主持人。换场景或关闭标签页前请另存交接包。')
   const status=add(view,'p');status.setAttribute('role','status')
   const code=add(view,'input');code.type='password';code.autocomplete='off';code.spellcheck=false
   code.placeholder='粘贴主持人接续码';code.setAttribute('aria-label','主持人接续码')
+  if(trial){
+   code.placeholder='粘贴另一端的试存码'
+   code.setAttribute('aria-label','联机试存码')
+  }
   const actions=add(view,'div')
   const controls=[]
   const btn=(label,fn)=>{
@@ -224,9 +260,9 @@ function campaignCloud({obr,host,volume,snapshot,validate,notify}){
    }
    return b
   }
-  const create=btn('新建并自动保存',async v=>{
+  const create=btn(trial?'发起试存':'新建并自动保存',async v=>{
    if(!volume())throw Error('请先选定整剧')
-   const c=await openKey('WJ1.'+encode(random(12))+'.'+encode(random(32)))
+   const c=await openKey(prefix+'.'+encode(random(12))+'.'+encode(random(32)))
    ensure(v)
    c.head=null;c.target=volume().id
    say('正在保存首版…')
@@ -234,12 +270,12 @@ function campaignCloud({obr,host,volume,snapshot,validate,notify}){
    ensure(v)
    if(c.writing){connection=c;cache();say('已同步 · '+latest(c)+' · 请保管接续码');mark()}
   })
-  const connect=btn('连接并预览',async v=>{
+  const connect=btn(trial?'读取试存':'连接并预览',async v=>{
    const c=await openKey(code.value)
    await load(c,v);await preview(c.file,c.head)
   })
   const reveal=btn('显示接续码',()=>{code.type=code.type==='password'?'text':'password';if(code.type==='text')code.select()})
-  const copy=btn('复制接续码',async()=>{
+  const copy=btn(trial?'复制试存码':'复制接续码',async()=>{
    try{await navigator.clipboard.writeText(connection.code);say('已复制 · 请勿发到公开频道')}
    catch{code.type='text';code.select();say('请按 Ctrl+C 复制，勿发到公开频道')}
   })
@@ -254,16 +290,38 @@ function campaignCloud({obr,host,volume,snapshot,validate,notify}){
   const push=btn('立即保存',v=>persist(connection,v))
   const leave=btn('断开连接',()=>{
    version++;clearTimeout(timer);connection=null;changed=false;cache()
+   if(trial)clearTrial()
    code.value='';code.type='password';say('已断开 · 云端保留原存档')
+  })
+  const clean=trial&&btn('清理本次试存',async v=>{
+   const c=connection
+   const meta=await readMap(v)
+   if(meta[c.name]!=null){
+    await decodeFile(meta,c)
+    const update={}
+    for(const k of Object.keys(meta))if(k===c.name||k.startsWith(c.name+'/'))update[k]=undefined
+    ensure(v)
+    c.writing=false;c.cleaning=true;clearTimeout(timer)
+    try{
+     await obr.scene.setMetadata(update)
+     const proof=await readMap(v)
+     if(Object.keys(update).some(k=>proof[k]!=null))throw Error('试存清理尚未同步，请稍后重试')
+    }finally{c.cleaning=false}
+   }
+   version++;connection=null;changed=false;code.value='';code.type='password'
+   clearTrial()
+   say('已清理本次试存 · 正式存档未变')
   })
   refresh=()=>{
    if(!view.isConnected)return
    const c=connection
    for(const b of controls)b.disabled=busy
    status.textContent=last||'尚未启用 · 默认只保存在本机'
-   line.textContent='云端实时存档'+(c?c.writing?' · 自动':' · 只读':'')
+   if(clean)clean.hidden=!c
+   line.textContent=(trial?'试存通道':'云端实时存档')+(c?c.writing?' · 自动':' · 只读':'')
    create.hidden=connect.hidden=!!c
    create.disabled=busy||!volume()
+   if(trial&&!c&&code.readOnly){code.value='';code.type='password'}
    code.readOnly=!!c
    if(c)code.value=c.code
    reveal.textContent=code.type==='text'?'隐藏接续码':'显示接续码'
@@ -273,6 +331,7 @@ function campaignCloud({obr,host,volume,snapshot,validate,notify}){
    if(c&&!c.writing&&c.accepted===c.head&&volume()?.id===c.target)resume.textContent=c.fault?'重试自动保存':'接管自动保存'
    else if(c&&!c.writing)resume.hidden=true
   }
+  if(trial)view.open=true
   view.ontoggle=()=>{if(!view.open)code.type='password';refresh()}
   refresh()
  }
@@ -285,7 +344,69 @@ function campaignCloud({obr,host,volume,snapshot,validate,notify}){
  }
  function check(head){if(head&&(!connection||head!==connection.head))throw Error('云端进度已变化，请重新预览')}
  function adopted(head,id){
-  if(head&&connection){connection.accepted=head;connection.target=id}
+  if(head&&connection){connection.accepted=head;connection.target=id;refresh()}
  }
- return {mark,receive,start,reset,mount,check,verify,adopted,indicator}
+ return {mark,receive,start,reset,mount,check,verify,adopted,indicator,canAdvance:()=>connection?.writing&&!busy}
+}
+
+// Per-tab throwaway book. Use the real transport and importer, without picking up
+// any active campaign, scene roster, stage, session key or local recovery point.
+function cloudRehearsal({obr,host,validate,notify}){
+ const script=scriptDemo()
+ script.name='联机试存 · 占位剧本'
+ const scene=()=>({id:'',mode:'待机',atmosphere:'',music:'',round:0,count:0})
+ const file={format:'westmarch/handoff-2',savedAt:Date.now(),script,active:0,
+  positions:script.scenes.map(()=>({index:0,last:''})),facts:[],waiting:null,stage:scene(),history:[],
+  source:{series:crypto.randomUUID(),room:'',stamp:'',batches:[],skipped:0}}
+ let volume=validate(file).volume
+ let current=file
+ const snapshot=()=>({...current,savedAt:Date.now()})
+ let discardPreview=()=>{}
+ const channel=campaignCloud({obr,host,volume:()=>volume,snapshot,validate,notify,trial:true,clearTrial:()=>discardPreview()})
+ function mount(panel){
+  const add=(tag,title)=>{const n=document.createElement(tag);n.textContent=title;panel.append(n);return n}
+  add('strong','联机试存 · 不改本机战役')
+  const local=add('small','')
+  const describe=f=>'第 '+(f.active+1)+' 场 · 第 '+(f.positions[f.active].index+1)+' 步'
+  const paint=()=>local.textContent='本端　'+describe(current)
+  paint()
+  let preview=null,stamp=''
+  channel.mount(panel,(file,head)=>{
+   preview=file;stamp=head
+   confirm.hidden=false
+   readout.textContent='另一端　'+describe(file)+' · '+file.script.scenes[file.active].plan.name
+  })
+  const readout=add('p','发起端推进一步，等版号更新。接收端读取、确认后再接管。')
+  const confirm=add('button','确认试接')
+  confirm.hidden=true
+  discardPreview=()=>{
+   preview=null;stamp='';confirm.hidden=true
+   readout.textContent='可发起新的试存或读取另一端的试存码。'
+  }
+  confirm.onclick=async()=>{
+   if(!preview||confirm.disabled||!host())return
+   confirm.disabled=true
+   try{
+    const data=validate(preview)
+    await channel.verify(stamp)
+    if(!panel.isConnected||data.file!==preview)throw Error('预览变化，请重新读取')
+    current=structuredClone(data.file);volume=data.volume
+    channel.adopted(stamp,volume.id);paint();confirm.hidden=true
+    readout.textContent='试接成功 · '+describe(current)+' · 可接管自动保存'
+   }catch(e){readout.textContent=e.message}
+   finally{confirm.disabled=false}
+  }
+  add('button','推进试存一步').onclick=()=>{
+   if(!channel.canAdvance()){readout.textContent='请在写入端操作，或先确认试接并接管。';return}
+   const i=current.active,position=current.positions[i]
+   if(++position.index>=current.script.scenes[i].plan.steps.length){
+    current.active=(i+1)%current.positions.length
+    current.positions[current.active].index=0
+   }
+   paint();channel.mark()
+   readout.textContent='请等待版号更新，再到另一端预览最新进度。'
+  }
+  add('small','本端演练进度在页面关闭后丢弃。结束前在任一端点「清理本次试存」。')
+ }
+ return {mount,receive:channel.receive,reset:channel.reset}
 }
