@@ -358,6 +358,7 @@ function guideBooth(box,groups){
  const plan=view.encounter
  const nextTip=!plan?'':plan.waiting?'等玩家回应后点「结束等待」。':
   plan.deskOnly?'「推进提词」仅自己可见。进入交锋场次后再开战。':
+  view.wrapped?'已收场。在左栏「收场核对」处理待裁或切换场次。':
   !view.battle?(plan.limited?'先点「开战」，再点「执行」播出。':'战斗点「开战」，只播剧情点「开始演出」。再点「执行」。'):
   plan.index>=plan.steps.length?'已播完。可在「目录」重选步骤，或切换遭遇。':
   '「执行」播当前步骤。「播预设」另播整套预设，含预设字幕。'

@@ -1,9 +1,37 @@
+// The quick form only edits scenes it can reproduce. Script routes, boss rules,
+// authored timing and other specialized data stay with their original editors.
+function editablePreparation(book,plan,presets,motifs){
+ if(!plan||book.scriptBooks?.some(v=>v.scenes.includes(plan.id)))return null
+ const exact=(value,keys)=>Object.keys(value).every(k=>keys.includes(k))
+ if(!exact(plan,['name','steps','id'])||!Array.isArray(plan.steps)||plan.steps.length>60)return null
+ const first=plan.steps[0],cue=first?.cue
+ if(cue&&(!exact(cue,['name','preset','stage','layers','front'])||!cue.stage||cue.front||
+    !Object.hasOwn(presets,cue.preset)||cue.preset==='无动效'||cue.name!==cue.preset||
+    JSON.stringify(cue.layers)!==JSON.stringify(presets[cue.preset])))return null
+ if(first?.fx&&!motifs.slice(1).includes(first.fx))return null
+ for(const [i,s] of plan.steps.entries()){
+  if(!exact(s,['title','caption','actor','profile','motif','fx','cue','memo'])||s.profile||s.motif||
+     i&&(s.cue||s.actor||s.fx||s.memo)||s.title!==(s.caption.slice(0,22)||'开场')||
+     s.caption.trim()!==s.caption||/[\r\n]/.test(s.caption)||!s.caption&&(plan.steps.length!==1||!s.actor&&!s.fx&&!cue))return null
+ }
+ const pause=book.pauseRules?.[plan.id]
+ if(pause&&(!exact(pause,['type','n','actor','only','repeat'])||pause.type!=='nth'||pause.n!==1||pause.actor||pause.only||pause.repeat))return null
+ const pack=book.packs?.find(p=>p.key===plan.id)
+ if(pack&&(!exact(pack,['key','rows','shape'])||pack.rows.some(r=>!exact(r,['name','count']))))return null
+ const rows=pack?.rows.map(r=>({source:r.name,count:r.count}))||[]
+ if(!rows.length&&!first)return null
+ return {name:plan.name,rows,lines:plan.steps.map(s=>s.caption).join('\n'),actor:first?.actor||'',effect:first?.fx||'',
+  preset:cue?.preset||'',memo:first?.memo||'',pause:!!pause,shape:pack?.shape||'grid'}
+}
+
 // One local transaction for an encounter, its cast and its opening cues.
 // Nothing here publishes to the room. Existing template identities remain stable.
-function prepareEncounter(book,form){
- const name=form.name.trim()
+function prepareEncounter(book,form,editing=null){
+ const replace=editing&&!form.copy?editing.id:null
+ let name=form.name.trim()
+ if(form.copy&&editing?.name===name)name=uniquePackageName(name,book.encounters,32)
  if(!name||name.length>32)throw Error('请填写 1–32 字的遭遇名')
- if(book.encounters?.some(p=>p.name===name))throw Error('已有同名遭遇。请换名字，或回到配置页编辑原场次。')
+ if(book.encounters?.some(p=>p.name===name&&p.id!==replace))throw Error('已有同名遭遇。请换名字，或回到配置页编辑原场次。')
  const lines=form.lines.split(/\r?\n/).map(s=>s.trim()).filter(Boolean)
  if(lines.length>60)throw Error('一次最多编排 60 步，可在完整编排中继续添加')
  const long=lines.findIndex(line=>line.length>44)
@@ -21,7 +49,9 @@ function prepareEncounter(book,form){
     continue
    }
    const hp=entry.hp.trim()
-   const data={name:entry.name,mod:entry.mod,durability:/^\d+$/.test(hp)?hp+'/'+hp:hp}
+   const base=entry.variant&&book.monsters?.find(m=>m.name===entry.variant)
+   if(entry.variant&&!base)throw Error('原模板已移除，请重选后再调整')
+   const data={art:base?.art,skill:base?.skill,fx:base?.fx,name:entry.name,mod:entry.mod,durability:/^\d+$/.test(hp)?hp+'/'+hp:hp}
    if(entry.mode)data.reaction={mode:entry.mode,base:entry.base,large:entry.large,...(entry.rules?.length?{rules:entry.rules}:{})}
    try{m=monsterRows([data])[0]}
    catch(e){throw Error('「'+entry.name.trim()+'」'+e.message.replace(/^第 1 项 · /,''))}
@@ -37,7 +67,7 @@ function prepareEncounter(book,form){
  const total=rows.reduce((n,r)=>n+r.count,0)
  if(total>20)throw Error('本场共有 '+total+' 枚，一次最多投放 20 枚')
  if(form.actor?.startsWith('@spawn:')&&!castOptions({rows}).some(([id])=>id===form.actor))throw Error('名单已修改，请重选开场主角')
- const id=crypto.randomUUID()
+ const id=replace||crypto.randomUUID()
  if(!lines.length&&(form.effect||form.actor||form.cue))lines.push('')
  if(!total&&!lines.length)throw Error('至少加入一种怪物，或填写开场字幕、登场效果或布景')
  if(form.memo.trim()&&!lines.length)throw Error('提词需要对应的演出步骤，请填字幕或选择效果')
@@ -45,20 +75,30 @@ function prepareEncounter(book,form){
   title:caption.slice(0,22)||'开场',caption,actor:i?'':form.actor,profile:'',motif:'',
   fx:i?'':form.effect,cue:i?null:form.cue,...(!i&&form.memo.trim()?{memo:form.memo.trim()}:{})
  }))
- const next={...book,encounterId:id,encounters:[...(book.encounters||[]),{id,name,steps}]}
- if(total){
-  next.monsters=monsters
-  next.packs=[...(book.packs||[]),{key:id,rows,shape:form.shape}]
+ const plan={id,name,steps}
+ const encounters=replace?book.encounters.map(p=>p.id===id?plan:p):[...(book.encounters||[]),plan]
+ const next={...book,encounterId:id,encounters}
+ if(total||replace){
+  const packs=(book.packs||[]).filter(p=>p.key!==id)
+  if(total)packs.push({key:id,rows,shape:form.shape})
+  next.packs=packs
+  if(total)next.monsters=monsters
  }
  if(form.pause)next.pauseRules={...book.pauseRules,[id]:{type:'nth',n:1,actor:'',only:'',repeat:false}}
- return {next,total}
+ else if(replace&&book.pauseRules?.[id]){
+  next.pauseRules={...book.pauseRules};delete next.pauseRules[id]
+ }
+ return {next,total,replace}
 }
-function preparationDesk({work,field,control,book,cacheKey,units,motifs,presets,save}){
- const {area,status,button}=work('手动备场')
+function preparationDesk({work,field,control,book,cacheKey,units,motifs,presets,save,editing=null,initial=null,inPlay=0}){
+ const {area,status,button}=work(editing?'修改本场':'手动备场')
  area.dataset.private='true'
  const box=seqNode(area,'div','prepForm')
- let draft={}
- try{draft=JSON.parse(sessionStorage.getItem(cacheKey))||{}}catch{}
+ let recovered
+ try{recovered=JSON.parse(sessionStorage.getItem(cacheKey))}catch{}
+ const draft=recovered||initial||{}
+ const baseKey=editing?JSON.stringify(initial):''
+ const stale=editing&&recovered&&draft.baseKey!==baseKey
  const line=(parent,label,value='',max=32,lines=false)=>{
   const el=control(parent,label,value,max,lines)
   el.setAttribute('aria-label',label);return el
@@ -75,6 +115,11 @@ function preparationDesk({work,field,control,book,cacheKey,units,motifs,presets,
   seqNode(d,'summary','',label);return d
  }
  const name=line(box,'遭遇名',draft.name);name.placeholder='用于下次调用'
+ const copy=editing&&seqNode(seqNode(box,'label','prepPause'),'input')
+ if(copy){
+  copy.type='checkbox';copy.checked=!!(stale||draft.copy);copy.disabled=!!stale
+  copy.parentNode.append('另存为新场，保留原场')
+ }
  const rowTitle=seqNode(box,'div','prepHead')
  seqNode(rowTitle,'b','','参战怪物')
  const rows=seqNode(box,'div','prepRows')
@@ -88,6 +133,7 @@ function preparationDesk({work,field,control,book,cacheKey,units,motifs,presets,
    source.add(new Option('模板已失效，请重选',data.source));source.value=data.source
   }
   const title=line(newOnly?first:row,'怪物名',data.name,18);title.placeholder='留空可只做演出'
+  let variant=data.variant||''
   const remove=seqButton(first,'移除',()=>{row.remove();if(!rows.children.length)add();remember()})
   const basic=seqNode(row,'div','prepValues')
   const count=number(basic,'数量',data.count??1,1,20)
@@ -99,7 +145,24 @@ function preparationDesk({work,field,control,book,cacheKey,units,motifs,presets,
   const large=select(detail,'体型',[['','普通'],['large','大型及以上 · 禁用']],data.large?'large':'')
   const rules=reactionModuleEditor(detail,field,control);rules.load(data.rules)
   const hint=seqNode(row,'small')
-  row.read=()=>({source:source.value,name:title.value,count:count.valueAsNumber,hp:hp.value,mod:mod.valueAsNumber,
+  const adapt=seqButton(row,'改做新模板',()=>{
+   const m=library.find(v=>v.name===source.value)
+   if(!m)return
+   variant=m.name
+   const all=[...rows.children].map(el=>el.read())
+   title.value=uniquePackageName(m.name,library.concat(all),18)
+   // Only migrate a cast binding if this is its one unambiguous source row.
+   const index=all.filter(r=>(r.source||r.name.trim())===m.name).length===1?Array.from({length:Math.min(20,count.valueAsNumber)},(_,i)=>castSlot(m.name,i)).indexOf(actor.value):-1
+   hp.value=m.durability||'';mod.value=m.mod||0
+   mode.value=m.reaction?.mode||'';base.value=m.reaction?.base??1;large.value=m.reaction?.large?'large':''
+   rules.load(m.reaction?.rules);source.value='';remember()
+   if(index>=0){
+    actor.value=castSlot(title.value,index);remember()
+   }
+   title.focus();title.select()
+  },'prepAdapt')
+  adapt.title='沿用图像、能力和效果，另存一份。不会修改原模板'
+  row.read=()=>({variant,source:source.value,name:title.value,count:count.valueAsNumber,hp:hp.value,mod:mod.valueAsNumber,
    mode:mode.value,base:base.valueAsNumber,large:!!large.value,rules:rules.value()})
   function show(){
    const preset=library.find(m=>m.name===source.value)
@@ -107,8 +170,9 @@ function preparationDesk({work,field,control,book,cacheKey,units,motifs,presets,
    detail.hidden=!!source.value||!mode.value
    if(!detail.hidden)detail.querySelector('summary').textContent=large.value?'大型 · 禁用反应':'反应点 '+base.value+' · 条件 '+rules.value().length
    rules.show(!large.value)
-   hint.hidden=!preset
-   hint.textContent=preset?[preset.durability&&'耐久 '+preset.durability,'拼点 '+preset.mod,monsterReactionSummary(preset)].filter(Boolean).join(' · '):''
+   adapt.hidden=!preset
+   hint.hidden=!preset&&!variant
+   hint.textContent=preset?[preset.durability&&'耐久 '+preset.durability,'拼点 '+preset.mod,monsterReactionSummary(preset)].filter(Boolean).join(' · '):variant?'沿用「'+variant+'」的图像、能力和效果，保存为新模板。':''
    row.classList.toggle('existing',!!source.value)
   }
   row.paint=show;row.removeControl=remove;show()
@@ -150,7 +214,7 @@ function preparationDesk({work,field,control,book,cacheKey,units,motifs,presets,
  pause.type='checkbox';pause.checked=!!draft.pause
  pause.parentNode.append('首组公布前暂停，等我裁定')
  const actions=seqNode(box,'div','prepRun')
- const values=()=>({name:name.value,rows:[...rows.children].map(el=>el.read()),lines:lines.value,memo:memo.value,actor:actor.value,effect:fx.value,preset:preset.value,pause:pause.checked})
+ const values=()=>({copy:!!copy?.checked,baseKey:stale?draft.baseKey:baseKey,name:name.value,rows:[...rows.children].map(el=>el.read()),lines:lines.value,memo:memo.value,actor:actor.value,effect:fx.value,preset:preset.value,pause:pause.checked})
  function remember(store=true){
   const v=values()
   if(!store)v.actor=draft.actor||''
@@ -171,14 +235,23 @@ function preparationDesk({work,field,control,book,cacheKey,units,motifs,presets,
  function commit(live){
   const v=values()
   if(actor.selectedOptions[0]?.disabled)throw Error('原主角已离场或名单已修改，请在布景中重选开场主角')
-  v.shape='grid'
+  v.shape=initial?.shape||'grid'
   v.cue=v.preset?{stage:true,name:v.preset,preset:v.preset,layers:[...presets[v.preset]],front:null}:null
-  const result=prepareEncounter(book,v)
+  const result=prepareEncounter(book,v,editing)
   save(result,live)
   try{sessionStorage.removeItem(cacheKey)}catch{}
  }
  const standby=button('保存并备战',()=>commit(true));standby.className='primary'
- actions.append(button('仅保存',()=>commit(false)),standby)
- remember(false)
- status.textContent=(draft.name?'已恢复草稿。':'')+'保存到本机，不投放、不播出。'
+ const local=button('仅保存',()=>commit(false))
+ actions.append(local,standby)
+ function instructions(){
+  const updating=editing&&!copy.checked
+  local.textContent=updating?'保存修改':'仅保存'
+  standby.textContent=updating&&inPlay?'保存并回现场':'保存并备战'
+  status.textContent=stale?'原场已有变化，草稿只能另存。':(recovered?'已恢复草稿。':'')+
+   (updating&&inPlay?'已有 '+inPlay+' 批在场。改名单只影响下次投放。':
+    copy?.checked?'同名自动加编号。保存后不会投放或播出。':'保存到本机，不投放、不播出。')
+ }
+ if(copy)copy.onchange=instructions
+ remember(false);instructions()
 }

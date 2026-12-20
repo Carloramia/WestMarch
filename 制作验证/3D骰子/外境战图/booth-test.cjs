@@ -122,7 +122,9 @@ f.onload=async()=>{
    const name=[...d.querySelectorAll('.wj-action-name')].at(-1)
    name.value='行动'+id;name.oninput()
   }
-  d.querySelector('#sheetBody .primary').click()
+  const apply=[...d.querySelectorAll('.graphActions button')].find(b=>['应用编排','应用并共享'].includes(b.textContent))
+  assert(apply,'apply multiple actions without opening preview')
+  apply.click()
   await wait()
   assert(d.querySelectorAll('.unit[data-id="A"] .action').length===3,'three action tags')
   await find('saveTeam').onclick()

@@ -1746,7 +1746,7 @@ html[data-wj-theme] #squad .gmLayers .prepSummary{
  border-bottom:3px double var(--wj-rule-strong)
 }
 #squad .prepSummary::after{
- content:"";position:absolute;inset:0 -8px 0 auto;width:56%;z-index:-1;pointer-events:none;
+ content:"";position:absolute;inset:0 0 0 auto;width:56%;z-index:-1;pointer-events:none;
  background:var(--wj-win);opacity:.36;
  mask:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%20180%20100%22%20fill%3D%22none%22%20stroke%3D%22black%22%20stroke-width%3D%22.85%22%3E%3Ccircle%20cx%3D%22116%22%20cy%3D%2237%22%20r%3D%2224%22%2F%3E%3Ccircle%20cx%3D%22116%22%20cy%3D%2237%22%20r%3D%2228%22%20stroke-dasharray%3D%221%204%22%2F%3E%3Cpath%20d%3D%22M116%200V89M65%2037H173M83%2091l33-62%2034%2062zM101%2090l15-29%2016%2029zM54%2091h116M73%2095h85%22%2F%3E%3Cpath%20d%3D%22M79%2071V19h5v51M150%2069V19h5v56M78%2023h78M78%2027h78%22%20stroke-width%3D%221.6%22%2F%3E%3Cpath%20transform%3D%22translate(0%200)%22%20d%3D%22M0%2074l30-7%2014-7%2014%202%2011-11%2014%2014%209%202%209%2010%208%202%20M130%2076l9-6%2010-16%207%201%2011-14%2013-5%22%2F%3E%3Cpath%20transform%3D%22translate(0%203)%22%20d%3D%22M0%2074l30-7%2014-7%2014%202%2011-11%2014%2014%209%202%209%2010%208%202%20M130%2076l9-6%2010-16%207%201%2011-14%2013-5%22%2F%3E%3Cpath%20transform%3D%22translate(0%206)%22%20d%3D%22M0%2074l30-7%2014-7%2014%202%2011-11%2014%2014%209%202%209%2010%208%202%20M130%2076l9-6%2010-16%207%201%2011-14%2013-5%22%2F%3E%3Cpath%20transform%3D%22translate(0%209)%22%20d%3D%22M0%2074l30-7%2014-7%2014%202%2011-11%2014%2014%209%202%209%2010%208%202%20M130%2076l9-6%2010-16%207%201%2011-14%2013-5%22%2F%3E%3Cpath%20transform%3D%22translate(0%2012)%22%20d%3D%22M0%2074l30-7%2014-7%2014%202%2011-11%2014%2014%209%202%209%2010%208%202%20M130%2076l9-6%2010-16%207%201%2011-14%2013-5%22%2F%3E%3Cpath%20transform%3D%22translate(0%2015)%22%20d%3D%22M0%2074l30-7%2014-7%2014%202%2011-11%2014%2014%209%202%209%2010%208%202%20M130%2076l9-6%2010-16%207%201%2011-14%2013-5%22%2F%3E%3Cpath%20transform%3D%22translate(0%2018)%22%20d%3D%22M0%2074l30-7%2014-7%2014%202%2011-11%2014%2014%209%202%209%2010%208%202%20M130%2076l9-6%2010-16%207%201%2011-14%2013-5%22%2F%3E%3Cpath%20transform%3D%22translate(0%2021)%22%20d%3D%22M0%2074l30-7%2014-7%2014%202%2011-11%2014%2014%209%202%209%2010%208%202%20M130%2076l9-6%2010-16%207%201%2011-14%2013-5%22%2F%3E%3Cpath%20transform%3D%22translate(0%2024)%22%20d%3D%22M0%2074l30-7%2014-7%2014%202%2011-11%2014%2014%209%202%209%2010%208%202%20M130%2076l9-6%2010-16%207%201%2011-14%2013-5%22%2F%3E%3C%2Fsvg%3E") right center/contain no-repeat
 }
@@ -2098,3 +2098,19 @@ html[data-wj-theme] #squad #sheetBody .prepRun .primary:enabled:hover{filter:bri
 #sheetBody .readyFlow b{color:var(--wj-win);font-size:14px}
 #sheetBody .deployHint{display:block;white-space:normal;line-height:1.55;font-size:12px;color:var(--wj-ink-dim)}
 html[data-wj-theme] #squad #saveTeam.needsPublish{background:var(--wj-win);color:var(--wj-panel-well);border-color:var(--wj-win)}
+
+/* 3.23 · keep the primary action in its original pane. */
+#squad .prepEditHead{display:flex;align-items:center;justify-content:space-between;gap:5px}
+#squad .prepEditHead small{font:12px/1.5 var(--wj-font-sans);color:var(--wj-win)}
+html[data-wj-theme] #squad .prepEditHead button{flex:none;font-size:12px;min-height:26px}
+#squad #sheetBody .prepAdapt{justify-self:start;padding:2px 8px;background:none;color:var(--wj-win)}
+#squad #sheetBody .graphActions{display:grid;grid-template-columns:1fr 1.28fr;width:100%;gap:5px;margin:5px 0}
+#squad #sheetBody .graphActions button{margin:0;min-width:0;padding-inline:3px;white-space:normal;font-size:13px}
+#squad #sheetBody .graphActions button:only-child{grid-column:1/-1}
+html[data-wj-theme] #squad #sheetBody .graphActions .nextAction{background:var(--wj-win);color:var(--wj-panel-well);font-weight:700}
+html[data-wj-theme] #squad .roundProgress button.pendingLink{min-width:0;padding:0;border:0;border-radius:0;background:none;min-height:0;height:auto;line-height:1.6;box-shadow:none;text-decoration:underline;text-underline-offset:3px;color:var(--wj-win)}
+html[data-wj-theme] #squad .gmActions .wrapEntry{color:var(--wj-win);border-color:var(--wj-rule-strong)}
+#squad #sheetBody :is(.closeSummary,.closeItem){display:grid;gap:6px;grid-template-columns:minmax(0,1fr);overflow-wrap:anywhere;white-space:normal}
+#squad #sheetBody .closeSummary>b{font:700 18px/1.45 var(--wj-font-serif);color:var(--wj-win)}
+#squad #sheetBody .closeItem{padding:9px 0 5px;border-top:1px solid var(--wj-rule-strong)}
+#squad #sheetBody .closeSummary small{font:13px/1.5 var(--wj-font-sans);letter-spacing:0;color:var(--wj-ink-dim)}
