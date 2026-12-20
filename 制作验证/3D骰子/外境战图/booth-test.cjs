@@ -34,7 +34,7 @@ f.onload=async()=>{
  w.postMessage({id:'OBR_READY',data:{ref:'test',userId:'user'}},location.origin)
  try{
  let wait=()=>new Promise(r=>setTimeout(r,100)),assert=(ok,key)=>{if(!ok)throw Error(key+' '+find('activity')?.textContent)}
- await wait();await wait()
+ for(let i=0;i<40&&(!d.querySelector('.routeSteps .next')||!find('squad')?.classList.contains('director'));i++)await wait()
  assert(d.documentElement.dataset.wjTheme==='obsidian','default slate')
  if(!find('squad').classList.contains('simple'))d.querySelector('.switchView').click()
  assert(d.querySelector('.routeSteps .next').dataset.step==='0','guided start')
@@ -228,8 +228,8 @@ f.onload=async()=>{
  const innerEdge='rgba(184, 164, 126, 0.45)'
  assert(w.getComputedStyle(leftPanel).borderRightColor===innerEdge&&side.defaultView.getComputedStyle(rightPanel).borderLeftColor===innerEdge,'screen edges face the map')
  for(const panel of [leftPanel,rightPanel]){
-  const frame=panel.ownerDocument.defaultView.getComputedStyle(panel,'::before')
-  assert(frame.inset==='5px'&&frame.pointerEvents==='none'&&frame.backgroundImage.split('linear-gradient').length===9,'inset frame and four non-interactive corners')
+  const page=panel.ownerDocument,frame=page.defaultView.getComputedStyle(page.body,'::after')
+  assert(frame.position==='fixed'&&parseFloat(frame.top)===page.querySelector('.panelRail').offsetHeight+5&&frame.bottom==='5px'&&frame.left==='5px'&&frame.right==='6px'&&frame.pointerEvents==='none'&&frame.backgroundImage.split('linear-gradient').length===9,'inset frame and four non-interactive corners')
  }
  sideFrame.height=510
  for(const width of widths){
@@ -245,7 +245,7 @@ f.onload=async()=>{
   const inputStyle=side.defaultView.getComputedStyle(side.querySelector('.down'))
   assert(inputStyle.appearance==='none'&&inputStyle.width==='13px','custom checkbox at '+width)
   reports.scrollTop=reports.scrollHeight
-  side.scrollingElement.scrollTop=side.scrollingElement.scrollHeight
+  rightPanel.scrollTop=rightPanel.scrollHeight
   const reportBottom=lastReport.getBoundingClientRect().bottom
   assert(reports.getBoundingClientRect().bottom-reportBottom>=55&&side.documentElement.clientHeight-reportBottom>=55,
    'last report clears floating icon at '+width)
@@ -259,11 +259,11 @@ f.onload=async()=>{
   assert(d.body.scrollWidth<=width+1&&side.body.scrollWidth<=width+1,'no horizontal overflow at '+width)
  }
  extraReports.forEach(row=>row.remove())
- side.scrollingElement.scrollTop=reports.scrollTop=0
+ rightPanel.scrollTop=reports.scrollTop=0
  f.width=500;sideFrame.width=504;sideFrame.height=1080
  theme.value='paper';theme.onchange();await wait()
  assert(d.documentElement.dataset.wjTheme==='paper'&&side.documentElement.dataset.wjTheme==='paper','paper theme in both panels')
- assert(w.getComputedStyle(leftPanel,'::before').content==='none'&&side.defaultView.getComputedStyle(rightPanel,'::before').content==='none','screen frame is exclusive to black chapter')
+ assert(w.getComputedStyle(d.body,'::after').content==='none'&&side.defaultView.getComputedStyle(side.body,'::after').content==='none','screen frame is exclusive to black chapter')
  theme.value='obsidian';theme.onchange();await wait()
  assert(d.documentElement.dataset.wjTheme==='obsidian'&&side.documentElement.dataset.wjTheme==='obsidian','slate theme in both panels')
  theme.value='black-chapter';theme.onchange();await wait()
@@ -408,7 +408,7 @@ let release;http.createServer((req,res)=>{
  if(file==='hold'){release=()=>res.end();setTimeout(release,17000);return}
  if(file==='done'){release?.();return res.end()}
  if(!file)return res.end(html)
- if(!['room.js','board.js','index.html','portraits.png','station.png','style.css','icon.svg'].includes(file)){res.writeHead(404);return res.end()}
+ if(!['room.js','board.js','index.html','portraits.png','station.png','style.css','handoff.css','boss.css','story-tree.css','cast-batches.css','clues.css','icon.svg'].includes(file)){res.writeHead(404);return res.end()}
  res.setHeader('Content-Type',file.endsWith('js')?'text/javascript':file.endsWith('html')?'text/html':file.endsWith('css')?'text/css':'image/png')
  fs.createReadStream(file).pipe(res)
 }).listen(process.send?0:15185,'127.0.0.1',function(){process.send?.(this.address().port)})

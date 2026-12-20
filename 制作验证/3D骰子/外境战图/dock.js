@@ -126,12 +126,13 @@ function splitView(obr,root,edit,command){
  if(data.type==='booth'&&active)return command(data)
  if(data.type==='move'){
  let m=data.move
- if(Number.isFinite(m.zoom)){scalePane('right',m.zoom);if(m.home){offset={x:0,y:0};return relocate()}return fitRight()}
+ if(m.balance||m.home)return reframe(m.balance?'both':'right')
+ if(Number.isFinite(m.zoom)){scalePane('right',m.zoom);return fitRight()}
  if(Number.isFinite(m.resize)){if(resizePane('right',m.resize))fitRight();return}
- offset=m.home?{x:0,y:0}:{x:offset.x+m.dx,y:offset.y+m.dy}
+ offset={x:offset.x+m.dx,y:offset.y+m.dy}
  relocate();return
  }
- if(data.type==='ready'){connected=true;sync()}
+ if(data.type==='ready'){connected=true;button.removeAttribute('title');sync()}
  if(data.type==='bye'&&data.generation===generation){opened=connected=false;sync();leftPanel?.restore()}
  if(data.type==='close')switchMode(false)
  if(data.type==='edit'&&active)edit(data.id)
@@ -148,6 +149,30 @@ function splitView(obr,root,edit,command){
  if(split)bc.postMessage(payload)
  else receive(payload)
  }
+ function measure(w,h){
+ let height=Math.min(1140,Math.max(380,h-124))
+ const base=roomPaneSizes(w)
+ size={...base,base,height,baseHeight:height,w,h}
+ for(const side of ['left','right'])scalePane(side,Number(roomPreference('wm/panel/zoom/'+side,100))||100)
+ }
+ // The action's usable height can be capped by the host. At equal zoom the
+ // detached inspector should end at the same baseline as the visible action.
+ function trayHeight(top){
+  const aligned=!offset.y&&!leftPanel.floating()&&!viewing&&size.leftRatio===size.rightRatio&&innerHeight>220
+  return Math.min(size.rightHeight,size.h-top-12,aligned?innerHeight:Infinity)
+ }
+ async function reframe(side){
+  if(!active||!size.w)return
+  if(side!=='right'){
+   resetPaneSize('left');leftPanel.resetZoom()
+   if(leftPanel.floating())await leftPanel.restore()
+  }
+  if(side!=='left'){resetPaneSize('right');offset={x:0,y:0}}
+  if(side==='both'&&!opened)return switchMode(true)
+  measure(size.w,size.h)
+  await leftPanel.fitFloating()
+  if(opened)await (side==='left'?fitRight():relocate())
+ }
  async function switchMode(on){
  if(!obr)return
  auto=on
@@ -159,10 +184,7 @@ function splitView(obr,root,edit,command){
  try{
  let [w,h]=await Promise.all([obr.viewport.getWidth(),obr.viewport.getHeight()])
  if(!Number.isFinite(w)||!Number.isFinite(h)||!active)return
- let height=Math.min(1140,Math.max(380,h-124))
- const base=roomPaneSizes(w)
- size={...base,base,height,baseHeight:height,w,h}
- for(const side of ['left','right'])scalePane(side,Number(roomPreference('wm/panel/zoom/'+side,100))||100)
+ measure(w,h)
  await leftPanel.fit()
  if(w<=roomSplitBreakpoint&&opened){
   generation++;opened=connected=false
@@ -179,8 +201,8 @@ function splitView(obr,root,edit,command){
   const ratio=Math.max(.75,Math.min(1.25,percent/100))
   size[side+'Ratio']=ratio
   const limit=size.w>roomSplitBreakpoint?size.w-roomMapClearance-(left?size.rightWidth:size.width):size.w-24
-  size[key]=Math.max(roomMinPane,Math.min(limit,Math.round(size.base[key]*ratio)))
-  size[left?'height':'rightHeight']=Math.min(size.h-76,Math.round(size.baseHeight*ratio))
+  size[key]=Math.max(roomMinFrame,Math.min(limit,Math.round(size.base[key]*ratio)))
+  size[left?'height':'rightHeight']=Math.min(size.h-roomPanelTop-12,Math.round(size.baseHeight*ratio))
  }
  function resizePane(side,delta){
   if(!size.w)return false
@@ -190,7 +212,7 @@ function splitView(obr,root,edit,command){
   const opposite=side==='left'?size.rightWidth:size.width
   const max=split?size.w-roomMapClearance-opposite:size.w-24
   const ratio=size[side+'Ratio']
-  const width=Math.max(roomMinPane,Math.round(Math.min(roomMaxPane*ratio,max,Math.max(roomMinPane*ratio,size[key]+delta))))
+  const width=Math.max(roomMinFrame,Math.round(Math.min(roomMaxPane*ratio,max,Math.max(roomMinPane*ratio,size[key]+delta))))
   if(width===size[key])return false
   size[key]=width
   size.base[key]=Math.round(size[key]/ratio)
@@ -198,21 +220,21 @@ function splitView(obr,root,edit,command){
   return true
  }
  async function place(){
- let {rightWidth:width,rightHeight:height,w,h}=size
- let top=Math.max(12,Math.min(h-245,62+offset.y)),right=Math.max(width+12,Math.min(w-12,w-70+offset.x))
- offset={x:right-w+70,y:top-62}
+ let {rightWidth:width,w,h}=size
+ let top=Math.max(12,Math.min(h-245,roomPanelTop+offset.y)),right=Math.max(width+12,Math.min(w-12,w-70+offset.x))
+ offset={x:right-w+70,y:top-roomPanelTop}
  opened=true
  let rev=++generation
- await obr.popover.open({id,url:'/index.html?wmDock='+token+'&gen='+rev,width,height:Math.min(height,h-top-12),anchorReference:'POSITION',anchorPosition:{left:right,top},transformOrigin:{horizontal:'RIGHT',vertical:'TOP'},disableClickAway:true})
+ await obr.popover.open({id,url:'/index.html?wmDock='+token+'&gen='+rev,width,height:trayHeight(top),anchorReference:'POSITION',anchorPosition:{left:right,top},transformOrigin:{horizontal:'RIGHT',vertical:'TOP'},disableClickAway:true})
  sync()
  setTimeout(()=>{if(rev===generation&&opened&&!connected){obr.popover.close(id).catch(()=>{});opened=false;sync();leftPanel.restore()}},4000)
  }
  async function fitRight(){
  if(!opened||!active)return
- const {w,h,rightWidth,rightHeight}=size,rev=generation
+ const {w,rightWidth}=size,rev=generation
  if(w-70+offset.x-rightWidth<12)return relocate()
  try{
-  await Promise.all([obr.popover.setWidth(id,rightWidth),obr.popover.setHeight(id,Math.min(rightHeight,h-74-offset.y))])
+  await Promise.all([obr.popover.setWidth(id,rightWidth),obr.popover.setHeight(id,trayHeight(roomPanelTop+offset.y))])
  }catch{if(rev===generation&&opened&&active)await relocate()}
  }
  async function relocate(){
@@ -226,13 +248,32 @@ function splitView(obr,root,edit,command){
  root.querySelector('.bar').append(roomAppearanceControls())
  }
  else{
- root.classList.add('dockLeft');leftPanel=floatingController(obr,root,()=>size,delta=>resizePane('left',delta),n=>scalePane('left',n))
+ root.classList.add('dockLeft');leftPanel=floatingController(obr,root,()=>size,delta=>resizePane('left',delta),n=>scalePane('left',n),reframe)
  const adjust=()=>{active=!root.hidden;document.body.classList.toggle('panelBody',active);sync()
  if(!active){exitWatch();let restore=auto;switchMode(false);auto=restore;obr.action.setWidth(1050).catch(()=>{});obr.action.setHeight(680).catch(()=>{})}
  else switchMode(true)}
  new MutationObserver(adjust).observe(root,{attributes:true,attributeFilter:['hidden']})
  if(obr.action.onOpenChange)obr.action.onOpenChange(v=>{if(!v){restoreRight=false;exitWatch();let restore=auto;switchMode(false);auto=restore}else if(!root.hidden&&auto)switchMode(true)})
- window.addEventListener('pagehide',()=>{if(opened)obr.popover.close(id).catch(()=>{})})
+ // A change of the outer viewport need not trigger a resize in either iframe.
+ let checking=false,alignTimer
+ const watchViewport=setInterval(async()=>{
+  if(checking||document.hidden||!active||!auto||viewing||!size.w||opened&&!connected)return
+  checking=true
+  try{
+   const [w,h]=await Promise.all([obr.viewport.getWidth(),obr.viewport.getHeight()])
+   if(!active||!auto||viewing||!w||!h||w===size.w&&h===size.h)return
+   if(w<=roomSplitBreakpoint||!opened)return await switchMode(true)
+   const moved=w!==size.w||h<roomPanelTop+offset.y+245
+   measure(w,h);await leftPanel.fitFloating()
+   if(opened)await (moved?relocate():fitRight())
+  }catch{/* Keep the last usable layout while the room reconnects. */}
+  finally{checking=false}
+ },1500)
+ window.addEventListener('resize',()=>{
+  clearTimeout(alignTimer)
+  alignTimer=setTimeout(()=>{if(opened&&active&&!viewing)fitRight()},100)
+ })
+ window.addEventListener('pagehide',()=>{clearInterval(watchViewport);clearTimeout(alignTimer);if(opened)obr.popover.close(id).catch(()=>{})})
  switchMode(true)
  }
  return {set(data){view=data;followCast(data);sync()},roll(e,elapsed=0){roll=e?{direct:e.direct,broken:e.broken,labels:e.labels,ids:e.ids,mods:e.mods,pools:e.pools,keep:e.keep,tot:e.tot,win:e.win,key:crypto.randomUUID(),start:Date.now()-elapsed}:null;sync()}}
@@ -251,9 +292,16 @@ function bindDrag(zone,selector,target,onDrop,outside){
  let n=document.elementFromPoint(drag.x,drag.y)?.closest(target)
  if(n&&!zone.contains(n))n=null
  if(n!==over){over?.classList.remove('drop');n?.classList.add('drop');over=n;if(n?.dataset.id&&drag.from.dataset.id)zone.closest('#squad')?.dispatchEvent(new CustomEvent('hoverdrop',{detail:[drag.from.dataset.id,n.dataset.id]}))}
- let box=n?.closest('.camp,.roster')||n
- if(box){let r=box.getBoundingClientRect(),delta=drag.y<r.top+24?-7:drag.y>r.bottom-24?7:0
- if(delta)box.scrollTop+=delta}
+ // Docked factions share a scroll surface. Continue past the gap between teams.
+ const pane=zone.closest('#squad.dockLeft')
+ const box=n?.closest('.roster')||pane||n?.closest('.camp')||n
+ if(box){
+  const r=box.getBoundingClientRect()
+  if(drag.x>=r.left&&drag.x<=r.right){
+   const delta=drag.y<r.top+24?-7:drag.y>r.bottom-24?7:0
+   if(delta)box.scrollTop+=delta
+  }
+ }
  frame=requestAnimationFrame(hit)
  }
  function stop(e,commit){

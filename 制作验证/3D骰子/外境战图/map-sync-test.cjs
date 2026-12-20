@@ -124,7 +124,7 @@ function host(role,crowded) {
      if(v?.pools)logs.cast = v
     }
    }else{
-    frame.id = d.url.includes('wmOrders')?'orders':'dock'
+    frame.id = d.url.includes('wmOrders')?'orders':d.url.includes('wmLeft')?'floatLeft':'dock'
     frame.width = d.width
     frame.height = d.height
     frame.style.left = d.anchorPosition.left - (d.transformOrigin.horizontal==='RIGHT'?d.width:0)+'px'
@@ -167,7 +167,7 @@ async function client(page,role,peer,errors,crowded=false,assetPort=0) {
    <style>
     body{margin:0;overflow:hidden;background:linear-gradient(#160d0738,#110b09a0),url(/station.png) center/cover;height:100vh}
     iframe{position:absolute;border:none;z-index:2}
-    #action{top:62px;left:70px}#orders{z-index:3}#stage{pointer-events:none;inset:0;z-index:1}
+    #action{top:56px;left:16px}#orders{z-index:3}#stage{pointer-events:none;inset:0;z-index:1}
     button{position:absolute;transform:translate(-50%,-50%);border:3px solid;border-radius:50%;width:64px;height:64px;
      background:url(/portraits.png);background-size:300% 200%;color:#fff;white-space:nowrap;line-height:166px;font:bold 15px/166px system-ui;
      text-shadow:1px 2px 3px black;box-shadow:0 3px 16px #000}

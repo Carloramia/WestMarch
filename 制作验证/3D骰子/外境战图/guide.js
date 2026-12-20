@@ -31,7 +31,7 @@ function segmentLabel(button,index,label){
 function clashTag(text,kind){
  const tag=document.createElement('span')
  tag.className='wj-tag'+(kind?' '+kind:'')
- tag.textContent=text
+ tag.textContent=text;tag.title=text
  return tag
 }
 
@@ -49,7 +49,7 @@ function clashReportRow(entry){
  function side(i){
   const el=document.createElement('div'),name=document.createElement('strong'),dice=document.createElement('div')
   el.className='wj-clash-side'
-  name.textContent=names[i]
+  name.textContent=names[i];name.title=names[i]
   dice.className='wj-meta'
   dice.textContent='['+pools[i].map((v,j)=>(broken?.[i]===j?'×':'')+v).join('·')+']'+(Number.isFinite(mods?.[i])?' '+sign(mods[i]):'')
   if(entry.direct===i)dice.textContent='未对拼'

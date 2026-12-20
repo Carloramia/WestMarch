@@ -56,7 +56,6 @@
 #squad .bar{gap:5px}#squad .bar button{padding:6px 8px;font-size:13px}
 #squad.dockLeft{padding:9px;width:100%;align-self:start}
 #squad.dockLeft .columns{display:grid;grid-template-columns:1fr}
-#squad.dockLeft .camp{max-height:clamp(155px,calc(50vh - 139px),440px)}
 #squad.dockLeft .unit .tile{width:45px;height:45px}
 #squad .unit .head>div{overflow:hidden;overflow-wrap:anywhere}
 #squad .unit .head b{display:inline-block;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;vertical-align:middle}
@@ -115,7 +114,7 @@
 #squad .formLine{overflow-wrap:anywhere}
 #squad .unit .head small{display:block;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
 #squad .camp{scrollbar-width:thin}
-#squad.dockLeft .camp{max-height:clamp(140px,calc(50vh - 185px),420px)}
+#squad.dockLeft .camp{max-height:none;overflow:visible}
 
 /* Panels are independently sized by Owlbear. Keep the body's min-content out of their width. */
 body.panelBody,body.dockOnly,body:has(>#squad.solo:not([hidden])){display:block;min-width:0;width:100%;min-height:0;overflow-wrap:anywhere}
@@ -1203,7 +1202,7 @@ html[data-wj-theme] :is(#squad,.inspector) input[type=checkbox]:checked::after {
 html[data-wj-theme] :is(#squad,.inspector) input[type=checkbox]:disabled { opacity:.5;cursor:default; }
 html[data-wj-theme] :is(#squad,.inspector) input[type=range] { accent-color:var(--wj-accent); }
 .wj-scroll-body { scroll-padding-bottom:56px; }
-html[data-wj-theme] :is(body.panelBody,body.dockOnly,body:has(>#squad.solo:not([hidden]))) { padding-bottom:56px; }
+html[data-wj-theme] body:has(>#squad.solo:not([hidden])) { padding-bottom:56px; }
 html[data-wj-theme] .inspector .reports.wj-scroll-body:has(>.wj-clash-entry) {
   padding-bottom:56px;
 }
@@ -1296,7 +1295,8 @@ html[data-wj-theme="black-chapter"] :is(#squad.wj-popover,body.dockOnly>.inspect
   border-radius:6px;
   box-shadow:var(--wj-screen-shadow,var(--wj-panel-shadow));
 }
-html[data-wj-theme="black-chapter"] :is(#squad.wj-popover,body.dockOnly>.inspector.wj-popover)::before {
+html[data-wj-theme="black-chapter"] body:is(.panelBody,.dockOnly):has(>.panelRail:not([hidden]))::after,
+html[data-wj-theme="black-chapter"] body:not(:has(>.panelRail:not([hidden]))) #squad.wj-popover::before {
   content:"";
   position:absolute;
   inset:5px;
@@ -1904,3 +1904,105 @@ html[data-wj-theme] .inspector .booth .battleBar button{padding-inline:6px;white
 #squad #sheetBody :is(.transitionPreview,.storyBatch)[hidden]{display:none!important}
 .inspector .booth .encounterBar .cuePin{font-size:12px;min-height:25px;color:var(--wj-win);padding:1px 6px;margin-inline-start:auto}
 .inspector .booth .cuePinned{min-width:0;max-height:7em;flex:1 0 100%;overflow:auto;overflow-wrap:anywhere;white-space:pre-wrap;box-sizing:border-box;padding:4px 6px;border-inline-start:2px solid var(--wj-rule-strong);color:var(--wj-ink-dim);font-size:13px;line-height:1.6}
+
+/* Room frame. Only the working surface scrolls, leaving the rail and corners fixed. */
+html[data-wj-theme] body:is(.panelBody,.dockOnly):has(>.panelRail:not([hidden])){
+  display:flex;flex-direction:column;align-items:stretch;height:100dvh;min-height:0;
+  overflow:hidden;padding:0;--rail-height:38px
+}
+html[data-wj-theme] :is(body.panelBody,body.dockOnly)>.panelRail{
+  flex:none;position:relative;height:var(--rail-height);gap:5px;padding:4px 8px;
+  border-bottom:1px solid var(--wj-rule-strong)
+}
+html[data-wj-theme] :is(body.panelBody,body.dockOnly)>.panelRail:not([hidden])~:is(#squad.dockLeft,.inspector).wj-popover{
+  flex:1 1 0;min-height:0;max-height:none;width:100%;margin:0;
+  overflow:auto;scrollbar-width:thin;scrollbar-color:var(--wj-rule-strong) var(--wj-panel-elev);
+  overscroll-behavior:contain;scroll-padding-block:12px 32px;padding-bottom:28px
+}
+html[data-wj-theme] .panelRail .railHome,html[data-wj-theme] .panelRail .roomAppearance{flex:none}
+html[data-wj-theme] .panelRail .roomAppearanceSettings{min-width:156px;inset-inline-end:6px;background:var(--wj-panel-elev);z-index:3}
+html[data-wj-theme] .panelRail .resetPaneLayout{height:30px;color:var(--wj-win);border-color:var(--wj-rule-strong)}
+html[data-wj-theme="black-chapter"] body:is(.panelBody,.dockOnly):has(>.panelRail:not([hidden]))::after{
+  position:fixed;inset:calc(var(--rail-height) + 5px) 6px 5px 5px;
+  box-shadow:0 -6px 0 -1px var(--wj-panel-bg),0 6px 0 -1px var(--wj-panel-bg)
+}
+@media(max-width:255px){
+  html[data-wj-theme] :is(body.panelBody,body.dockOnly)>.panelRail{padding-inline:3px;gap:2px}
+  html[data-wj-theme] .panelRail strong{min-width:14px;text-overflow:clip;white-space:nowrap;letter-spacing:.02em}
+  html[data-wj-theme] .panelRail .roomGutter{min-width:12px}
+  html[data-wj-theme] .panelRail .railHome,html[data-wj-theme] .panelRail .roomAppearance summary{padding-inline:3px}
+}
+/* Keep live tools compact. Allow room for the longer boss reservation label. */
+html[data-wj-theme] #squad.dockLeft.simple.director .roomHeader{
+  margin-block:0 6px;padding-block:3px 6px;align-items:center;gap:4px
+}
+html[data-wj-theme] #squad.dockLeft.simple.director .roomIdentity{
+  flex:1 1 114px;align-items:flex-start;flex-direction:column;gap:0;flex-wrap:nowrap
+}
+html[data-wj-theme] #squad.dockLeft.simple.director .roomIdentity #network{margin:0;color:var(--wj-ink-dim)}
+html[data-wj-theme] #squad.dockLeft.simple.director .wj-inline-tools{gap:7px;color:var(--wj-ink)}
+html[data-wj-theme] #squad.dockLeft.layer-live .gmLayers:not([hidden]){margin:0 0 4px;gap:5px;padding:0 0 6px}
+html[data-wj-theme] #squad.layer-live .gmLayers .gmActions{
+  gap:1px;grid-template-columns:repeat(3,minmax(0,1fr));background:var(--wj-rule)
+}
+html[data-wj-theme][data-theme] #squad.layer-live .gmLayers .gmActions>button{
+  background:var(--wj-panel-elev);border:0;border-radius:0;min-height:29px;
+  padding:3px 1px;color:var(--wj-ink);font-weight:500
+}
+html[data-wj-theme][data-theme] #squad.layer-live .gmLayers .gmActions>button:disabled{color:var(--wj-ink-faint);opacity:1}
+html[data-wj-theme][data-theme] #squad.layer-live .gmLayers .gmActions>button:is(.active,:enabled:hover){
+  color:var(--wj-win);background:var(--wj-panel-well);outline:1px solid var(--wj-rule-strong);outline-offset:-1px
+}
+@container (max-width:253px){
+  #squad.layer-live .gmLayers .gmActions>button:last-child:nth-child(3n + 1){grid-column:1/-1}
+}
+@container (min-width:254px){
+  #squad.layer-live .gmLayers .gmActions:has(>button:nth-child(10)){grid-template-columns:repeat(4,minmax(0,1fr))}
+  #squad.layer-live .gmLayers .gmActions:has(>button:nth-child(11):last-child)>button:last-child{grid-column:span 2}
+}
+@container (254px <= width < 312px){
+  #squad.layer-live .gmLayers .gmActions:has(>button:nth-child(10):last-child)>button:nth-last-child(-n+2){grid-column:span 2}
+}
+@container (min-width:312px){
+  #squad.layer-live .gmLayers .gmActions:has(>button:nth-child(10):last-child){grid-template-columns:repeat(5,minmax(0,1fr))}
+}
+@container (min-width:384px){
+  #squad.layer-live .gmLayers .gmActions:has(>button:nth-child(12):last-child){grid-template-columns:repeat(6,minmax(0,1fr))}
+}
+@container (max-width:265px){
+  html[data-wj-theme] #squad.dockLeft.simple.director .roomIdentity{
+    flex:1 0 100%;flex-direction:row;align-items:baseline;flex-wrap:wrap;justify-content:space-between
+  }
+  html[data-wj-theme] #squad.dockLeft.simple.director .roomHeader{row-gap:0}
+}
+html[data-wj-theme] .wj-clash-side strong{display:block;white-space:nowrap;text-overflow:ellipsis;overflow:hidden}
+html[data-wj-theme] .wj-clash-outcome .wj-meta{white-space:nowrap;flex:none}
+html[data-wj-theme] .wj-clash-outcome .wj-tag{min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+html[data-wj-theme] .inspector .reports.wj-scroll-body:has(>.wj-clash-entry){
+  max-height:none;overflow:visible
+}
+html[data-wj-theme] .inspector .wj-clash-score{white-space:nowrap;font-variant-numeric:tabular-nums}
+
+html[data-wj-theme] .inspector .ruling .boothRow:not([hidden]):has(.phase,.durability,.subject,.pendingHits,.pairLog){
+  display:grid;grid-template-columns:minmax(0,1fr) minmax(72px,30%);gap:5px;align-items:center
+}
+html[data-wj-theme] .inspector .ruling .boothRow:not([hidden]):has(.phase){
+  grid-template-columns:minmax(0,3fr) minmax(0,4fr) auto
+}
+html[data-wj-theme] .inspector .ruling .boothRow.editVitals:not([hidden]):has(.durability){
+  grid-template-columns:minmax(86px,30%) 30px minmax(0,1fr) 30px
+}
+html[data-wj-theme] .inspector .ruling .boothRow:is(.editVitals,:has(.phase))>:is(input,select,button){
+  width:100%;min-width:0;padding-inline:5px
+}
+@container (max-width:286px){
+  html[data-wj-theme] .inspector .ruling .boothRow.editVitals:not([hidden]):has(.durability){grid-template-columns:30px minmax(0,1fr) 30px}
+  .inspector .editVitals .barPresets{grid-column:1/-1}
+}
+@container (max-width:238px){
+  html[data-wj-theme] .inspector .ruling .boothRow:not([hidden]):has(.phase){grid-template-columns:repeat(2,minmax(0,1fr))}
+  .inspector .ruling .toggleMarks{grid-column:1/-1}
+}
+
+html[data-wj-theme][data-theme] #squad.layer-live .gmLayers .gmActions>button[data-cloud=read]{border-bottom:2px dotted var(--wj-win)}
+html[data-wj-theme][data-theme] #squad.layer-live .gmLayers .gmActions>button[data-cloud=saving]{border-bottom:2px dashed var(--wj-win)}

@@ -4,6 +4,7 @@ function panelRail(node,side,send){
  bar.innerHTML='<strong title="按住拖动，放开定位">⠿ 拖动</strong><div class="railZoom" role="group" aria-label="面板缩放"><button aria-label="缩小面板">−</button><button title="重置缩放">100%</button><button aria-label="放大面板">+</button></div><button class="railHome">归位</button>'
  node.before(bar)
  let [handle,zoomGroup,home]=bar.children
+ home.title='恢复本栏宽度、位置和缩放'
  let [less,percent,more]=zoomGroup.children
  let store='wm/panel/zoom/'+side,zoom=100
  try{zoom=Number(localStorage.getItem(store))||100}catch{}
@@ -28,7 +29,7 @@ function panelRail(node,side,send){
  if(Math.abs(d.dx)+Math.abs(d.dy)>4)send(d)
  }
  handle.onpointercancel=handle.onlostpointercapture=()=>{anchor=null;handle.textContent='⠿ 拖动'}
- bar.append(roomAppearanceControls(),roomResizeHandle(side,resize=>send({resize})))
+ bar.append(roomAppearanceControls(()=>send({balance:true})),roomResizeHandle(side,resize=>send({resize})))
  return bar
 }
 // Keep the action iframe as the single authoritative controller. Float only public controls.
@@ -69,7 +70,7 @@ function detachedLeft(){
  ch.onmessage=({data})=>{if(data.html){Object.assign(origin,data.where);show(data)}}
  root.addEventListener('hoverdrop',e=>post({aim:e.detail}));post({ready:true})
 }
-function floatingController(obr,root,mainSize,resizeLeft,scaleFrame){
+function floatingController(obr,root,mainSize,resizeLeft,scaleFrame,reframe){
  document.body.classList.add('panelBody')
  let float=false,bc=null,frame=0,commands=new Map(),ids=new WeakMap(),serial=0
  let where={x:20,y:56},key='cn.westmarch.left.'+crypto.randomUUID()
@@ -99,7 +100,7 @@ function floatingController(obr,root,mainSize,resizeLeft,scaleFrame){
  const watch=root.classList.contains('watchClash')&&!float&&!sheet.open
  let compact=(float||watch)&&!sheet.open
  pin.textContent=watch?'交锋中 · 展开':'↤ 调度台归位'
- pin.hidden=!compact;root.classList.toggle('parked',compact);rail.hidden=float||root.hidden
+ pin.hidden=!compact;root.classList.toggle('parked',compact);rail.hidden=float||watch||root.hidden
  if(!root.hidden){
  let size=mainSize()
  await Promise.all([obr.action.setWidth(compact?146:size.width),obr.action.setHeight(compact?44:size.height)]).catch(()=>{})
@@ -110,7 +111,7 @@ function floatingController(obr,root,mainSize,resizeLeft,scaleFrame){
  let had=!!bc;bc?.close();bc=null;float=false
  await fit();if(had)await obr.popover.close(key).catch(()=>{})
  }
- pin.onclick=()=>root.classList.contains('watchClash')&&!float?root.dispatchEvent(new Event('leaveWatch')):restore
+ pin.onclick=()=>root.classList.contains('watchClash')&&!float?root.dispatchEvent(new Event('leaveWatch')):restore()
  async function fitFloating(){
  if(!float)return fit()
  const s=mainSize()
@@ -120,14 +121,14 @@ function floatingController(obr,root,mainSize,resizeLeft,scaleFrame){
  catch{if(float&&current===bc)return move({dx:0,dy:0})}
  }
  async function move(d){
+ if(d.balance||d.home)return reframe(d.balance?'both':'left')
  if(Number.isFinite(d.zoom)){
-  rail.syncZoom(d.zoom);scaleFrame(d.zoom);if(!d.home)return fitFloating()
+  rail.syncZoom(d.zoom);scaleFrame(d.zoom);return fitFloating()
  }
  if(Number.isFinite(d.resize)){
   if(resizeLeft(d.resize))return fitFloating()
   return
  }
- if(d.home)return restore()
  let size=mainSize()
  if(!size.w||!root.classList.contains('split')){rail.querySelector('strong').textContent='先开双侧';return}
  where.x=Math.min(size.w-size.width-12,Math.max(12,(float?where.x:20)+d.dx))
@@ -152,5 +153,5 @@ function floatingController(obr,root,mainSize,resizeLeft,scaleFrame){
  }catch{restore()}
  }
  window.addEventListener('pagehide',restore)
- return {restore,fit,floating:()=>float}
+ return {restore,fit,fitFloating,resetZoom:()=>rail.syncZoom(100),floating:()=>float}
 }

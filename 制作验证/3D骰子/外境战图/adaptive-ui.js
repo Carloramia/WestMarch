@@ -15,7 +15,7 @@ function applyRoomAppearance(value=roomPreference(roomAppearanceKey,{}).theme){
  root.dataset.theme=theme==='paper'?'paper':'night'
  document.querySelectorAll('select[data-room-look="theme"]').forEach(input=>input.value=theme)
 }
-function roomAppearanceControls(){
+function roomAppearanceControls(balance){
  const block=document.createElement('details')
  block.className='roomAppearance'
  const summary=document.createElement('summary')
@@ -34,6 +34,13 @@ function roomAppearanceControls(){
  }
  label.append(input)
  settings.append(label)
+ if(balance){
+  const reset=document.createElement('button')
+  reset.type='button';reset.className='resetPaneLayout';reset.textContent='双栏归位'
+  reset.title='恢复两栏的推荐宽度、位置和 100% 缩放'
+  reset.onclick=()=>{block.open=false;balance()}
+  settings.append(reset)
+ }
  block.append(summary,settings)
  block.addEventListener('keydown',event=>{
   if(event.key!=='Escape'||!block.open)return
@@ -45,17 +52,26 @@ function roomAppearanceControls(){
 }
 
 const roomSplitBreakpoint=920
-const roomMinPane=200
-const roomMaxPane=520
+const roomPanelTop=56
+// Base widths are measured at 100%. A 260px layout can still be zoomed to 75%.
+const roomMinPane=260,roomMinFrame=200,roomMaxPane=520
 const roomMapClearance=360
 const roomPaneKey=side=>'wm/panel/width/'+side
-const clampRoomPane=(width,max=roomMaxPane)=>Math.max(roomMinPane,Math.min(roomMaxPane,max,width))
-
+const clampRoomPane=width=>Math.max(roomMinPane,Math.min(roomMaxPane,width))
+function resetPaneSize(side){
+ try{localStorage.removeItem(roomPaneKey(side));localStorage.removeItem('wm/panel/zoom/'+side)}catch{}
+}
 function roomPaneSizes(viewportWidth){
- const target=clampRoomPane(Math.floor((viewportWidth-390)*.31))
- const get=side=>clampRoomPane(Number(roomPreference(roomPaneKey(side),target))||target)
- const left=get('left'),right=get('right')
- if(viewportWidth<=roomSplitBreakpoint)return {width:clampRoomPane(left,viewportWidth-24),rightWidth:right}
+ const target=Math.max(roomMinPane,Math.min(360,Math.round((viewportWidth-roomMapClearance)*.31/8)*8))
+ const get=side=>Number(roomPreference(roomPaneKey(side),target))||target
+ let left=get('left'),right=get('right')
+ // Migrate the old max/min pair together. Keep usable hand-adjusted widths.
+ if(Math.min(left,right)<roomMinPane&&Math.max(left,right)>=roomMaxPane){
+  left=right=target
+  try{for(const side of ['left','right'])localStorage.removeItem(roomPaneKey(side))}catch{}
+ }
+ left=clampRoomPane(left);right=clampRoomPane(right)
+ if(viewportWidth<=roomSplitBreakpoint)return {width:Math.min(left,Math.max(roomMinFrame,viewportWidth-24)),rightWidth:right}
  const extra=left+right-2*roomMinPane
  const shrink=extra ? Math.max(0,Math.min(1,(viewportWidth-roomMapClearance-2*roomMinPane)/extra)) : 1
  return {
