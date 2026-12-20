@@ -8,6 +8,7 @@ async function test(){
   const page=()=>browser.newPage({viewport:{width:2560,height:1282}})
   const gm=await page(),pc=await page()
   await gm.addInitScript(()=>{
+   if(window!==top)return
    localStorage.setItem('wm/panel/width/left','520')
    localStorage.setItem('wm/panel/width/right','200')
    localStorage.setItem('wm/panel/appearance',JSON.stringify({theme:'black-chapter'}))
@@ -17,7 +18,10 @@ async function test(){
   const pair=(left,right)=>gm.waitForFunction(([l,r])=>{
    const dock=document.querySelector('#dock')
    return +document.querySelector('#action').width===l&&dock&&+dock.width===r&&dock.getBoundingClientRect().right<=innerWidth
-  },[left,right])
+  },[left,right]).catch(async e=>{
+   console.error('expected',left,right,'actual',await gm.evaluate(()=>[innerWidth, ...Array.from(document.querySelectorAll('iframe'),f=>[f.id,f.width,f.height,f.offsetLeft]),Object.keys(localStorage).filter(k=>k.startsWith('wm/panel/width')).map(k=>[k,localStorage[k]])]))
+   throw e
+  })
   const equalHeight=()=>gm.waitForFunction(()=>{
    const dock=document.querySelector('#dock')
    return dock&&document.querySelector('#action').clientHeight===dock.clientHeight
@@ -46,6 +50,10 @@ async function test(){
   const a=left.locator('.roomGutter'),b=right.locator('.roomGutter')
   await a.press('Shift+ArrowRight');await b.press('Shift+ArrowRight')
   await pair(400,320)
+  await gm.setViewportSize({width:1920,height:1024})
+  await pair(346,277);await equalHeight()
+  await gm.setViewportSize({width:2560,height:1282})
+  await pair(400,320)
   await left.locator('.railHome').click()
   await pair(360,320)
   await a.press('Shift+ArrowRight')
@@ -63,6 +71,9 @@ async function test(){
   await left.getByRole('button',{name:'合并',exact:true}).click()
   await gm.locator('#dock').waitFor({state:'detached'})
   await left.locator('.inspector').waitFor()
+  await gm.setViewportSize({width:1280,height:800})
+  await gm.waitForFunction(()=>document.querySelector('#action').width==='284'&&!document.querySelector('#dock'))
+  await gm.setViewportSize({width:2560,height:1282})
   await balance(left);await pair(360,360)
   await left.locator('#squad.split').waitFor()
   await left.locator('.panelRail strong').evaluate(el=>{
@@ -74,7 +85,7 @@ async function test(){
   await gm.locator('#floatLeft').waitFor({state:'detached'})
   await pair(360,360)
   await gm.setViewportSize({width:1280,height:760})
-  await pair(288,288);await equalHeight()
+  await pair(284,284);await equalHeight()
   await gm.waitForFunction(()=>document.querySelector('#dock').getBoundingClientRect().right===innerWidth-70)
   const last=right.locator('.reports .wj-clash-entry').last()
   await last.evaluate(el=>el.scrollIntoView({block:'end'}))
@@ -84,7 +95,7 @@ async function test(){
   await gm.locator('#dock').waitFor({state:'detached'})
   await left.locator('.inspector').waitFor()
   await gm.setViewportSize({width:1600,height:1028})
-  await pair(360,360);await right.locator('.wj-clash-entry').first().waitFor()
+  await pair(320,320);await right.locator('.wj-clash-entry').first().waitFor()
   assert.deepEqual(await gm.evaluate(()=>snapshot()),table)
   assert.deepEqual(errors,[])
   console.log('PASS legacy sizing, height clamp, independent zoom and resize, both resets, window adaptation and final report')

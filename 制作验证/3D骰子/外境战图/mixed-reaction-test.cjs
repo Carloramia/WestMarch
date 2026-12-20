@@ -114,7 +114,7 @@ async function mixed({gm,pc,p,l,r,d,panel,verdict,button,click,shot,read,report,
  await close()
  await assign(['D'])
  await pc.waitForFunction(()=>snapshot().state.units.find(u=>u.id==='D')?.target==='A')
- await click(l,'下组复核')
+ await click(l,'介入序列');await click(d,'下组复核')
  await play()
  await button(offer,'保留反应点').waitFor()
  const practice=await confirm(1,1)

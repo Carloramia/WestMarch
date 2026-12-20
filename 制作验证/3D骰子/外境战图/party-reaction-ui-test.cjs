@@ -57,7 +57,7 @@ async function run(script=fixture(),output){
     return actions.every(([a,b])=>u(a)?.target===b)&&(!extra||u(extra[0])?.extra?.[0].target===extra[1])
    },{actions,extra})
   }
-  const play=()=>l.locator('.routeSteps [data-step="2"]').click()
+  const play=async()=>{await l.locator('.routeSteps [data-step="2"]').click();await l.locator('.seqRun .primary').click()}
   async function finish(round,count){
    await pc.waitForFunction(([round,count])=>snapshot().state.round===round&&snapshot().state.log.length===count,[round,count],{timeout:30000})
    await button(l,'反应点').click()
@@ -175,7 +175,7 @@ async function run(script=fixture(),output){
     if(giant)assert.equal(direction('C',giant),'a')
    }
    await assign(second)
-   await click(l,'下组复核')
+   await click(l,'介入序列');await click(d,'下组复核')
    await play()
    await button(offer,'保留反应点').waitFor()
    await widths('#dock',offer,'自动接招')
@@ -184,7 +184,7 @@ async function run(script=fixture(),output){
    assert.deepEqual(await read(),before)
    assert.equal(await pc.evaluate(()=>snapshot().state.round),1)
    await close()
-   await click(l,'下组复核')
+   await click(l,'介入序列');await click(d,'下组复核')
    await play()
    await click(offer,'保留反应点')
    await button(offer,'消耗 1 点接招').waitFor()

@@ -17,17 +17,17 @@ function monsterRows(input){
   if(durability&&!readDurability(durability))fail('耐久格式示例 6/6 或 3｜3')
   const item={name,mod,durability,art:text('art',128),skill:text('skill',360),fx:text('fx',160)}
   if(Object.hasOwn(v,'reaction')){
-   const reason=templateReactionError(v.reaction)
+   const reason=templateReactionError(v.reaction,true)
    if(reason)fail(reason)
    const {mode,base,large}=v.reaction
-   item.reaction={mode,base,large}
+   item.reaction={mode,base,large,...(v.reaction.rules?.length?{rules:structuredClone(v.reaction.rules)}:{})}
   }
   return item
  })
 }
 function sameMonster(a,b){
  return ['mod','durability','skill','fx','art'].every(k=>(a[k]??'')===(b[k]??''))&&
-  ['mode','base','large'].every(k=>a.reaction?.[k]===b.reaction?.[k])
+  JSON.stringify(a.reaction?.rules||[])===JSON.stringify(b.reaction?.rules||[])&&['mode','base','large'].every(k=>a.reaction?.[k]===b.reaction?.[k])
 }
 // Only call after the map accepted the pieces. Never add private settings to published units.
 function withSpawnReactions(book,templates,units){
@@ -39,7 +39,7 @@ function withSpawnReactions(book,templates,units){
 }
 function monsterReactionSummary(m){
  const r=m.reaction
- return r?'反应 '+r.base+' · '+(r.large?'大型禁用':r.mode==='auto'?'自动接招':'手动接招'):''
+ return r?'反应 '+r.base+' · '+(r.large?'大型禁用':r.mode==='auto'?'自动接招':'手动接招')+(r.rules?.length?' · '+r.rules.length+' 条模块':''):''
 }
 // Accept UTF-8 CSV and clipboard TSV. Quoted newlines are part of a single cell.
 function parseMonsterText(raw){
@@ -261,14 +261,17 @@ function monsterDesk({work,field,control,book,save,plan,place,source,mode,artwor
   const base=control(area,'基础反应点',1,2)
   base.type='number';base.min=0;base.max=99
   const size=field(area,'反应体型',[['standard','普通'],['large','大型及以上 · 禁用']],'standard')
+  const modules=reactionModuleEditor(area,field,control)
+  size.onchange=()=>modules.show(trigger.value&&size.value!=='large')
   trigger.onchange=()=>{
+   size.onchange()
    base.disabled=size.disabled=!trigger.value
    for(const el of [base,size])el.parentElement.style.display=trigger.value?'':'none'
   }
   trigger.onchange()
   function fill(v){
    const r=v?.reaction||(v===source&&source?.id?book.reactions?.find(x=>x.id===source.id):null)
-   trigger.value=r?.mode||'';base.value=r?.base??1;size.value=r?.large?'large':'standard';trigger.onchange()
+   modules.load(r?.rules);trigger.value=r?.mode||'';base.value=r?.base??1;size.value=r?.large?'large':'standard';trigger.onchange()
    art.querySelector('[data-missing]')?.remove()
    if(v?.art&&!artwork.some(([id])=>id===v.art)){
     const missing=new Option('原图已离场 · 保留引用',v.art);missing.dataset.missing='';art.add(missing)
@@ -320,6 +323,7 @@ function monsterDesk({work,field,control,book,save,plan,place,source,mode,artwor
    if(trigger.value){
     if(!base.value||!base.checkValidity())return '请填写 0–99 的整数基础反应点'
     data.reaction={mode:trigger.value,base:Number(base.value),large:size.value==='large'}
+    const rules=modules.value();if(rules.length)data.reaction.rules=rules
    }
    if(pick.value&&pick.value!==data.name.trim())return '请用「复制为新模板」改名，原名单将保留'
    commit([...library.filter(m=>m.name!==pick.value),data],'模板已保存')

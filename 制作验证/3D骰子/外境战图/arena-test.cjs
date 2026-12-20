@@ -41,6 +41,7 @@ async function test(){
   await command(/确认攻击/).click()
   const go=page.locator('.practiceMap footer button')
   await go.click()
+  await page.locator('.seqRun .primary').click()
   await page.waitForFunction(()=>document.querySelector('.practiceMap footer button').textContent==='交锋中')
   if(process.env.ARENA_SCREEN){await page.waitForTimeout(1650);await snap('clash')}
   await page.locator('.practiceMap footer button').filter({hasText:'结算交锋'}).waitFor()

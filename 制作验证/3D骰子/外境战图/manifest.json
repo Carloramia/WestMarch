@@ -1,8 +1,8 @@
 {
   "name": "外境 · 轮战白板",
-  "version": "3.20.1",
+  "version": "3.21.0",
   "manifest_version": 1,
-  "description": "全员反应点、主持人云端接续、可视化剧情树与首领机制",
+  "description": "介入序列、怪物自动反应、全员反应点、云端接续与剧情树",
   "icon": "/icon.svg",
   "action": {
     "title": "外境 · 轮战",

@@ -2006,3 +2006,49 @@ html[data-wj-theme] .inspector .ruling .boothRow:is(.editVitals,:has(.phase))>:i
 
 html[data-wj-theme][data-theme] #squad.layer-live .gmLayers .gmActions>button[data-cloud=read]{border-bottom:2px dotted var(--wj-win)}
 html[data-wj-theme][data-theme] #squad.layer-live .gmLayers .gmActions>button[data-cloud=saving]{border-bottom:2px dashed var(--wj-win)}
+
+/* GM decision rail and ordered monster triggers */
+@container (min-width:254px){
+  #squad.layer-live .gmLayers .gmActions:has(>button:nth-child(8):last-child){grid-template-columns:repeat(4,minmax(0,1fr))}
+}
+@container (max-width:253px){
+  #squad.layer-live .gmLayers .gmActions:has(>button:nth-child(8):last-child) .seqEntry{grid-column:span 2}
+}
+html[data-wj-theme][data-theme] #squad.layer-live .gmLayers .gmActions .seqEntry{color:var(--wj-win);font-weight:bold}
+#sheet :is(.seqDesk,.reactionModules){width:100%;min-width:0;grid-column:1/-1;overflow-wrap:anywhere;line-height:1.55;color:var(--wj-ink);container-type:inline-size;display:grid;gap:8px}
+#sheet .reactionModules[hidden],#sheet .seqDesk [hidden],#sheet .reactionModules [hidden]{display:none!important}
+#sheet :is(.seqDesk,.reactionModules) small{font-size:12px;color:var(--wj-ink-dim)}
+#sheet :is(.seqDesk,.reactionModules) button{min-width:0;min-height:29px;max-width:100%;white-space:normal;padding:4px 6px;font-size:12.5px;line-height:1.4}
+#sheet .seqHead,#sheet .seqTools{display:flex;align-items:center;flex-wrap:wrap;gap:5px}
+#sheet .seqHead{justify-content:space-between;padding-bottom:6px;border-bottom:3px double var(--wj-rule-strong)}
+#sheet .seqRun{display:grid;grid-template-columns:1fr 1.3fr;gap:5px}
+#sheet .seqRun button:only-child{grid-column:1/-1}
+#sheet .seqTools button{flex:1 1 auto}
+#sheet .seqTools :is(.marked,[aria-pressed=true]){color:var(--wj-accent);border-color:currentColor;background:var(--wj-accent-soft)}
+#sheet .seqRun .primary{color:var(--wj-panel-well);background:var(--wj-win);font-weight:700}
+#sheet .seqList{list-style:none;padding:0;margin:0}
+#sheet .seqItem{display:grid;grid-template-columns:24px minmax(0,1fr);position:relative;gap:7px;padding:9px 0}
+#sheet .seqItem+.seqItem{border-top:1px solid var(--wj-rule)}
+#sheet .seqItem:not(:last-child)::after{content:"";position:absolute;left:11px;top:36px;bottom:0;border-left:1px solid var(--wj-rule-strong)}
+#sheet .seqIndex{border:1px solid var(--wj-rule-strong);text-align:center;line-height:22px;align-self:start;color:var(--wj-win);font:13px/22px ui-monospace,monospace}
+#sheet .seqItem.now .seqIndex{background:var(--wj-win);color:var(--wj-panel-well)}
+#sheet .seqContent{display:grid;gap:4px;min-width:0}
+#sheet .seqEvent{display:grid;grid-template-columns:30px minmax(0,1fr);gap:4px;font-size:13px}
+#sheet .seqEvent>span:first-child{color:var(--wj-ink-dim);font-size:12px}
+#sheet .seqDesk .seqReason,#sheet .seqAsk,#sheet .ruleWarn,#sheet .seqScore b{color:var(--wj-win);white-space:pre-line}
+#sheet .seqScore{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:7px}
+#sheet .seqScore b{font:700 17px/32px ui-monospace,monospace;padding:0 7px;background:var(--wj-panel-well);border:1px solid var(--wj-rule-strong)}
+#squad #sheet .seqScore strong{font-size:15px;line-height:1.45;min-width:0;overflow-wrap:anywhere}
+#sheet .seqScore strong:last-child{text-align:right}
+#sheet .seqScore{padding:7px;background:var(--wj-panel-well);border-block:1px solid var(--wj-rule-strong)}
+#sheet .seqQuick .seqReason{font-size:13px;line-height:1.7;white-space:pre-line}
+#sheet .seqQuick .seqTools button:only-child{flex-basis:100%}
+#sheet .seqDetail{margin:0;padding-block:7px;border-top:1px solid var(--wj-rule-strong)}
+#sheet .seqQuick .reviewDice{display:flex;gap:4px;flex-wrap:wrap;max-width:100%}
+#sheet .seqQuick .reviewDice>div{flex:1 0 100%;min-width:0}
+#sheet .reactionModules{background:var(--wj-panel-well);border-block:1px solid var(--wj-rule-strong);padding:8px}
+#sheet .responseTile{padding:7px;background:var(--wj-panel-elev);display:grid;gap:6px}
+#sheet .responseTile+.responseTile{margin-top:6px}
+#sheet .responseTile b{color:var(--wj-win)}
+#sheet .responseTile .formLine{display:flex;align-items:center;flex-wrap:wrap;gap:3px;justify-content:space-between}
+#sheet .responseTile :is(select,input){flex:1 1 115px;min-width:0;max-width:100%}

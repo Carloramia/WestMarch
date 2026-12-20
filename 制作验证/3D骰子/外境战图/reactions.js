@@ -1,10 +1,10 @@
 // Opt-in, GM-private budgets. Unit IDs, never names, identify a piece across reloads.
 // Keep settings separate from public combat units and from a reserved boss pool.
 function newReactionUnit(id,settings=bossRuleSpec.reactionDefaults){
- const issue=templateReactionError(settings)
+ const issue=templateReactionError(settings,true)
  if(issue)throw Error(issue)
  const {mode,base,large}=settings
- return {id,mode,base,large,banned:false,banNext:false,spent:0,responded:0,returned:0}
+ return {id,mode,base,large,...(settings.rules?.length?{rules:structuredClone(settings.rules)}:{}),banned:false,banNext:false,spent:0,responded:0,returned:0}
 }
 function validReactionRoster(rows){
  if(!Array.isArray(rows)||rows.length>4096)return false
@@ -13,18 +13,22 @@ function validReactionRoster(rows){
   if(!u||typeof u!=='object'||Array.isArray(u))return false
   const {id,banned,banNext,spent,responded,returned,...settings}=u
   if(typeof id!=='string'||!id.trim()||id.length>256||/[\u0000-\u001f]/.test(id)||seen.has(id))return false
-  if(templateReactionError(settings)||typeof banned!=='boolean'||typeof banNext!=='boolean')return false
+  if(templateReactionError(settings,true)||typeof banned!=='boolean'||typeof banNext!=='boolean')return false
   if(![spent,responded,returned].every(n=>Number.isInteger(n)&&n>=0&&n<=9999)||spent+returned<responded)return false
   seen.add(id)
  }
  return true
 }
-function partyOpportunity(row,{down=false,reach=''}={}){
+function partyOpportunity(row,{down=false,reach='',hp,extra=false,ranged=false}={}){
  const {mode,base,spent}=row
  const disabled=row.large?'大型及以上无反应':row.banned?'本轮禁用反应':''
  const max=disabled?0:base,left=Math.max(0,max-spent)
  const blocked=disabled||(down?'已击倒':!left?'反应点不足':reach)
- return {mode,max,left,blocked,selected:!blocked&&mode==='auto'}
+ const matches={opening:row.responded===0,last:left===1,hurt:hp&&hp.value*2<=hp.total,extra,ranged,any:true}
+ const rule=!blocked&&row.rules?.find(r=>matches[r.when])
+ if(!rule)return {mode,max,left,blocked,selected:!blocked&&mode==='auto'}
+ return {mode:rule.then==='ask'?'manual':'auto',max,left,blocked,selected:rule.then==='respond',bonus:rule.bonus,
+  reason:bossRuleSpec.reactionWhen[rule.when]+' · '+bossRuleSpec.reactionThen[rule.then]}
 }
 function changeReaction(row,op){
  const next={...row}
@@ -82,7 +86,7 @@ function reactionDesk({work,field,control,units,title,read,save,reserved,drill})
  const group=node(panel,'div','reactionList')
  const help=node(panel,'details','reactionHelp')
  node(help,'summary','','扣点与补充规则')
- node(help,'p','','单向来袭时，能用默认攻击还击才可接招。自动会直接接招，预约下组复核可改为保留。手动每次询问。互指、重投、试掷不另扣。完整结算或结束空轮后补充，下轮禁用随之生效。')
+ node(help,'p','','单向来袭时，能用默认攻击还击才可接招。自动按模板首条匹配规则行动，介入序列可改判。手动每次询问。互指、重投、试掷不另扣。完整结算或结束空轮后补充，下轮禁用随之生效。')
  node(help,'p','','首领台已预约的反应优先。大型及以上无反应，与头像尺寸无关。消耗和返还只改余量，停用会删除所选单位的设置与本轮消耗。')
  function commit(next,text){
   if(!validReactionRoster(next))throw Error('请核对反应点数和名册容量')
@@ -120,6 +124,7 @@ function reactionDesk({work,field,control,units,title,read,save,reserved,drill})
     continue
    }
    const p=partyOpportunity(row,{down:u.down})
+   if(row.rules?.length)node(el,'small','',row.rules.length+' 条反应模块 · 模板顺序生效')
    node(el,'div','reactionBalance',[(row.mode==='auto'?'自动':'手动')+' · '+p.left+' / '+p.max,p.blocked,row.banNext?'下轮禁用':''].filter(Boolean).join(' · '))
    node(el,'small','','消耗 '+row.spent+' · 接招 '+row.responded+' · 返还 '+row.returned)
    const bar=node(el,'div','reactionActions')

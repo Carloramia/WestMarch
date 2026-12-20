@@ -61,7 +61,7 @@ const {chromium}=require('playwright'),fs=require('node:fs'),assert=require('nod
  await cmd('确认攻击').click()
  await at('.unit').first().getByText(/掩体/).first().waitFor()
  await open(1);await click('防御 ·');await click('确认防御')
- await at('.routeSteps button').nth(2).click()
+ await at('.routeSteps button').nth(2).click();await at('.seqRun .primary').click()
  await page.waitForFunction(()=>meta[key].log.length>0)
  const log=await page.evaluate(()=>meta[key].log[0])
  assert.equal(log.win,0);assert.match(log.summary,/掩体 −1.*防御 −1/);assert.equal(+log.estimate[1].damage,Math.max(0,Math.floor(log.tot[0]/3)-2))

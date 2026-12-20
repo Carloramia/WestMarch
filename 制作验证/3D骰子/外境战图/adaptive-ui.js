@@ -59,10 +59,11 @@ const roomMapClearance=360
 const roomPaneKey=side=>'wm/panel/width/'+side
 const clampRoomPane=width=>Math.max(roomMinPane,Math.min(roomMaxPane,width))
 function resetPaneSize(side){
- try{localStorage.removeItem(roomPaneKey(side));localStorage.removeItem('wm/panel/zoom/'+side)}catch{}
+ try{localStorage.removeItem(roomPaneKey(side));localStorage.removeItem(roomPaneKey(side)+'/viewport');localStorage.removeItem('wm/panel/zoom/'+side)}catch{}
 }
 function roomPaneSizes(viewportWidth){
- const target=Math.max(roomMinPane,Math.min(360,Math.round((viewportWidth-roomMapClearance)*.31/8)*8))
+ const preferred=w=>Math.max(roomMinPane,Math.min(440,Math.round(Math.min((w-roomMapClearance)*.31,248+w*.04375)/4)*4))
+ const target=preferred(viewportWidth)
  const get=side=>Number(roomPreference(roomPaneKey(side),target))||target
  let left=get('left'),right=get('right')
  // Migrate the old max/min pair together. Keep usable hand-adjusted widths.
@@ -70,7 +71,15 @@ function roomPaneSizes(viewportWidth){
   left=right=target
   try{for(const side of ['left','right'])localStorage.removeItem(roomPaneKey(side))}catch{}
  }
- left=clampRoomPane(left);right=clampRoomPane(right)
+ function adapted(side,width){
+  const key=roomPaneKey(side)
+  if(!roomPreference(key,0))return target
+  const from=Number(roomPreference(key+'/viewport',0))
+  if(!(from>0)){saveRoomPreference(key+'/viewport',viewportWidth);return clampRoomPane(width)}
+  // Never compound rounding as the window is resized back and forth.
+  return clampRoomPane(Math.round(clampRoomPane(width)*Math.sqrt(viewportWidth/from)))
+ }
+ left=adapted('left',left);right=adapted('right',right)
  if(viewportWidth<=roomSplitBreakpoint)return {width:Math.min(left,Math.max(roomMinFrame,viewportWidth-24)),rightWidth:right}
  const extra=left+right-2*roomMinPane
  const shrink=extra ? Math.max(0,Math.min(1,(viewportWidth-roomMapClearance-2*roomMinPane)/extra)) : 1

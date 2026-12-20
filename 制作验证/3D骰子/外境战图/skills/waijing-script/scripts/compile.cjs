@@ -90,7 +90,7 @@ function roster(rows, at) {
       durability: durability(row.耐久, p + '.耐久'),
       skill: text(row.公开能力, 360, p + '.公开能力'),
       fx: text(row.公开效果, 160, p + '.公开效果'),
-      ...(row.反应点 === undefined ? {} : {reaction: compileReaction(row.反应点, p + '.反应点')})
+      ...(row.反应点 === undefined ? {} : {reaction: compileReaction(row.反应点, p + '.反应点', true)})
     })
     for (let j = 0; j < count; j++) {
       slots.set(name + '#' + (j + 1), '@spawn:' + JSON.stringify([name, j]))
@@ -238,9 +238,9 @@ function compileSettlement(data, at) {
   return result
 }
 
-function compileReaction(data, at) {
+function compileReaction(data, at, unit = false) {
   const {mode, base, large} = bossRuleSpec.reaction
-  keys(data, [mode.label, base.label, large.label].join(' '), at)
+  keys(data, [mode.label, base.label, large.label].join(' ') + (unit ? ' 模块' : ''), at)
   const value = {...bossRuleSpec.reactionDefaults}
   if (Object.hasOwn(data, mode.label)) {
     const name = choice(data[mode.label], Object.values(mode.options), at + '.' + mode.label)
@@ -248,6 +248,20 @@ function compileReaction(data, at) {
   }
   if (Object.hasOwn(data, base.label)) value.base = number(data[base.label], 0, 99, at + '.' + base.label)
   if (Object.hasOwn(data, large.label)) value.large = bool(data[large.label], at + '.' + large.label)
+  if (unit && Object.hasOwn(data, '模块')) {
+    const modules = list(data.模块, at + '.模块')
+    if (modules.length > 8) fail(at, '反应模块最多 8 条')
+    value.rules = modules.map((r, i) => {
+      const path = at + '.模块[' + i + ']'
+      keys(r, '条件 动作 加值', path)
+      const key = (options, label) => {
+        const name = choice(r[label], Object.values(options), path + '.' + label)
+        return Object.keys(options).find(k => options[k] === name)
+      }
+      return {when: key(bossRuleSpec.reactionWhen, '条件'), then: key(bossRuleSpec.reactionThen, '动作'),
+        bonus: Object.hasOwn(r, '加值') ? number(r.加值, -9, 9, path + '.加值') : 0}
+    })
+  }
   return value
 }
 
@@ -377,13 +391,14 @@ function report(script) {
   if (script.scenes.some(s => s.monsters.some(m => m.reaction))) {
     lines.push('', '## 名单反应点核对', '',
       '每枚棋子独立计数。投放时只把反应配置写入本机主持人名册。单场包不带此设置，已有棋子请在名册中单独核对。', '',
-      '| 场次 | 模板 | 数量 | 模式 | 基础 | 体型限制 |', '| --- | --- | --- | --- | --- | --- |')
+      '| 场次 | 模板 | 数量 | 模式 | 基础 | 体型限制 | 模块优先级 |', '| --- | --- | --- | --- | --- | --- | --- |')
     script.scenes.forEach(({plan, rows, monsters}, i) => {
       for (const {name, reaction} of monsters) if (reaction) {
         const count = rows.find(r => r.name === name).count
         lines.push('| ' + [(i+1)+' · '+label(plan.name), label(name), count,
           bossRuleSpec.reaction.mode.options[reaction.mode], reaction.base,
-          reaction.large ? '大型及以上，不可反应' : '无'].join(' | ') + ' |')
+          reaction.large ? '大型及以上，不可反应' : '无', (reaction.rules || []).map(r =>
+            bossRuleSpec.reactionWhen[r.when] + ' → ' + bossRuleSpec.reactionThen[r.then] + (r.bonus ? '（' + r.bonus + '）' : '')).join(' ／ ') || '无'].join(' | ') + ' |')
       }
     })
   }

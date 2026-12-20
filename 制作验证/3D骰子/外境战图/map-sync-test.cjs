@@ -348,7 +348,7 @@ async function main() {
   await p.left.locator('.unit[data-id="A"] .targetText').filter({hasText:'守门人'}).waitFor()
   assert.deepEqual(await player.evaluate(() => [logs.messages.length,logs.writes.length]),[1,0])
   assert.equal(await gm.evaluate(() => logs.writes.at(-1).units[0].target),'B')
-  await g.left.locator('.routeSteps [data-step="2"]').click()
+  await g.left.locator('.routeSteps [data-step="2"]').click();await g.left.locator('.seqRun .primary').click()
   await player.waitForFunction(() => logs.cast?.pools && logs.cast.ids.join()==='A,B')
   await p.left.locator('#squad.watchClash').waitFor({state:'attached'})
   const cast = await player.evaluate(() => logs.cast)

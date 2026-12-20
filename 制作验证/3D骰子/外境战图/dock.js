@@ -95,7 +95,7 @@ function splitView(obr,root,edit,command){
  let token=crypto.randomUUID(),bc=typeof BroadcastChannel==='function'?new BroadcastChannel('wm-table-'+token):null
  const id='cn.westmarch.tray.'+token
  let size={width:480,rightWidth:480,height:680},leftPanel,offset={x:0,y:0},generation=0
- let opened=false,connected=false,view=null,active=true,roll=null,auto=true
+ let opened=false,connected=false,view=null,active=true,roll=null,auto=true,actionVisible=true
  let inline=document.createElement('aside');root.append(inline)
  let button=document.createElement('button');button.textContent='双侧';root.querySelector('.bar').append(button)
  let viewing=false,restoreRight=false,restoreTimer,previousCast=false,closing=Promise.resolve()
@@ -150,7 +150,7 @@ function splitView(obr,root,edit,command){
  else receive(payload)
  }
  function measure(w,h){
- let height=Math.min(1140,Math.max(380,h-124))
+ let height=Math.max(280,h-124)
  const base=roomPaneSizes(w)
  size={...base,base,height,baseHeight:height,w,h}
  for(const side of ['left','right'])scalePane(side,Number(roomPreference('wm/panel/zoom/'+side,100))||100)
@@ -216,7 +216,7 @@ function splitView(obr,root,edit,command){
   if(width===size[key])return false
   size[key]=width
   size.base[key]=Math.round(size[key]/ratio)
-  saveRoomPreference(roomPaneKey(side),size.base[key])
+  saveRoomPreference(roomPaneKey(side),size.base[key]);saveRoomPreference(roomPaneKey(side)+'/viewport',size.w)
   return true
  }
  async function place(){
@@ -253,22 +253,23 @@ function splitView(obr,root,edit,command){
  if(!active){exitWatch();let restore=auto;switchMode(false);auto=restore;obr.action.setWidth(1050).catch(()=>{});obr.action.setHeight(680).catch(()=>{})}
  else switchMode(true)}
  new MutationObserver(adjust).observe(root,{attributes:true,attributeFilter:['hidden']})
- if(obr.action.onOpenChange)obr.action.onOpenChange(v=>{if(!v){restoreRight=false;exitWatch();let restore=auto;switchMode(false);auto=restore}else if(!root.hidden&&auto)switchMode(true)})
+ if(obr.action.onOpenChange)obr.action.onOpenChange(v=>{actionVisible=v;if(!v){restoreRight=false;exitWatch();let restore=auto;switchMode(false);auto=restore}else if(!root.hidden&&auto)switchMode(true)})
  // A change of the outer viewport need not trigger a resize in either iframe.
  let checking=false,alignTimer
  const watchViewport=setInterval(async()=>{
-  if(checking||document.hidden||!active||!auto||viewing||!size.w||opened&&!connected)return
+  if(checking||document.hidden||!active||!actionVisible||viewing||!size.w||opened&&!connected)return
   checking=true
   try{
    const [w,h]=await Promise.all([obr.viewport.getWidth(),obr.viewport.getHeight()])
-   if(!active||!auto||viewing||!w||!h||w===size.w&&h===size.h)return
+   if(!active||!actionVisible||viewing||!w||!h||w===size.w&&h===size.h)return
+   if(!auto){measure(w,h);return await leftPanel.fit()}
    if(w<=roomSplitBreakpoint||!opened)return await switchMode(true)
    const moved=w!==size.w||h<roomPanelTop+offset.y+245
    measure(w,h);await leftPanel.fitFloating()
    if(opened)await (moved?relocate():fitRight())
   }catch{/* Keep the last usable layout while the room reconnects. */}
   finally{checking=false}
- },1500)
+ },500)
  window.addEventListener('resize',()=>{
   clearTimeout(alignTimer)
   alignTimer=setTimeout(()=>{if(opened&&active&&!viewing)fitRight()},100)

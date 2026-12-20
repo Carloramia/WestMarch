@@ -5,6 +5,8 @@ var bossRuleSpec={
   mode:{label:'模式',options:{manual:'手动',auto:'自动'}},
   base:{label:'基础'},large:{label:'大型及以上'}
  },
+ reactionWhen:{opening:'本轮首次接招前',last:'只剩 1 点',hurt:'耐久不高于一半',extra:'遭到追加攻击',ranged:'遭到远程攻击',any:'任意单向来袭'},
+ reactionThen:{respond:'自动接招',keep:'保留反应点',ask:'询问主持人'},
  reactionDefaults:{mode:'manual',base:1,large:false},
  settlement:{
   damage:{label:'伤害',options:{manual:'手动',record:'自动记录',apply:'自动扣耐久'}},
@@ -34,15 +36,23 @@ var bossRuleSpec={
  positive:['perPlayers','d4','swap','loseHighest','loseDie']
 }
 // One schema for template and Boss reaction settings, with no live counters.
-function templateReactionError(config){
+function templateReactionError(config,allowRules=false){
  const spec=bossRuleSpec.reaction
- if(!config||typeof config!=='object'||Array.isArray(config)||Object.keys(config).some(k=>!Object.hasOwn(spec,k)))return '反应点格式或字段不受支持'
+ if(!config||typeof config!=='object'||Array.isArray(config)||Object.keys(config).some(k=>!Object.hasOwn(spec,k)&&!(allowRules&&k==='rules')))return '反应点格式或字段不受支持'
  for(const [k,{label}] of Object.entries(spec)){
   if(!Object.hasOwn(config,k))return '反应点缺少'+label
  }
  if(typeof config.mode!=='string'||!Object.hasOwn(spec.mode.options,config.mode))return '反应点 · 模式不受支持'
  if(!Number.isInteger(config.base)||config.base<0||config.base>99)return '反应点 · 基础须为 0 至 99 的整数'
  if(typeof config.large!=='boolean')return '反应点 · 大型及以上须为布尔值'
+ if(Object.hasOwn(config,'rules')){
+  if(!Array.isArray(config.rules)||config.rules.length>8)return '反应模块最多 8 条'
+  for(const r of config.rules){
+   if(!r||Object.keys(r).length!==3||typeof r.when!=='string'||!Object.hasOwn(bossRuleSpec.reactionWhen,r.when)||
+    typeof r.then!=='string'||!Object.hasOwn(bossRuleSpec.reactionThen,r.then)||!Number.isInteger(r.bonus)||Math.abs(r.bonus)>9)
+    return '反应模块需要有效的条件、动作和 -9 至 9 的接招加值'
+  }
+ }
  return ''
 }
 function bossRuleError(boss){

@@ -117,7 +117,7 @@ function readRoster(scene, where) {
     if (m.durability) item.耐久 = m.durability
     if (m.skill) item.公开能力 = m.skill
     if (m.fx) item.公开效果 = m.fx
-    if (Object.hasOwn(m, 'reaction')) item.反应点 = readReaction(m.reaction, field + '.reaction')
+    if (Object.hasOwn(m, 'reaction')) item.反应点 = readReaction(m.reaction, field + '.reaction', true)
     return item
   })
   if (byName.size) fail(where + '.monsters', '含未列入名单的模板，不能自动舍弃')
@@ -181,10 +181,11 @@ function readStep(s, where, warnings) {
   return step
 }
 
-function readReaction(value, where) {
-  const error = templateReactionError(value)
+function readReaction(value, where, unit = false) {
+  const error = templateReactionError(value, unit)
   if (error) fail(where, error)
-  return {模式: bossRuleSpec.reaction.mode.options[value.mode], 基础: value.base, 大型及以上: value.large}
+  return {模式: bossRuleSpec.reaction.mode.options[value.mode], 基础: value.base, 大型及以上: value.large,
+    ...(value.rules?.length ? {模块: value.rules.map(r => ({条件: bossRuleSpec.reactionWhen[r.when], 动作: bossRuleSpec.reactionThen[r.then], 加值: r.bonus}))} : {})}
 }
 
 function readBoss(boss, where) {

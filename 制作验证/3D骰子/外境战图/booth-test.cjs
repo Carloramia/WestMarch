@@ -127,7 +127,7 @@ f.onload=async()=>{
   assert(d.querySelectorAll('.unit[data-id="A"] .action').length===3,'three action tags')
   await find('saveTeam').onclick()
   assert(meta['cn.westmarch/formation2'].units.find(u=>u.id==='A').extra.length===2,'publish extras')
-  await find('settle').onclick();await wait()
+  await find('settle').onclick();await d.querySelector('.seqRun .primary').onclick();await wait()
   const round=meta['cn.westmarch/formation2']
   assert(round.log.length===4&&round.log[2].arts[0].label==='行动C'&&round.log[3].arts[0].label==='行动D'&&!round.units.some(u=>u.extra?.length),'resolve all actions')
   const report=document.querySelector('#mapfx').contentDocument.querySelector('.wj-score-feed')
@@ -161,7 +161,7 @@ f.onload=async()=>{
  await tap('fire');assert(meta[show]?.layers[0]===73&&meta[show].effect==='余音'&&meta[show].caption==='病村'&&meta[score].id!==original,'preset')
  await tap('end');assert(!meta[show],'end')
  await tap('arm')
- let rolling=find('settle').onclick();for(let k=0;k<40&&!side.querySelector('.checkDie');k++)await wait()
+ await find('settle').onclick();let rolling=d.querySelector('.seqRun .primary').onclick();for(let k=0;k<40&&!side.querySelector('.checkDie');k++)await wait()
  await tap('break');assert(side.querySelector('.broken'),'broken')
  await tap('undo');assert(!side.querySelector('.broken'),'undo')
  await tap('step');await tap('extra');await tap('delta');await tap('step');await tap('override');await tap('undo')
