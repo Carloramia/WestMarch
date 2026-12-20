@@ -332,21 +332,27 @@ function guideBooth(box,groups){
  toggle.onclick=()=>{all=!all;toggle.textContent=all?'分栏':'展开全部';paint()}
  toggle.textContent='展开全部';box.querySelector('.boothBar').append(toggle)
  const scene=document.createElement('div');scene.className='sceneWindow'
- scene.innerHTML='<canvas width="840" height="246"></canvas><div><small>STAGE　/　本机预览</small><b></b></div>'
+ scene.innerHTML='<canvas width="840" height="372"></canvas><div><small>本机预览　/　示意底图</small><b></b></div>'
  groups[0].querySelector('summary').after(scene)
  const canvas=scene.querySelector('canvas'),pen=canvas.getContext('2d'),weather=box.querySelector('.weather')
  const ranges=()=>[...box.querySelectorAll('.faders input')]
- let timer=0
+ let timer=0,background
  function draw(){
- scene.querySelector('b').textContent=box.querySelector('.stageName')?.value||weather.value
- pen.clearRect(0,0,840,246)
- paintVillage(pen,840,246,{layers:box.layers?.()||ranges().map(x=>Number(x.value)),speed:1},performance.now())
- paintFront(pen,840,246,box.front(),performance.now())
+ if(!scene.getClientRects().length)return
+ if(!background){
+  background=document.createElement('canvas');background.width=840;background.height=372
+  sampleLandscape(background)
+ }
+ const cast=scene.classList.contains('castSample')
+ scene.querySelector('b').textContent=cast?box.querySelector('.route')?.textContent||'选择起点和目标':box.querySelector('.stageName')?.value||weather.value
+ pen.drawImage(background,0,0)
+ paintVillage(pen,840,372,{layers:box.layers?.()||ranges().map(x=>Number(x.value)),speed:1},performance.now())
+ paintFront(pen,840,372,box.front(),performance.now())
  }
  const visible=new IntersectionObserver(([e])=>{
  clearInterval(timer);if(e.isIntersecting){draw();if(!matchMedia('(prefers-reduced-motion: reduce)').matches)timer=setInterval(draw,80)}
  })
- box.addEventListener('input',draw);visible.observe(scene);weather.addEventListener('change',draw)
+ box.addEventListener('input',draw);box.addEventListener('stageRefresh',draw);visible.observe(scene);weather.addEventListener('change',draw)
  window.addEventListener('pagehide',()=>{clearInterval(timer);visible.disconnect()},{once:true})
  return {
  layout(){

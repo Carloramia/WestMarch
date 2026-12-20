@@ -1,0 +1,164 @@
+{
+  "format": "westmarch/script-1",
+  "name": "雾村 · 入村到仪式（演练）",
+  "scenes": [
+    {
+      "format": "westmarch/encounter-1",
+      "plan": {
+        "name": "雾村 · 雾中伏击",
+        "steps": [
+          {
+            "title": "进村 · 雾起",
+            "actor": "",
+            "profile": "",
+            "caption": "村口没了路。你们只能看清彼此的背影。",
+            "fx": "",
+            "motif": "",
+            "cue": {
+              "name": "进村 · 雾起",
+              "preset": "无动效",
+              "layers": [
+                90,
+                0,
+                0,
+                0
+              ],
+              "stage": true
+            },
+            "rehearseSeconds": 3,
+            "memo": "先确认甲方棋子已在场。调用怪物，选「按步骤登场」。"
+          },
+          {
+            "title": "第一名守卫",
+            "actor": "@spawn:[\"雾中守卫\",0]",
+            "profile": "",
+            "caption": "前方的雾里，伸出一截枪尖。",
+            "fx": "墨迹",
+            "motif": "",
+            "cue": {
+              "name": "第一名守卫",
+              "preset": "无动效",
+              "layers": [
+                90,
+                0,
+                0,
+                0
+              ],
+              "stage": true
+            },
+            "rehearseSeconds": 3
+          },
+          {
+            "title": "第二名守卫",
+            "actor": "@spawn:[\"雾中守卫\",1]",
+            "profile": "",
+            "caption": "又一声脚步。第二名守卫从井边转了出来。",
+            "fx": "余音",
+            "motif": "",
+            "cue": {
+              "name": "第二名守卫",
+              "preset": "无动效",
+              "layers": [
+                90,
+                0,
+                0,
+                0
+              ],
+              "stage": true
+            },
+            "rehearseSeconds": 3
+          },
+          {
+            "title": "交锋 · 先结算再继续",
+            "actor": "",
+            "profile": "",
+            "caption": "两支长枪一齐压低，封住去路。",
+            "fx": "",
+            "motif": "",
+            "cue": {
+              "name": "交锋 · 先结算再继续",
+              "preset": "无动效",
+              "layers": [
+                90,
+                0,
+                0,
+                0
+              ],
+              "stage": true
+            },
+            "rehearseSeconds": 3,
+            "memo": "执行本步后先处理交锋。在左栏选甲方与守卫，预演并结算，核对伤害。暂不结束战斗。"
+          },
+          {
+            "title": "仪式 · 引火",
+            "actor": "",
+            "profile": "",
+            "caption": "井沿的刻痕逐一亮起，雾向井口回流。",
+            "fx": "烛火",
+            "motif": "",
+            "cue": {
+              "name": "仪式 · 引火",
+              "preset": "无动效",
+              "layers": [
+                35,
+                0,
+                50,
+                0
+              ],
+              "stage": true
+            },
+            "rehearseSeconds": 3,
+            "memo": "确认战报和耐久已核对，再确认本步触发仪式。",
+            "flagged": true
+          },
+          {
+            "title": "仪式 · 雾散",
+            "actor": "",
+            "profile": "",
+            "caption": "最后一缕雾沉入井底。村路重新显露出来。",
+            "fx": "",
+            "motif": "",
+            "cue": {
+              "name": "仪式 · 雾散",
+              "preset": "无动效",
+              "layers": [
+                0,
+                0,
+                0,
+                0
+              ],
+              "stage": true
+            },
+            "rehearseSeconds": 3
+          }
+        ]
+      },
+      "shape": "file",
+      "rows": [
+        {
+          "name": "雾中守卫",
+          "count": 2
+        }
+      ],
+      "monsters": [
+        {
+          "name": "雾中守卫",
+          "mod": 0,
+          "durability": "6/6",
+          "skill": "",
+          "fx": "",
+          "reaction": {
+            "mode": "auto",
+            "base": 1,
+            "large": false
+          }
+        }
+      ],
+      "profiles": [],
+      "route": {
+        "mode": "battle"
+      }
+    }
+  ],
+  "stagePolicy": "battle"
+}

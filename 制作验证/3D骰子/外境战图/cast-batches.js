@@ -8,13 +8,23 @@ function castBatchStore(scope,key,offline){
   return value
  }
  function save(rows){localStorage.setItem(path,JSON.stringify(rows))}
- function register(id,plan,pieces,slots){
+ function register(id,plan,pieces,slots,waitingUnits=null,start=0){
   const rows=read()
   const parts=pieces.map((p,i)=>({id:p.id,slot:slots[i].slot,name:slots[i].name,...(offline?{piece:p}:{})}))
-  rows.push({id,plan:plan?.id||'@free',name:plan?.name||'自由遭遇',parts,held:{},time:Date.now()})
+  const held={}
+  if(waitingUnits)waitingUnits.forEach((unit,i)=>{held[unit.id]={unit,index:start+i,waiting:true}})
+  rows.push({id,plan:plan?.id||'@free',name:plan?.name||'自由遭遇',parts,held,time:Date.now()})
   // Refuse to create an untracked batch if local storage is full.
   save(rows)
  }
+ function waiting(plan,slot){
+  const batch=read().reverse().find(b=>b.plan===plan)
+  if(!batch)return null
+  if(slot==null)return batch.parts.some(p=>batch.held[p.id]?.waiting)
+  const part=batch.parts.find(p=>p.slot===slot)
+  return part&&batch.held[part.id]?.waiting?{batch:batch.id,id:part.id,name:part.name}:null
+ }
+ function discard(id){save(read().filter(b=>b.id!==id))}
  function views(items,rows=read()){
   const byId=new Map(items.map(p=>[p.id,p]))
   return rows.map((b,i)=>{
@@ -39,7 +49,7 @@ function castBatchStore(scope,key,offline){
  }
  // Every map write is reversible; backups stay local and contain no journal
  // entries for unrelated characters. In particular no plan names go to OBR.
- async function set({obr,state,items,ids,restore,guard,current,commit,stamp}){
+ async function set({obr,state,items,ids,restore,guard,current,commit,stamp,only}){
   const api=obr?.scene.items
   if(obr&&await obr.player.getRole()!=='GM')throw Error('仅主持人可管理投放')
   const all=api?await api.getItems():items
@@ -48,6 +58,7 @@ function castBatchStore(scope,key,offline){
   const changed=[],adding=[]
   for(const {b,live,away} of selected){
    for(const piece of restore?away:live){
+    if(only&&(piece.id!==only||!restore||!b.held[piece.id]?.waiting))continue
     const i=state.units.findIndex(u=>u.id===piece.id)
     if(restore){
      const old=b.held[piece.id]
@@ -99,7 +110,7 @@ function castBatchStore(scope,key,offline){
   }catch{message+=' · 本机记录未能更新，请检查存储'}
   return message
  }
- return {register,tag,views,restoreLocal,actor,set}
+ return {register,tag,views,restoreLocal,actor,set,waiting,discard}
 }
 
 function adjustCastRoster(state,affected,adding,restore){
@@ -157,9 +168,10 @@ async function castBatchPanel({work,plan,records,change,dirty,reopen,guard,plans
     const names=[...new Set(b.parts.map(p=>p.name.replace(/ #\d+$/,'')))]
     el(row,'b',names.join('、'))
     const missing=b.parts.length-live.length-away.length
-    el(row,'span','在场 '+live.length+'　暂藏 '+away.length+(missing?'　未匹配 '+missing:''))
+    const pending=away.filter(p=>b.held[p.id]?.waiting).length
+    el(row,'span','在场 '+live.length+'　暂藏 '+(away.length-pending)+(pending?'　待登场 '+pending:'')+(missing?'　未匹配 '+missing:''))
     if(live.length)row.append(action('暂藏本批',[b.id],false))
-    if(away.length)row.append(action('恢复本批',[b.id],true))
+    if(away.length)row.append(action(pending?'立即公开全部待登场单位':'恢复本批',[b.id],true))
    }
   }
  }catch(e){status.textContent='批次读取失败 · '+e.message}

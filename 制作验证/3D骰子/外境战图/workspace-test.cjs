@@ -6,7 +6,7 @@ async function test(){
  try{
   const options={viewport:{width:1900,height:1040}}
   const gm=await browser.newPage(options),player=await browser.newPage(options)
-  await gm.addInitScript(()=>{for(const s of ['left','right'])localStorage.setItem('wm/panel/width/'+s,'260')})
+  await gm.addInitScript(()=>{for(const s of ['left','right'])localStorage.setItem('wm/panel/gm/width/'+s,'260')})
   const {left,right}=await client(gm,'GM',player,errors),pc=await client(player,'PLAYER',gm,errors)
   const click=(ctx,name)=>ctx.getByRole('button',{name,exact:true}).first().click()
   assert.equal(await pc.left.locator('.gmNav:visible').count(),0)
@@ -173,6 +173,7 @@ async function test(){
   await click(left.locator('.gmActions'),'遭遇编排')
   const field=name=>dialog.locator('label').filter({hasText:name}).locator('input,select,textarea').first()
   await field('遭遇名').fill('私密队形')
+  await dialog.locator('.timeOptions summary').click()
   await field('整场试演停留').selectOption('0')
   await field('登场字幕').fill('占位字幕')
   await dialog.getByLabel('主持人提词 · 不公开').fill('私密提词不随包')

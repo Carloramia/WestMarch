@@ -5,13 +5,12 @@ const a={id:'a',side:0},b={id:'b',side:1}
 const pos=id=>({x:id==='a'?0:100,y:0}),p=x=>({x,y:0})
 const wall={a:{x:50,y:-10},b:{x:50,y:10},type:'wall'}
 const cover={...wall,type:'cover'}
-const shot=(name,terrain=[],source='前排',target='前排')=>r.attack(p(0),p(3000),r.option(a,name),terrain,source,target)
-assert(!shot('默认攻击').error)
-assert(shot('默认攻击',[],'后排').error)
-assert(shot('默认攻击',[],'前排','后排').error)
-assert(!shot('长柄',[],'后排').error)
-assert(shot('长柄',[],'后排','后排').error)
-assert(!shot('远程攻击',[],'后排','后排').error)
+const shot=(name,terrain=[])=>r.attack(p(0),p(3000),r.option(a,name),terrain)
+for(const name of ['默认攻击','长柄','远程攻击']){
+ assert.deepEqual(shot(name),{error:'',cover:false})
+ assert.equal(shot(name,[wall]).error,'阻挡')
+}
+assert.equal(shot('防御').error,'防御无需连线')
 assert(shot('回声 射程 5',[cover]).cover)
 assert(shot('远程攻击',[wall]).error)
 assert(!shot('默认攻击',[cover]).cover)

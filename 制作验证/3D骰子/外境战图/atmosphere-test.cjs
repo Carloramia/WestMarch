@@ -66,6 +66,8 @@ async function test(){
   await q('.engine').selectOption('local')
   assert.equal(await q('.frontType').inputValue(),'雨幕')
   assert.equal(await gm.evaluate(()=>localFX.length),0)
+  assert(!await q('.windBank input').first().isVisible())
+  await q('.fineWind summary').click()
   await q('.windBank input').first().fill('115')
   await btn('scene').click()
   for(const page of [gm,player]){
@@ -131,6 +133,8 @@ async function test(){
   await tab(0);await q('.blankStage').click()
   await q('.stageConfirm button').first().click()
   await q('.layerPick').selectOption('2');await q('.addLayer').click()
+  assert.equal(await q('.faders input:visible').count(),0)
+  await q('.fineLayer summary').click()
   assert.equal(await q('.faders input:visible').count(),1)
   assert(await btn('scene').isDisabled())
   await btn('beginBattle').click()

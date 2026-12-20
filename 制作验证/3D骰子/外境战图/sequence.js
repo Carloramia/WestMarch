@@ -12,7 +12,7 @@ function seqButton(parent,text,run,cls){
 function reactionModuleEditor(parent,field,control){
  const pane=seqNode(parent,'section','reactionModules')
  seqNode(pane,'b','','自动反应 · 按顺序匹配')
- seqNode(pane,'small','','只执行第一条符合的规则。未命中用上方模式。接招才消耗 1 点，加值只影响本击。')
+ seqNode(pane,'small','','按顺序匹配首条，否则用上方模式。前后排只影响配置过的反应。接招才消耗 1 点，加值只影响本击。')
  const list=seqNode(pane,'div','ruleList'),bar=seqNode(pane,'div','seqTools')
  const rows=[]
  function load(rules=[]){

@@ -6,23 +6,23 @@ function mountStageEditor(box,pane,sliders,wind){
  <div class="stageFile">
  <div class="boothRow"><input class="stageName" placeholder="舞台名称" maxlength="36"><button class="saveStage">保存</button><button class="copyStage">另存为</button></div>
  <small class="fileState" role="status"></small></div>
- <section><h4>我的舞台　/　本机保存</h4>
+ <section><h4>已存舞台</h4>
  <div class="boothRow"><select class="stageList"></select><button class="loadStage">编辑</button><button class="deleteStage">删除</button></div>
  <div class="boothRow"><button class="blankStage">新建空白</button><button class="readLive">读取现场</button></div>
- <h4>病村模板　/　复制到草稿</h4><div class="templates boothRow"><button>使用模板</button></div></section>
- <section><h4>持续效果　/　单击图层编辑</h4>
+ <h4>从模板开始</h4><div class="templates boothRow"><button>使用模板</button></div></section>
+ <section><h4>图层　·　选择要调整的效果</h4>
  <div class="boothRow"><select class="layerPick"></select><button class="addLayer">＋ 添加效果</button></div>
- <div class="layerStack"></div><div class="layerProps"><h4></h4>
+ <div class="layerStack"></div><small class="noLayers">从上方添加效果。勾选图层可暂停或恢复。</small><div class="layerProps"><h4></h4><div class="mixChoice"></div><details class="fineLayer"><summary>精调强度</summary></details>
  <div class="skyProps"><div class="boothRow"><select class="engine"><option value="native">原版 Weather</option><option value="local">外境天气</option></select><button class="readSky">读取地图天气</button></div>
- <div class="skyLevels"></div><small class="skyNote"></small></div></div></section>
+ <div class="skyLevels"></div><details class="fineWind"><summary>精调风向、风速和密度</summary></details><small class="skyNote"></small></div></div></section>
  <section class="castPane"><h4>01　起点　/　登场棋子</h4>
  <div class="boothRow castSource"><button data-op="locate">定位起点</button><button class="swapCast">互换</button></div>
  <h4>02　目标　/　Embers 落点</h4><div class="boothRow castDest"><button>选中作目标</button></div>
  <b class="route"></b><h4>03　临时演出　/　登场与短时特效</h4><div class="boothRow"><select class="castMode"><option value="live">正式 · 全桌</option><option value="test">排练 · 仅本机</option></select><button data-op="stopPreview">停试演</button></div><small>Embers 仅支持全桌播放，排练时禁用。</small></section>
- <section class="weatherPage"><h4>地图天气　/　选择后加入草稿</h4>
+ <section class="weatherPage"><h4>天气　·　选中后加入草稿</h4>
  <div class="skyKinds"></div><div class="boothRow"><strong class="skyState"></strong><button class="skyToggle">暂停</button><button class="skyRemove">移除天气</button></div>
  <small class="skyHelp">选择上方天气，再点「布景 · 全桌」同步。</small></section>
- <div class="boothRow studioPublish"><button data-op="previewStage">本机试演 6 秒</button><button data-op="stopPreview">停试演</button></div>`
+ <div class="stageSummary"></div><div class="boothRow studioPublish"><button data-op="previewStage">本机试演 6 秒</button><button data-op="stopPreview">停试演</button></div>`
  pane.append(root)
  const tabs=[...root.querySelectorAll('.studioNav button')],pages=[...root.querySelectorAll('section')]
  let activePage=0
@@ -33,7 +33,10 @@ function mountStageEditor(box,pane,sliders,wind){
 
   if(view)render()
   tabs.forEach((b,i)=>{b.setAttribute('aria-pressed',i===index);pages[i].hidden=i!==index})
-  for(const el of [q('.stageFile'),q('.sceneWindow'),q('.studioPublish')])el.hidden=index===2
+  for(const el of [q('.stageFile'),q('.studioPublish'),q('.stageSummary')])el.hidden=index===2
+  root.dataset.page=['library','layers','cast','sky'][index]
+  q('.sceneWindow').classList.toggle('castSample',index===2)
+  box.dispatchEvent(new Event('stageRefresh'))
  }
  tabs.forEach((b,i)=>b.onclick=()=>{tab(i);cacheStage()})
  const template=q('.weather').parentElement
@@ -41,17 +44,28 @@ function mountStageEditor(box,pane,sliders,wind){
  q('.weather').add(new Option('自定义舞台','无动效'));q('.weather').hidden=true;q('.templates').prepend(templates,q('.weather'));pages[0].append(q('.weatherShortcuts'))
  q('.studioPublish').append(q('[data-op=scene]'),q('[data-op=clear]'));template.remove()
  q('[data-op=scene]').textContent='布景 · 全桌'
- q('.layerProps').append(q('.faders'))
- q('.skyLevels').before(kind.parentElement,q('.windBank'))
+ q('.fineLayer').append(q('.faders'))
+ q('.skyLevels').before(kind.parentElement)
+ q('.fineWind').append(q('.windBank'))
+ q('.stageName').setAttribute('aria-label','舞台名称')
+ q('.stageList').setAttribute('aria-label','我的舞台')
+ pages[0].prepend(q('.templates').previousElementSibling,q('.templates'),q('.weatherShortcuts'))
+ q('.templateOptions').setAttribute('aria-label','舞台模板')
+ q('.layerPick').setAttribute('aria-label','要添加的效果')
  const source=actor.parentElement
  q('.castSource').before(source);q('[data-op=follow]').textContent='选中作起点'
  q('.castDest').prepend(target)
  pages[2].append(q('.caption').parentElement,q('.fxKeys'),q('.embersRow'))
  const name=q('.stageName'),list=q('.stageList'),engine=q('.engine'),pick=q('.layerPick'),status=q('.fileState')
- const labels=['雾','干花','余火','血色','天气']
+ const labels=[...stageLayers,'天气']
  const levels=[['angle','风向',['东 →','东南 ↘','南 ↓','西南 ↙','西 ←','西北 ↖','北 ↑','东北 ↗']],['wind','风速',['低','中','高','最大']],['density','密度',['低','中','高','最大']]]
  let key='',files=[],id='',flags=[],selected=-1,view,dirty=false,missing=''
  const say=t=>status.textContent=t
+ const paintStrength=mixSwitch(q('.mixChoice'),()=>+sliders[selected]?.value,n=>{
+  if(!sliders[selected])return
+  flags[selected]=true;sliders[selected].value=n
+  sliders[selected].oninput();changed();render()
+ },false)
  for(const type of climateTypes.slice(1)){
   const button=document.createElement('button')
   button.textContent=type
@@ -108,8 +122,10 @@ function mountStageEditor(box,pane,sliders,wind){
  }
  function weatherUI(){
   const native=engine.value==='native'
-  q('.windBank').hidden=native
-  q('.skyLevels').hidden=!native
+  q('.readSky').hidden=!native&&region.value==='@screen'
+  q('.fineWind').hidden=native
+  q('.windBank').hidden=false
+  q('.skyLevels').hidden=false
   q('.skyNote').textContent=missing?'原地图缺失，请重新选择范围':native?'需在房间启用 Weather。小窗为示意，布景后由官方渲染。':'外境自带效果，支持全屏和连续调节。'
   for(const [k] of levels){
    const n=k==='angle'?Math.round(wind[k].value/45)%8:Math.max(0,Math.round(wind[k].value/25)-1)
@@ -132,20 +148,25 @@ function mountStageEditor(box,pane,sliders,wind){
   weatherUI()
  }
  function render(){
+  q('.noLayers').hidden=flags.some(v=>v!=null)
+  q('.fineLayer').hidden=q('.mixChoice').hidden=selected===4
+  if(selected>=0&&selected<4)paintStrength()
+  q('.stageSummary').textContent=[stageMixLabel(sliders.map((r,i)=>flags[i]?+r.value:0)),flags[4]?kind.value:''].filter(Boolean).join('　/　')
+  box.dispatchEvent(new Event('stageRefresh'))
   const stack=q('.layerStack');stack.replaceChildren();pick.replaceChildren()
   labels.forEach((label,i)=>{
    if(flags[i]==null){pick.add(new Option(label,i));return}
    const row=document.createElement('div'),toggle=document.createElement('input'),edit=document.createElement('button'),remove=document.createElement('button')
-   row.className='boothRow';toggle.type='checkbox';toggle.checked=flags[i];toggle.title='启用或暂停'
+   row.className='boothRow';toggle.type='checkbox';toggle.checked=flags[i];toggle.title='启用或暂停';toggle.setAttribute('aria-label','启用'+label)
    toggle.onchange=()=>{flags[i]=toggle.checked;changed();render()}
-   edit.textContent=label+'　'+(i===4?kind.value:sliders[i].value+'%')+(flags[i]?'':'　已暂停')
+   edit.textContent=label+'　'+(i===4?kind.value:stageStrength(+sliders[i].value))+(flags[i]?'':'　已暂停')
    edit.setAttribute('aria-pressed',i===selected);edit.onclick=()=>{selected=i;render();cacheStage()}
    remove.textContent='移除';remove.onclick=()=>{flags[i]=null;if(i===selected)selected=flags.findIndex(x=>x!=null);changed();render()}
    row.append(toggle,edit,remove);stack.append(row)
   })
   pick.parentElement.hidden=!pick.length
   q('.layerProps').hidden=selected<0
-  q('.layerProps h4').textContent=(labels[selected]||'')+'　/　属性'
+  q('.layerProps h4').textContent=(labels[selected]||'')+'　/　'+(flags[selected]?'已启用':'已暂停')
   sliders.forEach((r,i)=>r.parentElement.hidden=i!==selected)
   q('.faders').hidden=selected===4;q('.skyProps').hidden=activePage===3?flags[4]==null:selected!==4
   q('.skyToggle').hidden=q('.skyRemove').hidden=flags[4]==null
@@ -157,7 +178,8 @@ function mountStageEditor(box,pane,sliders,wind){
  }
  function refresh(){
   list.replaceChildren();files.forEach(f=>list.add(new Option(f.name,f.id)))
-  list.value=id||files[0]?.id||''
+  if(!files.length)list.add(new Option('尚无已存舞台',''))
+  list.disabled=!files.length;list.value=id||files[0]?.id||''
   q('.loadStage').disabled=q('.deleteStage').disabled=!files.length
  }
  function load(f){
@@ -204,14 +226,17 @@ function mountStageEditor(box,pane,sliders,wind){
   if(!s)return say('该区域没有原版天气')
   setSky(s);changed();render()
  }
- engine.onchange=()=>{if(engine.value==='native'&&region.value==='@screen'&&view.maps.length)region.value=view.maps[0][0];box.skyRegion=region.value==='@screen'?'':region.value;weatherUI();changed()}
+ engine.onchange=()=>{if(engine.value==='native'&&region.value==='@screen'&&view.maps.length)region.value=view.maps[0][0];box.skyRegion=region.value==='@screen'?'':region.value;weatherUI();changed();render()}
  region.onchange=()=>{box.skyRegion=region.value==='@screen'?'':region.value;missing='';if(region.value==='@screen')engine.value='local'
   if(view.maps.find(m=>m[0]===region.value)?.[3]==='FOG')engine.value='native'
-  weatherUI();changed()}
+  weatherUI();changed();render()}
  kind.options[0].disabled=true;kind.onchange=()=>{changed();render()}
- name.oninput=changed
+ name.oninput=()=>{changed();box.dispatchEvent(new Event('stageRefresh'))}
  for(const r of [...sliders,...Object.values(wind)])r.addEventListener('input',()=>{changed();render()})
- const route=()=>q('.route').textContent=(actor.selectedOptions[0]?.textContent||'')+'　→　'+(target.selectedOptions[0]?.textContent||'')
+ const route=()=>{
+  q('.route').textContent=(actor.selectedOptions[0]?.textContent||'')+'　→　'+(target.selectedOptions[0]?.textContent||'')
+  if(activePage===2)box.dispatchEvent(new Event('stageRefresh'))
+ }
  actor.onchange=target.onchange=route
  function take(s){
   if(!view.mapPick||![...s.options].some(o=>o.value===view.mapPick))return q('.route').textContent='请先在地图上选中一枚可用棋子'

@@ -4,7 +4,7 @@ const assert = require('node:assert/strict')
 const path = require('node:path')
 const { chromium } = require('playwright')
 
-function host(role,crowded) {
+function host(role,crowded,partyOnly) {
  const key = 'cn.westmarch/formation2'
  const items = (crowded?[
   ['A','龙龙',1250,622,0],['C','什么',894,355,1],['E','天呐',987,686,2],['F','yy',760,680,1],
@@ -12,7 +12,7 @@ function host(role,crowded) {
  ]:[
   ['A', '落选者', 724, 360, 0], ['C', '梦之侦探', 574, 558, 1],
   ['D', '执旗者', 1076, 360, 3], ['B', '守门人', 1226, 558, 4]
- ]).map(([id, name, x, y, tile]) => {
+ ]).filter((_,i)=>!partyOnly||i<2).map(([id, name, x, y, tile]) => {
   const el = document.createElement('button')
   el.id = id
   el.style.cssText = 'left:'+x+'px;top:'+y+'px;background-position:'+tile%3*50+'% '+(tile>2?100:0)+'%;border-color:'+(tile>2?'#ec8561':'#ffd585')
@@ -69,6 +69,7 @@ function host(role,crowded) {
      el.style.backgroundPosition=item.name.includes('乙')?'100% 100%':'50% 0'
      el.onclick=()=>select([item.id]);document.body.append(el)
     }
+    el.hidden=item.visible===false
     el.style.left=item.position.x+'px';el.style.top=item.position.y+'px'
    }
    event('OBR_SCENE_ITEMS_EVENT_CHANGE',{items})
@@ -157,7 +158,7 @@ function host(role,crowded) {
  document.body.append(action)
 }
 
-async function client(page,role,peer,errors,crowded=false,assetPort=0) {
+async function client(page,role,peer,errors,crowded=false,assetPort=0,partyOnly=false) {
  page.setDefaultTimeout(6000)
  page.on('pageerror',e => errors.push(role+' '+e.stack))
  await page.exposeFunction('relay',m => peer.evaluate(message => deliver(message),m))
@@ -171,7 +172,7 @@ async function client(page,role,peer,errors,crowded=false,assetPort=0) {
     button{position:absolute;transform:translate(-50%,-50%);border:3px solid;border-radius:50%;width:64px;height:64px;
      background:url(/portraits.png);background-size:300% 200%;color:#fff;white-space:nowrap;line-height:166px;font:bold 15px/166px system-ui;
      text-shadow:1px 2px 3px black;box-shadow:0 3px 16px #000}
-   </style><body><script>(${host.toString()})('${role}',${crowded})</script>`})
+   </style><body><script>(${host.toString()})('${role}',${crowded},${partyOnly})</script>`})
   if(!['index.html','board.js','room.js','style.css','clues.css','cast-batches.css','story-tree.css','handoff.css','boss.css','station.png','portraits.png'].includes(name))return route.abort()
   if(assetPort)return route.fulfill({response:await route.fetch({url:'http://127.0.0.1:'+assetPort+'/'+name})})
   return route.fulfill({path:path.join(__dirname,name)})
@@ -196,7 +197,7 @@ async function crowdedRoom(browser,errors){
  await g.button(/Barbarian/).waitFor()
  assert(await g.button(/羊羊/).isDisabled())
  assert(await g.button(/Barbarian/).isEnabled())
- await g.left.locator('.routeHero strong').filter({hasText:'1 个可选目标'}).waitFor()
+ await g.left.locator('.routeHero strong').filter({hasText:'2 个可选目标'}).waitFor()
  await gm.waitForFunction(()=>logs.badges.length===7&&logs.badges.every(v=>!v.text.includes('胜')))
  if(process.env.DRILL_SCREEN)await gm.screenshot({path:process.env.DRILL_SCREEN+'-crowded.png'})
  await g.button(/Barbarian/).click()
@@ -221,7 +222,7 @@ async function crowdedRoom(browser,errors){
  assert.equal(await g.left.locator('.unit').filter({hasText:'前排'}).count(),6)
  await gm.locator('#A').click()
  await g.button(/默认攻击/).click()
- assert.equal(await g.pop.locator('.aimChoice:enabled').count(),3)
+ assert.equal(await g.pop.locator('.aimChoice:enabled').count(),5)
  if(process.env.DRILL_SCREEN){
   await gm.waitForTimeout(300);await gm.screenshot({path:process.env.DRILL_SCREEN+'-five.png'})
  }
@@ -283,11 +284,11 @@ async function main() {
   assert.equal(await player.evaluate(() => logs.messages.length),0)
   await p.button(/重选招式/).click()
   await p.button(/默认攻击/).click()
-  await player.waitForFunction(() => logs.badges.find(x=>x.id==='B')?.valid===false && logs.badges.find(x=>x.id==='D')?.valid)
+  await player.waitForFunction(() => logs.badges.find(x=>x.id==='B')?.valid===true && logs.badges.find(x=>x.id==='D')?.valid)
   await player.locator('#B').click()
   const submit = p.button(/提交给主持人/)
   await submit.waitFor()
-  assert(await submit.isDisabled())
+  assert(await submit.isEnabled())
   await player.evaluate(() => move('B',930))
   await p.right.locator('.inspect pre').filter({hasText:'前排'}).waitFor()
   await p.left.locator('.unit[data-id="B"]').filter({hasText:'前排'}).waitFor()
@@ -296,10 +297,9 @@ async function main() {
   await player.waitForFunction(() => logs.arrow?.preview && logs.arrow.ids.join()==='A,B' && logs.arrow.points[1].x===930)
   await player.evaluate(() => move('B',1226))
   await p.right.locator('.inspect pre').filter({hasText:'后排'}).waitFor()
-  await player.waitForFunction(() => !logs.arrow)
-  assert(await submit.isDisabled())
-  // A host publication can change reach without either token moving. The
-  // unsubmitted local preview must survive it and use the new room stamp.
+  await player.waitForFunction(() => logs.arrow?.preview && logs.arrow.points[1].x===1226)
+  assert(await submit.isEnabled())
+  // Rank changes preserve the selected target and use the current room stamp.
   await gm.locator('#B').click()
   await g.button(/^前排$/).click()
   await g.button(/✓ 前排/).waitFor()
@@ -311,14 +311,13 @@ async function main() {
   await g.button(/✓ 自动/).waitFor()
   await g.left.locator('#saveTeam').click()
   await p.right.locator('.inspect pre').filter({hasText:'后排'}).waitFor()
-  await player.waitForFunction(() => !logs.arrow)
-  assert(await submit.isDisabled())
+  await player.waitForFunction(() => logs.arrow?.preview && logs.arrow.ids.join()==='A,B')
+  assert(await submit.isEnabled())
   await g.button(/关闭地图指令/).click()
   const before = await gm.evaluate(() => logs.writes)
   assert.equal(before.length,2)
   assert(before.every(write => write.units.every(u => !u.target)))
-  await p.button(/重选招式/).click()
-  await p.button(/远程攻击/).click()
+  await p.button(/换目标/).click()
   await player.locator('#D').click()
   await player.locator('#B').click()
   await player.waitForFunction(() => logs.arrow?.preview && logs.arrow.ids.join()==='A,B' && Date.now()-logs.arrow.start>400)

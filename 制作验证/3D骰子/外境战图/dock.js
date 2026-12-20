@@ -87,13 +87,19 @@ function rightWindow(){
  let bc=new BroadcastChannel('wm-table-'+dockToken)
  panelRail(el,'right',move=>bc.postMessage({type:'move',move}))
  let receive=makeInspector(el,x=>bc.postMessage(x))
- bc.onmessage=({data})=>{if(data.type==='view')receive(data)}
+ const monitor=stageMonitor(el,x=>bc.postMessage(x))
+ let gm=false
+ bc.onmessage=({data})=>{
+  if(data.type==='view'){gm=data.host;receive(data);monitor(gm&&data.shot||null)}
+  if(data.type==='draftShot'&&gm)monitor(data.shot)
+ }
  bc.postMessage({type:'ready'})
  window.addEventListener('pagehide',()=>bc.postMessage({type:'bye',generation:Number(new URLSearchParams(location.search).get('gen'))}))
 }
 function splitView(obr,root,edit,command){
  let token=crypto.randomUUID(),bc=typeof BroadcastChannel==='function'?new BroadcastChannel('wm-table-'+token):null
  const id='cn.westmarch.tray.'+token
+ let gmLayout=false,storyboard=null,pickShot=null
  let size={width:480,rightWidth:480,height:680},leftPanel,offset={x:0,y:0},generation=0
  let opened=false,connected=false,view=null,active=true,roll=null,auto=true,actionVisible=true
  let inline=document.createElement('aside');root.append(inline)
@@ -122,6 +128,7 @@ function splitView(obr,root,edit,command){
  }
  root.addEventListener('leaveWatch',exitWatch)
  function onmsg(data){
+ if(data.type==='shotPick'&&active&&view?.host&&storyboard?.key===data.key)return pickShot?.(data.index)
  if(data.type==='role'&&active)return command({op:'localRole',id:data.id})
  if(data.type==='booth'&&active)return command(data)
  if(data.type==='move'){
@@ -146,12 +153,12 @@ function splitView(obr,root,edit,command){
  button.textContent=split?'合并':'双侧'
  if(!view)return
  let payload={...view,type:'view',roll}
- if(split)bc.postMessage(payload)
+ if(split)bc.postMessage({...payload,shot:view.host?storyboard:null})
  else receive(payload)
  }
  function measure(w,h){
  let height=Math.max(280,h-124)
- const base=roomPaneSizes(w)
+ const base=roomPaneSizes(w,gmLayout)
  size={...base,base,height,baseHeight:height,w,h}
  for(const side of ['left','right'])scalePane(side,Number(roomPreference('wm/panel/zoom/'+side,100))||100)
  }
@@ -164,10 +171,10 @@ function splitView(obr,root,edit,command){
  async function reframe(side){
   if(!active||!size.w)return
   if(side!=='right'){
-   resetPaneSize('left');leftPanel.resetZoom()
+   resetPaneSize('left',gmLayout);leftPanel.resetZoom()
    if(leftPanel.floating())await leftPanel.restore()
   }
-  if(side!=='left'){resetPaneSize('right');offset={x:0,y:0}}
+  if(side!=='left'){resetPaneSize('right',gmLayout);offset={x:0,y:0}}
   if(side==='both'&&!opened)return switchMode(true)
   measure(size.w,size.h)
   await leftPanel.fitFloating()
@@ -182,7 +189,8 @@ function splitView(obr,root,edit,command){
  opened=connected=false;sync();return
  }
  try{
- let [w,h]=await Promise.all([obr.viewport.getWidth(),obr.viewport.getHeight()])
+ let [w,h,role]=await Promise.all([obr.viewport.getWidth(),obr.viewport.getHeight(),obr.player.getRole()])
+ gmLayout=role==='GM'
  if(!Number.isFinite(w)||!Number.isFinite(h)||!active)return
  measure(w,h)
  await leftPanel.fit()
@@ -216,7 +224,7 @@ function splitView(obr,root,edit,command){
   if(width===size[key])return false
   size[key]=width
   size.base[key]=Math.round(size[key]/ratio)
-  saveRoomPreference(roomPaneKey(side),size.base[key]);saveRoomPreference(roomPaneKey(side)+'/viewport',size.w)
+  saveRoomPreference(roomPaneKey(side,gmLayout),size.base[key]);saveRoomPreference(roomPaneKey(side,gmLayout)+'/viewport',size.w)
   return true
  }
  async function place(){
@@ -277,7 +285,13 @@ function splitView(obr,root,edit,command){
  window.addEventListener('pagehide',()=>{clearInterval(watchViewport);clearTimeout(alignTimer);if(opened)obr.popover.close(id).catch(()=>{})})
  switchMode(true)
  }
- return {set(data){view=data;followCast(data);sync()},roll(e,elapsed=0){roll=e?{direct:e.direct,broken:e.broken,labels:e.labels,ids:e.ids,mods:e.mods,pools:e.pools,keep:e.keep,tot:e.tot,win:e.win,key:crypto.randomUUID(),start:Date.now()-elapsed}:null;sync()}}
+ return {preview(shot,pick){
+  storyboard=shot;pickShot=pick
+  if(active&&opened&&connected&&view?.host)bc.postMessage({type:'draftShot',shot})
+ },set(data){
+  if(!data.host){storyboard=null;pickShot=null}
+  view=data;followCast(data);sync()
+ },roll(e,elapsed=0){roll=e?{direct:e.direct,broken:e.broken,labels:e.labels,ids:e.ids,mods:e.mods,pools:e.pools,keep:e.keep,tot:e.tot,win:e.win,key:crypto.randomUUID(),start:Date.now()-elapsed}:null;sync()}}
 }
 
 function bindSkillDrag(zone,origin,send){

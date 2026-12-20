@@ -19,12 +19,14 @@ function validReactionRoster(rows){
  }
  return true
 }
-function partyOpportunity(row,{down=false,reach='',hp,extra=false,ranged=false}={}){
+const rankReactionKeys=['selfFront','selfBack','attackerFront','attackerBack']
+function partyOpportunity(row,{down=false,reach='',hp,extra=false,ranged=false,ownRank,attackerRank}={}){
  const {mode,base,spent}=row
  const disabled=row.large?'大型及以上无反应':row.banned?'本轮禁用反应':''
  const max=disabled?0:base,left=Math.max(0,max-spent)
  const blocked=disabled||(down?'已击倒':!left?'反应点不足':reach)
- const matches={opening:row.responded===0,last:left===1,hurt:hp&&hp.value*2<=hp.total,extra,ranged,any:true}
+ const matches={opening:row.responded===0,last:left===1,hurt:hp&&hp.value*2<=hp.total,extra,ranged,any:true,
+  selfFront:ownRank==='前排',selfBack:ownRank==='后排',attackerFront:attackerRank==='前排',attackerBack:attackerRank==='后排'}
  const rule=!blocked&&row.rules?.find(r=>matches[r.when])
  if(!rule)return {mode,max,left,blocked,selected:!blocked&&mode==='auto'}
  return {mode:rule.then==='ask'?'manual':'auto',max,left,blocked,selected:rule.then==='respond',bonus:rule.bonus,

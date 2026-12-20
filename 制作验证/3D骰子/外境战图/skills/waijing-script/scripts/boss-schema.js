@@ -5,7 +5,7 @@ var bossRuleSpec={
   mode:{label:'模式',options:{manual:'手动',auto:'自动'}},
   base:{label:'基础'},large:{label:'大型及以上'}
  },
- reactionWhen:{opening:'本轮首次接招前',last:'只剩 1 点',hurt:'耐久不高于一半',extra:'遭到追加攻击',ranged:'遭到远程攻击',any:'任意单向来袭'},
+ reactionWhen:{opening:'本轮首次接招前',last:'只剩 1 点',hurt:'耐久不高于一半',extra:'遭到追加攻击',ranged:'遭到远程攻击',selfFront:'自身在前排',selfBack:'自身在后排',attackerFront:'攻击者在前排',attackerBack:'攻击者在后排',any:'任意单向来袭'},
  reactionThen:{respond:'自动接招',keep:'保留反应点',ask:'询问主持人'},
  reactionDefaults:{mode:'manual',base:1,large:false},
  settlement:{

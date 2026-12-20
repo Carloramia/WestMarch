@@ -3,18 +3,38 @@ const rehearsalTimes=[1,2,3,5,6,10,15,30,60]
 function timedStepTitle(step){
  return step.title+(step.rehearseSeconds==null?'':step.rehearseSeconds===0?' · 手动':' · '+step.rehearseSeconds+' 秒')
 }
-function encounterEditor({work,control,field,cueCard,book,save,draftPrefix,units,maps=[],stages,slots,external=[],motifs,resolve,inspect,initial,startIndex=0}){
+function encounterEditor({work,control,field,cueCard,book,save,draftPrefix,units,monitor,baseScene,deskOnly,maps=[],stages,slots,external=[],motifs,resolve,inspect,initial,startIndex=0}){
  const {area,button,status}=work('战斗遭遇 · 编排')
- area.dataset.private='true'
+ area.dataset.private='true';area.classList.add('cutDesk')
+ const sceneKey=crypto.randomUUID()
+ const header=(n,txt)=>{const h=seqNode(area,'h3','areaTitle',txt);h.dataset.number=n;return h}
+ header('01','场次与步骤')
  const plans=[...(book.encounters||[])]
  const choose=field(area,'遭遇库',[['','新建遭遇'],...plans.map(p=>[p.id,p.name])],initial)
  const name=control(area,'遭遇名','',32)
  const menu=document.createElement('div'),sequence=document.createElement('div')
  area.append(menu,sequence)
+ const nowHeader=header('02','当前步骤')
  const title=control(area,'步骤名','',26)
  const who=field(area,'主角',[['','无指定棋子'],...units])
  const phase=field(area,'阶段档案',[])
  const source=field(area,'布景来源',[['','保持当前'],...stages.map((v,i)=>['s'+i,'舞台 · '+v.name]),...slots.map((v,i)=>['c'+i,'场次 · '+v.name])])
+ const builtins=Object.keys(villagePresets)
+ builtins.forEach((label,i)=>source.add(new Option('底景 · '+label,'v'+i)))
+ let override=null
+ const mixer=seqNode(area,'details','shotMixer')
+ seqNode(mixer,'summary','','单独调整本步氛围')
+ const levels=stageLayers.map((label,i)=>{
+  const row=seqNode(mixer,'div','levelRow')
+  seqNode(row,'strong','',label)
+  let value=0
+  const paint=mixSwitch(row,()=>value,n=>{
+   override=levels.map(l=>l.value());override[i]=n;dirty=true;updateHistory()
+  })
+  return {value:()=>value,set:n=>{value=n;paint()}}
+ })
+ seqButton(mixer,'恢复所选布景',()=>{override=null;dirty=true;updateHistory()})
+ source.addEventListener('input',()=>{override=null})
  const fx=field(area,'登场效果',[['','沿用场次'],...motifs.slice(1)])
  const motif=field(area,'主角命中特效',[['','沿用招式'],...motifs.slice(1)])
  const caption=control(area,'登场字幕','',44,true)
@@ -25,21 +45,45 @@ function encounterEditor({work,control,field,cueCard,book,save,draftPrefix,units
  sample.className='stepPreview';sample.append(head,card);area.append(sample)
  const draw=cueCard(card)
  function previewDraft(){
-  if(!sample.open)return
-  const prior=draft.slice(0,index<0?draft.length:index).reverse().find(s=>s.cue)?.cue
-  draw(readStep(),prior,new Map(castOptions(book.packs?.find(p=>p.key===active))))
+  const at=index<0?draft.length:index
+  const previous=draft.slice(0,at).reverse()
+  const prior=previous.find(s=>s.cue)?.cue
+  const cast=new Map([...castOptions(book.packs?.find(p=>p.key===active)),...units])
+  const step=readStep(),c=step.cue
+  if(sample.open)draw(step,prior,cast)
+  nowHeader.textContent=index<0?'新增第 '+(at+1)+' 步':'编辑第 '+(at+1)+' 步'
+  mixer.hidden=!c
+  if(c)levels.forEach((l,i)=>l.set(c.layers?.[i]??0))
+  if(!monitor)return
+  const base=c||prior||baseScene()||{}
+  const actor=step.actor||c?.actor
+  const sound=c&&!c.stage?c:previous.find(s=>s.cue&&!s.cue.stage)?.cue
+  const titles=draft.map(v=>v.title)
+  titles[at]=step.title
+  const key=sceneKey+'/'+active+'/'+at
+  monitor({key,index:at,titles,privateOnly:deskOnly?.(plans.find(p=>p.id===active)||null),name:name.value||'未命名遭遇',title:step.title,
+   actor:actor?cast.get(actor)||'主角待重绑':'全场',caption:step.caption||c?.caption||'',
+   scene:(c?'':prior?'延续 · ':'现场 · ')+(base.name||base.preset||'原布景'),
+   layers:base.layers||villagePresets[base.preset]||[0,0,0,0],front:base.front||null,
+   fx:step.fx||c?.effect||'',music:sound?[sound.link?'外部配乐':stationCues[sound.slot]?.[0],soundscapes[sound.bed]].filter(Boolean).join(' · ')||'静音':'保留现场',
+   pace:step.hold?'等回应':step.group?'对白组 · '+step.group:'逐步执行'},n=>{
+    if(!pendingDraft&&Number.isInteger(n)&&n!==at&&draft[n])sequence.children[n]?.click()
+   })
  }
  sample.ontoggle=previewDraft
+ header('03','提词与节奏')
  const memo=control(area,'主持人提词 · 不公开','',360,true)
  memo.rows=2;memo.placeholder='只在主持人演出席显示，不加入单场遭遇包'
  const flagged=field(area,'排练标记',[['','无'],['check','待复查 · 提醒我开场前检查']],'')
- const timing=field(area,'整场试演停留',[['','跟随全场时长'],['0','手动推进'],...rehearsalTimes.map(n=>[String(n),n+' 秒'])],'')
+ const moreTiming=seqNode(area,'details','timeOptions')
+ seqNode(moreTiming,'summary','','排练时长与快照说明')
+ const timing=field(moreTiming,'整场试演停留',[['','跟随全场时长'],['0','手动推进'],...rehearsalTimes.map(n=>[String(n),n+' 秒'])],'')
  timing.title='仅影响本机整场试演。正式播出仍由主持人逐步执行。'
  const storyEdit=storyStepEditor(area,control,field)
  function loadNotes(step){storyEdit.load(step);timing.value=String(step.rehearseSeconds??'');memo.value=step.memo||'';flagged.value=step.flagged?'check':''}
  const tip=document.createElement('small')
  tip.textContent='舞台或场次保存为快照，阶段按档案关联，忽略档案原有的场次联动。主角命中特效仅在本步骤生效。'
- area.append(tip)
+ moreTiming.append(tip)
  let draft=[],index=-1,active='',dirty=false
  const undo=[],redo=[]
  let loading=false,copyRequired=false,pendingDraft=null
@@ -184,7 +228,7 @@ function encounterEditor({work,control,field,cueCard,book,save,draftPrefix,units
  }
  who.onchange=()=>phases()
  function edit(i){
-  index=i;source.cachedCue=null;rebind.replaceChildren()
+  index=i;override=null;source.cachedCue=null;rebind.replaceChildren()
   const entry=draft[i]||{}
   title.value=entry.title||'';select(who,entry.actor);phases(entry.profile)
   fx.value=entry.fx||'';motif.value=entry.motif||'';caption.value=entry.caption||'';loadNotes(entry)
@@ -194,9 +238,15 @@ function encounterEditor({work,control,field,cueCard,book,save,draftPrefix,units
   sequence.replaceChildren()
   draft.forEach((line,j)=>{
    const row=button((line.flagged?'⚑ ':'')+(j+1)+'　'+timedStepTitle(line),()=>{if(dirty)capture();edit(j);return '正在编辑 '+line.title})
-   row.classList.toggle('goCue',j===index);sequence.append(row)
+   row.classList.toggle('goCue',j===index)
+   row.setAttribute('aria-pressed',String(j===index))
+   row.title=line.caption||line.cue?.caption||line.title
+   row.dataset.mode=line.hold?'等回应':line.cue?'布景':line.fx?'动效':''
+   sequence.append(row)
   })
   filterSteps()
+  const focused=sequence.children[index]
+  if(focused)sequence.scrollTop=Math.max(0,focused.offsetTop-sequence.offsetTop-36)
   update.textContent=i<0?'添加步骤':'更新步骤'
   dirty=false;updateHistory()
  }
@@ -230,12 +280,16 @@ function encounterEditor({work,control,field,cueCard,book,save,draftPrefix,units
   const src=source.value
   let cue=null
   if(src==='keep')cue=source.cachedCue||draft[index]?.cue
-  else if(src){
+  else if(src.startsWith('v')){
+   const preset=builtins[+src.slice(1)]
+   cue={name:preset,preset,stage:true,layers:[...villagePresets[preset]],front:null}
+  }else if(src){
    const stage=src.startsWith('s'),s=(stage?stages:slots)[Number(src.slice(1))]
    cue={name:s.name,preset:s.preset||'无动效',layers:s.layers?.map((n,i)=>s.flags&&!s.flags[i]?0:n),
     front:s.flags&&!s.flags[4]?null:skyConfig(s.front),stage}
    if(!stage)Object.assign(cue,{actor:s.actor,caption:s.caption,effect:s.effect,slot:s.slot,bed:s.bed,link:s.link})
   }
+  if(override&&cue)cue={...cue,layers:override.slice()}
   const step={title:title.value.trim()||phase.selectedOptions[0]?.value&&phase.selectedOptions[0].text||cue?.name||'步骤 '+(index<0?draft.length+1:index+1),
    actor:who.value,profile:phase.value,fx:fx.value,motif:motif.value,caption:caption.value.trim(),cue}
   storyEdit.save(step)
@@ -379,7 +433,9 @@ function encounterEditor({work,control,field,cueCard,book,save,draftPrefix,units
   const next=plans.filter(p=>p.id!==active)
   save(next,'');clearDraft();plans.splice(0,plans.length,...next);refresh('');status.textContent='已删除'})
  }))
- area.append(document.createElement('br'),update,button('＋ 下一步',()=>{if(dirty)capture();edit(-1);return '填写下一步后保存'}),button('上移',()=>move(-1)),button('下移',()=>move(1)),
+ menu.className='shotFile'
+ const commands=seqNode(area,'div','shotActions')
+ commands.append(update,button('＋ 下一步',()=>{if(dirty)capture();edit(-1);return '填写下一步后保存'}),button('上移',()=>move(-1)),button('下移',()=>move(1)),
   button('移除步骤',()=>{
    if(index<0)return '请先选择步骤'
    if(dirty)capture()
@@ -387,6 +443,11 @@ function encounterEditor({work,control,field,cueCard,book,save,draftPrefix,units
    return '已从草稿移除 · 可撤销'
   }),
   button('检查遭遇',()=>{if(dirty)capture();return check()}))
+ const saveBar=seqNode(area,'div','shotSave')
+ saveBar.append(menu.children[1],menu.children[2])
+ saveBar.firstElementChild.className='primary'
+ menu.prepend(saveBar.lastElementChild)
+ saveBar.prepend(update,commands.children[1])
  load(initial||'')
  if(startIndex>0&&draft[startIndex])edit(startIndex)
  status.textContent='编排只在本机保存。战斗中从右栏选择步骤执行。'

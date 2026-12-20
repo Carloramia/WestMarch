@@ -56,23 +56,25 @@ const roomPanelTop=56
 // Base widths are measured at 100%. A 260px layout can still be zoomed to 75%.
 const roomMinPane=260,roomMinFrame=200,roomMaxPane=520
 const roomMapClearance=360
-const roomPaneKey=side=>'wm/panel/width/'+side
+const roomPaneKey=(side,gm=false)=>(gm?'wm/panel/gm/width/':'wm/panel/width/')+side
 const clampRoomPane=width=>Math.max(roomMinPane,Math.min(roomMaxPane,width))
-function resetPaneSize(side){
- try{localStorage.removeItem(roomPaneKey(side));localStorage.removeItem(roomPaneKey(side)+'/viewport');localStorage.removeItem('wm/panel/zoom/'+side)}catch{}
+function resetPaneSize(side,gm=false){
+ try{localStorage.removeItem(roomPaneKey(side,gm));localStorage.removeItem(roomPaneKey(side,gm)+'/viewport');localStorage.removeItem('wm/panel/zoom/'+side)}catch{}
 }
-function roomPaneSizes(viewportWidth){
+function roomPaneSizes(viewportWidth,gm=false){
  const preferred=w=>Math.max(roomMinPane,Math.min(440,Math.round(Math.min((w-roomMapClearance)*.31,248+w*.04375)/4)*4))
- const target=preferred(viewportWidth)
- const get=side=>Number(roomPreference(roomPaneKey(side),target))||target
+ // Reserve the map before sharing the remaining space between the two desks.
+ const gmWidth=viewportWidth<=roomSplitBreakpoint?440:Math.min(480,192+viewportWidth/8,(viewportWidth-roomMapClearance)*.39)
+ const target=gm?clampRoomPane(4*Math.round(gmWidth/4)):preferred(viewportWidth)
+ const get=side=>Number(roomPreference(roomPaneKey(side,gm),target))||target
  let left=get('left'),right=get('right')
  // Migrate the old max/min pair together. Keep usable hand-adjusted widths.
  if(Math.min(left,right)<roomMinPane&&Math.max(left,right)>=roomMaxPane){
   left=right=target
-  try{for(const side of ['left','right'])localStorage.removeItem(roomPaneKey(side))}catch{}
+  try{for(const side of ['left','right'])localStorage.removeItem(roomPaneKey(side,gm))}catch{}
  }
  function adapted(side,width){
-  const key=roomPaneKey(side)
+  const key=roomPaneKey(side,gm)
   if(!roomPreference(key,0))return target
   const from=Number(roomPreference(key+'/viewport',0))
   if(!(from>0)){saveRoomPreference(key+'/viewport',viewportWidth);return clampRoomPane(width)}

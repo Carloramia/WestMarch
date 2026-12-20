@@ -30,7 +30,20 @@ assert.equal(partyDefender(pair,roster,'A').row,npc,'boss attacks are still elig
 assert.equal(partyOpportunity(player).selected,false)
 assert.equal(partyOpportunity(npc).selected,true)
 assert.equal(partyOpportunity(npc,{down:true}).selected,false)
-assert.equal(partyOpportunity(npc,{reach:'目标在后排'}).blocked,'目标在后排')
+assert.equal(partyOpportunity(npc,{reach:'阻挡'}).blocked,'阻挡')
+for(const ownRank of ['前排','后排'])for(const attackerRank of ['前排','后排']){
+ const ctx={ownRank,attackerRank}
+ assert.deepEqual(partyOpportunity(npc,ctx),partyOpportunity(npc))
+ assert.deepEqual(partyOpportunity(player,ctx),partyOpportunity(player))
+ const flags={selfFront:ownRank==='前排',selfBack:ownRank==='后排',attackerFront:attackerRank==='前排',attackerBack:attackerRank==='后排'}
+ for(const [when,matched] of Object.entries(flags)){
+  const guard=newReactionUnit('B',{mode:'auto',base:2,large:false,rules:[{when,then:'keep',bonus:0}]})
+  const p=partyOpportunity(guard,ctx)
+  assert.equal(p.selected,!matched)
+  assert.equal(p.blocked,'')
+  assert.equal(p.left,2)
+ }
+}
 assert.equal(partyOpportunity({...npc,large:true}).max,0)
 assert.equal(partyOpportunity({...npc,base:0}).selected,false)
 assert.equal(partyOpportunity({...npc,banned:true}).selected,false)

@@ -4,7 +4,7 @@ const {once}=require('node:events')
 const assert=require('node:assert/strict')
 const cwd=__dirname
 const logic=['server','round','field','vitals','arbitration','physics','drill','monsters','prepare','captions','script-archive','boss','settlement','reaction','party-reaction','skills/waijing-script/scripts/compile','skills/waijing-script/scripts/unpack']
-const ui=['boss-ui','settlement-ui','reaction-ui','party-reaction-ui','mixed-reaction','party-transfer','cloud-trial','story-tree','handoff','cloud','story','clue-ui','clues','cast-batches','script','workspace','encounter','narrow','panel-layout','flow','session','sequence','map-sync','round-ui','field-ui','atmosphere','vitals-ui','arena']
+const ui=['boss-ui','settlement-ui','reaction-ui','party-reaction-ui','mixed-reaction','party-transfer','cloud-trial','story-tree','handoff','cloud','story','clue-ui','clues','cast-batches','script','workspace','monster-import','village-run','stage-board','encounter','narrow','panel-layout','flow','session','sequence','map-sync','round-ui','field-ui','atmosphere','vitals-ui','arena']
 const fixtures={booth:['','SQUAD PASS'],multi:['multi','MULTI PASS'],learn:['team&learn','LESSON PASS']}
 async function fixture(name){
  const [query,expected]=fixtures[name],learn=name==='learn'

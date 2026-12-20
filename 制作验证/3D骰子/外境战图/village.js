@@ -15,6 +15,18 @@ function paintVillage(c,w,h,spec,now){
  const hash=j=>{let n=Math.sin(j*74.121)*9533;return n-Math.floor(n)}
  c.save()
  if(fog){
+ // Dense fog reaches the paths in the middle without covering the unit labels.
+ if(fog>60){
+  c.globalAlpha=(fog-60)*.0065
+  for(let i=0;i<10;i++){
+   const x=(hash(41+i)*(w+640)+t*(21+i))%(w+640)-320
+   const y=h*(.08+hash(i+17)*.61)+Math.cos(t*.25+i)*16
+   c.save();c.translate(x,y);c.scale(1.45,.24+hash(i)*.37)
+   const f=c.createRadialGradient(0,0,1,0,0,320)
+   f.addColorStop(0,'#c2d4c6db');f.addColorStop(1,'#a3b9b400')
+   c.fillStyle=f;c.fillRect(-320,-320,640,640);c.restore()
+  }
+ }
  c.globalAlpha=fog*.006
  let wash=c.createLinearGradient(0,0,0,h)
  wash.addColorStop(0,'#41555399');wash.addColorStop(.58,'#65817b11');wash.addColorStop(1,'#a6ae96c9')

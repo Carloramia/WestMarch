@@ -36,8 +36,8 @@ async function run(){
   await attack('D',/默认攻击/)
   await inbox.click()
   for(const client of [gm,player])await client.evaluate(()=>move('D',1426))
-  await dialog.filter({hasText:'前排保护'}).waitFor()
-  assert(await button(dialog,'采纳').isDisabled())
+  await p.left.locator('.unit[data-id="D"]').filter({hasText:'后排'}).waitFor()
+  assert(await button(dialog,'采纳').isEnabled())
   assert.equal(await inbox.textContent(),'提案 1')
   await button(dialog,'退回').click()
   await status('已退回')
@@ -171,7 +171,7 @@ async function run(){
   await player.waitForFunction(()=>snapshot().state.past.find(l=>l.round===2)?.hits?.some(h=>h?.damage==='0'))
   assert(!await gm.evaluate(()=>snapshot().items.some(i=>i.id==='C')))
   assert.deepEqual(errors,[])
-  console.log('PASS control, withdrawal, invalidation, receipt, failed publish rollback, preflight, multi-round rulings, delegation, GM edit, quiet round, batch, departed unit')
+  console.log('PASS control, withdrawal, rank-independent submission, receipt, failed publish rollback, preflight, multi-round rulings, delegation, GM edit, quiet round, batch, departed unit')
  }catch(e){
   console.log('debug',errors,await g.left.locator('#activity').textContent(),await p.left.locator('#activity').textContent(),await p.left.locator('.myTicket p').textContent(),await g.right.locator('.rulingTip').textContent())
   throw e

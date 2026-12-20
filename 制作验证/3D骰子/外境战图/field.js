@@ -1,5 +1,5 @@
 // Scene coordinates determine automatic rows and terrain intersections.
-// Attack reach depends on the two rows, not on the distance between tokens.
+// Ranks are inputs to optional monster tactics. Only terrain can obstruct the line.
 function fieldRules(){
  const point=p=>Number.isFinite(p?.x)&&Number.isFinite(p?.y)
  const dist=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y)
@@ -29,11 +29,10 @@ function fieldRules(){
   if(hi-lo<g||!point(pos(u.id)))return '前排'
   return (pos(u.id).x-(lo+hi)/2)*(u.side?-1:1)<0?'后排':'前排'
  }
- function attack(a,b,move,walls,source,target){
+ function attack(a,b,move,walls){
   if(!point(a)||!point(b))return {error:'棋子不在场'}
   const contacts=walls.filter(w=>intersects(a,b,w.a,w.b)),shot=move.range==='远程'
-  const error=!move.range?'防御无需连线':move.range==='近战'&&source==='后排'?'后排无法近战':
-    !shot&&target==='后排'?'前排保护':contacts.some(w=>w.type==='wall')?'阻挡':''
+  const error=!move.range?'防御无需连线':contacts.some(w=>w.type==='wall')?'阻挡':''
   return {error,cover:!error&&shot&&contacts.some(w=>w.type==='cover')}
  }
  return {actions,option,point,attack,rank,dist}
@@ -44,10 +43,7 @@ function battleField({obr,curve,bar,read,token,title,act,box,field,note,commit,p
  const state=()=>read().state
  const pos=id=>offline&&r.point(state().units.find(u=>u.id===id)?.localPos)?state().units.find(u=>u.id===id).localPos:token(id)?.position
  function rank(u){return r.rank(u,state().units,pos,dpi)}
- function effective(u){
-  return rank(u)==='后排'&&state().units.some(v=>v.side===u.side&&!v.down&&token(v.id)&&rank(v)==='前排')?'后排':'前排'
- }
- function label(u){return rank(u)==='后排'&&effective(u)==='前排'?'后排·暴露':rank(u)}
+ const label=rank
  function options(u){return r.actions({skill:[u.skill,skills(u.id)].filter(Boolean).join('\n')})}
  const walls=()=>offline?(state().ground||[]):terrain
  function collect(all){
@@ -67,7 +63,7 @@ function battleField({obr,curve,bar,read,token,title,act,box,field,note,commit,p
  function check(u,v,move=spec(u)){
   if(!u||!v||u.side===v.side||!token(u.id)||!token(v.id))return {error:'无效目标'}
   if(u.down||v.down)return {error:'棋子已倒地'}
-  return r.attack(pos(u.id),pos(v.id),move,walls(),effective(u),effective(v))
+  return r.attack(pos(u.id),pos(v.id),move,walls())
  }
  function desc(x){return x.error||(x.cover?'掩体 −1':'可达')}
  function issue(u,v,move=spec(u)){
@@ -255,9 +251,9 @@ function battleField({obr,curve,bar,read,token,title,act,box,field,note,commit,p
     }))
    }
    button.className='primary';button.disabled=!!err;pane.append(button)
-   pane.append(el('small','甲左乙右 · 近战前排对前排，长柄可从后排出手，远程可越排。朱红阻挡，青绿掩体。'))
+   pane.append(el('small','甲左乙右 · 前后排只供怪物策略使用，所有招式均可跨排。朱红阻挡，青绿掩体。'))
   }
   reset()
  }
- return {open,paint,step,collect,grid,check,issue,desc,spec,problem,rank,label,effective,options,impact,r,pos,showAim}
+ return {open,paint,step,collect,grid,check,issue,desc,spec,problem,rank,label,options,impact,r,pos,showAim}
 }

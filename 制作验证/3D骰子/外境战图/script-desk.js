@@ -161,12 +161,15 @@ function scriptDesk({work,editRoute,transitionSummary,browse,batches,buttonFacto
  const file=element(upload,'input','')
  file.type='file';file.accept='.json,application/json';file.setAttribute('aria-label','选择主持人剧本')
  const examples=element(input,'div','scriptExamples')
- function demo(){
-  request++;pending=mergeScript(scriptDemo(),book,motifs)
-  sceneIndex=stepIndex=0
-  show()
+ function demo(data=scriptDemo()){
+  request++
+  try{
+   pending=mergeScript(structuredClone(data),book,motifs)
+   sceneIndex=stepIndex=0
+   show()
+  }catch(e){pending=null;show();status.textContent=e.message}
  }
- examples.append(buttonFactory('预览两场示例',demo))
+ examples.append(buttonFactory('预览两场示例',()=>demo()),buttonFactory('预览雾村演练',()=>demo(villageExercise)))
  const help=element(input,'details','scriptHelp')
  element(help,'summary','','如何把剧本变成配置？')
  const prompt='请用 $waijing-script 把所附剧本整理成外境战图配置。按原文区分叙事与交锋，标记对白组、等回应、分支前置和去向。分开公开字幕、私密提词和定向线索，未定项留待复查。生成主持人剧本包、中文草稿、核对表和逐场遭遇包。'

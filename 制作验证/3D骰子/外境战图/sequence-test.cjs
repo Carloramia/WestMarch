@@ -5,7 +5,8 @@ const {compile}=require('./skills/waijing-script/scripts/compile.cjs')
 const {unpack}=require('./skills/waijing-script/scripts/unpack.cjs')
 const draft=structuredClone(require('./skills/waijing-script/assets/units.json'))
 const rules=draft.遭遇[0].名单[0].反应点.模块=[
- {条件:'耐久不高于一半',动作:'询问主持人',加值:2},{条件:'只剩 1 点',动作:'保留反应点'}]
+ {条件:'耐久不高于一半',动作:'询问主持人',加值:2},{条件:'只剩 1 点',动作:'保留反应点'},
+ ...['自身在前排','自身在后排','攻击者在前排','攻击者在后排'].map(条件=>({条件,动作:'询问主持人'}))]
 const script=compile(draft).script
 assert.deepEqual(compile(unpack(script).draft).script,script)
 assert.throws(()=>compile({...draft,遭遇:[{...draft.遭遇[0],名单:[{名称:'占位',反应点:{模块:[{...rules[0],加值:10}]}}]}]}))
@@ -35,6 +36,7 @@ async function run(){
    await click(modules,'留最后一点');await click(modules,'半血询问')
    await click(modules.locator('.responseTile').last(),'上移')
    await modules.locator('input').first().fill('2')
+   await modules.locator('.responseTile').last().locator('select').first().selectOption('selfBack')
    await testWidth(modules)
    await modules.evaluate(e=>e.scrollIntoView({block:'center'}))
    await shot('怪物反应')
@@ -58,7 +60,16 @@ async function run(){
    await l.locator('#settle').click()
    const rows=d.locator('.seqItem')
    await rows.nth(1).waitFor()
+   assert.match(await rows.first().innerText(),/接招 1 → 0/)
+   // A rule changes the projected reply, never the validity of either attack.
+   // Reconfirm after moving the defender between preview and execution.
+   for(const page of [gm,pc])await page.evaluate(id=>move(id,1400),target)
+   await l.locator('.unit[data-id="'+target+'"]').filter({hasText:'后排'}).waitFor({state:'attached'})
+   await click(d,'确认全部执行')
+   await rows.first().getByText(/自身在后排/).waitFor()
    assert.match(await rows.first().innerText(),/保留反应点/)
+   assert.equal(await rows.count(),2)
+   assert(!JSON.stringify(await pc.evaluate(()=>snapshot().state)).includes('selfBack'))
    await click(rows.first(),'组后停')
    await testWidth(d.locator('.seqDesk'));await shot('介入序列')
    assert.deepEqual(await gm.evaluate(()=>snapshot().state),saved)

@@ -42,13 +42,46 @@ function monsterReactionSummary(m){
  return r?'反应 '+r.base+' · '+(r.large?'大型禁用':r.mode==='auto'?'自动接招':'手动接招')+(r.rules?.length?' · '+r.rules.length+' 条模块':''):''
 }
 // Accept UTF-8 CSV and clipboard TSV. Quoted newlines are part of a single cell.
-function parseMonsterText(raw){
+function parseMonsterText(raw,info){
+ function templates(input){
+  // Keep formation information out of monsterRows. A template never owns a quantity.
+  const rows=monsterRows(input)
+  if(info){
+   const list=Array.isArray(input)?input:input.monsters
+   if(input.packs!=null&&(!Array.isArray(input.packs)||input.packs.length>1))throw Error('请一次导入一份名单。完整战役请从「记录 → 战役存档」恢复')
+   const source=input.pack??input.packs?.[0]??input
+   if(source.rows!=null&&!Array.isArray(source.rows))throw Error('名单 rows 应为数组')
+   const counted=list.some(m=>m.count!=null&&m.count!=='')
+   const entries=source.rows??(counted?list:null)
+   if(entries?.length){
+    const names=new Set(),shape=source.shape??'grid'
+    if(!['grid','rank','file'].includes(shape))throw Error('队形应为 grid、rank 或 file')
+    let total=0
+    const members=entries.map(r=>{
+     const name=typeof r?.name==='string'?r.name.trim():''
+     if(!rows.some(m=>m.name===name))throw Error('名单缺少对应模板 · '+(name||'空名称'))
+     if(names.has(name))throw Error('名单中模板重复 · '+name)
+     names.add(name)
+     const count=typeof r.count==='string'&&/^\d+$/.test(r.count)?Number(r.count):r.count
+     if(!Number.isInteger(count)||count<1||count>20)throw Error(name+' · 数量须为 1–20 的整数')
+     total+=count
+     return {name,count}
+    })
+    if(total>20)throw Error('每份名单合计最多 20 枚，请拆分后导入')
+    info.pack={shape,rows:members}
+   }
+  }
+  return rows
+ }
  const text=raw.replace(/^\uFEFF/,'').replace(/\r\n?/g,'\n')
  if(!text.trim())throw Error('请粘贴表格或选择文件')
  if(/^\s*[\[{]/.test(text)){
   let data
   try{data=JSON.parse(text)}catch{throw Error('JSON 格式不完整，请检查括号和引号')}
-  return monsterRows(data)
+  if(info&&data?.format==='westmarch/encounter-1'){info.encounter=data;return []}
+  if(data?.format==='westmarch/script-1')throw Error('整剧请从「配置 → 导入剧本」打开，保留每场配队')
+  if(data?.format==='westmarch/3.5')throw Error('战役存档请从「记录 → 战役存档」打开')
+  return templates(data)
  }
  const sep=text.split('\n',1)[0].includes('\t')?'\t':','
  const rows=[]
@@ -73,15 +106,15 @@ function parseMonsterText(raw){
   else field+=c
  }
  if(quoted)throw Error('第 '+(rows.length+1)+' 行 · 引号未闭合')
- const labels=new Map([['名称','name'],['怪物名称','name'],['拼点加值','mod'],['加值','mod'],['耐久','durability'],['公开能力','skill'],['能力','skill'],['公开效果','fx'],['效果','fx']])
+ const labels=new Map([['名称','name'],['数量','count'],['怪物名称','name'],['拼点加值','mod'],['加值','mod'],['耐久','durability'],['公开能力','skill'],['能力','skill'],['公开效果','fx'],['效果','fx']])
  for(const [label,k] of [['反应模式','reactionmode'],['基础反应点','reactionbase'],['大型及以上','reactionlarge']])labels.set(label,k)
  const keys=(rows.shift()||[]).map(v=>labels.get(v)||v.toLowerCase())
  if(!keys.includes('name'))throw Error('首行需要「名称」或 name 列')
- const extra=keys.filter(k=>!['name','mod','durability','skill','fx','reactionmode','reactionbase','reactionlarge'].includes(k))
+ const extra=keys.filter(k=>!['name','count','mod','durability','skill','fx','reactionmode','reactionbase','reactionlarge'].includes(k))
  if(extra.length)throw Error('无法识别表头，请移除多余列或修改列名 · '+extra.join('、'))
  if(new Set(keys).size!==keys.length)throw Error('存在重复属性列')
  if(!rows.length)throw Error('表头下没有怪物数据')
- return monsterRows(rows.map((cells,i)=>{
+ return templates(rows.map((cells,i)=>{
   if(cells.length!==keys.length)throw Error('第 '+(i+2)+' 行 · 列数与表头不符')
   const m=Object.fromEntries(keys.map((k,j)=>[k,cells[j]]))
   if(m.mod&&!/^[+-]?\d+$/.test(m.mod))throw Error('第 '+(i+2)+' 行 · 拼点加值须为整数')
@@ -116,6 +149,21 @@ function importedMonsters(rows,library,copy=false){
  }
  if(library.length+fresh.length>200)throw Error('导入后超过库容量 200 项')
  return {preview,fresh}
+}
+function inspectMonsterImport(raw,book,copy){
+ const info={}
+ const templates=parseMonsterText(raw,info)
+ if(info.encounter){
+  const result=mergeEncounter(info.encounter,book)
+  return {encounter:info.encounter,plan:result.next.encounters.at(-1),pack:result.next.packs.at(-1)}
+ }
+ const incoming=importedMonsters(templates,book.monsters||[],copy)
+ if(info.pack){
+  // A renamed copy must be the one that actually appears on the roster.
+  const renamed=new Map(templates.map((m,i)=>[m.name,incoming.preview[i][1].name]))
+  for(const row of info.pack.rows)row.name=renamed.get(row.name)
+ }
+ return {...incoming,pack:info.pack}
 }
 function spawnNames(rows){
  const counts=new Map()
@@ -152,7 +200,7 @@ function spawnPositions(rows,shape,center,gap,occupied,radii=[]){
  }
  throw Error('附近空间不足，请平移到空白区域后再投放')
 }
-function monsterDesk({work,field,control,book,save,plan,place,source,mode,ready=false,activeCount=0,artwork=[],draft,preview:previewMap,clearPreview,goLive}){
+function monsterDesk({work,field,control,book,save,plan,place,source,mode,importEncounter,waiting,drill,restoreDrill,ready=false,activeCount=0,artwork=[],draft,preview:previewMap,clearPreview,goLive}){
  const library=book.monsters||[],key=plan?.id||'@free'
  const saved=book.packs?.find(p=>p.key===key)
  draft??={rows:structuredClone(saved?.rows||[]),shape:saved?.shape||'grid'}
@@ -166,31 +214,53 @@ function monsterDesk({work,field,control,book,save,plan,place,source,mode,ready=
   link.href=URL.createObjectURL(new Blob([data],{type:csv?'text/csv;charset=utf-8':'application/json'}))
   link.download=name+(csv?'.csv':'.json');link.click();setTimeout(()=>URL.revokeObjectURL(link.href),5000)
  }
- const open=(next,updated=book)=>monsterDesk({work,field,control,book:updated,save,plan,place,source,mode:next,activeCount,artwork,draft,preview:previewMap,clearPreview,goLive})
+ const open=(next,updated=book)=>monsterDesk({work,field,control,book:updated,save,plan,place,source,mode:next,importEncounter,waiting,drill,restoreDrill,activeCount,artwork,draft,preview:previewMap,clearPreview,goLive})
  function commit(next,msg){
   const updated=save({monsters:next.length?monsterRows(next):[]})
   open('pack',updated).textContent=msg
  }
  if(mode!=='pack'&&library.length)area.append(button('返回名单',()=>{open('pack')}))
  if(mode==='import'){
-  hint('选择 JSON、UTF-8 CSV / TSV 或从表格连同表头一起粘贴。首列可用「名称」，其余为拼点加值、耐久、公开能力、公开效果。另可填反应模式（手动或自动）、基础反应点、大型及以上（是或否），三列全空则不启用。库内同名跳过。')
+  hint('导入 JSON、CSV、TSV 或粘贴表格。只有名称和属性时仅入库。附「数量」列可直接配队。单场遭遇包会按原名单新建遭遇，不投放棋子。')
   const file=document.createElement('input')
   file.type='file';file.accept='.json,.csv,.tsv,application/json,text/csv,text/tab-separated-values';area.append(file)
   const raw=control(area,'表格或 JSON','',500000,true)
   raw.rows=6
   const preview=document.createElement('div')
   preview.className='importPreview';preview.setAttribute('role','status');area.append(preview)
+  const summary=seqNode(area,'p','importPlan','')
+  summary.hidden=true
   const policy=field(area,'同名且内容不同',[['skip','跳过，保留原模板'],['copy','另存副本，不改旧名单']],'skip')
   policy.onchange=previewRows
   function inspectRows(){
-   return importedMonsters(parseMonsterText(raw.value),library,policy.value==='copy')
+   return inspectMonsterImport(raw.value,book,policy.value==='copy')
   }
+  const targetName=plan?.name||'自由遭遇'
+  const occupied=!!(roster.length||saved?.rows?.length)
+  const confirm=button('确认导入',confirmImport)
   let reading=0
   function previewRows(){
-   preview.replaceChildren()
+   preview.replaceChildren();summary.hidden=true;policy.parentElement.hidden=false
+   confirm.textContent='确认导入'
    if(!raw.value.trim())return
    try{
-    const {preview:parsed,fresh}=inspectRows()
+    const {preview:parsed,fresh,pack,plan}=inspectRows()
+    summary.hidden=false
+    const shape={grid:'方阵',rank:'横队',file:'纵队'}[pack?.shape||'grid']
+    const team=pack?.rows.length?shape+' · '+pack.rows.map(r=>r.name+' × '+r.count).join('、'):'未附配队'
+    if(plan){
+     policy.parentElement.hidden=true
+     confirm.textContent='导入为新遭遇'
+     preview.textContent='单场遭遇包 · '+plan.name+' · '+plan.steps.length+' 步'
+     summary.textContent=team+'。保留原场次，导入后切换到新遭遇。'
+     return
+    }
+    if(pack){
+     confirm.textContent=occupied?'导入并查看名单草稿':'导入并保存名单'
+     summary.textContent=team+'。'+(occupied?'只替换当前草稿，点「保存名单」才更新原名单。':'保存到「'+targetName+'」。')
+    }else{
+     summary.textContent=parsed.length>20?'只有模板。确认后入库，请从中挑选最多 20 枚加入名单。':'只有模板，未附数量。确认后入库，可在名单中一次加入本批。'
+    }
     preview.append('新增 '+fresh.length+' 项 · 同名跳过 '+(parsed.length-fresh.length)+' 项')
     for(const [action,m] of parsed){
      const row=document.createElement('div')
@@ -217,7 +287,7 @@ function monsterDesk({work,field,control,book,save,plan,place,source,mode,ready=
     let text
     try{text=new TextDecoder('utf-8',{fatal:true}).decode(bytes)}
     catch{throw Error('请先将文件另存为 UTF-8 编码')}
-    parseMonsterText(text)
+    inspectMonsterImport(text,book,policy.value==='copy')
     previous=raw.value;undoFile.hidden=!previous
     raw.value=text;previewRows();status.textContent='已读取 · '+f.name+' · 确认后导入'
    }catch(e){if(request===reading)status.textContent='未替换输入内容 · '+e.message}
@@ -242,16 +312,28 @@ function monsterDesk({work,field,control,book,save,plan,place,source,mode,ready=
    }
   }
   const example=JSON.stringify([{name:'占位怪物',mod:0,durability:'',skill:'',fx:''}],null,2)
-  const sheet='名称\t拼点加值\t耐久\t公开能力\t公开效果\t反应模式\t基础反应点\t大型及以上\n占位怪物\t0\t\t\t\t\t\t'
+  const sheet='名称\t拼点加值\t耐久\t公开能力\t公开效果\t反应模式\t基础反应点\t大型及以上\t数量\n占位怪物\t0\t\t\t\t\t\t\t'
   raw.placeholder=sheet
   area.append(button('表格示例',()=>{if(raw.value)return '请先清空输入框';raw.value=sheet;raw.oninput()}))
   area.append(button('下载模板',()=>download(JSON.parse(example),'外境-怪物模板')),button('下载 CSV 模板',()=>download(sheet,'外境-怪物模板',true)))
-  area.append(button('填入示例',()=>{if(raw.value)return '请先清空输入框';raw.value=example;raw.oninput()}),button('确认导入',()=>{
+  area.append(button('填入示例',()=>{if(raw.value)return '请先清空输入框';raw.value=example;raw.oninput()}),confirm)
+  function confirmImport(){
    if(pendingRead===reading)return '正在读取文件…'
-   const {preview:parsed,fresh}=inspectRows()
-   if(!fresh.length)return '全部同名，未写入'
-   commit([...library,...fresh],'新增 '+fresh.length+' 项 · 跳过 '+(parsed.length-fresh.length)+' 项')
-  }))
+   const {preview:parsed,fresh,pack,encounter}=inspectRows()
+   if(encounter){importEncounter(encounter);return}
+   const changes={}
+   if(fresh.length)changes.monsters=[...library,...fresh]
+   if(pack&&!occupied)changes.packs=[...(book.packs||[]).filter(p=>p.key!==key),{key,...structuredClone(pack)}]
+   const updated=Object.keys(changes).length?save(changes):book
+   draft.imported=pack?null:parsed.map(([,m])=>m.name)
+   if(pack){
+    draft.undo=occupied?[{shape:draft.shape,rows:structuredClone(roster)}]:[]
+    Object.assign(draft,pack)
+   }
+   const msg=pack?(occupied?'已载入配队草稿 · 核对后保存名单':'已保存名单 · '+targetName):
+    '本批 '+parsed.length+' 种 · 新增 '+fresh.length+' 种 · 尚未加入名单'
+   open('pack',updated).textContent=msg
+  }
  }else if(mode==='edit'){
   const pick=field(area,'模板',[['','新建'],...library.map(v=>[v.name,v.name])],'')
   const inputs=[['name','名称',18],['mod','拼点加值',4],['durability','耐久（如 6/6，可空）',48],['skill','公开能力',360],['fx','公开效果',160]].map(([k,label,n])=>[k,control(area,label,k==='mod'?0:'',n,n>100)])
@@ -330,11 +412,23 @@ function monsterDesk({work,field,control,book,save,plan,place,source,mode,ready=
   }),button('导入表格或 JSON',()=>{open('import')}))
  }else{
   const compact=ready&&library.length&&roster.length
-  if(activeCount)seqNode(area,'small','deployWarning','本场已有 '+activeCount+' 批在场。再次投放会新增一批。')
+  const locked=!!drill?.()
+  if(locked){
+   const banner=seqNode(area,'section','packLock')
+   seqNode(banner,'b','','5v5 测试中 · 名单可编辑，暂不能投放')
+   seqNode(banner,'p','','还原会恢复测试前的战况和位置，撤下测试补位棋子。当前名单会保留，不会自动投放。')
+   banner.append(button('还原现场并返回名单',async()=>{
+    const failure=await restoreDrill()
+    if(failure)return failure
+    open('pack').textContent='已还原现场 · 请核对名单和地图落点'
+   }))
+  }
+  if(waiting)seqNode(area,'small','deployWarning','已安排按步骤登场 · 回到表现层执行主角步骤。修改预设只影响下次投放。')
+  else if(activeCount)seqNode(area,'small','deployWarning','本场已有 '+activeCount+' 批在场。再次投放会新增一批。')
   if(!compact)hint('临时调整只影响本次投放，点「保存名单」才会修改预设。')
   if(library.length){
    const search=control(area,'查找名称或能力','',64)
-   const pick=field(area,'怪物',library.map(v=>v.name),library[0].name)
+   const pick=field(area,'怪物',library.map(v=>v.name),draft.imported?.[0]||library[0].name)
    const summary=document.createElement('small');area.append(summary)
    pick.onchange=()=>{
     const m=library.find(v=>v.name===pick.value)
@@ -382,6 +476,7 @@ function monsterDesk({work,field,control,book,save,plan,place,source,mode,ready=
     undo.disabled=!draft.undo?.length;revert.disabled=!changed
     const slots=spawnNames(roster.flatMap(row=>Array(row.count).fill(row)))
     const bindings=new Set(slots.map(s=>s.slot))
+    updateStageButton()
     const absent=actor=>actor?.startsWith('@spawn:')&&!bindings.has(actor)
     const broken=(plan?.steps||[]).flatMap((s,i)=>absent(s.actor)?['第 '+(i+1)+' 步']:[])
     const rule=book.pauseRules?.[key]
@@ -426,7 +521,10 @@ function monsterDesk({work,field,control,book,save,plan,place,source,mode,ready=
      group.append(label,change('−','减少',-1,row.count<=1),change('＋','增加',1,total()>=20),change('移除','移除',0))
      list.append(group)
     }
-    if(!roster.length)list.textContent='尚未添加怪物'
+    const remaining=batchNames().length
+    batch.hidden=!remaining||remaining+total()>20||(!draft.imported&&roster.length>0)
+    batch.textContent=(draft.imported?'本批 ':'库中 ')+remaining+' 种各加 1 枚'
+    if(!roster.length)list.textContent='本场尚未配队 · 库中有 '+library.length+' 种模板。加入后请点「保存名单」。'
    }
    const join=button('加入名单',()=>{
     if(!pick.value)return '请选择模板'
@@ -437,11 +535,19 @@ function monsterDesk({work,field,control,book,save,plan,place,source,mode,ready=
     if(row)row.count+=n;else roster.push({name:pick.value,count:n})
     paint()
    })
+   const batchNames=()=> (draft.imported||library.map(m=>m.name)).filter(name=>library.some(m=>m.name===name)&&!roster.some(r=>r.name===name))
+   const batch=button('',()=>{
+    const names=batchNames()
+    if(!names.length||total()+names.length>20)return '一次遭遇可投放 1–20 枚'
+    remember()
+    roster.push(...names.map(name=>({name,count:1})))
+    paint()
+    return '已加入草稿 · 调整数量后点「保存名单」'
+   })
    const changes=actions(undo,revert)
-   area.append(join,list,changes,issues,countLabel,preview)
-   paint()
+   area.append(join,batch,list,changes,issues,countLabel,preview)
    const expand=()=>roster.flatMap(r=>Array(r.count).fill(library.find(v=>v.name===r.name)))
-   if(previewMap)area.append(actions(button('预览地图落点',()=>total()?previewMap(expand(),shape.value):'请先加入名单'),
+   if(previewMap&&!locked&&!waiting)area.append(actions(button('预览地图落点',()=>total()?previewMap(expand(),shape.value):'请先加入名单'),
     button('取消预览',()=>{clearPreview();return '已取消 · 投放将按当前视野计算'})))
    const saveList=button('保存名单',()=>{
     const updated=save({packs:[...(book.packs||[]).filter(p=>p.key!==key),{key,shape:shape.value,rows:structuredClone(roster)}]})
@@ -452,7 +558,7 @@ function monsterDesk({work,field,control,book,save,plan,place,source,mode,ready=
    const deploy=button('',async()=>{
     if(!total())return '请先加入名单'
     if(planning){
-     goLive();goLive=null;planning=false;paintDeploy()
+     goLive();goLive=null;planning=false;paintDeploy();updateStageButton()
      return '已转到表现层 · 尚未投放'
     }
     await place(expand(),shape.value)
@@ -465,15 +571,28 @@ function monsterDesk({work,field,control,book,save,plan,place,source,mode,ready=
    deploy.addEventListener('click',e=>{
     if(e.detail>1){e.preventDefault();e.stopImmediatePropagation()}
    },true)
-   paintDeploy()
+   const staged=button('按步骤登场',async()=>{if(!planning&&total())await place(expand(),shape.value,false,true)})
+   const stageNote=document.createElement('small')
+   stageNote.textContent='按步骤登场会先隐藏本批。正式执行到对应主角才公开该棋子并同步编队。'
+   function updateStageButton(){
+    const slots=spawnNames(expand())
+    staged.hidden=planning||!slots.length||!slots.every(({slot})=>plan?.steps.some(s=>(s.actor||s.cue?.actor)===slot))
+    stageNote.hidden=staged.hidden||locked||waiting
+   }
+   paintDeploy();paint()
+   deploy.disabled=staged.disabled=locked||waiting
    if(compact){
     const more=seqNode(area,'details','editPack')
     seqNode(more,'summary','','调整名单与队形')
-    more.append(search.parentElement,pick.parentElement,summary,count.parentElement,shape.parentElement,join,changes,actions(saveList))
+    more.append(search.parentElement,pick.parentElement,summary,count.parentElement,shape.parentElement,join,batch,changes,actions(saveList))
     area.insertBefore(more,list)
     note.className='deployHint'
     area.append(actions(deploy),note)
    }else area.append(actions(saveList),note,actions(deploy))
+   const stagedRow=actions(staged)
+   staged.className='deployOnCue'
+   area.append(stagedRow,stageNote)
+   if(waiting||locked){note.hidden=true;stageNote.hidden=true}
   }
   const links=document.createElement('div')
   links.className='packActions'

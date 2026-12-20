@@ -138,12 +138,14 @@ function preparationDesk({work,field,control,book,cacheKey,units,motifs,presets,
   const basic=seqNode(row,'div','prepValues')
   const count=number(basic,'数量',data.count??1,1,20)
   const hp=line(basic,'耐久',data.hp,48);hp.placeholder='如 6 或 6/9'
-  const mod=number(basic,'拼点加值',data.mod??0,-99,99)
   const mode=select(row,'来袭反应',[['','不启用'],['auto','自动接招'],['manual','询问主持人']],data.mode)
-  const detail=fold(row,'反应点与条件')
-  const base=number(detail,'基础反应点',data.base??1,0,99)
-  const large=select(detail,'体型',[['','普通'],['large','大型及以上 · 禁用']],data.large?'large':'')
-  const rules=reactionModuleEditor(detail,field,control);rules.load(data.rules)
+  row.insertBefore(mode.parentElement,basic)
+  const detail=fold(row,'拼点与反应设置')
+  const mod=number(detail,'拼点加值',data.mod??0,-99,99)
+  const response=seqNode(detail,'div','responseSetup')
+  const base=number(response,'基础反应点',data.base??1,0,99)
+  const large=select(response,'体型',[['','普通'],['large','大型及以上 · 禁用']],data.large?'large':'')
+  const rules=reactionModuleEditor(response,field,control);rules.load(data.rules)
   const hint=seqNode(row,'small')
   const adapt=seqButton(row,'改做新模板',()=>{
    const m=library.find(v=>v.name===source.value)
@@ -167,8 +169,9 @@ function preparationDesk({work,field,control,book,cacheKey,units,motifs,presets,
   function show(){
    const preset=library.find(m=>m.name===source.value)
    for(const input of [title,hp,mod,mode])input.parentNode.hidden=!!source.value
-   detail.hidden=!!source.value||!mode.value
-   if(!detail.hidden)detail.querySelector('summary').textContent=large.value?'大型 · 禁用反应':'反应点 '+base.value+' · 条件 '+rules.value().length
+   detail.hidden=!!source.value;response.hidden=!mode.value
+   const bonus=+mod.value?' · 加值 '+mod.value:''
+   detail.querySelector('summary').textContent=(!mode.value?'拼点设置':large.value?'大型 · 禁用反应':'拼点与反应 · '+(rules.value().length||'无')+' 条件')+bonus
    rules.show(!large.value)
    adapt.hidden=!preset
    hint.hidden=!preset&&!variant
