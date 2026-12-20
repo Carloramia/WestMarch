@@ -42,12 +42,17 @@ function campaignCloud({obr,host,volume,snapshot,validate,notify,trial=false,cle
   }}
  }
  let connection=null,version=0,timer,busy=false,changed=false,last='',refresh=()=>{},session=''
- let badge=null
+ let badge=null,edits=0
+ function statusText(){
+  const c=connection
+  if(c?.writing&&(changed||c.saving))return (changed?'有进度待同步':'正在同步')+' · 上次'+latest(c)
+  return last
+ }
  function paint(){
   if(!badge?.isConnected)return
   const c=connection
-  badge.dataset.cloud=!c?'':c.fault?'warn':c.writing?(changed?'saving':'live'):'read'
-  badge.title=last||'进度交接'
+  badge.dataset.cloud=!c?'':c.fault?'warn':c.writing?(changed||c.saving?'saving':'live'):'read'
+  badge.title=statusText()||'进度交接'
  }
  function indicator(b){badge=b;paint()}
  const supported=()=>!!(obr&&host()&&globalThis.crypto?.subtle&&globalThis.CompressionStream&&globalThis.DecompressionStream)
@@ -101,8 +106,11 @@ function campaignCloud({obr,host,volume,snapshot,validate,notify,trial=false,cle
   if(!session)return
   try{
    if(connection){
-    const {code,header,target,writing}=connection
-    sessionStorage.setItem(session,JSON.stringify({code,id:target,rev:header.index,writing}))
+    const {code,target,writing,accepted,head}=connection
+    // Keep the exact acknowledged revision in this tab, never write authority.
+    // A revision number alone cannot distinguish simultaneous updates.
+    const checked=writing||accepted===head
+    sessionStorage.setItem(session,JSON.stringify(checked?{code,id:target,head}:{code}))
    }
    else if(session)sessionStorage.removeItem(session)
   }catch{}
@@ -118,8 +126,9 @@ function campaignCloud({obr,host,volume,snapshot,validate,notify,trial=false,cle
   if(volume()?.id!==c.target)throw Error('当前剧本已切换，暂停保存原剧')
   const {script,savedAt,...data}=file
   const content=JSON.stringify(script),key=JSON.stringify(data)
-  if(!claim&&content===c.script&&key===c.progress){say('已同步 · '+latest(c));return}
+  // Even an unchanged local copy needs a live head check before reporting success.
   if(((await readMap(v))[c.name]||null)!==c.head){conflict(c);return}
+  if(!claim&&content===c.script&&key===c.progress){say('已同步 · '+latest(c));return}
   // Write new parts first. The previous head remains readable until the last write.
   const old=c.header,book=content===c.script?old.book:await storeBlob(v,c,'book',content)
   const packet={index:(old?.index||0)+1,book,progress:{...data,savedAt}}
@@ -147,13 +156,14 @@ function campaignCloud({obr,host,volume,snapshot,validate,notify,trial=false,cle
   }finally{c.sending=null}
  }
  function mark(){
+  edits++
   if(!connection?.writing||!host())return
-  changed=true;paint()
+  changed=true;refresh();paint()
   clearTimeout(timer)
   timer=setTimeout(()=>flush(),900)
  }
  async function persist(c,v){
-  clearTimeout(timer);changed=false
+  clearTimeout(timer);changed=false;c.saving=true;refresh();paint()
   try{await save(c,v)}
   catch(e){
    if(v!==version)return
@@ -162,7 +172,7 @@ function campaignCloud({obr,host,volume,snapshot,validate,notify,trial=false,cle
    c.fault=true;c.writing=false;c.accepted=c.head;cache()
    say('同步暂停 · '+e.message+'。请重试或导出文件')
    notify(last)
-  }
+  }finally{c.saving=false;paint()}
  }
  async function flush(){
   const c=connection,v=version
@@ -171,12 +181,15 @@ function campaignCloud({obr,host,volume,snapshot,validate,notify,trial=false,cle
   try{await persist(c,v)}
   finally{busy=false;refresh();if(changed)mark()}
  }
- async function load(c,v){
+ async function load(c,v,restore){
   const data=await decodeFile(await readMap(v),c)
   ensure(v)
   if(c.header&&data.header.index<c.header.index)throw Error('读取到过期版本，请稍后重试')
   Object.assign(c,data,{writing:false,fault:false})
-  connection=c;cache();say('只读跟随 · '+latest(c))
+  const matched=restore?.id&&volume()?.id===restore.id&&restore.head===c.head
+  if(matched){c.target=restore.id;c.accepted=c.head}
+  connection=c;cache()
+  say(matched?'已重新连接 · '+latest(c)+' · 核对进度后可接管自动保存':'只读跟随 · '+latest(c))
  }
  function receive(meta){
   rehearsal?.receive(meta)
@@ -207,14 +220,7 @@ function campaignCloud({obr,host,volume,snapshot,validate,notify,trial=false,cle
   try{info=JSON.parse(sessionStorage.getItem(session))}catch{}
   if(!info?.code)return
   const v=version
-  openKey(info.code).then(async c=>{
-   await load(c,v)
-   if(v===version&&info.writing&&info.id&&volume()?.id===info.id&&info.rev===c.header.index){
-    // Never overwrite another device's edits on reload. Re-enable only for the same local copy.
-    c.target=info.id;c.accepted=c.head
-    say('已重新连接 · '+latest(c)+' · 核对进度后可接管自动保存')
-   }
-  }).catch(()=>{if(v===version)say('本标签页的接续码未找到对应存档，请核对场景')})
+  openKey(info.code).then(c=>load(c,v,info)).catch(()=>{if(v===version)say('本标签页的接续码未找到对应存档，请核对场景')})
  }
  function mount(panel,preview){
   const add=(parent,tag,text='')=>{const n=document.createElement(tag);n.textContent=text;parent.append(n);return n}
@@ -266,9 +272,13 @@ function campaignCloud({obr,host,volume,snapshot,validate,notify,trial=false,cle
    ensure(v)
    c.head=null;c.target=volume().id
    say('正在保存首版…')
+   const start=edits
    await save(c,v,true)
    ensure(v)
-   if(c.writing){connection=c;cache();say('已同步 · '+latest(c)+' · 请保管接续码');mark()}
+   if(c.writing){
+    connection=c;cache();say('已同步 · '+latest(c)+' · 请保管接续码')
+    if(edits!==start)mark()
+   }
   })
   const connect=btn(trial?'读取试存':'连接并预览',async v=>{
    const c=await openKey(code.value)
@@ -284,9 +294,15 @@ function campaignCloud({obr,host,volume,snapshot,validate,notify,trial=false,cle
    const c=connection,selected=volume()
    if(!selected||selected.id!==c.target)throw Error('先预览最新存档并确认接续，再接管写入')
    if(c.accepted!==c.head)throw Error('云端有新进度，请重新预览并接续')
+   const start=edits
    await save(c,v,true)
+   if(c.writing&&edits!==start)mark()
   })
-  const pause=btn('暂停自动保存',()=>{connection.writing=false;connection.accepted=connection.head;changed=false;clearTimeout(timer);cache();say('已暂停 · '+latest(connection))})
+  const pause=btn('暂停自动保存',()=>{
+   const pending=changed
+   connection.writing=false;connection.accepted=connection.head;changed=false;clearTimeout(timer);cache()
+   say((pending?'已暂停 · 本机有待同步进度 · 上次':'已暂停 · ')+latest(connection))
+  })
   const push=btn('立即保存',v=>persist(connection,v))
   const leave=btn('断开连接',()=>{
    version++;clearTimeout(timer);connection=null;changed=false;cache()
@@ -316,7 +332,7 @@ function campaignCloud({obr,host,volume,snapshot,validate,notify,trial=false,cle
    if(!view.isConnected)return
    const c=connection
    for(const b of controls)b.disabled=busy
-   status.textContent=last||'尚未启用 · 默认只保存在本机'
+   status.textContent=statusText()||'尚未启用 · 默认只保存在本机'
    if(clean)clean.hidden=!c
    line.textContent=(trial?'试存通道':'云端实时存档')+(c?c.writing?' · 自动':' · 只读':'')
    create.hidden=connect.hidden=!!c
@@ -344,7 +360,7 @@ function campaignCloud({obr,host,volume,snapshot,validate,notify,trial=false,cle
  }
  function check(head){if(head&&(!connection||head!==connection.head))throw Error('云端进度已变化，请重新预览')}
  function adopted(head,id){
-  if(head&&connection){connection.accepted=head;connection.target=id;refresh()}
+  if(head&&connection){connection.accepted=head;connection.target=id;cache();refresh()}
  }
  return {mark,receive,start,reset,mount,check,verify,adopted,indicator,canAdvance:()=>connection?.writing&&!busy}
 }

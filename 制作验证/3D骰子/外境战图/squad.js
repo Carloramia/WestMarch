@@ -612,7 +612,7 @@ function squad(obr,buildLabel,curve,legacy,buildImage,buildEffect){
  const toolsBar=document.createElement('div')
  toolsBar.className='toolsBar';roles.after(toolsBar)
  const quickBar=root.querySelector('.wj-quick')
- let sessionBook={},scope=''
+ let sessionBook={},scope='',bookSource=null
  const cloud=campaignCloud({obr,host:()=>host,volume:handoffVolume,snapshot:cloudSnapshot,validate:file=>unpackHandoff(file,{},motifs),notify:t=>note(t)})
  const clues=privateClues({obr,host:()=>host,uid:()=>uid,scope:()=>scope,work,act,note})
  let confirmCue=-1,autoQueue=null,bossLink=null
@@ -747,16 +747,28 @@ function squad(obr,buildLabel,curve,legacy,buildImage,buildEffect){
  function loadBook(){
  padOpen=padKeys=false;workspace="live";historyFilter='all';historyPick=null;historyQuery='';layerStamp=null
  scope='wm:campaign/'+uid
- try{sessionBook=JSON.parse(localStorage.getItem(scope)||'{}')||{}}catch{sessionBook={}}
+ bookSource=null
+ try{bookSource=localStorage.getItem(scope);sessionBook=JSON.parse(bookSource||'{}')||{}}catch{sessionBook={}}
  if(sessionBook.pauseRule){
   sessionBook.pauseRules={...sessionBook.pauseRules,[pauseKey()]:sessionBook.pauseRule}
   delete sessionBook.pauseRule
  }
  }
+ // Compare with the copy loaded into this tab, even if the other save came
+ // before opening the editor. Advance the baseline only after durable writes.
+ function checkBookSource(){
+  if(localStorage.getItem(scope)!==bookSource)throw Error('其他窗口已保存配置。请刷新后重开草稿核对。')
+ }
+ function writeBook(book){
+  checkBookSource()
+  const raw=JSON.stringify(book)
+  localStorage.setItem(scope,raw)
+  bookSource=raw
+ }
  function persistBook(next){
  guardScene(next)
  if(!uid)throw Error('请等待身份就绪')
- localStorage.setItem(scope,JSON.stringify(next))
+ writeBook(next)
  if(closedScene&&(next.encounterId||'')!==closedScene.plan){closedScene=null;boothMessage=''}
  sessionBook=next;paintStudio();cloud.mark()
  }
@@ -1125,7 +1137,7 @@ function squad(obr,buildLabel,curve,legacy,buildImage,buildEffect){
     const {fields,volume}=storyContext(updated,changed)
     if(volume?.facts?.some(f=>!fields.get(f.key)?.has(f.value)))throw Error('本团已记录这个值，请先在剧情走向里清除对应记录')
     const saved=storedCursor(p)
-    localStorage.setItem(scope,JSON.stringify(updated))
+    writeBook(updated)
     if(route)p.route=route
     else delete p.route
     if(saved)saved.plan=handoffCursorKey(p)
@@ -1704,7 +1716,6 @@ function squad(obr,buildLabel,curve,legacy,buildImage,buildEffect){
  }
  function prepare(edit=false){
   const prior=sessionBook,stamp=epoch,editing=edit===true?selectedEncounter():null
-  const stored=localStorage.getItem(scope)
   const initial=editing&&editablePreparation(prior,editing,villagePresets,motifs)
   if(edit===true&&!initial)return editEncounter()
   preparationDesk({work,field,control,book:prior,editing,initial,inPlay:editing?activeCasts():0,
@@ -1712,7 +1723,7 @@ function squad(obr,buildLabel,curve,legacy,buildImage,buildEffect){
    motifs,presets:villagePresets,cacheKey:scope+'/manual-prep'+(editing?'/'+editing.id:''),save:({next,total,replace},live)=>{
     if(!host||!uid||epoch!==stamp||!$('sheet').open||playing||placing||boothBusy||resetBusy||reel||workspace!=='config')throw Error('请在配置层等待当前操作结束')
     if(sessionBook!==prior)throw Error('本机配置已变化，请关闭后重开备场草稿')
-    if(localStorage.getItem(scope)!==stored)throw Error('其他窗口已保存配置。请刷新后重开草稿核对。')
+    checkBookSource()
     if(show?.persist||privateWait(selectedEncounter()))throw Error('请先结束正在等待的对白')
     const inPlay=replace&&activeCasts(replace)
     const resumeAt=replace&&show&&cuePlan===editing?captureCursor():null
@@ -2379,7 +2390,7 @@ function squad(obr,buildLabel,curve,legacy,buildImage,buildEffect){
   if(progress)copy.bossState=structuredClone(progress)
   else delete copy.bossState
   const book={...sessionBook,encounters:sessionBook.encounters.map(p=>p===plan?copy:p)}
-  localStorage.setItem(scope,JSON.stringify(book))
+  writeBook(book)
   plan.boss=boss
   if(progress)plan.bossState=copy.bossState
   else delete plan.bossState
@@ -2632,6 +2643,7 @@ function squad(obr,buildLabel,curve,legacy,buildImage,buildEffect){
   if(!host||!volume||!uid)throw Error('请先选定完整剧本')
   if(playing||placing||review||remote||resetBusy||boothBusy||reel||cuePreview||autoQueue||pending.size||confirmCue===cueVersion||cueRetry||cuePlan!==selectedEncounter())
    throw Object.assign(Error('等待操作完成后同步'),{wait:true})
+  checkBookSource()
   const file={...captureHandoff(sessionBook,volume,selectedEncounter()),format:'westmarch/handoff-2',source:transferCasts(volume,{...cloudScene(),book:sessionBook})}
   unpackHandoff(file,{},motifs)
   return file
@@ -2653,7 +2665,7 @@ function squad(obr,buildLabel,curve,legacy,buildImage,buildEffect){
     check()
     return captureHandoff(prior,volume,selected)
    },apply:({file,next,volume,plan,cursors})=>{
-    check()
+    check();checkBookSource()
     if(!offline&&dirty)throw Error('请先处理当前编队草稿')
     if(show&&(show.id!==file.stage.id||!!show.persist!==(file.waiting!==null)||show.persist&&show.caption!==file.waiting))
      throw Error('房间正播出其他内容，请先核对并结束原演出')
@@ -2664,7 +2676,7 @@ function squad(obr,buildLabel,curve,legacy,buildImage,buildEffect){
     // Store progress before changing the selected book. A failed write leaves its predecessor intact.
     try{
      localStorage.setItem(progressKey,JSON.stringify({cursors,history,waiting}))
-     localStorage.setItem(scope,JSON.stringify(next))
+     writeBook(next)
     }catch{
      try{localStorage.removeItem(progressKey)}catch{}
      throw Error('本机存储空间不足，未接续。请先备份后整理。')
