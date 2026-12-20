@@ -286,6 +286,7 @@ async function test(){
   await demo.locator('#sheet select').first().selectOption('nth')
   await click(demo,'保存条件')
   await click(demo,'配置')
+  await demo.locator('.prepExtra summary').click()
   await click(demo.locator('.gmActions'),'时间轴')
   const timeline=demo.locator('#sheet')
   await timeline.locator('label').filter({hasText:'演出指令'}).locator('select').selectOption('stop')

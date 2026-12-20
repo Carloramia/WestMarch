@@ -58,7 +58,7 @@ function archiveFile(data){
 // battle records, private cue memos and external media URLs.
 function portableEncounter(plan,pack,monsters=[],profiles=[],privateScript=false){
  const pick=(o,keys)=>Object.fromEntries(keys.split(' ').filter(k=>Object.hasOwn(o,k)).map(k=>[k,o[k]]))
- if(!plan?.name?.trim()||!plan.steps.length)throw Error('请先保存有效的遭遇')
+ if(!plan?.name?.trim()||!plan.steps.length&&(privateScript||!pack?.rows?.length))throw Error('请先保存演出步骤或参战名单')
  const links=new Map()
  const steps=plan.steps.map(s=>{
   const t=pick(s,'title actor profile fx motif caption rehearseSeconds')

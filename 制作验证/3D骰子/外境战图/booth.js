@@ -374,6 +374,8 @@ function makeBooth(node,send){
  q('.cueNext').disabled=frozen||done||index+1>=plan.steps.length
  paintDesk(view)
  storyControls(plan)
+ q('[data-op=fire]').textContent=plan?'播预设':'开演'
+ q('[data-op=fire]').title=plan?'向全桌播放预设，含预设字幕和音效，不推进上方步骤':'向全桌播放所选场次'
  q('[data-op=playStep]').textContent=plan?.deskOnly?'推进提词':plan?.retry?'仅补播演出':plan?.flagged?'复核后播出':'执行'
  q('[data-op=skipRetry]').hidden=!plan?.retry||view.workspace!=='live'
  q('[data-op=stopStepPreview]').hidden=!plan?.preview

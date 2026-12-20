@@ -26,6 +26,12 @@ step.actor=''
 const single=mergeEncounter(solo,original)
 assert.equal(single.next.encounters[0].steps[0].cue.actor,'@spawn:["乙 (2)",0]')
 
+// A standalone combat roster needs no dummy caption. Script volumes still require cues.
+const combatOnly={...solo,plan:{...solo.plan,steps:[]}}
+assert.deepEqual(mergeEncounter(combatOnly,{}).next.packs[0].rows,combatOnly.rows)
+assert.throws(()=>mergeEncounter({...combatOnly,rows:[]},{}))
+assert.throws(()=>mergeEncounter(combatOnly,{},undefined,undefined,true))
+
 const routed=compile(require('./skills/waijing-script/assets/branching.json')).script
 const first=load(routed)
 // Removing the only writer would strand both branches, even if another imported copy still has it.

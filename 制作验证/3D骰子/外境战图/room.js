@@ -14416,7 +14416,7 @@ function formationArrows(obr,curve,tag,warn){
 function guideBooth(box,groups){
  const tabs=document.createElement('nav');tabs.className='sceneTabs wj-seg-rail';tabs.setAttribute('aria-label','演出席')
  const entries=[[4,'I','战况'],[0,'II','舞台'],[1,'III','音乐'],[2,'IV','场次'],[3,'V','干涉']]
- let current=0,all=false,stamp,prior=0,queued=false,workspace,battle=false,hasPlan=false
+ let current=0,all=false,stamp,prior=0,queued=false,workspace,battle=false,planTip=''
  const preferredPane=new Map()
  const words=['先看预览，点「布景」同步给全桌。','播放与暂停影响全桌，收听音量由个人设置。','先选场次，点「开演」同步场景与配乐。','预约后，下一组在公布前等待你确认。','已预选受伤方。核对伤害后记入战报，可跨轮补记。']
  const hint=box.querySelector('.onAir')
@@ -14432,8 +14432,8 @@ function guideBooth(box,groups){
  groups[i].classList.toggle('activePane',i===current)
  }
  caption.textContent=all?'':workspace==='config'&&current<3?['修改后保存舞台，试演仅本机可见。','选择配乐后可在场次中保存。','保存新场次，切换到表现层开演。'][current]:
-  workspace==='live'&&!battle&&current<3?'开始演出或开战后，可向全桌同步。':
-  workspace==='live'&&current===2&&hasPlan?'按步播出，或连播本组。遇到提问时等回应。':words[current]
+  workspace==='live'&&current===2&&planTip?planTip:
+  workspace==='live'&&!battle&&current<3?'开始演出或开战后，可向全桌同步。':words[current]
  }
  function show(i){
  if(groups[i].hidden)i=entries.find(([j])=>!groups[j].hidden)?.[0]??i
@@ -14471,8 +14471,14 @@ function guideBooth(box,groups){
  paint()
  },
  update(view){
- const changed=battle!==view.battle||hasPlan!==!!view.encounter
- battle=view.battle;hasPlan=!!view.encounter
+ const plan=view.encounter
+ const nextTip=!plan?'':plan.waiting?'等玩家回应后点「结束等待」。':
+  plan.deskOnly?'「推进提词」仅自己可见。进入交锋场次后再开战。':
+  !view.battle?(plan.limited?'先点「开战」，再点「执行」播出。':'战斗点「开战」，只播剧情点「开始演出」。再点「执行」。'):
+  plan.index>=plan.steps.length?'已播完。可在「目录」重选步骤，或切换遭遇。':
+  '「执行」播当前步骤。「播预设」另播整套预设，含预设字幕。'
+ const changed=battle!==view.battle||planTip!==nextTip
+ battle=view.battle;planTip=nextTip
  let id=view.review?.nonce
  if(workspace!==view.workspace&&!queued){
   workspace=view.workspace
@@ -15548,6 +15554,8 @@ function makeBooth(node,send){
  q('.cueNext').disabled=frozen||done||index+1>=plan.steps.length
  paintDesk(view)
  storyControls(plan)
+ q('[data-op=fire]').textContent=plan?'播预设':'开演'
+ q('[data-op=fire]').title=plan?'向全桌播放预设，含预设字幕和音效，不推进上方步骤':'向全桌播放所选场次'
  q('[data-op=playStep]').textContent=plan?.deskOnly?'推进提词':plan?.retry?'仅补播演出':plan?.flagged?'复核后播出':'执行'
  q('[data-op=skipRetry]').hidden=!plan?.retry||view.workspace!=='live'
  q('[data-op=stopStepPreview]').hidden=!plan?.preview
@@ -17570,12 +17578,12 @@ function spawnPositions(rows,shape,center,gap,occupied,radii=[]){
  }
  throw Error('附近空间不足，请平移到空白区域后再投放')
 }
-function monsterDesk({work,field,control,book,save,plan,place,source,mode,artwork=[],draft,preview:previewMap,clearPreview,goLive}){
+function monsterDesk({work,field,control,book,save,plan,place,source,mode,ready=false,activeCount=0,artwork=[],draft,preview:previewMap,clearPreview,goLive}){
  const library=book.monsters||[],key=plan?.id||'@free'
  const saved=book.packs?.find(p=>p.key===key)
  draft??={rows:structuredClone(saved?.rows||[]),shape:saved?.shape||'grid'}
  const roster=draft.rows
- const {area,status,button}=work(mode==='import'?'导入怪物模板':mode==='edit'?'怪物库':'调用怪物 · '+(plan?.name||'自由遭遇'))
+ const {area,status,button}=work(mode==='import'?'导入怪物模板':mode==='edit'?'怪物库':(ready?'核对名单 · ':'调用怪物 · ')+(plan?.name||'自由遭遇'))
  area.dataset.private='true'
  const hint=text=>{const p=document.createElement('p');p.textContent=text;area.append(p)}
  const download=(rows,name,csv=false)=>{
@@ -17584,7 +17592,7 @@ function monsterDesk({work,field,control,book,save,plan,place,source,mode,artwor
   link.href=URL.createObjectURL(new Blob([data],{type:csv?'text/csv;charset=utf-8':'application/json'}))
   link.download=name+(csv?'.csv':'.json');link.click();setTimeout(()=>URL.revokeObjectURL(link.href),5000)
  }
- const open=(next,updated=book)=>monsterDesk({work,field,control,book:updated,save,plan,place,source,mode:next,artwork,draft,preview:previewMap,clearPreview,goLive})
+ const open=(next,updated=book)=>monsterDesk({work,field,control,book:updated,save,plan,place,source,mode:next,activeCount,artwork,draft,preview:previewMap,clearPreview,goLive})
  function commit(next,msg){
   const updated=save({monsters:next.length?monsterRows(next):[]})
   open('pack',updated).textContent=msg
@@ -17747,7 +17755,9 @@ function monsterDesk({work,field,control,book,save,plan,place,source,mode,artwor
    commit([...library.filter(m=>m.name!==pick.value),data],'模板已保存')
   }),button('导入表格或 JSON',()=>{open('import')}))
  }else{
-  hint('临时调整只影响本次投放，点「保存名单」才会修改预设。')
+  const compact=ready&&library.length&&roster.length
+  if(activeCount)seqNode(area,'small','deployWarning','本场已有 '+activeCount+' 批在场。再次投放会新增一批。')
+  if(!compact)hint('临时调整只影响本次投放，点「保存名单」才会修改预设。')
   if(library.length){
    const search=control(area,'查找名称或能力','',64)
    const pick=field(area,'怪物',library.map(v=>v.name),library[0].name)
@@ -17823,6 +17833,11 @@ function monsterDesk({work,field,control,book,save,plan,place,source,mode,artwor
      numbers.textContent='落点 '+first+(row.count>1?'–'+(first+row.count-1):'')
      first+=row.count
      label.append(numbers)
+     const template=compact&&library.find(m=>m.name===row.name)
+     if(template){
+      const info=[template.durability&&'耐久 '+template.durability,template.mod&&'拼点 '+template.mod,monsterReactionSummary(template)].filter(Boolean)
+      if(info.length)seqNode(label,'small','packStats',info.join(' · '))
+     }
      function change(text,action,delta,disabled){
       const b=button(text,()=>{
        remember()
@@ -17839,7 +17854,7 @@ function monsterDesk({work,field,control,book,save,plan,place,source,mode,artwor
     }
     if(!roster.length)list.textContent='尚未添加怪物'
    }
-   area.append(button('加入名单',()=>{
+   const join=button('加入名单',()=>{
     if(!pick.value)return '请选择模板'
     const n=Number(count.value)
     if(!Number.isInteger(n)||n<1||total()+n>20)return '一次遭遇可投放 1–20 枚'
@@ -17847,7 +17862,9 @@ function monsterDesk({work,field,control,book,save,plan,place,source,mode,artwor
     const row=roster.find(r=>r.name===pick.value)
     if(row)row.count+=n;else roster.push({name:pick.value,count:n})
     paint()
-   }),list,actions(undo,revert),issues,countLabel,preview)
+   })
+   const changes=actions(undo,revert)
+   area.append(join,list,changes,issues,countLabel,preview)
    paint()
    const expand=()=>roster.flatMap(r=>Array(r.count).fill(library.find(v=>v.name===r.name)))
    if(previewMap)area.append(actions(button('预览地图落点',()=>total()?previewMap(expand(),shape.value):'请先加入名单'),
@@ -17868,19 +17885,26 @@ function monsterDesk({work,field,control,book,save,plan,place,source,mode,artwor
    })
    function paintDeploy(){
     deploy.textContent=planning?'转到表现层准备投放':'投放到地图 · 加入乙方'
-    note.textContent=planning?'配置层只预览。转到表现层会保留当前名单和落点。':'投放会立即创建全桌可见的棋子，编队仍需发布。'
+    note.textContent=planning?'配置层只预览。转到表现层会保留当前名单和落点。':'投放后玩家能看见棋子。请再点「发布编队」同步行动名单。'
     deploy.className='deployNow'
    }
    deploy.addEventListener('click',e=>{
     if(e.detail>1){e.preventDefault();e.stopImmediatePropagation()}
    },true)
    paintDeploy()
-   area.append(actions(saveList),note,actions(deploy))
+   if(compact){
+    const more=seqNode(area,'details','editPack')
+    seqNode(more,'summary','','调整名单与队形')
+    more.append(search.parentElement,pick.parentElement,summary,count.parentElement,shape.parentElement,join,changes,actions(saveList))
+    area.insertBefore(more,list)
+    note.className='deployHint'
+    area.append(actions(deploy),note)
+   }else area.append(actions(saveList),note,actions(deploy))
   }
   const links=document.createElement('div')
   links.className='packActions'
   links.append(button('新建或修改模板',()=>{open('edit')}),button('导入表格或 JSON',()=>{open('import')}))
-  area.append(links)
+  ;(area.querySelector('.editPack')||area).append(links)
  }
  return status
 }
@@ -20238,6 +20262,191 @@ function sequenceQuick(area,d,step,total,send,tools){
  panel.refresh()
 }
 
+// One local transaction for an encounter, its cast and its opening cues.
+// Nothing here publishes to the room. Existing template identities remain stable.
+function prepareEncounter(book,form){
+ const name=form.name.trim()
+ if(!name||name.length>32)throw Error('请填写 1–32 字的遭遇名')
+ if(book.encounters?.some(p=>p.name===name))throw Error('已有同名遭遇。请换名字，或回到配置页编辑原场次。')
+ const lines=form.lines.split(/\r?\n/).map(s=>s.trim()).filter(Boolean)
+ if(lines.length>60)throw Error('一次最多编排 60 步，可在完整编排中继续添加')
+ const long=lines.findIndex(line=>line.length>44)
+ if(long>=0)throw Error('第 '+(long+1)+' 条字幕超过 44 字，请换行拆开')
+ const monsters=[...(book.monsters||[])],rows=[]
+ for(const entry of form.rows){
+  const {source,count}=entry
+  let m
+  if(source){
+   m=monsters.find(item=>item.name===source)
+   if(!m)throw Error('模板已变化，请重选怪物')
+  }else{
+   if(!entry.name.trim()){
+    if(entry.hp||entry.mod!==0||entry.mode||count!==1)throw Error('填了怪物数据，请补上名称或移除这行')
+    continue
+   }
+   const hp=entry.hp.trim()
+   const data={name:entry.name,mod:entry.mod,durability:/^\d+$/.test(hp)?hp+'/'+hp:hp}
+   if(entry.mode)data.reaction={mode:entry.mode,base:entry.base,large:entry.large,...(entry.rules?.length?{rules:entry.rules}:{})}
+   try{m=monsterRows([data])[0]}
+   catch(e){throw Error('「'+entry.name.trim()+'」'+e.message.replace(/^第 1 项 · /,''))}
+   if(monsters.some(v=>v.name===m.name))throw Error('「'+m.name+'」已在怪物库中，请选已有模板或改名')
+   if(monsters.length>=200)throw Error('怪物库已满，请选已有模板')
+   monsters.push(m)
+  }
+  if(!Number.isInteger(count)||count<1||count>20)throw Error('每种怪物填 1–20 枚')
+  const prior=rows.find(r=>r.name===m.name)
+  if(prior)prior.count+=count
+  else rows.push({name:m.name,count})
+ }
+ const total=rows.reduce((n,r)=>n+r.count,0)
+ if(total>20)throw Error('本场共有 '+total+' 枚，一次最多投放 20 枚')
+ if(form.actor?.startsWith('@spawn:')&&!castOptions({rows}).some(([id])=>id===form.actor))throw Error('名单已修改，请重选开场主角')
+ const id=crypto.randomUUID()
+ if(!lines.length&&(form.effect||form.actor||form.cue))lines.push('')
+ if(!total&&!lines.length)throw Error('至少加入一种怪物，或填写开场字幕、登场效果或布景')
+ if(form.memo.trim()&&!lines.length)throw Error('提词需要对应的演出步骤，请填字幕或选择效果')
+ const steps=lines.map((caption,i)=>({
+  title:caption.slice(0,22)||'开场',caption,actor:i?'':form.actor,profile:'',motif:'',
+  fx:i?'':form.effect,cue:i?null:form.cue,...(!i&&form.memo.trim()?{memo:form.memo.trim()}:{})
+ }))
+ const next={...book,encounterId:id,encounters:[...(book.encounters||[]),{id,name,steps}]}
+ if(total){
+  next.monsters=monsters
+  next.packs=[...(book.packs||[]),{key:id,rows,shape:form.shape}]
+ }
+ if(form.pause)next.pauseRules={...book.pauseRules,[id]:{type:'nth',n:1,actor:'',only:'',repeat:false}}
+ return {next,total}
+}
+function preparationDesk({work,field,control,book,cacheKey,units,motifs,presets,save}){
+ const {area,status,button}=work('手动备场')
+ area.dataset.private='true'
+ const box=seqNode(area,'div','prepForm')
+ let draft={}
+ try{draft=JSON.parse(sessionStorage.getItem(cacheKey))||{}}catch{}
+ const line=(parent,label,value='',max=32,lines=false)=>{
+  const el=control(parent,label,value,max,lines)
+  el.setAttribute('aria-label',label);return el
+ }
+ const select=(parent,label,options,value)=>{
+  const el=field(parent,label,options,value)
+  el.setAttribute('aria-label',label);return el
+ }
+ const number=(parent,label,value,min,max)=>{
+  const el=line(parent,label,value,4);el.type='number';el.min=min;el.max=max;el.step=1;return el
+ }
+ const fold=(parent,label)=>{
+  const d=seqNode(parent,'details','prepFold')
+  seqNode(d,'summary','',label);return d
+ }
+ const name=line(box,'遭遇名',draft.name);name.placeholder='用于下次调用'
+ const rowTitle=seqNode(box,'div','prepHead')
+ seqNode(rowTitle,'b','','参战怪物')
+ const rows=seqNode(box,'div','prepRows')
+ const library=book.monsters||[]
+ function add(data={}){
+  const row=seqNode(rows,'div','prepRow')
+  const first=seqNode(row,'div','prepFirst')
+  const newOnly=!library.length&&!data.source
+  const source=newOnly?{value:''}:select(first,'模板',[['','新建'],...library.map(m=>[m.name,m.name])],data.source)
+  if(data.source&&!library.some(m=>m.name===data.source)){
+   source.add(new Option('模板已失效，请重选',data.source));source.value=data.source
+  }
+  const title=line(newOnly?first:row,'怪物名',data.name,18);title.placeholder='留空可只做演出'
+  const remove=seqButton(first,'移除',()=>{row.remove();if(!rows.children.length)add();remember()})
+  const basic=seqNode(row,'div','prepValues')
+  const count=number(basic,'数量',data.count??1,1,20)
+  const hp=line(basic,'耐久',data.hp,48);hp.placeholder='如 6 或 6/9'
+  const mod=number(basic,'拼点加值',data.mod??0,-99,99)
+  const mode=select(row,'来袭反应',[['','不启用'],['auto','自动接招'],['manual','询问主持人']],data.mode)
+  const detail=fold(row,'反应点与条件')
+  const base=number(detail,'基础反应点',data.base??1,0,99)
+  const large=select(detail,'体型',[['','普通'],['large','大型及以上 · 禁用']],data.large?'large':'')
+  const rules=reactionModuleEditor(detail,field,control);rules.load(data.rules)
+  const hint=seqNode(row,'small')
+  row.read=()=>({source:source.value,name:title.value,count:count.valueAsNumber,hp:hp.value,mod:mod.valueAsNumber,
+   mode:mode.value,base:base.valueAsNumber,large:!!large.value,rules:rules.value()})
+  function show(){
+   const preset=library.find(m=>m.name===source.value)
+   for(const input of [title,hp,mod,mode])input.parentNode.hidden=!!source.value
+   detail.hidden=!!source.value||!mode.value
+   if(!detail.hidden)detail.querySelector('summary').textContent=large.value?'大型 · 禁用反应':'反应点 '+base.value+' · 条件 '+rules.value().length
+   rules.show(!large.value)
+   hint.hidden=!preset
+   hint.textContent=preset?[preset.durability&&'耐久 '+preset.durability,'拼点 '+preset.mod,monsterReactionSummary(preset)].filter(Boolean).join(' · '):''
+   row.classList.toggle('existing',!!source.value)
+  }
+  row.paint=show;row.removeControl=remove;show()
+ }
+ for(const r of draft.rows?.length?draft.rows:[{}])add(r)
+ const another=seqButton(rowTitle,'＋ 怪物',()=>{add();remember();rows.lastChild.querySelector('select,input').focus()})
+ const performance=seqNode(box,'div','prepHead')
+ seqNode(performance,'b','','开场演出')
+ const how=seqNode(performance,'small')
+ const lines=line(box,'公开字幕',draft.lines,2800,true)
+ lines.placeholder='每行一步，逐条手动播出';lines.rows=2
+ const more=fold(box,'布景、效果与私密提词')
+ const actor=select(more,'开场主角',[])
+ let rosterKey=''
+ function refreshActors(entries,selected){
+  // Match the deployment bindings even when a template appears in multiple rows.
+  const counts=new Map()
+  for(const row of entries){
+   const name=row.source||row.name.trim()
+   if(name&&Number.isInteger(row.count)&&row.count>0)counts.set(name,Math.min(20,(counts.get(name)||0)+row.count))
+  }
+  const key=JSON.stringify([...counts])
+  if(key===rosterKey)return
+  rosterKey=key
+  const slots=castOptions({rows:Array.from(counts,([name,count])=>({name,count}))})
+  const options=[['','全场'],...slots,...units]
+  actor.replaceChildren(...options.map(([id,label])=>new Option(label,id)))
+  if(selected&&!options.some(([id])=>id===selected)){
+   const stale=new Option('名单已变化，请重选',selected)
+   stale.disabled=true;actor.add(stale)
+  }
+  actor.value=selected||''
+ }
+ const fx=select(more,'登场效果',[['','无'],...motifs.slice(1)],draft.effect)
+ const preset=select(more,'开场布景',[['','沿用现场'],...Object.keys(presets).filter(n=>n!=='无动效').map(n=>[n,n])],draft.preset)
+ const memo=line(more,'私密提词',draft.memo,360,true)
+ if(draft.actor||draft.effect||draft.memo||draft.preset)more.open=true
+ const pause=seqNode(seqNode(box,'label','prepPause'),'input')
+ pause.type='checkbox';pause.checked=!!draft.pause
+ pause.parentNode.append('首组公布前暂停，等我裁定')
+ const actions=seqNode(box,'div','prepRun')
+ const values=()=>({name:name.value,rows:[...rows.children].map(el=>el.read()),lines:lines.value,memo:memo.value,actor:actor.value,effect:fx.value,preset:preset.value,pause:pause.checked})
+ function remember(store=true){
+  const v=values()
+  if(!store)v.actor=draft.actor||''
+  refreshActors(v.rows,v.actor)
+  const count=v.lines.split(/\r?\n/).filter(s=>s.trim()).length||Number(!!(v.actor||v.effect||v.preset))
+  how.textContent=count?count+' 步 · 每行 ≤ 44 字':'可选 · 每行 ≤ 44 字'
+  another.disabled=rows.children.length>=20
+  for(const row of rows.children){
+   row.paint()
+   const r=row.read()
+   row.removeControl.hidden=rows.children.length===1&&!r.name&&!r.source&&!r.hp&&!r.mode&&r.count===1&&r.mod===0
+  }
+  if(store)try{sessionStorage.setItem(cacheKey,JSON.stringify(v))}catch{status.textContent='草稿未缓存，请保持窗口打开'}
+ }
+ box.addEventListener('input',()=>remember())
+ box.addEventListener('change',()=>remember())
+ box.addEventListener('click',e=>{if(e.target.closest('.reactionModules button'))remember()})
+ function commit(live){
+  const v=values()
+  if(actor.selectedOptions[0]?.disabled)throw Error('原主角已离场或名单已修改，请在布景中重选开场主角')
+  v.shape='grid'
+  v.cue=v.preset?{stage:true,name:v.preset,preset:v.preset,layers:[...presets[v.preset]],front:null}:null
+  const result=prepareEncounter(book,v)
+  save(result,live)
+  try{sessionStorage.removeItem(cacheKey)}catch{}
+ }
+ const standby=button('保存并备战',()=>commit(true));standby.className='primary'
+ actions.append(button('仅保存',()=>commit(false)),standby)
+ remember(false)
+ status.textContent=(draft.name?'已恢复草稿。':'')+'保存到本机，不投放、不播出。'
+}
+
 // OBR broadcast is room-wide. Only control messages, ephemeral public keys and
 // ciphertext cross it. The OBR-authenticated connection identifies the sender.
 function privateClues({obr,host,uid,scope,work,act,note}){
@@ -20692,7 +20901,7 @@ function archiveFile(data){
 // battle records, private cue memos and external media URLs.
 function portableEncounter(plan,pack,monsters=[],profiles=[],privateScript=false){
  const pick=(o,keys)=>Object.fromEntries(keys.split(' ').filter(k=>Object.hasOwn(o,k)).map(k=>[k,o[k]]))
- if(!plan?.name?.trim()||!plan.steps.length)throw Error('请先保存有效的遭遇')
+ if(!plan?.name?.trim()||!plan.steps.length&&(privateScript||!pack?.rows?.length))throw Error('请先保存演出步骤或参战名单')
  const links=new Map()
  const steps=plan.steps.map(s=>{
   const t=pick(s,'title actor profile fx motif caption rehearseSeconds')
@@ -23243,7 +23452,7 @@ function squad(obr,buildLabel,curve,legacy,buildImage,buildEffect){
   area.dataset.private='true'
   const plans=sessionBook.encounters||[]
   const tip=document.createElement('p')
-  tip.textContent='带出已保存的步骤、关联阶段、名单和模板。包含未公开的剧透与棋子引用，不含战役笔记、外链地址或战报。仅供主持人使用。'
+  tip.textContent='仅供主持人。可单独带走战斗名单，或带出演出步骤与关联模板。保留棋子引用。需要反应规则、首领和提词，请用战役存档。'
   if(plans.length)area.append(tip)
   if(plans.length){
    const pick=field(area,'导出方案',plans.map(p=>[p.id,p.name]),sessionBook.encounterId)
@@ -23265,6 +23474,7 @@ function squad(obr,buildLabel,curve,legacy,buildImage,buildEffect){
    const pick=document.createElement('select')
    pick.setAttribute('aria-label','导入前查看步骤')
    roster.textContent=plan.name+' · '+(pack.rows.map(r=>r.name+' × '+r.count).join('、')||'未配置怪物')
+   if(!plan.steps.length){preview.replaceChildren(roster,'仅战斗名单 · 不含演出步骤');pending=raw;return}
    preview.replaceChildren(roster,pick)
    const draw=cueCard(preview)
    plan.steps.forEach((s,i)=>pick.add(new Option((i+1)+' / '+plan.steps.length+' · '+timedStepTitle(s),i)))
@@ -23738,11 +23948,13 @@ function squad(obr,buildLabel,curve,legacy,buildImage,buildEffect){
   const description=document.createElement('p')
   choice.onchange=()=>{
    apply.disabled=choice.selectedIndex<0
+   deploy.hidden=true
    if(apply.disabled){description.textContent='未找到匹配的遭遇';return}
    const plan=plans.find(p=>p.id===choice.value),rows=pack(plan)
+   deploy.hidden=workspace!=='live'||!rows.length
    const cursor=plan===cuePlan?captureCursor():storedCursor(plan)
    const n=cursor?.index||0
-   const step=!plan?'自由遭遇 · 不使用步骤':!plan.steps[n]?'已播完 · 可重新选步':
+   const step=!plan?'自由遭遇 · 不使用步骤':!plan.steps.length?'只使用名单 · 没有演出步骤':!plan.steps[n]?'已播完 · 可重新选步':
     (cursor?.retry?'仅补播':'待播')+' '+(n+1)+' / '+plan.steps.length+' · '+plan.steps[n].title
    const rule=sessionBook.pauseRules?.[plan?.id||'@free']
    description.textContent=[step,rows.length&&'名单 · '+rows.map(r=>r.name+' × '+r.count).join('、'),
@@ -23752,7 +23964,7 @@ function squad(obr,buildLabel,curve,legacy,buildImage,buildEffect){
   function pack(plan){return sessionBook.packs?.find(p=>p.key===(plan?.id||'@free'))?.rows||[]}
   const batchCount=workspace==='live'?activeCasts():0
   const hide=batchCount?batchToggle(area,batchCount):null
-  const apply=button('切换方案',async()=>{
+  async function selectPlan(prepareCast){
    if(boothBusy||reel||placing||playing)return '请等待当前操作结束'
    if(show?.persist||privateWait(selectedEncounter()))return '请先结束等待'
    const prior=sessionBook,target=choice.value
@@ -23760,7 +23972,10 @@ function squad(obr,buildLabel,curve,legacy,buildImage,buildEffect){
    if(hide?.checked&&target!==prior.encounterId)await concealCasts(prior.encounterId||'@free')
    if(prior!==sessionBook||!host||!$('sheet').open)return '请重新选择场次'
    persistBook({...prior,encounterId:target});inspect();savePlayhead();$('sheet').close()
-  })
+   if(prepareCast&&workspace==='live')monsters('pack',true)
+  }
+  const apply=button('切换方案',()=>selectPlan(false))
+  const deploy=button('切换并核对名单',()=>selectPlan(true))
   search.oninput=()=>{
    const current=choice.value||selectedEncounter()?.id,term=search.value.trim().toLowerCase()
    const matches=[null,...plans].filter(plan=>[plan?.name||'自由遭遇',...(plan?.steps||[]).map(s=>s.title),...pack(plan).map(r=>r.name)].join(' ').toLowerCase().includes(term))
@@ -23768,11 +23983,28 @@ function squad(obr,buildLabel,curve,legacy,buildImage,buildEffect){
    if(current&&matches.some(p=>p?.id===current))choice.value=current
    choice.onchange()
   }
-  search.oninput();area.append(description,apply)
+  search.oninput();area.append(description,apply,deploy)
  }
- function monsters(mode){
+ function prepare(){
+  const prior=sessionBook,stamp=epoch
+  preparationDesk({work,field,control,book:prior,units:optionList(state.units.filter(u=>token(u.id))),
+   motifs,presets:villagePresets,cacheKey:scope+'/manual-prep',save:({next,total},live)=>{
+    if(!host||!uid||epoch!==stamp||!$('sheet').open||playing||placing||boothBusy||resetBusy||reel||workspace!=='config')throw Error('请在配置层等待当前操作结束')
+    if(sessionBook!==prior)throw Error('本机配置已变化，请关闭后重开备场草稿')
+    if(show?.persist||privateWait(selectedEncounter()))throw Error('请先结束正在等待的对白')
+    if(cuePreview)climate()
+    resetTransport()
+    persistBook(next)
+    bossLink=null
+    if(live){workspace='live';padKeys=false}
+    $('sheet').close();render();inspect();savePlayhead()
+    if(live&&total)monsters('pack',true)
+    note(live?(total?'已保存 · 核对名单后投放':'已保存 · 可在演出席试演或开战'):'已保存 · 可在配置页继续编排')
+   }})
+ }
+ function monsters(mode,ready=false){
   const u=unit(inspected),plan=selectedEncounter()
-  monsterDesk({work,field,control,book:sessionBook,plan:selectedEncounter(),mode,artwork:optionList(items.filter(t=>t.type==='IMAGE'&&t.layer==='CHARACTER'&&t.image?.url&&t.grid)),
+  monsterDesk({work,field,control,book:sessionBook,plan,mode,ready,activeCount:activeCasts(),artwork:optionList(items.filter(t=>t.type==='IMAGE'&&t.layer==='CHARACTER'&&t.image?.url&&t.grid)),
    source:u&&{...u,name:title(u.id),art:token(u.id)?.image?.url?u.id:''},
    save:changes=>{
     if(!host||playing||placing||plan!==selectedEncounter())throw Error('请在原遭遇备战时操作')
@@ -23923,7 +24155,7 @@ function squad(obr,buildLabel,curve,legacy,buildImage,buildEffect){
     try{localStorage.setItem(castKey(plan.id),JSON.stringify(cast))}
     catch{warning+=' · 绑定未保存，请检查存储';try{localStorage.removeItem(castKey(plan.id))}catch{}}
    }
-   $('sheet').close();workspace='live';render();note('已加入乙方 '+units.length+' 枚 · 实时共享已关闭，请核对后发布编队'+warning)
+   $('sheet').close();workspace='live';render();note('待发布编队 · 乙方新增 '+units.length+' 枚 · 同步已关'+warning)
   }finally{placing=false}
  }
  function paintLayers(){
@@ -23963,7 +24195,10 @@ function squad(obr,buildLabel,curve,legacy,buildImage,buildEffect){
    summary.append(rubric,name,meta);tools.append(summary)
    const desk=document.createElement('div')
    desk.className='scriptTools'
-   desk.append(act('导入剧本',openScript),act('单场遭遇包',packageDesk))
+   const manual=act('手动备场',prepare)
+   manual.title='新建遭遇、安排怪物与开场演出'
+   desk.classList.add('prepStart')
+   desk.append(manual,act('导入剧本',openScript),act('单场遭遇包',packageDesk))
    tools.append(desk)
    if(scripts.length)summary.append(act('场次目录',()=>openScript('browse')))
    if(!sessionBook.encounters?.length){
@@ -23971,19 +24206,22 @@ function squad(obr,buildLabel,curve,legacy,buildImage,buildEffect){
     demo.title='查看占位布景和字幕，确认导入后才会保存'
     summary.append(demo)
    }
-   function section(index,label){
-    const head=document.createElement('h3'),num=document.createElement('span')
-    num.textContent=index;head.append(num,label);tools.append(head)
-   }
-   section('01','遭遇与编队')
+   seqNode(tools,'h3','','遭遇与编队')
    add('切换遭遇',callPlan);add('遭遇编排',()=>editEncounter());add('编队',chooser)
-   section('02','部署怪物')
-   add('怪物库',()=>monsters('edit'));add('导入怪物',()=>monsters('import'));add('遭遇名单',()=>monsters('pack'));add('投放批次',batchDesk,playing)
-   add('首领机制',openBoss,!plan);add('反应点',openReactions,playing)
-   section('03','演出与干涉')
+   add('怪物库',()=>monsters('edit'));add('导入怪物',()=>monsters('import'));add('遭遇名单',()=>monsters('pack'))
+   if(plan)add('首领机制',openBoss)
    if(volume)add('演出边界 · '+(limited()?'仅战斗':'自由演出'),configureBoundary,!!show)
-   add('导演台',()=>openDirector());add('时间轴',timelineDesk);add('快捷栏',bindKeys)
-   add('阶段档案',()=>phaseDesk());add('暂停条件',pauseDesk);add('战役存档',archiveDesk);add('进度交接',openHandoff)
+   const extended=seqNode(tools,'details','prepExtra')
+   extended.open=!simple||prepExpanded
+   extended.ontoggle=()=>{if(extended.isConnected&&simple)prepExpanded=extended.open}
+   seqNode(extended,'summary','','演出设置、反应与存档')
+   const options=seqNode(extended,'div','prepOptions')
+   for(const [label,run] of [['导演台',()=>openDirector()],['时间轴',timelineDesk],['快捷栏',bindKeys],
+    ['阶段档案',()=>phaseDesk()],['暂停条件',pauseDesk],['反应点',openReactions],
+    ['投放批次',batchDesk],['战役存档',archiveDesk],['进度交接',openHandoff]]){
+    options.append(add(label,run,playing))
+   }
+   if(!plan)options.append(add('首领机制',openBoss,true))
    const agenda=group('prepAgenda')
    agenda.append(act('开场检查',readiness))
    for(const [i,step] of (plan?.steps||[]).entries()){
@@ -23998,7 +24236,8 @@ function squad(obr,buildLabel,curve,legacy,buildImage,buildEffect){
     if(clock.textContent)row.append(clock)
     row.title='编辑第 '+(i+1)+' 步 · '+step.title;agenda.append(row)
    }
-   if(!plan)agenda.append('从剧本导入，或在「遭遇编排」创建第一场。')
+   if(!plan)agenda.append('手动备场可一起保存怪物和演出。')
+   else if(!plan.steps.length)agenda.append('仅战斗名单。可在「遭遇编排」补加演出。')
   }else if(workspace==='log'){
    add('本轮战报',()=>$('recap').click());add('战役存档',archiveDesk);add('个人记录',personal);add('进度交接',openHandoff)
    const filters=group('gmNav historyNav'),search=group('historySearch'),log=group('gmHistory')
@@ -24187,12 +24426,13 @@ function squad(obr,buildLabel,curve,legacy,buildImage,buildEffect){
  $('practice').textContent='本机试掷'
  throwBar.append($('settle'),$('practice'),throwHint)
  guide.after(throwBar)
- let simple=true
+ let simple=true,prepExpanded=false
  try{simple=localStorage.getItem('wm:guide')!=='full'}catch{}
  if(learning)simple=true
  const switchView=act('',()=>{
  simple=!simple
  try{localStorage.setItem('wm:guide',simple?'simple':'full')}catch{}
+ if(workspace==='config'){layerStamp=null;paintLayers()}
  drawGuide()
  })
  const catalogue=act('找工具',openCatalogue)
@@ -24492,6 +24732,23 @@ function squad(obr,buildLabel,curve,legacy,buildImage,buildEffect){
   const summary=document.createElement('p')
   summary.textContent=[plan?.name||'自由遭遇',(plan?.steps.length||0)+' 步','在场 '+units.length+' 枚','预设怪物 '+count+' 枚'].join(' · ')
   area.append(summary)
+  const flow=seqNode(area,'section','readyFlow')
+  seqNode(flow,'b','','接下来')
+  function next(message,label,action){
+   seqNode(flow,'span','',message)
+   if(action)flow.append(button(label,()=>{action()}))
+  }
+  if(dirty&&!offline)next('编队有改动。先核对名单，再发布给玩家。','去核对编队',()=>{workspace='live';$('sheet').close();render()})
+  else if(count&&!activeCasts())next('当前有预设怪物，尚无在场批次。','核对名单',()=>monsters('pack',true))
+  else if(ordered().length)next('已安排 '+ordered().length+' 组行动，先看攻击和反应。','查看序列',()=>{
+   if(cuePreview)climate()
+   workspace='live';paintStudio();inspect();showSequence()
+  })
+  else if(plan&&(privateWait(plan)||show?.persist))next('正在等玩家回应，先回到演出席结束等待。','回到现场',()=>{$('sheet').close();workspace='live';render()})
+  else if(plan?.steps.length&&plan===cuePlan&&cueIndex>=plan.steps.length)next('本场已播完。可在演出席重选步骤，或换一场。','切换遭遇',callPlan)
+  else if(plan?.steps.length)next(deskOnly(plan)?'仅主持人可见。去表现层推进提词。':show?'在演出席点「执行」播出本步。':'先在演出席试演。开战后点「执行」播出本步。',workspace==='config'?'去表现层':'回到现场',()=>{if(cuePreview)climate();workspace='live';$('sheet').close();render()})
+  else if(!plan&&workspace==='config')next('可把怪物和演出一起配置。','手动备场',prepare)
+  else next('点交锋图，先选行动者，再点目标。','打开交锋图',()=>{$('sheet').close();workspace='live';render();$('order').click()})
   let errors=0,warnings=0
   function issue(level,message,label,fix){
    if(level==='错误')errors++;else warnings++
@@ -24515,7 +24772,7 @@ function squad(obr,buildLabel,curve,legacy,buildImage,buildEffect){
   if(pauseTarget(rule)&&!units.some(u=>u.id===pauseActor(pauseTarget(rule))))
    issue('提示','暂停条件指定的单位不在场','修改条件',pauseDesk)
   if(state.units.length!==units.length)issue('提示','部分编队棋子已离场','检查编队',chooser)
-  if(dirty&&!offline)issue('提示','编队仍是本机草稿，执行步骤前需发布','返回表现',()=>{if(cuePreview)climate();workspace='live';$('sheet').close();render()})
+  if(dirty&&!offline)warnings++
   if(proposals.length||turnSummary().invalid.length)issue('提示','有待处理提案或无效行动','本轮核对',()=>preflight(false))
   status.textContent=errors||warnings?errors+' 处错误 · '+warnings+' 条提示':'检查通过 · 未发现失效引用'
   area.append(button('重新检查',()=>{readiness()}))
@@ -24879,7 +25136,8 @@ function squad(obr,buildLabel,curve,legacy,buildImage,buildEffect){
  }
  function boothState(){
  const plan=selectedEncounter()
- const encounter=cueState(plan)
+ const selected=cueState(plan)
+ const encounter=plan?.steps.length===0&&!handoffVolume(plan)?null:selected
  let {slots,external}=library(),m=music.current()
  return {workspace:learning?null:workspace,encounter,battle:!!show,story:!!show?.story,hold,pausedGroup:!!resume,mapPick:lastSelected,base:manualBase(),maps:fronts?.choices()||[],native:!!fronts,front:show?.front,ruling:rulingState(),slots:slots.map((s,j)=>({key:String(j),name:s.name,detail:[s.preset,s.front?.kind,s.effect,s.link?external.find(v=>v.url===s.link)?.title||'曲目已移除':stationCues[s.slot]?.[0]||'无音乐',soundscapes[s.bed],s.actor&&token(s.actor)?title(s.actor):'',s.caption].filter(Boolean).join(' · ')})),
  songs:[...stationCues.map(([name],i)=>[String(i),name]),...external.map((v,i)=>['web'+i,'外链 · '+v.title])],
@@ -25069,6 +25327,7 @@ function squad(obr,buildLabel,curve,legacy,buildImage,buildEffect){
    local,action,incoming.length&&'指向我　'+incoming.join('、'),u.skill].filter(Boolean).join('\n')
  }
  function paintRole(){
+ $('saveTeam').classList.toggle('needsPublish',host&&dirty&&!offline&&!playing)
  root.classList.toggle('passenger',!host)
  root.classList.toggle('director',host)
  root.classList.toggle('hasInbox',!!proposals.length);root.querySelector('.roomIdentity b').textContent=host?'外境 / 调度台':'外境 / 乘客席'
@@ -25453,7 +25712,7 @@ function squad(obr,buildLabel,curve,legacy,buildImage,buildEffect){
  saved=payload.stamp;cloud.mark()
  exchange.afterPublish(payload)
  if(revision===edit){dirty=false;paintRole();inspect()
- if(!playing)note(offline?'已保存到本机':'已发布 · 场景内共享')}
+ if(!playing)note(offline?'已保存到本机':!show&&workspace==='live'&&selectedEncounter()?.steps.length&&!deskOnly()?'已发布 · 到右栏开战或试演':'已发布 · 场景内共享')}
  }).catch(e=>{
  if(id===epoch){dirty=true;paintRole()}
  throw e

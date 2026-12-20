@@ -300,7 +300,7 @@ function formationArrows(obr,curve,tag,warn){
 function guideBooth(box,groups){
  const tabs=document.createElement('nav');tabs.className='sceneTabs wj-seg-rail';tabs.setAttribute('aria-label','演出席')
  const entries=[[4,'I','战况'],[0,'II','舞台'],[1,'III','音乐'],[2,'IV','场次'],[3,'V','干涉']]
- let current=0,all=false,stamp,prior=0,queued=false,workspace,battle=false,hasPlan=false
+ let current=0,all=false,stamp,prior=0,queued=false,workspace,battle=false,planTip=''
  const preferredPane=new Map()
  const words=['先看预览，点「布景」同步给全桌。','播放与暂停影响全桌，收听音量由个人设置。','先选场次，点「开演」同步场景与配乐。','预约后，下一组在公布前等待你确认。','已预选受伤方。核对伤害后记入战报，可跨轮补记。']
  const hint=box.querySelector('.onAir')
@@ -316,8 +316,8 @@ function guideBooth(box,groups){
  groups[i].classList.toggle('activePane',i===current)
  }
  caption.textContent=all?'':workspace==='config'&&current<3?['修改后保存舞台，试演仅本机可见。','选择配乐后可在场次中保存。','保存新场次，切换到表现层开演。'][current]:
-  workspace==='live'&&!battle&&current<3?'开始演出或开战后，可向全桌同步。':
-  workspace==='live'&&current===2&&hasPlan?'按步播出，或连播本组。遇到提问时等回应。':words[current]
+  workspace==='live'&&current===2&&planTip?planTip:
+  workspace==='live'&&!battle&&current<3?'开始演出或开战后，可向全桌同步。':words[current]
  }
  function show(i){
  if(groups[i].hidden)i=entries.find(([j])=>!groups[j].hidden)?.[0]??i
@@ -355,8 +355,14 @@ function guideBooth(box,groups){
  paint()
  },
  update(view){
- const changed=battle!==view.battle||hasPlan!==!!view.encounter
- battle=view.battle;hasPlan=!!view.encounter
+ const plan=view.encounter
+ const nextTip=!plan?'':plan.waiting?'等玩家回应后点「结束等待」。':
+  plan.deskOnly?'「推进提词」仅自己可见。进入交锋场次后再开战。':
+  !view.battle?(plan.limited?'先点「开战」，再点「执行」播出。':'战斗点「开战」，只播剧情点「开始演出」。再点「执行」。'):
+  plan.index>=plan.steps.length?'已播完。可在「目录」重选步骤，或切换遭遇。':
+  '「执行」播当前步骤。「播预设」另播整套预设，含预设字幕。'
+ const changed=battle!==view.battle||planTip!==nextTip
+ battle=view.battle;planTip=nextTip
  let id=view.review?.nonce
  if(workspace!==view.workspace&&!queued){
   workspace=view.workspace

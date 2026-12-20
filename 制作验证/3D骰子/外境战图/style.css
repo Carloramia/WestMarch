@@ -2052,3 +2052,49 @@ html[data-wj-theme][data-theme] #squad.layer-live .gmLayers .gmActions .seqEntry
 #sheet .responseTile b{color:var(--wj-win)}
 #sheet .responseTile .formLine{display:flex;align-items:center;flex-wrap:wrap;gap:3px;justify-content:space-between}
 #sheet .responseTile :is(select,input){flex:1 1 115px;min-width:0;max-width:100%}
+
+/* Manual preparation reuses encounter, spawn and performance controls. */
+#squad .scriptTools.prepStart{grid-template-columns:1fr 1fr;gap:4px}
+#squad .scriptTools.prepStart button:first-child{grid-column:1/-1}
+#squad .prepExtra{grid-column:1/-1;border-block:1px solid var(--wj-rule);margin-top:6px;padding:5px 0}
+#squad :is(.prepExtra,.prepFold,.editPack)>summary{font:500 13px/1.6 var(--wj-font-sans);cursor:pointer;color:var(--wj-ink-dim);padding:4px 0}
+#squad .prepOptions{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px;padding-block:6px}
+#squad .prepOptions button{padding:5px 2px;min-width:0;font-size:12px}
+#sheetBody .prepForm{display:grid;grid-template-columns:minmax(0,1fr);gap:7px;container-type:inline-size;text-align:left;line-height:1.5;color:var(--wj-ink)}
+#sheetBody .prepHead,#sheetBody .prepFirst,#sheetBody .prepPause{display:flex;align-items:center;gap:6px}
+#sheetBody .prepFirst button{flex:none;padding-inline:6px}
+#sheetBody .prepHead{justify-content:space-between;border-top:3px double var(--wj-rule-strong);padding-top:7px}
+#sheetBody .prepForm b{font:600 15px/1.5 var(--wj-font-serif);color:var(--wj-win)}
+#sheetBody .prepForm small{font-size:12px;color:var(--wj-ink-dim)}
+#squad #sheetBody .prepForm .formLine{min-width:0;display:flex;gap:4px;padding:0;border:0;margin:0;align-items:center;font-size:13px}
+#squad #sheetBody .prepForm .formLine :is(select,input,textarea){flex:1 1 116px;min-width:0;max-width:100%;width:100%;font-size:13px;padding:5px 7px}
+#squad #sheetBody .prepForm .formLine:has(textarea){display:grid;grid-template-columns:minmax(0,1fr)}
+#squad #sheetBody .prepForm .formLine textarea{height:66px;min-height:52px;resize:vertical}
+#squad #sheetBody .prepValues .formLine{display:grid;grid-template-columns:minmax(0,1fr);color:var(--wj-ink-dim);font-size:12px}
+#sheetBody .prepFirst label{flex:1}
+#sheetBody .prepForm [hidden]{display:none!important}
+#sheetBody .prepForm button{min-width:0;font-size:12px;min-height:28px;white-space:normal}
+#sheetBody .prepRow{display:grid;gap:7px;padding:8px;border:1px solid var(--wj-rule);background:var(--wj-panel-well);min-width:0}
+#sheetBody .prepRow+.prepRow{margin-top:6px}
+#sheetBody .prepValues{display:grid;grid-template-columns:minmax(46px,.85fr) minmax(0,1.35fr) minmax(64px,1fr);gap:5px}
+#sheetBody .existing .prepValues{grid-template-columns:1fr}
+#sheetBody .prepFold{margin:0;padding:0;border:0}
+#sheetBody .prepFold[open]>*+*{margin-top:6px!important}
+#sheetBody .prepPause{font-size:13px;margin-block:1px 5px}
+#sheetBody .prepRun{display:grid;grid-template-columns:1fr 1.45fr;gap:5px;position:sticky;bottom:-3px;padding-block:6px 3px;background:var(--wj-panel-elev);border-top:1px solid var(--wj-rule-strong);z-index:2}
+#sheetBody .prepRun button{font-size:13px;min-height:32px}
+html[data-wj-theme] #squad #sheetBody .prepRun .primary:enabled{background:var(--wj-win);color:var(--wj-panel-well);border-color:var(--wj-win);border-radius:4px;font-weight:700}
+html[data-wj-theme] #squad #sheetBody .prepRun .primary:enabled:hover{filter:brightness(1.1)}
+#squad #sheetBody .packRow .packStats{display:block;margin-inline-start:0;line-height:1.5;letter-spacing:0;overflow-wrap:anywhere}
+#sheetBody .deployWarning{display:block;border-inline-start:2px solid var(--wj-accent);padding:5px 8px;background:var(--wj-accent-soft);color:var(--wj-ink);line-height:1.55;white-space:normal}
+#sheetBody .prepForm :is(input,button,select,textarea,summary){scroll-margin-block:8px 56px}
+@container (max-width:225px){
+ #sheetBody .prepRow{padding:5px}
+ #sheetBody .prepHead{flex-wrap:wrap}
+ #squad #sheetBody .prepForm .formLine :is(select,input,textarea){padding-inline:4px;flex-basis:100px}
+}
+
+#sheetBody .readyFlow{display:grid;gap:5px;padding:9px 0;border-block:1px solid var(--wj-rule-strong);font-size:13px;white-space:normal}
+#sheetBody .readyFlow b{color:var(--wj-win);font-size:14px}
+#sheetBody .deployHint{display:block;white-space:normal;line-height:1.55;font-size:12px;color:var(--wj-ink-dim)}
+html[data-wj-theme] #squad #saveTeam.needsPublish{background:var(--wj-win);color:var(--wj-panel-well);border-color:var(--wj-win)}

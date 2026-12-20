@@ -152,12 +152,12 @@ function spawnPositions(rows,shape,center,gap,occupied,radii=[]){
  }
  throw Error('附近空间不足，请平移到空白区域后再投放')
 }
-function monsterDesk({work,field,control,book,save,plan,place,source,mode,artwork=[],draft,preview:previewMap,clearPreview,goLive}){
+function monsterDesk({work,field,control,book,save,plan,place,source,mode,ready=false,activeCount=0,artwork=[],draft,preview:previewMap,clearPreview,goLive}){
  const library=book.monsters||[],key=plan?.id||'@free'
  const saved=book.packs?.find(p=>p.key===key)
  draft??={rows:structuredClone(saved?.rows||[]),shape:saved?.shape||'grid'}
  const roster=draft.rows
- const {area,status,button}=work(mode==='import'?'导入怪物模板':mode==='edit'?'怪物库':'调用怪物 · '+(plan?.name||'自由遭遇'))
+ const {area,status,button}=work(mode==='import'?'导入怪物模板':mode==='edit'?'怪物库':(ready?'核对名单 · ':'调用怪物 · ')+(plan?.name||'自由遭遇'))
  area.dataset.private='true'
  const hint=text=>{const p=document.createElement('p');p.textContent=text;area.append(p)}
  const download=(rows,name,csv=false)=>{
@@ -166,7 +166,7 @@ function monsterDesk({work,field,control,book,save,plan,place,source,mode,artwor
   link.href=URL.createObjectURL(new Blob([data],{type:csv?'text/csv;charset=utf-8':'application/json'}))
   link.download=name+(csv?'.csv':'.json');link.click();setTimeout(()=>URL.revokeObjectURL(link.href),5000)
  }
- const open=(next,updated=book)=>monsterDesk({work,field,control,book:updated,save,plan,place,source,mode:next,artwork,draft,preview:previewMap,clearPreview,goLive})
+ const open=(next,updated=book)=>monsterDesk({work,field,control,book:updated,save,plan,place,source,mode:next,activeCount,artwork,draft,preview:previewMap,clearPreview,goLive})
  function commit(next,msg){
   const updated=save({monsters:next.length?monsterRows(next):[]})
   open('pack',updated).textContent=msg
@@ -329,7 +329,9 @@ function monsterDesk({work,field,control,book,save,plan,place,source,mode,artwor
    commit([...library.filter(m=>m.name!==pick.value),data],'模板已保存')
   }),button('导入表格或 JSON',()=>{open('import')}))
  }else{
-  hint('临时调整只影响本次投放，点「保存名单」才会修改预设。')
+  const compact=ready&&library.length&&roster.length
+  if(activeCount)seqNode(area,'small','deployWarning','本场已有 '+activeCount+' 批在场。再次投放会新增一批。')
+  if(!compact)hint('临时调整只影响本次投放，点「保存名单」才会修改预设。')
   if(library.length){
    const search=control(area,'查找名称或能力','',64)
    const pick=field(area,'怪物',library.map(v=>v.name),library[0].name)
@@ -405,6 +407,11 @@ function monsterDesk({work,field,control,book,save,plan,place,source,mode,artwor
      numbers.textContent='落点 '+first+(row.count>1?'–'+(first+row.count-1):'')
      first+=row.count
      label.append(numbers)
+     const template=compact&&library.find(m=>m.name===row.name)
+     if(template){
+      const info=[template.durability&&'耐久 '+template.durability,template.mod&&'拼点 '+template.mod,monsterReactionSummary(template)].filter(Boolean)
+      if(info.length)seqNode(label,'small','packStats',info.join(' · '))
+     }
      function change(text,action,delta,disabled){
       const b=button(text,()=>{
        remember()
@@ -421,7 +428,7 @@ function monsterDesk({work,field,control,book,save,plan,place,source,mode,artwor
     }
     if(!roster.length)list.textContent='尚未添加怪物'
    }
-   area.append(button('加入名单',()=>{
+   const join=button('加入名单',()=>{
     if(!pick.value)return '请选择模板'
     const n=Number(count.value)
     if(!Number.isInteger(n)||n<1||total()+n>20)return '一次遭遇可投放 1–20 枚'
@@ -429,7 +436,9 @@ function monsterDesk({work,field,control,book,save,plan,place,source,mode,artwor
     const row=roster.find(r=>r.name===pick.value)
     if(row)row.count+=n;else roster.push({name:pick.value,count:n})
     paint()
-   }),list,actions(undo,revert),issues,countLabel,preview)
+   })
+   const changes=actions(undo,revert)
+   area.append(join,list,changes,issues,countLabel,preview)
    paint()
    const expand=()=>roster.flatMap(r=>Array(r.count).fill(library.find(v=>v.name===r.name)))
    if(previewMap)area.append(actions(button('预览地图落点',()=>total()?previewMap(expand(),shape.value):'请先加入名单'),
@@ -450,19 +459,26 @@ function monsterDesk({work,field,control,book,save,plan,place,source,mode,artwor
    })
    function paintDeploy(){
     deploy.textContent=planning?'转到表现层准备投放':'投放到地图 · 加入乙方'
-    note.textContent=planning?'配置层只预览。转到表现层会保留当前名单和落点。':'投放会立即创建全桌可见的棋子，编队仍需发布。'
+    note.textContent=planning?'配置层只预览。转到表现层会保留当前名单和落点。':'投放后玩家能看见棋子。请再点「发布编队」同步行动名单。'
     deploy.className='deployNow'
    }
    deploy.addEventListener('click',e=>{
     if(e.detail>1){e.preventDefault();e.stopImmediatePropagation()}
    },true)
    paintDeploy()
-   area.append(actions(saveList),note,actions(deploy))
+   if(compact){
+    const more=seqNode(area,'details','editPack')
+    seqNode(more,'summary','','调整名单与队形')
+    more.append(search.parentElement,pick.parentElement,summary,count.parentElement,shape.parentElement,join,changes,actions(saveList))
+    area.insertBefore(more,list)
+    note.className='deployHint'
+    area.append(actions(deploy),note)
+   }else area.append(actions(saveList),note,actions(deploy))
   }
   const links=document.createElement('div')
   links.className='packActions'
   links.append(button('新建或修改模板',()=>{open('edit')}),button('导入表格或 JSON',()=>{open('import')}))
-  area.append(links)
+  ;(area.querySelector('.editPack')||area).append(links)
  }
  return status
 }
