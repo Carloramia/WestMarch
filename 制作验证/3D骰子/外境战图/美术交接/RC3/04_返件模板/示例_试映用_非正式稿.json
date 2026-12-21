@@ -1,0 +1,392 @@
+{
+  "format": "wm-art-1",
+  "items": [
+    {
+      "id": "TR02",
+      "layers": [
+        {
+          "path": "M48 0A48 48 0 1 1 -48 0A48 48 0 1 1 48 0Z",
+          "color": "#a3eef2",
+          "ms": 980,
+          "at": 0,
+          "paint": "stroke",
+          "width": 1.5,
+          "from": [
+            0,
+            0,
+            0.8,
+            0.8,
+            0,
+            1
+          ],
+          "to": [
+            0,
+            0,
+            2.4,
+            2.4,
+            0,
+            0
+          ],
+          "copies": 3,
+          "delay": 326,
+          "repeat": true,
+          "ease": "linear"
+        },
+        {
+          "path": "M-31 -37 Q0 -59 31 -37",
+          "color": "#eed89f",
+          "ms": 1530,
+          "at": 0,
+          "paint": "stroke",
+          "width": 2,
+          "from": [
+            0,
+            0,
+            1,
+            1,
+            0,
+            0.94
+          ],
+          "to": [
+            0,
+            0,
+            1.7,
+            1.7,
+            123,
+            0
+          ],
+          "copies": 4,
+          "rotateStep": 90
+        },
+        {
+          "path": "M0 -5 L3 0 L0 5 L-3 0Z",
+          "color": "#eeecdd",
+          "ms": 1080,
+          "at": 0,
+          "paint": "fill",
+          "width": 1.5,
+          "from": [
+            0,
+            -44,
+            1,
+            1,
+            0,
+            0.92
+          ],
+          "to": [
+            0,
+            -94,
+            0.7,
+            0.6,
+            45,
+            0
+          ],
+          "copies": 16,
+          "rotateStep": 22.5,
+          "delay": 20
+        }
+      ]
+    },
+    {
+      "id": "IM02",
+      "layers": [
+        {
+          "path": "M-31 -37 Q0 -59 31 -37",
+          "color": "#99e7fa",
+          "ms": 690,
+          "at": 0,
+          "paint": "stroke",
+          "width": 1.5,
+          "from": [
+            0,
+            0,
+            0.52,
+            0.52,
+            0,
+            1
+          ],
+          "to": [
+            0,
+            0,
+            3.2,
+            2.4,
+            17,
+            0
+          ],
+          "copies": 4,
+          "rotateStep": 90
+        },
+        {
+          "path": "M48 0A48 48 0 1 1 -48 0A48 48 0 1 1 48 0Z",
+          "color": "#efe3a9",
+          "ms": 500,
+          "at": 100,
+          "paint": "stroke",
+          "width": 2.5,
+          "from": [
+            0,
+            0,
+            0.8,
+            0.4,
+            0,
+            1
+          ],
+          "to": [
+            0,
+            0,
+            2.5,
+            1,
+            0,
+            0
+          ]
+        },
+        {
+          "path": "M-1 0L1 0L0 -28Z",
+          "color": "#d4f8ff",
+          "ms": 670,
+          "at": 0,
+          "paint": "fill",
+          "width": 1.5,
+          "from": [
+            0,
+            -31,
+            1,
+            1,
+            0,
+            0.97
+          ],
+          "to": [
+            0,
+            -121,
+            0.5,
+            0.27,
+            32,
+            0
+          ],
+          "copies": 24,
+          "rotateStep": 15,
+          "delay": 3
+        }
+      ]
+    },
+    {
+      "id": "TR01",
+      "layers": [
+        {
+          "path": "M36 0L96 -5L131 4L126 -4L186 6L217 -6L214 0L283 -5L277 4L364 0",
+          "color": "#9dd5f1",
+          "ms": 350,
+          "at": 0,
+          "paint": "stroke",
+          "width": 1.5,
+          "from": [
+            0,
+            0,
+            0.48,
+            0.62,
+            0,
+            0.8
+          ],
+          "to": [
+            0,
+            0,
+            0.48,
+            1.1,
+            0,
+            0.28
+          ],
+          "space": "axis",
+          "repeat": true
+        },
+        {
+          "path": "M36 0L150 7L144 -6L221 6L219 -3L364 0",
+          "color": "#ffe5b0",
+          "ms": 350,
+          "at": 1180,
+          "paint": "stroke",
+          "width": 3,
+          "from": [
+            0,
+            0,
+            1,
+            1,
+            0,
+            1
+          ],
+          "to": [
+            0,
+            0,
+            1,
+            1,
+            0,
+            0
+          ],
+          "space": "axis"
+        }
+      ]
+    },
+    {
+      "id": "IM01",
+      "layers": [
+        {
+          "path": "M20 -269L5 -134L25 -141L-12 -48L3 -53L0 0",
+          "color": "#fbeab7",
+          "ms": 370,
+          "at": 0,
+          "paint": "stroke",
+          "width": 5,
+          "from": [
+            0,
+            0,
+            1,
+            1,
+            0,
+            1
+          ],
+          "to": [
+            0,
+            0,
+            1,
+            1,
+            0,
+            0
+          ]
+        },
+        {
+          "path": "M-1 0L1 0L0 -28Z",
+          "color": "#ffc778",
+          "ms": 606,
+          "at": 0,
+          "paint": "fill",
+          "width": 1.5,
+          "from": [
+            0,
+            -32,
+            2,
+            1,
+            0,
+            1
+          ],
+          "to": [
+            0,
+            -133,
+            0.8,
+            1,
+            -9,
+            0
+          ],
+          "copies": 16,
+          "rotateStep": 22.5
+        }
+      ]
+    },
+    {
+      "id": "VL02",
+      "layers": [
+        {
+          "path": "M-9 0Q-6 -6 5 -3L9 0Q0 6 -9 0Z",
+          "color": "#d9ac78",
+          "ms": 5500,
+          "at": 0,
+          "paint": "fill",
+          "width": 1.5,
+          "from": [
+            0,
+            -40,
+            1,
+            1,
+            12,
+            1
+          ],
+          "to": [
+            48,
+            68,
+            0.77,
+            0.45,
+            238,
+            0.16
+          ],
+          "copies": 75,
+          "delay": 131,
+          "space": "scatter",
+          "repeat": true,
+          "ease": "linear"
+        }
+      ]
+    },
+    {
+      "id": "WX01",
+      "layers": [
+        {
+          "path": "M1 -9L-3 8",
+          "color": "#9fc5d7",
+          "ms": 1130,
+          "at": 0,
+          "paint": "stroke",
+          "width": 1,
+          "from": [
+            0,
+            0,
+            0.8,
+            0.9,
+            0,
+            0.68
+          ],
+          "to": [
+            0,
+            0,
+            0.8,
+            0.9,
+            0,
+            0.15
+          ],
+          "repeat": true,
+          "copies": 174,
+          "delay": 38,
+          "space": "scatter",
+          "ease": "linear"
+        }
+      ]
+    },
+    {
+      "id": "TH02",
+      "layers": [
+        {
+          "path": "M-9 0Q-6 -6 5 -3L9 0Q0 6 -9 0Z",
+          "color": "#ffefcc",
+          "ms": 2220,
+          "at": 0,
+          "paint": "fill",
+          "width": 1.5,
+          "from": [
+            0,
+            0,
+            0.5,
+            0.4,
+            0,
+            0.8
+          ],
+          "to": [
+            12,
+            65,
+            0.6,
+            0.45,
+            159,
+            0
+          ],
+          "ease": "linear",
+          "copies": 46,
+          "space": "scatter"
+        }
+      ]
+    },
+    {
+      "id": "ST08",
+      "path": "M8 0L15 3V7Q14 13 8 16Q2 13 1 7V3ZM8 3L4 7L8 13L12 7Z"
+    },
+    {
+      "id": "NV02",
+      "path": "M4 4L18 18M3 8L8 3M20 4L6 18M16 3L21 8M6 13L11 18M13 18L18 13"
+    }
+  ]
+}
