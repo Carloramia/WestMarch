@@ -18,6 +18,7 @@ async function test(){
   await snap('start')
   const left=page.locator('#squad'),right=left.locator('.inspector')
   await pawn(0).click()
+  assert.doesNotMatch(await command(/持握雷霆/).innerText(),/远程\s*·\s*远程/)
   const subject=right.locator('.subject'),phase=right.locator('.phase')
   assert.equal(await subject.inputValue(),'demo0')
   await command(/默认攻击/).click()
@@ -60,14 +61,27 @@ async function test(){
   const p=await pawn(1).boundingBox()
   await page.mouse.move(p.x+30,p.y+30);await page.mouse.down()
   await page.mouse.move(p.x+260,p.y+40,{steps:6});await page.mouse.up()
-  assert.match(await pawn(1).locator('small').textContent(),/前排/)
+  assert.deepEqual(await pawn(1).boundingBox(),p,'拖动不再移动棋子')
   for(const width of [1280,980]){
    await page.setViewportSize({width,height:760})
    await pawn(3).click()
    await command(/默认攻击/).waitFor()
    await snap('width'+width)
-   await command(/关闭地图指令/).click()
+   const f=await go.boundingBox()
+   assert(f.y+f.height<=760&&f.x+f.width<=width)
+   if(width===980){
+    const leftTab=page.locator('.practiceMap [data-panel=left]')
+    await leftTab.click()
+    assert(await page.locator('.orderWindow').isHidden())
+    assert.match(await leftTab.innerText(),/收起/)
+    const rail=await left.boundingBox()
+    assert(rail.y>=56&&rail.y+rail.height<=700,'抽屉不得遮住顶栏或底栏')
+    await leftTab.click()
+   }else await command(/关闭地图指令/).click()
   }
+  await page.setViewportSize({width:390,height:844})
+  const tabs=await page.locator('.practiceMap header button').evaluateAll(list=>list.map(el=>el.getBoundingClientRect().y))
+  assert.equal(new Set(tabs).size,1,'极窄视口仍保持单行')
   await page.setViewportSize({width:1760,height:940})
   const reset=left.locator('#resetFive'),restore=left.locator('#restoreFive')
   await reset.click()
@@ -76,6 +90,20 @@ async function test(){
   assert.equal(await phase.inputValue(),'')
   assert.equal(await left.locator('.unit').filter({hasText:'前排'}).count(),6)
   assert.equal(await left.locator('.unit').filter({hasText:'后排'}).count(),4)
+  await page.locator('.pointTrigger').click()
+  await page.locator('.pointTools').waitFor()
+  for(const [width,height] of [[1600,900],[1280,720],[980,760],[390,844]]){
+   await page.setViewportSize({width,height})
+   await page.waitForFunction(()=>{
+    const top=document.querySelector('.pointTools').getBoundingClientRect().top
+    return [...document.querySelectorAll('.pawn')].every(el=>{
+     const rect=el.getBoundingClientRect()
+     return top-rect.bottom-(rect.width<50?43:57)>=16
+    })
+   })
+  }
+  await page.locator('.pointTools').getByRole('button',{name:'返回地图'}).click()
+  await page.setViewportSize({width:1760,height:940})
   await pawn(0).click()
   await command(/默认攻击/).click()
   assert.equal(await page.locator('.aimChoice:enabled').count(),5)
@@ -118,7 +146,7 @@ async function test(){
   await pawn(0).waitFor()
   assert.equal(await page.locator('.pawn').count(),3)
   assert.deepEqual(errors,[])
-  console.log('PASS file rehearsal, targeting, two-way clash, drag and compact viewport')
+  console.log('PASS file rehearsal, targeting, two-way clash, fixed positions and compact viewport')
  }finally{await browser.close()}
 }
 test().catch(e=>{console.error(e);process.exitCode=1})

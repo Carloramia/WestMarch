@@ -67,6 +67,7 @@ function clashReportRow(entry){
  const result=document.createElement('div'),label=document.createElement('span')
  result.className='wj-clash-outcome'
  label.className='wj-meta'
+ if(override!=null&&entry.direct==null)label.classList.add('rulingSeal')
  label.textContent=trial?'试掷':entry.direct!=null?'单向命中':override!=null?'主持人裁定':'拼点结算'
  result.append(label,clashTag(win===-1?'平局':names[win]+' 胜出',win===-1?'':'win'))
  row.append(grid,result)
@@ -332,7 +333,7 @@ function guideBooth(box,groups){
  toggle.onclick=()=>{all=!all;toggle.textContent=all?'分栏':'展开全部';paint()}
  toggle.textContent='展开全部';box.querySelector('.boothBar').append(toggle)
  const scene=document.createElement('div');scene.className='sceneWindow'
- scene.innerHTML='<canvas width="840" height="372"></canvas><div><small>本机预览　/　示意底图</small><b></b></div>'
+ scene.innerHTML='<canvas width="840" height="372"></canvas><div><small>本机效果预览 · 不更换地图</small><b></b></div>'
  groups[0].querySelector('summary').after(scene)
  const canvas=scene.querySelector('canvas'),pen=canvas.getContext('2d'),weather=box.querySelector('.weather')
  const ranges=()=>[...box.querySelectorAll('.faders input')]

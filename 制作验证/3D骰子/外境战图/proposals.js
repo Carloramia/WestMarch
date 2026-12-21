@@ -1,4 +1,4 @@
-// A proposal is public. Only the room transport identifies its sender.
+// Basic proposals are public. Custom moves use the private channel. Only the room transport identifies its sender.
 // GM drafts stay local until publish(), including when an acknowledgement is sent.
 function actionExchange({obr,tools,context,channel,update,note}){
  const inbox=[],sent=new Map(),accepted=new Map(),timeouts=new Map()
@@ -25,10 +25,12 @@ function actionExchange({obr,tools,context,channel,update,note}){
   const p=peers.find(p=>p.id===id)
   return p?(p.name||'玩家')+' · '+id.slice(-5):'离线 · '+id.slice(-5)
  }
+ const slotKey=(actor,slot)=>slot?JSON.stringify([actor,slot]):actor
+ const bySlot=(actor,slot)=>sent.get(slotKey(actor,slot))
  const issue=p=>tools.issue(p,context())
  function ack(p,status,reason=''){
   if(!obr||!p.sender)return
-  const change=p.adjusted?{target:p.target,kind:p.kind,move:p.move,motif:p.motif}:null
+  const change=p.adjusted?{target:p.target,kind:p.kind,move:typeof hiddenMove==='function'&&hiddenMove(p)?'未知技能':p.move,motif:'素描'}:null
   remote({type:'receipt',to:p.sender,id:p.id,actor:p.actor,status,reason,change}).catch(()=>note('回执发送失败，请让玩家核对行动'))
  }
  function clearTimer(id){clearTimeout(timeouts.get(id));timeouts.delete(id)}
@@ -44,7 +46,7 @@ function actionExchange({obr,tools,context,channel,update,note}){
    Object.assign(p,{target,kind,move,motif,adjusted:true})
    reason='主持人已调整'
   }
-  if(status==='accepted')accepted.set(p.actor,p)
+  if(status==='accepted')accepted.set(slotKey(p.actor,p.slot),p)
   ack(p,status,reason)
  }
  function closeRound(){
@@ -54,7 +56,7 @@ function actionExchange({obr,tools,context,channel,update,note}){
  }
  function afterPublish(payload){
   for(const [actor,p] of accepted){
-   if(p.round<=payload.round||tools.matched(payload.units.find(u=>u.id===actor),p)){
+   if(p.round<=payload.round||tools.matched(payload.units.find(u=>u.id===p.actor),p)){
     ack(p,'locked');accepted.delete(actor)
    }
   }
@@ -62,7 +64,7 @@ function actionExchange({obr,tools,context,channel,update,note}){
  function changed(){
   const {state}=context()
   for(const [actor,p] of accepted){
-   const u=state.units.find(u=>u.id===actor)
+   const u=state.units.find(u=>u.id===p.actor)
    if(!tools.matched(u,p)||tools.controller(u,state)!==p.user){
     ack(p,'returned','主持人已修改编排');accepted.delete(actor)
    }
@@ -70,12 +72,12 @@ function actionExchange({obr,tools,context,channel,update,note}){
  }
  function sync(state,user){
   for(const [actor,p] of sent){
-   const u=state.units.find(v=>v.id===actor)
+   const u=state.units.find(v=>v.id===p.actor)
    if(p.reset!==(state.resetId||'')||!u){clearTimer(p.id);sent.delete(actor);continue}
    if(p.round<=state.round){
     if(p.round<state.round){clearTimer(p.id);sent.delete(actor);continue}
     const attack=['交锋','拦截'].includes(p.kind)
-    const completed=state.log.some(l=>l.ids.includes(actor)&&l.ids.includes(p.target))
+    const completed=state.log.some(l=>l.ids.includes(p.actor)&&l.ids.includes(p.target)&&(!p.slot||l.points?.[l.ids.indexOf(p.actor)]===p.slot))
     if(['locked','accepted'].includes(p.status)){
      if(completed||!attack&&!state.cast)set(p,'done')
      else if(state.cast||tools.matched(u,p))set(p,'locked')
@@ -92,7 +94,7 @@ function actionExchange({obr,tools,context,channel,update,note}){
   const ctx=context(),{user,valid,state,stamp,blocked}=ctx
   if(blocked)throw Error('结算中，请稍后再试')
   if(!stamp)throw Error('请等待主持人发布编队')
-  const actor=proposal.actor,previous=sent.get(actor)
+  const actor=proposal.actor,key=slotKey(actor,proposal.slot),previous=sent.get(key)
   const p=cancel?previous:{...proposal,user,id:crypto.randomUUID(),round:tools.next(state),reset:state.resetId||''}
   if(cancel&&(!p||!['pending','unconfirmed'].includes(p.status)))throw Error('当前提案无法撤回')
   if(!cancel){
@@ -101,19 +103,20 @@ function actionExchange({obr,tools,context,channel,update,note}){
    if(err)throw Error(err)
   }
   if(previous)clearTimer(previous.id)
-  sent.set(actor,p)
+  sent.set(key,p)
   set(p,cancel?'withdrawing':'sending')
   timeouts.set(p.id,setTimeout(()=>{
-   if(sent.get(actor)!==p)return
+   if(sent.get(key)!==p)return
    set(p,'unconfirmed');update()
   },5500))
   update()
   try{
    const message={type:cancel?'withdraw':'proposal',id:p.id,actor,stamp,round:p.round,reset:p.reset}
    if(!cancel)message.proposal=proposal
-   await remote(message)
+   if(!cancel&&ctx.privateOrder&&(hiddenMove(proposal)||proposal.motif&&proposal.motif!=='素描'))await ctx.privateOrder(message)
+   else await remote(message)
   }catch(e){
-   if(sent.get(actor)===p){set(p,'unconfirmed','发送失败');update()}
+   if(sent.get(key)===p){set(p,'unconfirmed','发送失败');update()}
    throw Error('提案发送失败，请重试')
   }
  }
@@ -124,7 +127,7 @@ function actionExchange({obr,tools,context,channel,update,note}){
   const from=peers.find(p=>p.connectionId===connectionId)
   const {host,stamp,blocked,valid,state,connection}=context()
   if(!host){
-   const p=sent.get(d.actor)
+   const p=[...sent.values()].find(x=>x.actor===d.actor&&x.id===d.id)
    if(from?.role!=='GM'||d.type!=='receipt'||d.to!==connection||!p||p.id!==d.id)return
    if(!['pending','withdrawn','accepted','returned','locked','expired'].includes(d.status))return
    if(['done','expired'].includes(p.status)||p.status==='locked'&&['pending','accepted'].includes(d.status))return
@@ -140,15 +143,16 @@ function actionExchange({obr,tools,context,channel,update,note}){
   const p={id:d.id,actor:d.actor,sender:connectionId,user:from?.id,round:d.round,reset:d.reset}
   if(!from||from.role!=='PLAYER')return ack(p,'returned','未识别到在线玩家，请重试')
   if(blocked||d.round!==tools.next(state)||d.reset!==(state.resetId||''))return ack(p,'expired','本轮已结束')
-  const old=inbox.find(x=>x.user===p.user&&x.actor===p.actor)
+  const old=inbox.find(x=>x.user===p.user&&x.actor===p.actor&&(d.type==='withdraw'?x.id===p.id:(x.slot||'')===(d.proposal?.slot||'')))
   if(d.type==='withdraw'){
    if(old?.id===p.id){remove(old,'withdrawn');update()}
-   else ack(p,accepted.get(p.actor)?.id===p.id?'accepted':'returned','提案已处理，请核对编排')
+   else ack(p,[...accepted.values()].some(v=>v.id===p.id&&v.user===p.user)?'accepted':'returned','提案已处理，请核对编排')
    return
   }
   if(!stamp||d.stamp!==stamp)return ack(p,'returned','编队已更新，请重选')
   if(!valid(d.proposal)||d.proposal.actor!==p.actor)return ack(p,'returned','无效行动')
-  const {move,kind,target,motif}=d.proposal
+  const {move,kind,target,motif,slot,aim}=d.proposal
+  if(typeof aim==='string'&&typeof slot==='string')Object.assign(p,{slot,aim})
   Object.assign(p,{move:kind==='防御'?'防御':move,kind,target,motif})
   const error=issue(p)
   if(error)return ack(p,'returned',error)
@@ -159,5 +163,5 @@ function actionExchange({obr,tools,context,channel,update,note}){
   const version=generation
   serial=serial.then(()=>{if(version===generation)return receive(event,version)}).catch(()=>note('无法处理行动消息，请重新提交'))
  })
- return {inbox,sent,remove,issue,name,roster,connect,send,sync,reset,clear,changed,afterPublish,closeRound}
+ return {bySlot,receivePrivate:event=>receive(event,generation),inbox,sent,remove,issue,name,roster,connect,send,sync,reset,clear,changed,afterPublish,closeRound}
 }

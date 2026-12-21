@@ -22,6 +22,10 @@ function fieldRules(){
  function option(u,name){
   return actions(u).find(a=>a.name===name)||actions({skill:name||''})[3]||actions(u)[0]
  }
+ function menuLabel(m){
+  const suffix=m.range||'减伤 1'
+  return m.name.split('·').at(-1).trim()===suffix?m.name:m.name+' · '+suffix
+ }
  function rank(u,units,pos,g){
   if(['前排','后排'].includes(u.row))return u.row
   const xs=units.filter(v=>v.side===u.side&&point(pos(v.id))).map(v=>pos(v.id).x)
@@ -35,7 +39,7 @@ function fieldRules(){
   const error=!move.range?'防御无需连线':contacts.some(w=>w.type==='wall')?'阻挡':''
   return {error,cover:!error&&shot&&contacts.some(w=>w.type==='cover')}
  }
- return {actions,option,point,attack,rank,dist}
+ return {actions,option,menuLabel,point,attack,rank,dist}
 }
 function battleField({obr,curve,bar,read,token,title,act,box,field,note,commit,publish,declareMove,close,tag,own,controls,skills,inspectId}){
  const r=fieldRules(),offline=!obr,mark=tag+'/ground'
@@ -164,7 +168,7 @@ function battleField({obr,curve,bar,read,token,title,act,box,field,note,commit,p
     let options=r.actions({skill:[u.skill,skills(u.id)].filter(Boolean).join('\n')})
     if(!options.some(v=>v.name===choice.name))options.push(choice)
     for(const m of options){
-     let b=act(m.name+' · '+(m.range?m.range:'减伤 1'),()=>{choice=m;start=end=target=null;mode='';draw()})
+     let b=act(r.menuLabel(m),()=>{choice=m;start=end=target=null;mode='';draw()})
      b.classList.toggle('primary',!mode&&choice.name===m.name);menu.append(b)
     }
     pane.append(menu)

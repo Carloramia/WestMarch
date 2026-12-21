@@ -103,6 +103,8 @@ async function run(){
   await p.waitForFunction(()=>sceneData()['cn.westmarch/show1']?.caption==='山门之外，传来三声钟响。')
   const show=await p.evaluate(()=>sceneData()['cn.westmarch/show1'])
   assert.equal(show.layers[0],20);assert.equal(show.front.angle,120)
+  await q('.liveName').filter({hasText:/关隘 · 雨夜.*雨幕/}).waitFor()
+  assert(!JSON.stringify(show).includes('关隘 · 雨夜'),'舞台库名称不能随字幕公开')
   await click(r,'执行')
   await by(r,'结束等待').waitFor()
   await photo('waiting')

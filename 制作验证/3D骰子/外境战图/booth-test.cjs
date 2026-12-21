@@ -131,7 +131,9 @@ f.onload=async()=>{
   assert(meta['cn.westmarch/formation2'].units.find(u=>u.id==='A').extra.length===2,'publish extras')
   await find('settle').onclick();await d.querySelector('.seqRun .primary').onclick();await wait()
   const round=meta['cn.westmarch/formation2']
-  assert(round.log.length===4&&round.log[2].arts[0].label==='行动C'&&round.log[3].arts[0].label==='行动D'&&!round.units.some(u=>u.extra?.length),'resolve all actions')
+  const original=JSON.parse(localStorage.getItem(Object.keys(localStorage).find(k=>k.startsWith('wm:action-vault/')&&k.endsWith('/'+round.stamp)))).data
+  assert(original.log.length===4&&original.log[2].arts[0].label==='行动C'&&original.log[3].arts[0].label==='行动D'&&!round.units.some(u=>u.extra?.length),'resolve all actions')
+  assert(round.log.length===4&&round.log.slice(2).every(l=>l.arts[0].label==='未知技能')&&!/行动[CD]/.test(JSON.stringify(round)),'redact extra actions')
   const report=document.querySelector('#mapfx').contentDocument.querySelector('.wj-score-feed')
   assert(report.children.length===3&&report.querySelectorAll('strong').length===6,'last three results')
   out.textContent='MULTI PASS';return

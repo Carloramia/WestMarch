@@ -1,13 +1,13 @@
 // Local rehearsal. No SDK, network, scene writes or room data.
-function practiceMap({root,read,token,title,select,refresh,enabled,villageRun,exerciseHint}){
+function practiceMap({root,read,token,title,select,enabled,villageRun,exerciseHint}){
  const pulses=vitalFeedback()
  document.body.classList.add('arenaMode')
  document.title='外境 · 阵线演练'
  const board=document.createElement('section')
  board.className='practiceMap'
- board.innerHTML=`<header><button data-panel="left">编队</button><strong>外 境　 /　阵 线 演 练</strong><button data-panel="right">详情</button></header>
+ board.innerHTML=`<header><button data-panel="left">编队</button><strong>外 境　 /　阵 线 演 练</strong><button class="pointTrigger">行动点</button><button data-panel="right">详情</button></header>
   <div class="parquet"><canvas></canvas><div class="orderWindow" hidden></div></div>
-  <footer><span>点棋子选招　·　拖动换位</span><button>结算交锋</button></footer>`
+  <footer><span>点棋子选招　·　行动点连线</span><button>结算交锋</button></footer>`
  document.body.append(board)
  const court=board.querySelector('.parquet'),card=court.querySelector('.orderWindow')
  const canvas=court.querySelector('canvas'),ctx=canvas.getContext('2d')
@@ -29,14 +29,24 @@ function practiceMap({root,read,token,title,select,refresh,enabled,villageRun,ex
   canvas.className='villageEffects'
  }
  const buttons=new Map()
- let actor='',sky=null,badges=[],cast=null,frame=0,drag=null
+ let actor='',sky=null,badges=[],cast=null,frame=0
  const localCard={postMessage:data=>receive({data})}
  const receive=orderCard(card,{postMessage:data=>localCard.onmessage?.({data})})
- const project=p=>({x:Math.max(38,Math.min(court.clientWidth-38,p.x*court.clientWidth/1296)),
-  y:Math.max(64,Math.min(court.clientHeight-108,p.y*court.clientHeight/540))})
+ const project=p=>{
+  const w=court.clientWidth,h=court.clientHeight
+  // Reserve the action strip before it opens so targeting never moves the pawns.
+  if(read().state.drill){
+   const compact=court.classList.contains('compactFormation')
+   const top=112,base=Math.max(top,h-(w<560?204:compact?154:186))
+   return {x:Math.max(52,Math.min(w-52,p.x*w/1296)),
+    y:top+Math.max(0,Math.min(1,(p.y-100)/340))*(base-top)}
+  }
+  return {x:Math.max(48,Math.min(w-48,p.x*w/1296)),y:Math.max(80,Math.min(h-124,p.y*h/540))}
+ }
  const position=id=>project(read().field.pos(id))
  function showCard(id){
   actor=id
+  if(narrow.matches)closeDrawers()
   const others=read().state.units.filter(u=>token(u.id)&&u.id!==id).map(u=>position(u.id))
   const {left,top}=orderAnchor(position(id),others,court.clientWidth,court.clientHeight)
   card.style.left=left+'px';card.style.top=top+'px';card.hidden=false
@@ -70,10 +80,13 @@ function practiceMap({root,read,token,title,select,refresh,enabled,villageRun,ex
    paintVillage(ctx,w,h,sky,now%3600000);paintFront(ctx,w,h,sky.front,now%3600000)
    if(sky.show)stageTitle(ctx,w,h,sky.show,token(sky.show.actor)?position(sky.show.actor):null)
   }
+  const small=court.classList.contains('compactFormation')
   const health=read().state.units.filter(u=>token(u.id)).map(u=>({
-   ...pawnVitals(u,u.id===read().inspection),...position(u.id),rx:34,ry:34,gap:28
+   ...pawnVitals(u,u.id===read().inspection),...position(u.id),rx:small?26:34,ry:small?26:34,gap:small?24:28
   }))
-  if(cast?.preview&&cast.ids.every(token))drawEncounter(ctx,{...cast,points:cast.ids.map(position),arrows:enabled()},Math.min(now-cast.start,420),w,h)
+  const routing=!!court.querySelector('.pointBoard')
+  if(routing)for(const p of health)p.dots=[]
+  if(!routing&&cast?.preview&&cast.ids.every(token))drawEncounter(ctx,{...cast,points:cast.ids.map(position),arrows:enabled()},Math.min(now-cast.start,420),w,h)
   const reserved=drawVitals(ctx,health,w,h)
   if(cast&&!cast.preview&&cast.ids.every(token)){
    const age=Math.max(0,now-cast.start)
@@ -91,6 +104,7 @@ function practiceMap({root,read,token,title,select,refresh,enabled,villageRun,ex
  }
  function redraw(){if(!frame)frame=requestAnimationFrame(draw)}
  function place(){
+  court.classList.toggle('compactFormation',!!read().state.drill&&(court.clientHeight<740||court.clientWidth<560))
   for(const [id,btn] of buttons){
    const p=position(id)
    btn.style.left=p.x+'px';btn.style.top=p.y+'px'
@@ -103,30 +117,7 @@ function practiceMap({root,read,token,title,select,refresh,enabled,villageRun,ex
   btn.className='pawn';btn.dataset.unit=id
   if(ground)btn.style.zIndex='1'
   btn.append(document.createElement('span'),document.createElement('small'))
-  btn.onpointerdown=e=>{
-   if(e.button||drag||read().blocked)return
-   const p=position(id)
-   drag={id,x:e.clientX,y:e.clientY,p,moved:false}
-   btn.setPointerCapture(e.pointerId)
-  }
-  btn.onpointermove=e=>{
-   if(drag?.id!==id||read().blocked)return
-   const dx=e.clientX-drag.x,dy=e.clientY-drag.y
-   if(!drag.moved&&Math.hypot(dx,dy)<5)return
-   drag.moved=true
-   const u=read().state.units.find(v=>v.id===id)
-   if(!u)return
-   const p=drag.p
-   u.localPos={x:1296*clamp((p.x+dx)/court.clientWidth),y:540*clamp((p.y+dy)/court.clientHeight)}
-   refresh()
-  }
-  btn.onpointerup=()=>{
-   if(drag?.id!==id)return
-   const moved=drag.moved;drag=null
-   if(!moved)select([id])
-  }
-  btn.onlostpointercapture=btn.onpointercancel=()=>{drag=null}
-  btn.onclick=e=>{if(!e.detail)select([id])}
+  btn.onclick=()=>{if(!read().blocked)select([id])}
   court.append(btn);buttons.set(id,btn)
   return btn
  }
@@ -151,18 +142,40 @@ function practiceMap({root,read,token,title,select,refresh,enabled,villageRun,ex
   go.disabled=blocked||!ready
   go.textContent=blocked?'交锋中':'结算交锋'
   const help=ground&&exerciseHint()
-  hint.textContent=blocked?'交锋演出中':ready?(ground?'核对目标 → 结算交锋':'点棋子更改行动　·　拖动换位'):help||'点棋子选招　·　拖动换位'
+  hint.textContent=blocked?'交锋演出中':ready?(ground?'核对目标 → 结算交锋':'点棋子更改行动　·　行动点连线'):help||'点棋子选招　·　行动点连线'
   place()
  }
  go.onclick=()=>$('settle').click()
- board.querySelectorAll('header button').forEach(el=>el.onclick=()=>{
+ const narrow=matchMedia('(max-width:1050px)')
+ const drawers=[...board.querySelectorAll('header [data-panel]')]
+ function updateDrawers(){
+  for(const el of drawers){
+   const side=el.dataset.panel,label=side==='left'?'编队':'详情'
+   const open=document.body.classList.contains('show-'+side)===narrow.matches
+   el.textContent=narrow.matches&&open?'× 收起':label
+   el.setAttribute('aria-expanded',String(open))
+   el.title=(open?'收起':'展开')+label
+  }
+ }
+ function closeDrawers(){document.body.classList.remove('show-left','show-right');updateDrawers()}
+ narrow.addEventListener('change',closeDrawers)
+ updateDrawers()
+ for(const el of drawers)el.onclick=()=>{
   const side=el.dataset.panel
+  if(narrow.matches){
+   document.body.classList.remove(side==='left'?'show-right':'show-left')
+   if(!card.hidden)card.querySelector('[aria-label="关闭地图指令"]')?.click()
+  }
   document.body.classList.toggle('show-'+side)
-  if(innerWidth<=1050)document.body.classList.remove(side==='left'?'show-right':'show-left')
+  updateDrawers()
+ }
+ board.querySelector('.pointTrigger').addEventListener('click',()=>{if(narrow.matches)closeDrawers()})
+ document.addEventListener('keydown',e=>{
+  if(e.key==='Escape'&&narrow.matches&&!document.querySelector('dialog[open]'))closeDrawers()
  })
  court.onpointerdown=e=>{
   if(e.target===court)select([])
-  if(innerWidth<=1050)document.body.classList.remove('show-left','show-right')
+  if(narrow.matches)closeDrawers()
  }
  new ResizeObserver(place).observe(court)
  return {localCard,showCard,hideCard,sync,open:async()=>{},

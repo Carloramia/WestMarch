@@ -319,6 +319,7 @@ function startMap(obr,buildLabel,curve){
 
 if(floatKey)detachedLeft()
 else if(ordersKey)ordersWindow()
+else if(pointWindowKey)pointWindow()
 else if(stageToken)stageWindow()
 else if(dockToken)rightWindow()
 else if(window.parent!==window&&new URLSearchParams(location.search).has('obrref')){

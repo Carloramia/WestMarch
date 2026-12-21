@@ -79,13 +79,35 @@ function pawnVitals(u,selected=false){
   marks.push({key:short?.[1]||[...phase].slice(0,2).join(''),phase:true})
  }
  const raw=String(u.durability??'').trim()
- return {id:u.id,side:u.side,hp:readDurability(raw),raw,marks,down:!!u.down,selected}
+ const dots=typeof actionSlots==='function'?actionSlots(u).map(a=>!!a.danger||skillMarks(a.move).includes('高危')):[]
+ return {dots,id:u.id,side:u.side,hp:readDurability(raw),raw,marks,down:!!u.down,selected}
 }
 
-function vitalLayout(units,w,h){
+// The host may put its native name above, below or inside a label token.
+// Keep a consistent faction plate and reserve that space before placing HP.
+function enemyPlates(units,w,h){
+ const out=[]
+ for(const p of units){
+  if(!p.side||!p.name||!(p.x>=0&&p.y>=0&&p.x<=w&&p.y<=h))continue
+  const rx=Math.min(104,Math.max(34,8*[...p.name].length+12),w/2)
+  const x=Math.max(rx,Math.min(w-rx,p.x)),base=p.y+p.ry+21
+  let cost=Infinity,y=base
+  for(const cy of [base,p.y-p.ry-20,base+25,p.y-p.ry-64]){
+   const blocked=units.filter(q=>q!==p&&Math.abs(x-q.x)<q.rx+rx&&Math.abs(cy-q.y)<q.ry+12).length
+   const score=blocked*800+out.filter(q=>Math.abs(x-q.x)<q.rx+rx&&Math.abs(cy-q.y)<24).length*600+
+    (cy<13||cy>h-13?1500:0)+Math.abs(cy-base)
+   if(score<cost){cost=score;y=cy}
+   if(!score)break
+  }
+  out.push({p,x,y,rx,ry:11})
+ }
+ return out
+}
+function vitalLayout(units,w,h,plates=enemyPlates(units,w,h)){
  // Keep names, token hit areas and the native selection toolbar clear.
  const pawns=units.filter(p=>Number.isFinite(p.x+p.y)&&p.x>=0&&p.x<=w&&p.y>=0&&p.y<=h)
  const placed=[],blocks=pawns.map(p=>({x:p.x,y:p.y+(p.gap||0)/2,rx:p.rx+2,ry:p.ry+(p.gap||0)/2}))
+ blocks.push(...plates)
  const overlap=(a,b)=>Math.abs(a.x-b.x)<a.rx+b.rx+3&&Math.abs(a.y-b.y)<a.ry+b.ry+2
  for(const p of pawns)if(p.toolbar)blocks.push({x:p.x,y:p.y+p.ry+50,rx:115,ry:26})
  for(const p of pawns.slice().sort((a,b)=>Number(b.selected)-Number(a.selected))){
@@ -93,7 +115,7 @@ function vitalLayout(units,w,h){
   const width=(!p.raw?58:Math.min(148,Math.max(104,(p.hp?.cells.length||0)*12)))*k
   const height=(p.marks.length?42:18)*k
   const rx=Math.ceil(Math.max(width,Math.min(p.marks.length,4)*25*k)/2),ry=Math.ceil(height/2)
-  const edge=p.ry+Math.max(6,p.gap||0)+4,base=p.y+(p.toolbar?Math.max(edge,p.ry+81):edge)+ry
+  const edge=p.ry+Math.max(p.name&&p.side?31:6,p.gap||0)+4,base=p.y+(p.toolbar?Math.max(edge,p.ry+81):edge)+ry
   const dx=p.rx+rx+8,step=height+4
   const coords=[[0,base],[0,base+step],[-dx,base],[dx,base],[0,base+2*step],
    [-dx,p.y+ry],[dx,p.y+ry],[0,p.y-p.ry-ry-12],[-dx,base+step],[dx,base+step],[0,p.y-p.ry-ry-42]]
@@ -101,7 +123,8 @@ function vitalLayout(units,w,h){
   for(const [offset,y] of coords){
    const box={x:Math.round(Math.max(rx+2,Math.min(w-rx-2,p.x+offset))),y:Math.round(Math.max(ry+2,Math.min(h-ry-2,y))),rx,ry}
    const cost=blocks.filter(b=>overlap(box,b)).length*800+placed.filter(b=>overlap(box,b)).length*700+
-    Math.hypot(box.x-p.x,box.y-base)+Math.abs(y-box.y)+Number(box.y<p.y)*55
+    Math.hypot(box.x-p.x,box.y-base)+Math.abs(y-box.y)+Number(box.y<p.y)*55+
+    (p.name&&offset&&y>p.y+p.ry?48:0)
    if(cost<score){score=cost;best=box}
    if(cost<1)break
   }
@@ -147,7 +170,7 @@ function vitalFeedback(){
     moving=true
     const t=(now-pulse.at)/1050
     const x=Math.max(56,Math.min(w-56,p.x)),y=Math.max(25,Math.min(h-25,p.y-p.ry-34-38*(1-(1-t)**3)))
-    const value=pulse.delta>0?'+'+pulse.delta:pulse.delta||''
+    const value=pulse.delta>0?'耐久 +'+pulse.delta:pulse.delta||''
     const text=value+(pulse.down?' 击倒':'')
     c.save();c.translate(x,y);c.globalAlpha=Math.min(1,(1-t)*4)
     c.textAlign='center';c.textBaseline='middle';c.font='bold 25px Georgia,SimSun,serif'
@@ -162,7 +185,28 @@ function vitalFeedback(){
  }
 }
 function drawVitals(c,units,w,h){
- const placed=vitalLayout(units,w,h)
+ const plates=enemyPlates(units,w,h)
+ c.save()
+ for(const {p} of plates){
+  c.beginPath()
+  if(p.rx>1.45*p.ry)c.roundRect(p.x-p.rx-1,p.y-p.ry-1,2*p.rx+2,2*p.ry+2,7)
+  else c.ellipse(p.x,p.y,p.rx,p.ry,0,0,Math.PI*2)
+  c.strokeStyle='#290e11';c.lineWidth=6;c.stroke()
+  c.strokeStyle=p.down?'#b18c89':'#e55b53';c.lineWidth=3;c.stroke()
+ }
+ for(const p of units)if(!p.down)p.dots?.forEach((risk,i)=>{
+  let x=p.x+(i-(p.dots.length-1)/2)*18,y=p.y-p.ry-40
+  if(p.name&&(units.some(q=>q!==p&&Math.abs(q.x-x)<q.rx+9&&Math.abs(q.y-y)<q.ry+10)||
+    plates.some(q=>Math.abs(q.x-x)<q.rx+9&&Math.abs(q.y-y)<q.ry+9))){
+   x=p.x+(p.x>w-110?-1:1)*(p.rx+12+i*18);y=p.y-18
+  }
+  c.beginPath();c.arc(x,y,risk?7:5,0,Math.PI*2)
+  c.fillStyle=risk?'#bd2915':p.side?'#ff9564':'#ffd372';c.fill()
+  c.strokeStyle='#241913';c.lineWidth=2;c.stroke()
+  if(risk){c.fillStyle='white';c.font='bold 12px sans-serif';c.textAlign='center';c.fillText('!',x,y+4)}
+ })
+ c.restore()
+ const placed=vitalLayout(units,w,h,plates)
  c.save()
  for(const b of placed){
   const {p,k,shifted}=b,x=b.x,y=b.y-b.ry+9*k
@@ -172,6 +216,13 @@ function drawVitals(c,units,w,h){
    c.beginPath();c.moveTo(p.x+Math.cos(a)*p.rx,p.y+Math.sin(a)*p.ry);c.lineTo(x,y)
    c.strokeStyle='#100b0a';c.lineWidth=3;c.stroke();c.strokeStyle=rim;c.lineWidth=1;c.stroke()
   }
+ }
+ for(const {p,x,y,rx} of plates){
+  c.save();c.translate(x,y)
+  c.beginPath();c.roundRect(-rx,-11,rx*2,22,4)
+  c.fillStyle='#271215';c.fill();c.strokeStyle=p.down?'#b18c89':'#df6458';c.lineWidth=1.5;c.stroke()
+  c.fillStyle='#ffe5ce';c.font='bold 14px system-ui';c.textAlign='center';c.textBaseline='middle'
+  c.fillText(p.name,0,0,rx*2-12);c.restore()
  }
  for(const b of placed){
   const {p,k,width}=b,hp=p.hp,x=b.x,y=b.y-b.ry+9*k
@@ -214,5 +265,5 @@ function drawVitals(c,units,w,h){
   c.restore()
  }
  c.restore()
- return placed
+ return placed.concat(plates)
 }

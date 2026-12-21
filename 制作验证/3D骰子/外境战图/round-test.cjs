@@ -54,6 +54,14 @@ async function checkSender(){
  assert.equal(queue.inbox.length,0)
  assert.equal(await send('guest'),'pending')
  assert.equal(queue.inbox[0].user,'guest')
+ actor.extra=[structuredClone(extra)]
+ const second={...proposal,slot:'repeat',aim:''}
+ assert.equal(await send('guest',{id:'2',proposal:second}),'pending')
+ assert.equal(queue.inbox.length,2)
+ assert.equal(await send('guest',{id:'2',type:'withdraw'}),'withdrawn')
+ assert.deepEqual(queue.inbox.map(x=>x.id),['1'])
+ assert.equal(await send('guest',{id:'3',proposal:{...second,aim:'gone'}}),'returned')
+ assert.equal(queue.inbox.length,1)
  console.log('PASS old saves, delegation, archives, pending retention, sender identity and stale turns')
 }
 checkSender().catch(e=>{console.error(e);process.exitCode=1})

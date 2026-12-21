@@ -1,6 +1,6 @@
 // OBR broadcast is room-wide. Only control messages, ephemeral public keys and
 // ciphertext cross it. The OBR-authenticated connection identifies the sender.
-function privateClues({obr,host,uid,scope,work,act,note}){
+function privateClues({obr,host,uid,scope,work,act,note,intel,learn,submit}){
  const channel='cn.westmarch/clue-v1',rsa={name:'RSA-OAEP',hash:'SHA-256'}
  const waiters=new Map(),invitations=new Map()
  const bytes=s=>new TextEncoder().encode(s)
@@ -64,10 +64,18 @@ function privateClues({obr,host,uid,scope,work,act,note}){
  }
  async function receive(s,{connectionId,data:m}){
   if(!active(s)||!m||m.source!==connectionId||m.target!==s.connectionId||m.to!==s.id||m.room!==s.room||
-   typeof m.id!=='string'||m.id.length!==36||!['request','key','mail','ack'].includes(m.type))return
+   typeof m.id!=='string'||m.id.length!==36||!['request','key','mail','ack','observe'].includes(m.type))return
   const p=await peer(s,m.from,connectionId)
   if(!p)return
-  if(s.gm){
+  if(s.gm&&m.type==='observe'){
+   {
+    const read=()=>intel?.(p.id,m.viewer,m.stamp)
+    const data=read()
+    if(data)await deliver(s,p,{title:'行动',text:'情报',intel:data},()=>!!read())
+    return
+   }
+  }
+  if(m.type==='ack'||m.type==='key'){
    const w=waiters.get(m.id)
    if(w&&w.type===m.type&&w.id===p.id&&w.connection===connectionId&&
     (w.type!=='ack'||m.proof===w.proof))w.done(m)
@@ -93,6 +101,15 @@ function privateClues({obr,host,uid,scope,work,act,note}){
   const clue=JSON.parse(new TextDecoder().decode(plain))
   if(!valid(clue)||typeof clue.proof!=='string'||clue.proof.length!==36||!await checked(s))return
   // Only acknowledge durable receipt. Never reveal clue text in a toast.
+  if(s.gm){
+   if(!clue.order||clue.order.type!=='proposal')return
+   await submit?.({data:clue.order,connectionId:p.connectionId})
+   await send(s,p,'ack',m.id,{proof:clue.proof});return
+  }
+  if(clue.intel){
+   learn?.(clue.intel)
+   await send(s,p,'ack',m.id,{proof:clue.proof});return
+  }
   try{add({id:m.id,title:clue.title,text:clue.text,who:label(p),time:Date.now()})}
   catch{note('线索未存入本机，请检查浏览器存储');return}
   note('收到私密线索 · 请查看个人线索册')
@@ -111,7 +128,7 @@ function privateClues({obr,host,uid,scope,work,act,note}){
   })
  }
  async function deliver(s,p,clue,stillOpen){
-  if(!s?.gm||!await peer(s,p.id,p.connectionId))throw Error('请刷新并重新选择在线玩家')
+  if(!s||(!s.gm&&!clue.order)||!await peer(s,p.id,p.connectionId))throw Error('请刷新并重新选择在线玩家')
   const id=crypto.randomUUID(),proof=crypto.randomUUID()
   const reply=await expect(s,p,'key',id,()=>send(s,p,'request',id))
   if(!reply||!active(s))throw Error('未建立私密通道，未发送内容。可复制后手动私发')
@@ -126,6 +143,7 @@ function privateClues({obr,host,uid,scope,work,act,note}){
   const receipt=await expect(s,p,'ack',id,()=>send(s,p,'mail',id,{iv:encode(iv),wrapped:encode(wrapped),body:encode(body)}),proof)
   if(!active(s))return
   const status=receipt?'已送达':'未确认 · 请先向玩家核实，避免重复发送'
+  if(clue.intel||clue.order)return status
   try{add({id,...clue,who:label(p),time:Date.now(),status})}catch{return status+' · 未能保存本机记录'}
   return status
  }
@@ -222,5 +240,15 @@ function privateClues({obr,host,uid,scope,work,act,note}){
   panel.append(book,el('small','内容保存在本机浏览器，同一设备的使用者可能看到。删除仅影响本机。'))
   redraw()
  }
- return {start,reset,open}
+ async function observe(viewer,stamp){
+  const s=me;if(!s||s.gm)return
+  const gm=(await obr.party.getPlayers()).find(p=>p.role==='GM')
+  if(gm&&active(s))await send(s,gm,'observe',crypto.randomUUID(),{viewer,stamp})
+ }
+ async function order(message){
+  const s=me,gm=(await obr.party.getPlayers()).find(p=>p.role==='GM')
+  if(!s||s.gm||!gm||!active(s))throw Error('主持人未连接')
+  return deliver(s,gm,{title:'行动',text:'提案',order:message},()=>active(s))
+ }
+ return {start,reset,open,observe,order}
 }

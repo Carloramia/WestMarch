@@ -3,7 +3,14 @@ const stageToken=new URLSearchParams(location.search).get('wmStage')
 function mapStage(obr,token,enabled,warn){
  const key=crypto.randomUUID(),id='cn.westmarch.stage.'+key
  let bc=typeof BroadcastChannel==='function'?new BroadcastChannel(id):null
- let feed=[],expiry
+ let feed=[],expiry,feedTimer,boundsKey=''
+ function sendFeed(force=false){
+  const blocked=document.getElementById('squad')?.stageInsets?.()||[]
+  const sig=JSON.stringify(blocked)
+  if(!force&&sig===boundsKey)return
+  boundsKey=sig
+  bc?.postMessage({feed,blocked})
+ }
  let labels=[],labelTimer,labelBusy=false,results=[],selection=[],health=[],lastFrame=''
  const sizes=new Map()
  // Cache world dimensions, never screen positions. Moving a token is a cheap update.
@@ -68,7 +75,7 @@ function mapStage(obr,token,enabled,warn){
  function report(next){results=next;if(!selection.length)syncBadges()}
  let spotTimer,weather=null,opened=false,ready=false,active=null,op=Promise.resolve(),timer,checking=false
  if(bc)bc.onmessage=({data})=>{
- if(data==='ready'){ready=true;lastFrame='';bc.postMessage({sky:weather});bc.postMessage({feed,left:innerWidth});send();project()}
+ if(data==='ready'){ready=true;lastFrame='';bc.postMessage({sky:weather});sendFeed(true);send();project()}
  if(data==='gone'){opened=ready=false}
  }
  function send(){if(ready&&active?.points)bc.postMessage({...active,arrows:enabled(active.ids)})}
@@ -129,17 +136,31 @@ function mapStage(obr,token,enabled,warn){
  bc?.postMessage({sky:v})
  }
  function announce(rows=[]){
-  clearTimeout(expiry)
+  clearTimeout(expiry);clearInterval(feedTimer)
   feed=rows.slice(-3)
   if(feed.length){
    open()
+   feedTimer=setInterval(sendFeed,160)
    expiry=setTimeout(()=>announce(),8500)
   }
-  bc?.postMessage({feed,left:innerWidth})
+  sendFeed(true)
   if(!feed.length&&!active&&!weather)stop()
  }
- window.addEventListener('pagehide',()=>{clearTimeout(expiry);feed=[];weather=null;labels=[];health=[];clearInterval(labelTimer);stop()})
+ window.addEventListener('pagehide',()=>{clearTimeout(expiry);clearInterval(feedTimer);feed=[];weather=null;labels=[];health=[];clearInterval(labelTimer);stop()})
  return {open,play,stop,climate,announce,badges,report,vitals}
+}
+// Use the widest unoccupied stretch instead of the action's transient collapsed width.
+function scoreArea(w,blocked=[]){
+ let start=12,left=12,width=0
+ const ranges=blocked.filter(([l,r])=>Number.isFinite(l+r)&&r>0&&l<w).sort((a,b)=>a[0]-b[0])
+ for(const [l,r] of [...ranges,[w,w]]){
+  const span=l-12-start
+  if(span>width){width=span;left=start}
+  start=Math.max(start,r+12)
+ }
+ if(width<172){left=12;width=Math.max(1,w-24)}
+ const size=Math.min(width,516)
+ return {left:Math.round(left+(width-size)/2),width:size}
 }
 function stageWindow(){
  document.body.replaceChildren()
@@ -152,12 +173,24 @@ function stageWindow(){
  let state=null,raf=0,sky=null,last=0,intro=null,spot=null
  const feed=document.createElement('aside')
  feed.className='wj-score-feed';feed.setAttribute('aria-live','polite');document.body.append(feed)
+ let blocked=[]
+ function placeFeed(){
+  const area=scoreArea(innerWidth,blocked)
+  feed.style.left=area.left+'px';feed.style.width=area.width+'px'
+ }
  function showScores(rows){
   const old=new Map([...feed.children].map(el=>[el.dataset.record,el]))
-  const next=rows.slice(-3).reverse().map(({record,sides})=>{
+  const next=rows.slice(-3).reverse().map(({record,sides,ruled})=>{
    const line=old.get(record)||document.createElement('div')
-   if(old.has(record))return line
+   const signature=JSON.stringify([sides,ruled])
+   if(line.scoreKey===signature)return line
+   line.replaceChildren();line.scoreKey=signature
    line.dataset.record=record
+   if(ruled){
+    const stamp=document.createElement('mark')
+    stamp.textContent='主持人裁定'
+    line.append(stamp)
+   }
    for(const side of sides){
     const who=document.createElement('span'),avatar=document.createElement('b'),name=document.createElement('span'),score=document.createElement('strong'),result=document.createElement('em')
     who.className=side.result==='胜'?'won':side.result==='负'?'lost':'draw'
@@ -184,8 +217,27 @@ function stageWindow(){
  canvas.width=Math.round(innerWidth*ratio);canvas.height=Math.round(innerHeight*ratio)
  }
  ctx.setTransform(ratio,0,0,ratio,0,0);ctx.clearRect(0,0,innerWidth,innerHeight)
- if(sky){paintVillage(ctx,innerWidth,innerHeight,sky,Date.now()%3600000);paintFront(ctx,innerWidth,innerHeight,sky.front,Date.now()%3600000)}
- if(intro)stageTitle(ctx,innerWidth,innerHeight,intro,spot)
+ if(sky){
+  paintVillage(ctx,innerWidth,innerHeight,sky,Date.now()%3600000)
+  if(sky.layers[0]>60){
+   // Feather dense ground fog near the lower edge, before drawing the rest of the stage.
+   const wash=ctx.createLinearGradient(0,innerHeight*.6,0,innerHeight)
+   wash.addColorStop(0,'transparent');wash.addColorStop(1,'rgba(0,0,0,'+(sky.layers[0]-60)*.01+')')
+   ctx.save();ctx.globalCompositeOperation='destination-out';ctx.fillStyle=wash
+   ctx.fillRect(0,innerHeight*.6,innerWidth,innerHeight*.4);ctx.restore()
+  }
+  paintFront(ctx,innerWidth,innerHeight,sky.front,Date.now()%3600000)
+ }
+ if(intro){
+  // Only move a scenic effect with no assigned actor. Actor effects remain anchored.
+  const w=innerWidth,h=innerHeight,clear=p=>health.every(u=>Math.abs(u.x-p.x)>u.rx+86||p.y<u.y-u.ry-76||p.y>u.y+u.ry+135)
+  const near=intro.effect&&!intro.actor&&!spot&&!clear({x:w/2,y:h/2})&&
+   [[1,0],[-1,0],[0,-1],[0,1]].map(([x,y])=>({x:w/2+x*164,y:h/2+y*184})).find(p=>p.x>95&&p.y>135&&p.x<w-95&&p.y<h-90&&clear(p))
+  if(near){
+   stageTitle(ctx,w,h,{...intro,onlyEffect:true},near)
+   if(!intro.onlyEffect)stageTitle(ctx,w,h,{...intro,effect:null},null)
+  }else stageTitle(ctx,w,h,intro,spot)
+ }
  if(state?.preview)drawEncounter(ctx,state,Math.min(age,420),innerWidth,innerHeight)
  const reserved=drawVitals(ctx,health,innerWidth,innerHeight)
  if(badges.length&&(!state||state.preview||age>=2500))drawOrderBadges(ctx,badges,innerWidth,innerHeight,reserved)
@@ -198,8 +250,7 @@ function stageWindow(){
  channel.onmessage=({data})=>{
  if(data?.badges){badges=data.badges;health=data.vitals||[];if(!raf)tick();return}
  if(data?.feed){
-  const inset=(data.left||0)+84
-  feed.style.left=innerWidth>=inset+380?inset+'px':'14px'
+  blocked=data.blocked||[];placeFeed()
   showScores(data.feed);return
  }
  if(data?.spot){spot=data.spot;return}
@@ -210,7 +261,7 @@ function stageWindow(){
  if(!raf&&(state.preview||Date.now()-data.start<2500))tick()
  }
  channel.postMessage('ready')
- window.addEventListener('resize',()=>{if(!raf)tick()})
+ window.addEventListener('resize',()=>{placeFeed();if(!raf)tick()})
  window.onpagehide=()=>channel.postMessage('gone')
 }
 function drawOrderBadges(ctx,badges,width,height,reserved=[]){
@@ -255,6 +306,7 @@ function drawEncounter(c,s,t,w,h,units=[]){
  const bend=Math.min(100,len*.19)*(nx>=0?1:-1)
  const at=u=>[a.x+u*dx+ny*4*bend*u*(1-u),a.y+u*dy-nx*4*bend*u*(1-u)]
  const hit=t-1430,shock=clamp((hit-62)/320),won=r.win
+ const ruled=r.override!=null&&s.direct==null
  if(!s.preview&&won>=0)paintImpact(c,s.points[1-won],s.arts?.[won]?.motif,hit)
  s.points.forEach((p,i)=>traceArt(c,p,s.points[1-i],s.arts?.[i],t,colors[i]))
  function path(points,color,width,fill=false){
@@ -371,13 +423,18 @@ function drawEncounter(c,s,t,w,h,units=[]){
  path([[-105,-57],[-91,-80],[86,-80],[103,-57]],color,1)
  label(art.label,0,-68,14,color,174)
  }
- if(t>=1430){
- c.fillStyle=lose?'#7f291e':won<0?'#584b45':color;c.fillRect(51,-54,64,28)
+ if(hit>=0){
+ c.fillStyle=lose?'#7f291e':won<0?'#584b45':color;c.fillRect(ruled?35:51,-54,ruled?80:64,28)
+ if(hit<240&&won>=0){
+  // The strike passes behind the opaque cards. Only their rims catch the flash.
+  c.save();c.globalAlpha=(1-hit/240)**2;path(border,'#fff1b5',4*(1-hit/240));c.restore()
+ }
  }
  path([[-117,-24],[117,-24]],color,1)
- label(s.labels[i],-34,-40,16,color,151)
+ label(s.labels[i],ruled&&hit>=0?-42:-34,-40,16,color,ruled&&hit>=0?135:151)
  let tag=hit>=0?(won<0?'平局':s.direct===i?'受击':lose?'败北':'胜出'):i?'乙方':'甲方'
- label(tag,83,-40,16,hit>=0&&won===i?'#191315':'#fff1c8')
+ if(ruled&&hit>=0)tag='裁定'+tag
+ label(tag,ruled&&hit>=0?75:83,-40,16,hit>=0&&won===i?'#191315':'#fff1c8')
  if(s.direct===i){
  label(hit<0?'未对拼':s.hits?.[i]?outcomeText(s.hits[i]):'单向受击',0,13,22,color,202)
  c.restore();continue
@@ -397,12 +454,16 @@ function drawEncounter(c,s,t,w,h,units=[]){
  c.restore()
  }
  }else{
+ c.save();c.beginPath();c.rect(-114,-23,151,51);c.clip()
  for(let j=0;j<3;j++){c.save();c.translate(-83+j*45,3);c.scale(.48,.48);shatter(0,0,r.pools[i][j],i,shock);c.restore()}
- if(hit>115)label('原骰  '+r.pools[i].map((v,j)=>r.broken?.[i]===j?'×'+v:v).join(' · '),-38,3,17,'#ffb49e')
+ if(shock>=1){
+  c.globalAlpha=clamp((hit-382)/70)
+  label('原骰  '+r.pools[i].map((v,j)=>r.broken?.[i]===j?'×'+v:v).join(' · '),-38,3,17,'#ffb49e',145)
+ }
+ c.restore()
  }
  label(t<1290?'·':r.tot[i],77,8,43,color,74)
  label(t<1120?(art?.kind||'交 锋'):equation(r,i,t<1290?730:1600),-27,39,17,'#fff0d3',173)
- if(hit>=0&&hit<240&&won>=0){c.globalAlpha=(1-hit/240)**3;path([[-122,39],[120,-24]],'#fff1b5',12*(1-hit/240))}
  c.restore()
  }
  }finally{g=old;trayMaterial=false}
@@ -423,7 +484,7 @@ function drawEncounter(c,s,t,w,h,units=[]){
  }
  // Keep the score legible between the two control panels even at the map edge.
  if(t>=1640&&!s.preview&&h>300){
- c.save();c.translate(w/2,h-65);let z=Math.min(1,(w-24)/462);c.scale(z,z)
+ c.save();c.translate(w/2,h-101);let z=Math.min(1,(w-24)/462);c.scale(z,z)
  c.globalAlpha=clamp((t-1640)/85)
  path([[-226,0],[-207,-30],[207,-30],[226,0],[207,30],[-207,30],[-226,0]],'#c79c60',1.5,true)
  path([[-223,0],[-205,-28],[205,-28],[223,0],[205,28],[-205,28],[-223,0]],'#161115',1,true)
@@ -432,7 +493,11 @@ function drawEncounter(c,s,t,w,h,units=[]){
  label(s.labels[i]+' · '+(won<0?'平局':won===i?'胜出':s.direct===i?'受击':'失败'),x,-10,16,colors[i],155)
  label(s.hits?.[i]?outcomeText(s.hits[i]):s.arts?.[i]?.label||'交锋',x,12,15,'#fff0d3',155)
  }
- label(s.direct!=null?'命中':r.tot[0]+(r.override!=null?' 判 ':won<0?' = ':won===0?' > ':' < ')+r.tot[1],0,1,21,'#ffdfa1',88)
+ if(ruled){
+  c.fillStyle='#f0cb8b';c.fillRect(-42,-24,84,21)
+  label('主持人裁定',0,-13,14,'#27150d',78)
+ }
+ label(s.direct!=null?'命中':r.tot[0]+(ruled?' ∶ ':won<0?' = ':won===0?' > ':' < ')+r.tot[1],0,ruled?11:1,21,'#ffdfa1',88)
  c.restore()
  }
 }

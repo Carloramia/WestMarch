@@ -169,6 +169,11 @@ body.panelBody,body.dockOnly,body:has(>#squad.solo:not([hidden])){place-items:no
 #squad .roleDesk button{font-size:12px;padding:6px 9px}
 #squad .gmCue b{font:700 14px SimSun;color:#f5ce89;letter-spacing:2px;padding:0 5px}
 #squad .myTicket{margin-top:8px;padding:14px;background:linear-gradient(130deg,#e9d1a3,#bea073);color:#291e19;outline:1px dashed #775537;outline-offset:-6px}
+html[data-wj-theme] #squad.passenger .myTicket{padding:10px 12px;background:var(--wj-panel-well,#211f21);color:var(--wj-ink,#e8e2d7);outline:1px solid var(--wj-rule,#584b40);outline-offset:0;border-left:3px solid var(--wj-accent,#b78663)}
+html[data-wj-theme] #squad.passenger .myTicket b{color:var(--wj-ink,#ecc599);font-size:17px}
+html[data-wj-theme] #squad.passenger .myTicket p{margin:6px 0;line-height:1.45}
+html[data-wj-theme] #squad.passenger .myTicket button#myTurn{color:var(--wj-ink,#efe5da);background:var(--wj-accent-soft);border-color:var(--wj-rule)}
+html[data-wj-theme] #squad.passenger .toolsBar .cardStrip{color:var(--wj-ink,#e4c698);border-left:3px solid var(--wj-accent);padding:4px;font-size:13px}
 #squad .myTicket b{font:700 19px SimSun}
 #squad .myTicket p{font:14px/1.6 system-ui;white-space:pre-wrap;max-height:114px;overflow:auto}
 #squad .myTicket #myTurn{background:#492b1b;border-color:#38231c;color:#fff0cb}
@@ -284,6 +289,11 @@ body.panelBody,body.dockOnly,body:has(>#squad.solo:not([hidden])){place-items:no
 .stationForm .boothNotice{color:#ffc679}
 #squad.solo .inspector{grid-row:1/10}
 
+.toolsBar .ownSkills{display:block;flex-basis:100%;font-size:12px;color:var(--wj-muted,#b99772);padding-top:3px;border-top:1px solid var(--wj-rule,#514337)}
+html[data-wj-theme] .inspector.passengerLog .rollbox .felt{max-width:clamp(196px,32vh,338px)}
+html[data-wj-theme] .inspector .roundRecap>div{font-size:13px;line-height:1.45;padding:5px 6px;border-left:2px solid var(--wj-accent);background:var(--wj-accent-soft);margin-bottom:3px;overflow-wrap:anywhere}
+html[data-wj-theme] :is(.inspector .rollbox .dockTitle.isRuled b,.wj-clash-outcome .rulingSeal){font-size:14px;color:#ffe7b2;background:#612a1d;border:1px solid #ce8659;border-radius:3px;padding:2px 7px;font-weight:700}
+html[data-wj-theme] #squad.passenger .toolsBar button.ritual{color:var(--wj-ink,inherit);border:1px solid var(--wj-rule);border-left:3px solid var(--wj-accent);background:var(--wj-accent-soft)}
 .toolsBar .cardStrip{width:100%;overflow-wrap:anywhere;color:#ffe1aa;white-space:pre-line}
 .toolsBar .ritual{touch-action:none;cursor:grab;border-left:3px solid #cf9449;background:linear-gradient(105deg,#523a21,#1e1918)}
 
@@ -2307,3 +2317,114 @@ html[data-theme][data-wj-theme] #squad #sheetBody .shotSave button{border-radius
 #squad #sheetBody .packLock p{color:var(--wj-ink-dim);font-size:13px;margin:6px 0}
 #squad #sheetBody .packActions:has(>button[hidden]:only-child){display:none}
 #squad #sheetBody .packActions button:is(.deployNow,.deployOnCue):disabled{opacity:.55}
+.practiceMap button.pawn,.practiceMap button.pawn:active{cursor:pointer}
+/* Rehearsal has one fixed viewport. Only the map yields height to the controls. */
+body.arenaMode .practiceMap{
+ display:flex;flex-direction:column;height:100vh;height:100dvh;min-width:0;bottom:auto;
+}
+html[data-wj-theme] body.arenaMode #squad.solo.wj-popover{align-self:stretch;height:calc(100dvh - 18px)}
+.practiceMap>header,.practiceMap>footer{flex:none;flex-wrap:nowrap;min-width:0}
+.practiceMap>header{height:56px;container-type:inline-size}
+.practiceMap>footer{min-height:60px;padding-bottom:max(7px,env(safe-area-inset-bottom))}
+.practiceMap>footer span{min-width:0;line-height:1.35}
+.practiceMap>footer button,.practiceMap>header button{flex:none;white-space:nowrap}
+.practiceMap>footer button:disabled{opacity:1;color:#b1a38f;background:#1d1917;border-color:#493a2f}
+.practiceMap>header strong{white-space:nowrap}
+.practiceMap>.parquet{flex:1 1 0;min-height:0}
+.practiceMap .compactFormation button.pawn{width:44px;height:44px}
+.practiceMap .compactFormation .pawn>span{top:46px;font-size:12px;padding:2px 5px}
+.practiceMap .compactFormation .pawn>small{bottom:46px;font-size:11px;padding:1px 4px}
+.practiceMap .parquet .pointBoard .pointTools{gap:6px;padding:6px 9px;max-width:calc(100% - 16px)}
+.practiceMap .parquet .pointBoard .pointTools span{max-width:min(35vw,295px)}
+@container (max-width:520px){
+ .practiceMap>header strong{letter-spacing:0;font-size:0}
+ .practiceMap>header strong:after{content:'阵线演练';font-size:14px;white-space:nowrap}
+ .practiceMap.villagePractice>header strong{display:none}
+}
+@container (max-width:300px){.practiceMap>header strong{display:none}}
+@media(max-width:1050px){
+ html[data-wj-theme] body.arenaMode #squad.solo.wj-popover,
+ html[data-wj-theme] body.arenaMode #squad.solo .inspector.wj-popover{
+  top:56px;bottom:60px;height:calc(100dvh - 116px);min-height:0;max-height:none;margin:0;max-width:calc(100vw - 16px)
+ }
+ .practiceMap>header [aria-expanded=true]{color:#f9e2bc;background:#48321f;border-color:#d3ac6e}
+}
+@media(max-width:560px){
+ .practiceMap>header,.practiceMap>footer{padding-inline:9px;gap:4px}
+ .practiceMap>header button,.practiceMap>footer button{font-size:13px;padding:8px}
+ .practiceMap>footer span{font-size:12px}
+ .practiceMap .parquet .pointBoard .pointTools{display:grid;grid-template-columns:minmax(0,1fr) auto auto;width:100%}
+ .practiceMap .parquet .pointBoard .pointTools b{display:none}
+ .practiceMap .parquet .pointBoard .pointTools span{grid-column:1/-1;max-width:none;text-align:center;line-height:1.35}
+ .practiceMap .parquet .pointBoard .pointTools select{width:100%;max-width:none}
+ .practiceMap .parquet .pointBoard .pointTools button:last-child{grid-column:3}
+}
+/* Paper panels still share the brass rim of the tabletop. Ink stays local to each surface. */
+html[data-wj-theme="paper"]{--wj-ink-faint:#5d554a;--wj-ink-dim:#564f45;--ink-muted:#564f45;--wj-win:#304f38}
+html[data-wj-theme="paper"] body.arenaMode{background:#1b1511}
+html[data-wj-theme="paper"] .practiceMap{outline:1px solid #997347;outline-offset:-1px}
+html[data-wj-theme="paper"] #squad.wj-popover :is(.routeSteps,.dispatch,.booth) button:disabled,
+html[data-wj-theme="paper"] #squad.wj-popover button:disabled:is(#settle,#practice){
+ color:var(--wj-ink-faint);opacity:1;background:transparent;border:1px dashed #a49a88;box-shadow:none
+}
+html[data-wj-theme="paper"] body.arenaMode #squad.solo.wj-popover,
+html[data-wj-theme="paper"] body.arenaMode .inspector.wj-popover{
+ box-shadow:0 0 0 1px #9c7d50,inset 0 0 32px #865d2930;outline:1px solid #a98c6061;outline-offset:-5px
+}
+html[data-wj-theme="paper"] #squad #admin #resetFive{color:#632f13;border-color:#885129}
+html[data-wj-theme="paper"] #squad #admin #restoreFive{color:#244b36;border-color:#49684f}
+html[data-wj-theme="paper"] #squad .tacticStrip strong{color:#56381c}
+html[data-wj-theme="paper"] #squad .dispatch .tickets{color:#57402a}
+html[data-wj-theme="paper"] #squad #admin :is(#resetFive,#restoreFive):enabled:hover{color:white;background:#503c2a}
+.pointBar{display:flex;gap:5px;padding:3px 8px}
+.pointBoard{position:absolute;inset:0;z-index:9999;pointer-events:auto;touch-action:none;user-select:none}
+.pointBoard svg{position:absolute;inset:0;pointer-events:none}
+.pointBoard button.actionPip{position:absolute;transform:translate(-50%,-50%);width:23px;height:23px;border-radius:50%;min-width:0;min-height:0;padding:0;touch-action:none;clip-path:none;overflow:visible;background:#281d19;color:#ffdc89;border:2px solid currentColor;box-shadow:0 1px 6px #000;cursor:crosshair;font:bold 13px/18px sans-serif}
+.pointBoard button[data-side="1"]{color:#ff926c}
+.pointBoard button.paired{border-color:#91ffdb}
+.pointBoard button.danger:after{content:'高危';position:absolute;bottom:22px;left:50%;transform:translateX(-50%);background:#a02110;color:#fff;font:bold 12px/16px sans-serif;width:29px}
+.pointTools{position:absolute;left:50%;transform:translateX(-50%);bottom:12px;display:flex;align-items:center;gap:10px;background:#181313ed;color:#ffdc89;padding:8px 14px;border:1px solid #ad8446;max-width:95%;white-space:nowrap}
+.pointTools span{max-width:52vw;white-space:normal;overflow-wrap:anywhere}
+.pointBoard .actionPip[aria-pressed=true],.pointBoard .actionPip:focus-visible{outline:2px solid white;outline-offset:3px}
+.pointBoard button.actionPip.unavailable{cursor:help}
+.pointBoard .pointTools select{max-width:min(235px,30vw);font-size:13px}
+.pointBoard .pointTools select[hidden]{display:none}
+.pointBoard .pointTools{width:max-content;box-sizing:border-box;flex-wrap:wrap;justify-content:center;font-size:13px}
+.pointBoard .pointTools span{max-width:min(38vw,440px)}
+.pointBoard .pointTools button{min-height:32px}
+.pointBoard:focus{outline:none}
+/* The stage positions this rail inside the gap between the actual panel edges. */
+.wj-score-feed {top:10px;container-type:inline-size;gap:3px}
+.wj-score-feed>div {padding:5px 0}
+.wj-score-feed>div:has(mark) {grid-template-columns:1fr auto 1fr;align-items:center;border-color:#dfb77b}
+.wj-score-feed mark {grid-column:2;grid-row:1;background:#f0cb8b;color:#2c170d;font:700 13px/1.2 system-ui;padding:4px 6px;border-radius:2px;white-space:nowrap}
+.wj-score-feed mark~span {grid-row:1}
+.wj-score-feed mark+span {grid-column:1}
+.wj-score-feed mark+span+span {grid-column:3;border-left:0}
+.wj-score-feed span>span {direction:ltr;unicode-bidi:isolate}
+@container (max-width:404px){
+ .wj-score-feed>div>span {gap:4px;padding:0 5px}
+ .wj-score-feed b {display:none}
+ .wj-score-feed mark {font-size:12px;padding:4px}
+}
+@container (max-width:335px){
+ .wj-score-feed>div:has(mark) {grid-template-columns:1fr 1fr}
+ .wj-score-feed mark {grid-column:1/-1;justify-self:center;padding:1px 6px}
+ .wj-score-feed mark~span {grid-row:2}
+ .wj-score-feed mark+span+span {grid-column:2}
+}
+.pointPrompt{box-sizing:border-box;width:min(360px,92vw);color:#ffe4ac;background:#201914;border:1px solid #d39d59;padding:18px;line-height:1.6}
+.pointPrompt::backdrop{background:#09080988}
+.pointPrompt button{padding:6px 12px;margin-right:8px}
+.pointPrompt button:last-child{color:#201611;background:#ffd784}
+/* A dark document inside a light host otherwise gets an opaque iframe canvas. */
+html:has(body.pointMode){color-scheme:normal}
+body.pointMode,html:has(body.pointMode){background:transparent!important}
+body.pointMode .pointTools,body.pointMode .pointPrompt{color-scheme:dark}
+
+/* Separate action endpoints from their routes, including dense 5v5 plans. */
+.pointBoard button.actionPip{width:27px;height:27px;font:bold 15px/22px system-ui,sans-serif;background:#20191b;box-shadow:0 0 0 2px #100b0ded,0 2px 7px #000}
+.pointBoard button.actionPip.paired{border-color:#71ffec}
+.pointBoard button.actionPip.danger:after{bottom:27px;width:36px;border-radius:3px;background:#ae2717;box-shadow:0 0 0 2px #120d10}
+.pointBoard button.actionPip:hover{background:#4a3230;outline:2px solid white;outline-offset:2px}
+.pointBoard .pointTools{z-index:1}

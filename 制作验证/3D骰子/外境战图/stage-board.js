@@ -4,24 +4,26 @@ const stageStrength=n=>n<=0?'关':n<36?'轻':n<68?'中':'浓'
 function stageMixLabel(layers){
  return stageLayers.map((label,i)=>layers[i]>0?label+' · '+stageStrength(layers[i]):'').filter(Boolean).join('　')||'无持续效果'
 }
-// A stationary sample landscape makes the opacity and direction of particles legible.
+// Keep preview lighting constant so layer strength and movement are distinguishable.
 function sampleLandscape(canvas){
  const {width:w,height:h}=canvas,c=canvas.getContext('2d')
- const sky=c.createLinearGradient(0,0,0,h)
- sky.addColorStop(0,'#202934');sky.addColorStop(.6,'#c2a27e');sky.addColorStop(1,'#484138')
- c.fillStyle=sky;c.fillRect(0,0,w,h)
- c.fillStyle='#f1d89c';c.beginPath();c.arc(.735*w,.307*h,h*.109,0,2*Math.PI);c.fill()
- for(let i=0;i<5;i++){
-  c.fillStyle=['#655950','#484548','#343638','#242830','#11161c'][i]
-  c.beginPath();c.moveTo(0,h)
-  for(let x=0;x<=w;x+=2){
-   const p=x/w,t=p*9+i*5
-   const y=.42+i*.124-.11*Math.cos(t)-.044*Math.cos(2.4*t)-.035*Math.sin(5.6*t)-.018*Math.sin(11.3*t)-.007*Math.sin(43*t)-Math.abs(p-.54)*.22
-   c.lineTo(x,y*h)
-  }
-  c.lineTo(w,h);c.closePath();c.fill()
-  c.strokeStyle='#ebd4aa55';c.lineWidth=1;c.stroke()
+ c.save();c.translate(w*.59,h*.46)
+ const halo=c.createRadialGradient(0,0,0,0,0,w*.68)
+ halo.addColorStop(0,'#463b30');halo.addColorStop(.52,'#252426');halo.addColorStop(1,'#0c0d11')
+ c.fillStyle=halo;c.fillRect(-w,-h,w*2,h*2)
+ c.strokeStyle='#d0b48055';c.lineWidth=1.5
+ for(const r of [.18,.31,.34,.42,.43,.68]){
+  c.beginPath();c.arc(0,0,h*r,0,Math.PI*2);c.stroke()
  }
+ for(let i=0;i<96;i++){
+  c.rotate(Math.PI/48)
+  c.beginPath();c.moveTo(0,h*.42);c.lineTo(0,h*(i%8?.39:.34));c.stroke()
+  if(i%12===0){
+   c.beginPath();c.moveTo(0,h*.32);c.lineTo(-h*.035,h*.08)
+   c.lineTo(0,0);c.lineTo(h*.035,h*.08);c.closePath();c.stroke()
+  }
+ }
+ c.restore()
 }
 function stageMonitor(node,send){
  const box=document.createElement('section')
@@ -64,7 +66,7 @@ function stageMonitor(node,send){
   }
   if(entering){node.querySelector('.dockTitle').after(box);box.hidden=false;node.scrollTop=0}
   q('.shotHead span').textContent=shot.privateOnly?'仅主持人提词':'仅本机'
-  q('.shotExplain').textContent=shot.privateOnly?'本场遵循仅战斗演出的限制。回到「表现」推进提词，玩家不会看到这些内容。':'山景为示意底图。点选只切换草稿，正式演出需回到「表现」执行。'
+  q('.shotExplain').textContent=shot.privateOnly?'本场遵循仅战斗演出的限制。回到「表现」推进提词，玩家不会看到这些内容。':'仅预览效果，不更换地图。点选只切换草稿，正式演出需回到「表现」执行。'
   q('.shotTop span').textContent=shot.actor
   q('.shotFrame p').textContent=shot.caption
   q('.shotFrame p').hidden=!shot.caption

@@ -23,7 +23,18 @@ function makeInspector(node,send){
   const log=JSON.stringify([mine,rows])
   if(stored===log)return
   stored=log;get('.reports').replaceChildren()
-  for(const s of rows.slice().reverse()){
+  if(!current.host&&rows.length>1){
+    const recap=document.createElement('div');recap.className='roundRecap'
+    for(const s of rows){
+     if(!s.names||!s.tot)continue
+     const line=document.createElement('div'),win=s.win
+     const score=i=>s.direct===i?'—':s.tot[i]
+     line.textContent=(current.log.indexOf(s)+1)+'　'+s.names[0]+' '+score(0)+' ∶ '+score(1)+' '+s.names[1]+'　'+(s.direct!=null?'单向命中':s.override!=null?'主持人裁定':'对拼')+' · '+(win<0?'平局':s.names[win]+' 胜')
+     recap.append(line)
+    }
+    get('.reports').append(recap)
+   }
+   for(const s of rows.slice().reverse()){
    get('.reports').append(clashReportRow(typeof s==='string'?{summary:s}:s))
   }
   if(!rows.length)get('.reports').textContent=mine?'本轮尚无你的交锋':'结算后在这里查看双方原骰、加值和胜负'
@@ -74,7 +85,11 @@ function makeInspector(node,send){
  get('.inspect pre').textContent=data.detail||'点左侧头像，或在原地图上选择一个棋子'
  get('.wj-report-round').textContent=data.round?'第 '+data.round+' 轮':''
  current=data;logs()
- get('.rollbox span').textContent=data.match||(node.dataset.pool==='mini'&&data.log.at(-1)?.summary)||'等待拼点'
+ get('.rollbox span').textContent=data.match||(data.log.length?'本轮 '+data.log.length+' 组 · 显示最近一组':'等待拼点')
+ const ruled=data.roll?.override!=null&&data.roll.direct==null
+ const header=get('.rollbox .dockTitle')
+ header.classList.toggle('isRuled',ruled);header.querySelector('b').textContent=ruled?'主持人裁定':'交锋记录'
+ node.classList.toggle('passengerLog',!data.host&&!!data.log.length)
  if(data.roll&&rid!==data.roll.key){if(!data.host)get('.rollbox').hidden=false;rid=data.roll.key;drawRoll(data.roll)}
  if(!data.host&&!data.roll)get('.rollbox').hidden=true
  if(!data.roll){turn++;rid='';paper.clearRect(0,0,900,920);paper.fillStyle='#c9ab84';paper.font='36px serif';paper.textAlign='center';paper.fillText('投骰后显示双方骰池',450,460)}
@@ -257,6 +272,16 @@ function splitView(obr,root,edit,command){
  }
  else{
  root.classList.add('dockLeft');leftPanel=floatingController(obr,root,()=>size,delta=>resizePane('left',delta),n=>scalePane('left',n),reframe)
+ // The transparent stage lives in another frame. Supply bounds in host pixels,
+ // including the settled layout while action and inspector windows are reopening.
+ root.stageInsets=()=>{
+  const {x,y}=leftPanel.origin(),right=size.w-70+offset.x
+  const occupied=[]
+  if(y<155)occupied.push([x,x+size.width])
+  if(leftPanel.floating())occupied.push([20,166])
+  if((opened||restoreRight)&&roomPanelTop+offset.y<155)occupied.push([right-size.rightWidth,right])
+  return occupied
+ }
  const adjust=()=>{active=!root.hidden;document.body.classList.toggle('panelBody',active);sync()
  if(!active){exitWatch();let restore=auto;switchMode(false);auto=restore;obr.action.setWidth(1050).catch(()=>{});obr.action.setHeight(680).catch(()=>{})}
  else switchMode(true)}
@@ -291,7 +316,7 @@ function splitView(obr,root,edit,command){
  },set(data){
   if(!data.host){storyboard=null;pickShot=null}
   view=data;followCast(data);sync()
- },roll(e,elapsed=0){roll=e?{direct:e.direct,broken:e.broken,labels:e.labels,ids:e.ids,mods:e.mods,pools:e.pools,keep:e.keep,tot:e.tot,win:e.win,key:crypto.randomUUID(),start:Date.now()-elapsed}:null;sync()}}
+ },roll(e,elapsed=0){roll=e?{direct:e.direct,override:e.override,broken:e.broken,labels:e.labels,ids:e.ids,mods:e.mods,pools:e.pools,keep:e.keep,tot:e.tot,win:e.win,key:crypto.randomUUID(),start:Date.now()-elapsed}:null;sync()}}
 }
 
 function bindSkillDrag(zone,origin,send){

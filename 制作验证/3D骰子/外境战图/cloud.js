@@ -222,7 +222,7 @@ function campaignCloud({obr,host,volume,snapshot,validate,notify,trial=false,cle
   const v=version
   openKey(info.code).then(c=>load(c,v,info)).catch(()=>{if(v===version)say('本标签页的接续码未找到对应存档，请核对场景')})
  }
- function mount(panel,preview){
+ function mount(panel,preview,invalidate=()=>{}){
   const add=(parent,tag,text='')=>{const n=document.createElement(tag);n.textContent=text;parent.append(n);return n}
   const view=add(panel,'details');view.className='cloudDesk'
   const line=add(view,'summary','云端实时存档')
@@ -281,7 +281,7 @@ function campaignCloud({obr,host,volume,snapshot,validate,notify,trial=false,cle
    }
   })
   const connect=btn(trial?'读取试存':'连接并预览',async v=>{
-   const c=await openKey(code.value)
+   invalidate();const c=await openKey(code.value)
    await load(c,v);await preview(c.file,c.head)
   })
   const reveal=btn('显示接续码',()=>{code.type=code.type==='password'?'text':'password';if(code.type==='text')code.select()})
@@ -289,7 +289,7 @@ function campaignCloud({obr,host,volume,snapshot,validate,notify,trial=false,cle
    try{await navigator.clipboard.writeText(connection.code);say('已复制 · 请勿发到公开频道')}
    catch{code.type='text';code.select();say('请按 Ctrl+C 复制，勿发到公开频道')}
   })
-  const read=btn('预览最新',async v=>{const c=connection;await load(c,v);await preview(c.file,c.head)})
+  const read=btn('预览最新',async v=>{invalidate();const c=connection;await load(c,v);await preview(c.file,c.head)})
   const resume=btn('接管自动保存',async v=>{
    const c=connection,selected=volume()
    if(!selected||selected.id!==c.target)throw Error('先预览最新存档并确认接续，再接管写入')

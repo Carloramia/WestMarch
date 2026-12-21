@@ -41,6 +41,7 @@ function validateArchive(data,gm){
   (!l.estimate||pair(l.estimate,h=>!h||str(h.damage)))
  check(list(b.saves||[],s=>obj(s)&&list(s.log,ruling)&&list(s.past||[],l=>ruling(l)&&str(l.record)&&Number.isInteger(l.round)&&Number.isInteger(l.index)&&pair(l.tot,Number.isFinite))&&
   list(s.units,u=>fields(u,'pilot durability')&&(!u.delegate||str(u.delegate.id)&&Number.isInteger(u.delegate.round)))))
+ if(b.pointKnowledge!=null)check(obj(b.pointKnowledge)&&Object.values(b.pointKnowledge).every(k=>obj(k)&&list(k.tags,str)&&list(k.seen,str)))
  check(obj(b.keys||{})&&Object.values(b.keys||{}).every(xs=>list(xs,str)))
  check(list(data.songs,s=>obj(s)&&str(s.title)&&str(s.url)&&s.url.startsWith('https://')))
  check(list(data.slots,s=>fields(s,'preset name link actor caption memo effect')&&str(s.name)&&str(s.caption)&&str(s.actor)&&(Object.hasOwn(villagePresets,s.preset)||s.preset==='无动效')&&Number.isInteger(s.bed)&&s.bed>=0&&s.bed<soundscapes.length&&Number.isInteger(s.slot)&&s.slot>=-1&&s.slot<stationCues.length&&(!s.layers||list(s.layers,Number.isFinite))))

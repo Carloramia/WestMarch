@@ -261,7 +261,7 @@ function handoffDesk({work,book,motifs,volume,read,apply,scene,cloud}){
  more.append(backup,restore,older)
  el(more,'small','','本浏览器按房间和主持人保留最近一份。'+(ctx.state.drill?'5v5 演练期间保留原恢复点。':'导出新版也会更新。')+(needsCurrent?'已配置演出边界、首领机制或反应点，无法导出旧版。':'旧版仅带剧情进度，不带投放关联。'))
  updateRecent()
- cloud?.mount(panel,(file,head)=>load([new Blob([JSON.stringify(file)])],head))
+ cloud?.mount(panel,(file,head)=>load([new Blob([JSON.stringify(file)])],head),reset)
  const drop=el(panel,'label','handoffDrop')
  el(drop,'strong','','选择或拖入交接包')
  el(drop,'span','','WestMarch-Handoff-*.json')

@@ -3,7 +3,7 @@ function roundTools(){
  const next=s=>(s.round||0)+1
  const controller=(u,s)=>u?.delegate?.round===next(s)?u.delegate.id:u?.pilot||''
  const open=p=>p&&['sending','pending','withdrawing','accepted','unconfirmed'].includes(p.status)
- const matched=(u,p)=>!!u&&[u,...(u.extra||[])].some(a=>a.kind===p.kind&&a.move===p.move&&(a.target||a.object||'')===p.target)
+ const matched=(u,p)=>!!u&&[u,...(u.extra||[])].some(a=>(p.aim==null||(a===u?'':a.id)===p.slot&&a.aim===p.aim)&&a.kind===p.kind&&(a.move===p.move||a.move==='未知技能')&&(a.target||a.object||'')===p.target)
  const label={sending:'发送中',pending:'待主持人确认',accepted:'已采纳 · 等待发布',locked:'已锁定',returned:'已退回',withdrawn:'已撤回',withdrawing:'撤回中',expired:'已过期',done:'已结算',unconfirmed:'未收到回执 · 可重发'}
  function receipt(entry){
   if(!entry)return ''
@@ -19,6 +19,10 @@ function roundTools(){
   if(p.kind==='交锋'||p.kind==='拦截'){
    const v=state.units.find(v=>v.id===p.target)
    if(!v||u.side===v.side)return '目标不在对方编队'
+   if(p.aim!=null){
+    if(p.slot&&!u.extra?.some(a=>a.id===p.slot))return '行动点已撤回'
+    if(p.aim&&!v.extra?.some(a=>a.id===p.aim))return '目标行动已撤回'
+   }
    return check(u,v,p.move)
   }
   return ''

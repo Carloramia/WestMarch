@@ -94,7 +94,7 @@ function mapOrders({obr,stage,tactical,read,unit,title,token,own,note,submit,cha
      buttons.push(['target:'+t.id,title(t.id)+(duplicate?' · '+t.id.slice(-4):''),!!x.error||sending,t.down?'已倒地':tactical.label(t)+' · '+tactical.desc(x)])
     }
    }else{
-    tactical.options(u).forEach((m,i)=>buttons.push(['pick'+i,m.name+' · '+(m.range||'减伤 1'),sending]))
+    tactical.options(u).forEach((m,i)=>buttons.push(['pick'+i,tactical.r.menuLabel(m),sending]))
     if(read().host)for(const row of ['自动','前排','后排'])buttons.push(['row'+row,(u.row||'自动')===row?'✓ '+row:row])
    }
   }

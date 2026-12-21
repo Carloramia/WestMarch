@@ -6,6 +6,9 @@ const pos=id=>({x:id==='a'?0:100,y:0}),p=x=>({x,y:0})
 const wall={a:{x:50,y:-10},b:{x:50,y:10},type:'wall'}
 const cover={...wall,type:'cover'}
 const shot=(name,terrain=[])=>r.attack(p(0),p(3000),r.option(a,name),terrain)
+assert.equal(r.menuLabel(r.option(a,'持握雷霆 · 远程')),'持握雷霆 · 远程')
+assert.equal(r.menuLabel(r.option(a,'远程攻击')),'远程攻击 · 远程')
+assert.equal(r.menuLabel(r.option(a,'防御')),'防御 · 减伤 1')
 for(const name of ['默认攻击','长柄','远程攻击']){
  assert.deepEqual(shot(name),{error:'',cover:false})
  assert.equal(shot(name,[wall]).error,'阻挡')

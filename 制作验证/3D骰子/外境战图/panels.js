@@ -99,7 +99,7 @@ function floatingController(obr,root,mainSize,resizeLeft,scaleFrame,reframe){
  async function fit(){
  const watch=root.classList.contains('watchClash')&&!float&&!sheet.open
  let compact=(float||watch)&&!sheet.open
- pin.textContent=watch?'交锋中 · 展开':'↤ 调度台归位'
+ pin.textContent=watch?'展开面板':'↤ 调度台归位'
  pin.hidden=!compact;root.classList.toggle('parked',compact);rail.hidden=float||watch||root.hidden
  if(!root.hidden){
  let size=mainSize()
@@ -153,5 +153,6 @@ function floatingController(obr,root,mainSize,resizeLeft,scaleFrame,reframe){
  }catch{restore()}
  }
  window.addEventListener('pagehide',restore)
- return {restore,fit,fitFloating,resetZoom:()=>rail.syncZoom(100),floating:()=>float}
+ return {restore,fit,fitFloating,resetZoom:()=>rail.syncZoom(100),floating:()=>float,
+  origin:()=>float?where:{x:20,y:56}}
 }

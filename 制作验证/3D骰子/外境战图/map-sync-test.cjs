@@ -113,7 +113,7 @@ function host(role,crowded,partyOnly) {
   if(m.id==='OBR_MODAL_OPEN'||m.id==='OBR_POPOVER_OPEN'){
    const frame = document.createElement('iframe')
    if(m.id==='OBR_MODAL_OPEN'){
-    frame.id = 'stage'
+    frame.id = d.url.includes('wmPoints=')?'points':'stage'
     frame.width = innerWidth
     frame.height = innerHeight
     const bc = new BroadcastChannel(d.id)
@@ -142,6 +142,7 @@ function host(role,crowded,partyOnly) {
    views.delete(d.id)
   }
   if(m.id==='OBR_BROADCAST_SEND_MESSAGE'){
+   if(d.channel==='cn.westmarch/clue-v1')(logs.privatePackets??=[]).push(d)
    logs.messages.push(d)
    window.relay(m)
   }
@@ -168,7 +169,7 @@ async function client(page,role,peer,errors,crowded=false,assetPort=0,partyOnly=
    <style>
     body{margin:0;overflow:hidden;background:linear-gradient(#160d0738,#110b09a0),url(/station.png) center/cover;height:100vh}
     iframe{position:absolute;border:none;z-index:2}
-    #action{top:56px;left:16px}#orders{z-index:3}#stage{pointer-events:none;inset:0;z-index:1}
+    #action{top:56px;left:16px}#orders{z-index:3}#stage{pointer-events:none;inset:0;z-index:1}#points{inset:0;z-index:6}
     button{position:absolute;transform:translate(-50%,-50%);border:3px solid;border-radius:50%;width:64px;height:64px;
      background:url(/portraits.png);background-size:300% 200%;color:#fff;white-space:nowrap;line-height:166px;font:bold 15px/166px system-ui;
      text-shadow:1px 2px 3px black;box-shadow:0 3px 16px #000}

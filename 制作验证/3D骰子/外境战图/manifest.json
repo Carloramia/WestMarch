@@ -1,8 +1,8 @@
 {
   "name": "外境 · 轮战白板",
-  "version": "3.24.2",
+  "version": "3.25.0",
   "manifest_version": 1,
-  "description": "手动备场与复用、交锋预演、即时裁定、收场核对和云端接续",
+  "description": "固定舞台、行动点连线、分角色技能情报、交锋演出与主持人接续",
   "icon": "/icon.svg",
   "action": {
     "title": "外境 · 轮战",
