@@ -1,0 +1,4 @@
+interface:
+  display_name: "外境美术与战斗演出"
+  short_description: "统一外境的荒野铁道、器物、棋子、界面与战斗特效，核对画面可读性与信息权限"
+  default_prompt: "使用 $waijing-art 检查《外境战图》的材质、动效节奏与情报安全，指出可验证的修改。"
