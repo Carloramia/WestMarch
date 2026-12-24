@@ -13105,6 +13105,8 @@ exports.WheelInfo = WheelInfo;
 exports.World = World;
 
 return exports})({},()=>({performance:globalThis.performance}));
+const wjArtData=[{"id":"TR02","layers":[{"path":"M-39.5 12.3 A42 36 0 0 1 18.4 -32.4 M37.1 -16.9 A42 36 0 0 1 35.6 19.1","color":"#1C2427","paint":"stroke","width":3,"at":0,"ms":1160,"from":[-2,0,0.92,0.92,-6,0.45],"to":[-2,0,1.22,1.18,4,0],"ease":"smooth","space":"local"},{"path":"M-39.5 12.3 A42 36 0 0 1 18.4 -32.4 M37.1 -16.9 A42 36 0 0 1 35.6 19.1","color":"#C9D6D2","paint":"stroke","width":1.6,"at":0,"ms":720,"from":[-2,0,0.88,0.88,-8,0.92],"to":[-2,0,1.18,1.15,2,0],"ease":"out","space":"local"},{"path":"M-34.8 10.8 A37 32 0 0 1 16.2 -28.8 M32.7 -15 A37 32 0 0 1 31.4 17","color":"#8FA8A6","paint":"stroke","width":1.25,"at":210,"ms":580,"from":[2,-1,0.96,0.96,-4,0.84],"to":[2,-1,1.38,1.32,10,0],"copies":2,"rotateStep":10,"delay":250,"ease":"out","space":"local"},{"path":"M14.9 -30.6 L20.2 -41.3 M30 -16 L40.6 -21.6","color":"#C8B082","paint":"stroke","width":1.5,"at":80,"ms":1100,"from":[0,0,1.05,1.05,-6,0.9],"to":[0,0,0.96,0.96,4,0.12],"ease":"smooth","space":"local"},{"path":"M-33 10.2 A35 30 0 0 1 15.3 -27 M30.9 -14.1 A35 30 0 0 1 29.7 15.9","color":"#E4EDE9","paint":"stroke","width":1.2,"at":520,"ms":660,"from":[0,0,1.08,1.08,-2,0.86],"to":[0,0,0.94,0.94,4,0],"ease":"smooth","space":"local"},{"path":"M-34 -18 A42 36 0 0 1 14 -33.5 M38 -11 A42 36 0 0 1 36 14","color":"#A3B5B2","paint":"stroke","width":1.1,"at":1180,"ms":320,"from":[0,0,1.12,1.12,0,0.6],"to":[0,0,1.4,1.34,14,0],"copies":2,"rotateStep":16,"ease":"out","space":"local"},{"path":"M-3.5 -43 L0 -47.5 L3.5 -43","color":"#C8B082","paint":"stroke","width":1,"at":320,"ms":440,"from":[0,0,0.96,0.96,-70,0.65],"to":[0,0,1.22,1.22,-64,0],"copies":4,"rotateStep":42,"delay":130,"ease":"out","space":"local"}]},{"id":"IM02","layers":[{"path":"M-39.5 12.3 A42 36 0 0 1 18.4 -32.4 M37.1 -16.9 A42 36 0 0 1 35.6 19.1","color":"#1C2326","paint":"stroke","width":3.4,"at":0,"ms":280,"from":[0,0,0.86,0.86,0,0.5],"to":[0,0,1.26,1.2,3,0],"ease":"out","space":"local"},{"path":"M-39.5 12.3 A42 36 0 0 1 18.4 -32.4 M37.1 -16.9 A42 36 0 0 1 35.6 19.1","color":"#E8F0EC","paint":"stroke","width":2.1,"at":0,"ms":260,"from":[0,0,0.85,0.85,0,0.95],"to":[0,0,1.24,1.18,3,0],"ease":"out","space":"local"},{"path":"M14.9 -30.6 L20.2 -41.3 M30 -16 L40.6 -21.6","color":"#D2B888","paint":"stroke","width":1.8,"at":0,"ms":310,"from":[0,0,0.9,0.9,0,0.92],"to":[0,0,1.4,1.36,2,0],"ease":"out","space":"local"},{"path":"M-38.5 10.5 A41 35 0 0 1 17.5 -31.6 M36.2 -16 A41 35 0 0 1 34.8 16.5","color":"#9BB3B1","paint":"stroke","width":1.35,"at":70,"ms":410,"from":[0,0,0.96,0.96,0,0.78],"to":[0,0,1.64,1.56,8,0],"copies":3,"rotateStep":6,"delay":115,"ease":"out","space":"local"},{"path":"M-35 -15 A42 36 0 0 1 -6 -35.5 M5 -35.5 A42 36 0 0 1 17 -32.6 M37.5 -14 A42 36 0 0 1 37 11","color":"#C9D6D2","paint":"stroke","width":1,"at":230,"ms":390,"from":[0,0,1.16,1.14,4,0.56],"to":[0,0,1.76,1.64,12,0],"copies":2,"rotateStep":10,"delay":150,"ease":"out","space":"local"},{"path":"M0 -39 L0 -46","color":"#C8B082","paint":"stroke","width":1.1,"at":40,"ms":300,"from":[0,0,1,1,-68,0.7],"to":[0,0,1.48,1.48,-62,0],"copies":5,"rotateStep":28,"delay":25,"ease":"out","space":"local"}]},{"id":"TR01","layers":[{"path":"M-6 -37 L4 -45 L-2 -52 L6 -60","color":"#7EB8E6","paint":"stroke","width":1.35,"at":0,"ms":420,"from":[0,0,0.9,0.9,-45,0.82],"to":[0,0,1.18,1.18,-38,0],"copies":3,"rotateStep":110,"delay":160,"ease":"out","space":"local"},{"path":"M44 -2 L78 -11 L98 5 L134 -8 L168 3 M98 5 L118 14","color":"#1B2430","paint":"stroke","width":3.4,"at":200,"ms":340,"from":[0,0,0.8,0.85,0,0.48],"to":[0,0,1.04,1,0,0],"copies":2,"delay":230,"ease":"out","space":"axis"},{"path":"M44 -2 L78 -11 L98 5 L134 -8 L168 3 M98 5 L118 14","color":"#86C1EE","paint":"stroke","width":1.5,"at":200,"ms":340,"from":[0,0,0.8,0.85,0,0.88],"to":[0,0,1.04,1,0,0],"copies":2,"delay":230,"ease":"out","space":"axis"},{"path":"M42 0 L92 -12 L138 7 L196 -14 L254 9 L308 -9 L358 0 M196 -14 L224 -22 M254 9 L276 19","color":"#1B2430","paint":"stroke","width":4.2,"at":720,"ms":500,"from":[0,0,0.46,0.8,0,0.55],"to":[0,0,1,1,0,0],"ease":"out","space":"axis"},{"path":"M42 0 L92 -12 L138 7 L196 -14 L254 9 L308 -9 L358 0 M196 -14 L224 -22 M254 9 L276 19","color":"#8EC9F5","paint":"stroke","width":2,"at":740,"ms":480,"from":[0,0,0.48,0.85,0,0.94],"to":[0,0,1,1,0,0],"ease":"out","blend":"screen","space":"axis"},{"path":"M44 2 L98 -9 L148 9 L204 -11 L262 6 L316 -7 L356 1","color":"#F0F8FF","paint":"stroke","width":1.2,"at":960,"ms":260,"from":[0,0,0.94,0.95,0,1],"to":[0,0,1,1,0,0],"ease":"out","blend":"screen","space":"axis"},{"path":"M116 -5 L146 6 M212 -10 L248 5 M286 -4 L318 4","color":"#7EB8E6","paint":"stroke","width":1.1,"at":1180,"ms":280,"from":[0,0,1,1,0,0.58],"to":[0,0,1.03,1.12,0,0],"ease":"out","space":"axis"}]},{"id":"IM01","layers":[{"path":"M2 -98 L-8 -66 L6 -60 L-6 -28 M4 -44 L15 -24 M-3 -14 L7 8 L-2 24","color":"#231C14","paint":"stroke","width":4.4,"at":0,"ms":230,"from":[0,-8,1,0.82,0,0.56],"to":[0,4,1,1,0,0],"ease":"out","space":"local"},{"path":"M2 -98 L-8 -66 L6 -60 L-6 -28 M4 -44 L15 -24 M-3 -14 L7 8 L-2 24","color":"#FFF7E0","paint":"stroke","width":2.2,"at":0,"ms":210,"from":[0,-8,1,0.82,0,1],"to":[0,4,1,1,0,0],"ease":"out","space":"local"},{"path":"M-10 -58 L-18 -38 M8 -28 L18 -10 M-5 6 L-14 20","color":"#E6C57E","paint":"stroke","width":1.2,"at":30,"ms":260,"from":[0,-4,0.9,0.9,0,0.84],"to":[0,4,1.18,1.08,0,0],"ease":"out","space":"local"},{"path":"M-44 0 A44 15 0 1 1 44 0 A44 15 0 1 1 -44 0 Z","color":"#241D15","paint":"stroke","width":3.2,"at":35,"ms":460,"from":[0,12,0.62,0.58,0,0.44],"to":[0,12,1.56,1.18,0,0],"ease":"out","space":"local"},{"path":"M-44 0 A44 15 0 1 1 44 0 A44 15 0 1 1 -44 0 Z","color":"#F5DFAA","paint":"stroke","width":1.8,"at":35,"ms":450,"from":[0,12,0.62,0.58,0,0.94],"to":[0,12,1.56,1.18,0,0],"ease":"out","space":"local"},{"path":"M-46 -4 A48 15 0 0 1 46 -4 M44 5 A48 15 0 0 1 -44 5","color":"#D4AE68","paint":"stroke","width":1.3,"at":130,"ms":580,"from":[0,12,0.78,0.68,0,0.76],"to":[0,12,1.82,1.32,0,0],"ease":"out","space":"local"},{"path":"M0 -34 L3 -42 L-1 -48","color":"#FFF2C8","paint":"stroke","width":1.15,"at":15,"ms":310,"from":[0,8,0.9,0.55,0,0.85],"to":[0,8,1.5,0.78,8,0],"copies":6,"rotateStep":60,"delay":18,"ease":"out","space":"local"}]},{"id":"TR03","layers":[{"path":"M-30 -26 A39 39 0 0 1 30 -26","color":"#241612","paint":"stroke","width":2.8,"at":0,"ms":1160,"from":[0,0,0.96,0.96,0,0.45],"to":[0,-10,1.08,1.08,0,0],"ease":"smooth","space":"local"},{"path":"M0 -36 C-5.5 -44 -4.5 -54 0 -64 C4.5 -54 5.5 -44 0 -36 Z","color":"#E58D42","paint":"fill","at":0,"ms":660,"from":[0,2,0.8,0.65,-26,0.88],"to":[0,-18,0.42,1.16,-26,0],"copies":3,"rotateStep":26,"delay":170,"ease":"out","space":"local"},{"path":"M0 -38 C-2.5 -44 -2 -51 0 -57 C2 -51 2.5 -44 0 -38 Z","color":"#FFF0C4","paint":"fill","at":120,"ms":560,"from":[0,2,0.82,0.72,-26,0.92],"to":[0,-18,0.36,1.1,-26,0],"copies":3,"rotateStep":26,"delay":170,"ease":"out","space":"local"},{"path":"M0 -35 C-7 -45 -4 -60 0 -74 C4 -60 7 -45 0 -35 Z","color":"#F0A34E","paint":"fill","at":520,"ms":700,"from":[0,4,0.72,0.62,0,0.86],"to":[0,-14,0.28,1.14,0,0],"ease":"smooth","space":"local"},{"path":"M-2.5 -46 Q0 -49 3 -46.5 Q0.5 -44.5 -2.5 -46 Z","color":"#867A72","paint":"fill","at":200,"ms":680,"from":[0,0,0.9,0.9,-130,0.68],"to":[0,-16,0.62,0.62,-120,0],"copies":6,"rotateStep":52,"delay":110,"ease":"out","space":"local"}]},{"id":"IM03","layers":[{"path":"M-18 16 C-28 -10 -14 -46 2 -80 C16 -48 28 -14 14 18 C6 2 -6 2 -18 16 Z","color":"#241410","paint":"fill","at":0,"ms":350,"from":[0,12,0.74,0.54,0,0.52],"to":[0,-8,1.06,1.06,0,0],"ease":"out","space":"local"},{"path":"M-15 14 C-24 -10 -12 -44 2 -76 C14 -46 24 -12 12 16 C4 0 -4 0 -15 14 Z","color":"#E07832","paint":"fill","at":0,"ms":320,"from":[0,12,0.74,0.5,0,0.94],"to":[0,-8,1.04,1.06,0,0],"ease":"out","space":"local"},{"path":"M-7 8 C-10 -12 -4 -36 1 -58 C6 -36 10 -12 5 8 C2 -2 -2 -2 -7 8 Z","color":"#FFF0C2","paint":"fill","at":0,"ms":230,"from":[0,10,0.7,0.55,0,0.96],"to":[0,-10,0.52,1.04,0,0],"ease":"out","space":"local"},{"path":"M-12 -18 Q-6 -46 2 -74 Q10 -44 13 -14","color":"#F2B05E","paint":"stroke","width":1.4,"at":70,"ms":340,"from":[0,4,0.92,0.85,0,0.75],"to":[0,-12,0.76,1.08,0,0],"ease":"out","space":"local"},{"path":"M0 -34 L2.2 -39 L0 -44 L-2.2 -39 Z","color":"#9E2F24","paint":"fill","at":190,"ms":420,"from":[0,4,1,1,-72,0.86],"to":[0,-22,0.55,0.65,-68,0],"copies":5,"rotateStep":36,"delay":40,"ease":"smooth","space":"local"},{"path":"M-2 -42 Q1 -45 3 -42.5 Q0 -40.5 -2 -42 Z","color":"#786D67","paint":"fill","at":240,"ms":340,"from":[0,0,0.88,0.88,-72,0.62],"to":[0,-20,0.52,0.52,-64,0],"copies":4,"rotateStep":48,"delay":55,"ease":"out","space":"local"}]},{"id":"TR04","layers":[{"path":"M-40 6 A42 36 0 0 1 16 -33 M32 -22 A42 36 0 0 1 38 14","color":"#9A90AC","paint":"stroke","width":1.6,"at":0,"ms":1160,"from":[0,0,0.88,0.88,-14,0.72],"to":[0,0,1.18,1.14,20,0],"ease":"smooth","space":"local"},{"path":"M-4 -40 C-7 -46 -2 -53 3 -49 C6 -46 5 -40 1 -38 C-1 -37 -3 -38 -4 -40 Z","color":"#ACA2C0","paint":"stroke","width":1.7,"at":50,"ms":540,"from":[0,0,0.66,0.66,0,0.86],"to":[0,0,1.24,1.2,18,0],"copies":7,"rotateStep":51,"delay":95,"ease":"out","space":"local"},{"path":"M-4 -40 C-7 -46 -2 -53 3 -49 C6 -46 5 -40 1 -38 C-1 -37 -3 -38 -4 -40 Z","color":"#191621","paint":"fill","at":50,"ms":540,"from":[0,0,0.64,0.64,0,0.94],"to":[0,0,1.22,1.18,18,0],"copies":7,"rotateStep":51,"delay":95,"ease":"out","space":"local"},{"path":"M-34 -18 Q-12 -46 24 -30","color":"#7C728F","paint":"stroke","width":2,"at":480,"ms":680,"from":[0,0,1.16,1.14,-32,0.75],"to":[0,0,0.94,0.94,14,0],"copies":2,"rotateStep":175,"delay":110,"ease":"smooth","space":"local"},{"path":"M-1.5 -44 L1.5 -46 L2 -42 Z","color":"#9A90AC","paint":"fill","at":1180,"ms":280,"from":[0,0,1.05,1.05,12,0.56],"to":[0,0,1.32,1.28,20,0],"copies":5,"rotateStep":72,"ease":"out","space":"local"}]},{"id":"IM04","layers":[{"path":"M-4 -30 Q-11 -44 -6 -58 Q-1 -63 4 -55 Q8 -44 3 -30 Z","color":"#B7AECB","paint":"stroke","width":2,"at":0,"ms":360,"from":[0,0,0.7,0.7,12,0.92],"to":[0,0,1.22,1.18,16,0],"copies":5,"rotateStep":72,"ease":"out","space":"local"},{"path":"M-4 -30 Q-11 -44 -6 -58 Q-1 -63 4 -55 Q8 -44 3 -30 Z","color":"#16131D","paint":"fill","at":0,"ms":340,"from":[0,0,0.68,0.68,12,0.95],"to":[0,0,1.2,1.16,16,0],"copies":5,"rotateStep":72,"ease":"out","space":"local"},{"path":"M-2 -34 L3 -46 L-3 -56 L2 -66 M3 -46 L9 -52","color":"#C6BDD8","paint":"stroke","width":1.25,"at":90,"ms":390,"from":[0,0,0.94,0.94,24,0.88],"to":[0,0,1.28,1.24,26,0],"copies":6,"rotateStep":60,"delay":18,"ease":"out","space":"local"},{"path":"M0 -42 C-3 -45 -2 -49 1 -48 C4 -47 3 -43 0 -42 Z","color":"#A399B8","paint":"stroke","width":1.4,"at":40,"ms":460,"from":[0,0,0.86,0.86,8,0.84],"to":[0,0,1.5,1.44,14,0],"copies":8,"rotateStep":45,"delay":16,"ease":"out","space":"local"},{"path":"M0 -42 C-3 -45 -2 -49 1 -48 C4 -47 3 -43 0 -42 Z","color":"#181520","paint":"fill","at":40,"ms":460,"from":[0,0,0.84,0.84,8,0.92],"to":[0,0,1.48,1.42,14,0],"copies":8,"rotateStep":45,"delay":16,"ease":"out","space":"local"},{"path":"M-5 -54 L2 -58 L-1 -62","color":"#6B627D","paint":"stroke","width":1,"at":260,"ms":480,"from":[0,0,1.05,1.05,36,0.65],"to":[0,0,1.32,1.26,42,0],"copies":4,"rotateStep":90,"delay":20,"ease":"out","space":"local"}]},{"id":"TR05","layers":[{"path":"M0 -42 L-9 -48 L-5 -37 Z M0 -42 L9 -48 L5 -37 Z","color":"#F4ECE4","paint":"fill","at":0,"ms":580,"from":[0,0,0.98,0.96,-12,0.88],"to":[0,-10,0.16,1.04,10,0],"copies":6,"rotateStep":60,"delay":110,"ease":"smooth","space":"local"},{"path":"M0 -50 L0 -35 M-6 -45 L0 -42 L6 -45","color":"#E2C686","paint":"stroke","width":1.2,"at":0,"ms":580,"from":[0,0,0.92,0.94,-12,0.94],"to":[0,-10,0.24,1.04,10,0],"copies":6,"rotateStep":60,"delay":110,"ease":"smooth","space":"local"},{"path":"M0 -42 L-8 -47 L-4 -38 Z M0 -42 L8 -47 L4 -38 Z","color":"#E5BEC5","paint":"fill","at":240,"ms":560,"from":[0,0,0.18,0.92,18,0.84],"to":[0,-12,1.04,1.04,34,0],"copies":6,"rotateStep":60,"delay":110,"ease":"smooth","space":"local"},{"path":"M-34 -20 L-44 -4 L-32 10 M34 -20 L44 -4 L32 10","color":"#DEC387","paint":"stroke","width":1.15,"at":640,"ms":560,"from":[0,0,0.86,0.9,0,0.8],"to":[0,-4,1.16,1.06,0,0],"ease":"out","space":"local"},{"path":"M-5 -44 L5 -46 L3 -42 L-6 -41 Z","color":"#F2D8DC","paint":"fill","at":1180,"ms":300,"from":[0,0,0.92,0.92,22,0.6],"to":[0,-10,0.55,0.78,36,0],"copies":4,"rotateStep":90,"ease":"out","space":"local"}]},{"id":"IM05","layers":[{"path":"M-10 -6 L-46 -32 L-56 -2 L-22 10 Z M-12 6 L-42 18 L-32 32 L-10 14 Z M10 -6 L46 -32 L56 -2 L22 10 Z M12 6 L42 18 L32 32 L10 14 Z","color":"#2D2126","paint":"stroke","width":2.2,"at":0,"ms":270,"from":[0,0,0.28,0.82,0,0.46],"to":[0,-4,1.16,1.06,0,0],"ease":"out","space":"local"},{"path":"M-10 -6 L-46 -32 L-56 -2 L-22 10 Z M-12 6 L-42 18 L-32 32 L-10 14 Z M10 -6 L46 -32 L56 -2 L22 10 Z M12 6 L42 18 L32 32 L10 14 Z","color":"#F6DDE1","paint":"fill","at":0,"ms":260,"from":[0,0,0.28,0.82,0,0.96],"to":[0,-4,1.16,1.06,0,0],"ease":"out","space":"local"},{"path":"M-10 -6 L-50 -16 M-12 6 L-36 24 M10 -6 L50 -16 M12 6 L36 24","color":"#E5C98B","paint":"stroke","width":1.3,"at":0,"ms":240,"from":[0,0,0.28,0.82,0,0.95],"to":[0,-4,1.16,1.06,0,0],"ease":"out","space":"local"},{"path":"M-5 -40 L5 -42 L3 -37 L-6 -36 Z","color":"#F7ECE6","paint":"fill","at":130,"ms":460,"from":[0,0,0.92,0.92,-140,0.9],"to":[0,-16,0.48,0.84,-112,0],"copies":6,"rotateStep":56,"delay":32,"ease":"out","space":"local"},{"path":"M-4.5 -39 L4.5 -41 L2.5 -36.5 L-5.5 -36 Z","color":"#DAA4AE","paint":"fill","at":170,"ms":420,"from":[0,0,0.85,0.88,-116,0.82],"to":[0,-18,-0.52,0.82,-96,0],"copies":4,"rotateStep":78,"delay":45,"ease":"smooth","space":"local"},{"path":"M-2 -44 L2 -44","color":"#DEC387","paint":"stroke","width":1.1,"at":90,"ms":360,"from":[0,0,0.9,0.9,-126,0.78],"to":[0,-14,1.48,1.42,-118,0],"copies":4,"rotateStep":84,"delay":35,"ease":"out","space":"local"}]},{"id":"VL01","layers":[{"path":"M-260 12 Q-140 -26 -20 -8 Q95 14 220 -18 Q290 -32 340 12 Q210 38 70 28 Q-110 44 -260 12 Z","color":"#8E9EA8","paint":"fill","at":0,"ms":8000,"from":[-180,148,1.05,0.85,0,0.14],"to":[210,142,1.15,0.9,0,0.14],"copies":2,"delay":4000,"ease":"linear","repeat":true,"space":"local"},{"path":"M-190 8 Q-80 -22 30 4 Q120 20 210 -6 Q140 28 -10 24 Q-120 30 -190 8 Z","color":"#A4B6C0","paint":"fill","at":0,"ms":8000,"from":[190,186,0.95,0.72,0,0.11],"to":[-200,192,1.08,0.78,0,0.11],"copies":2,"delay":4000,"ease":"linear","repeat":true,"space":"local"},{"path":"M-95 0 Q-30 -12 35 -3 Q80 6 120 -6","color":"#B8C7CF","paint":"stroke","width":1.6,"at":0,"ms":8000,"from":[-140,128,1.1,1,0,0.22],"to":[160,122,1.25,1,0,0.04],"copies":6,"delay":1333,"ease":"smooth","repeat":true,"space":"scatter"},{"path":"M-140 6 Q-40 -14 60 6 Q130 16 180 -4","color":"#73838E","paint":"stroke","width":2.4,"at":0,"ms":8000,"from":[-120,-40,1,1,0,0.12],"to":[120,-34,1.12,1,0,0.05],"copies":4,"delay":2000,"ease":"smooth","repeat":true,"space":"scatter"}]},{"id":"VL02","layers":[{"path":"M-6 -2 C-3 -7 4 -6 7 -1 C4 4 -2 6 -6 3 L-3 0 Z","color":"#B6905E","paint":"fill","at":0,"ms":8000,"from":[-70,-90,0.9,0.9,-24,0.72],"to":[95,110,0.32,0.95,118,0.15],"copies":24,"rotateStep":15,"delay":333,"ease":"linear","repeat":true,"space":"scatter"},{"path":"M-5 -1 Q0 -5 6 -2 M-1 -3 L1 2","color":"#4F3822","paint":"stroke","width":0.9,"at":0,"ms":8000,"from":[-70,-90,0.9,0.9,-24,0.65],"to":[95,110,0.32,0.95,118,0.12],"copies":24,"rotateStep":15,"delay":333,"ease":"linear","repeat":true,"space":"scatter"},{"path":"M-4 -3 L3 -5 L6 1 L0 4 L-5 1 Z","color":"#D4C3A3","paint":"fill","at":0,"ms":8000,"from":[-45,-110,0.8,0.75,12,0.62],"to":[75,105,-0.45,0.8,165,0.12],"copies":18,"rotateStep":20,"delay":444,"ease":"linear","repeat":true,"space":"scatter"},{"path":"M-5 -1 Q1 -6 6 0 Q1 3 -5 -1 Z","color":"#8E4B3E","paint":"fill","at":0,"ms":8000,"from":[-60,-85,0.75,0.75,-40,0.68],"to":[85,120,0.4,0.82,90,0.1],"copies":16,"rotateStep":22,"delay":500,"ease":"linear","repeat":true,"space":"scatter"}]},{"id":"VL03","layers":[{"path":"M0 -2.2 L1.6 0 L0 2.2 L-1.6 0 Z","color":"#D99A4E","paint":"fill","at":0,"ms":4000,"from":[-14,110,0.9,0.9,0,0.82],"to":[18,-115,0.45,0.55,42,0],"copies":32,"rotateStep":11,"delay":125,"ease":"linear","repeat":true,"space":"scatter"},{"path":"M0 -1.4 L0 7.5","color":"#9E532E","paint":"stroke","width":0.9,"at":0,"ms":4000,"from":[-14,110,0.9,0.8,-8,0.48],"to":[18,-115,0.5,0.4,6,0],"copies":32,"rotateStep":11,"delay":125,"ease":"linear","repeat":true,"space":"scatter"},{"path":"M-2 -1.2 L2 -1.6 L1.5 1.8 L-1.8 1.2 Z","color":"#4A413C","paint":"fill","at":0,"ms":8000,"from":[-24,130,0.85,0.85,0,0.6],"to":[28,-140,0.55,0.55,110,0.05],"copies":24,"rotateStep":15,"delay":333,"ease":"linear","repeat":true,"space":"scatter"}]},{"id":"VL04","layers":[{"path":"M-480 -270 H-240 Q-340 -220 -395 -130 L-480 -70 Z M480 -270 H240 Q340 -220 395 -130 L480 -70 Z M-480 270 H-240 Q-340 220 -395 130 L-480 70 Z M480 270 H240 Q340 220 395 130 L480 70 Z","color":"#4A1114","paint":"fill","at":0,"ms":8000,"from":[0,0,1,1,0,0.42],"to":[0,0,1.03,1.03,0,0.24],"ease":"smooth","repeat":true,"space":"local"},{"path":"M-470 -260 Q-415 -215 -375 -165 M-465 -210 Q-420 -190 -390 -150 M470 -260 Q415 -215 375 -165 M465 -210 Q420 -190 390 -150 M-470 260 Q-415 215 -375 165 M470 260 Q415 215 375 165","color":"#7D2328","paint":"stroke","width":1.15,"at":0,"ms":8000,"from":[0,0,1,1,0,0.5],"to":[0,0,1.02,1.02,0,0.18],"ease":"smooth","repeat":true,"space":"local"},{"path":"M0 -18 L3 -6 L14 -12 L6 -2 L18 4 L6 5 L12 16 L2 7 L-5 18 L-4 6 L-16 11 L-7 2 L-18 -5 L-6 -5 L-11 -16 L-2 -7 Z","color":"#6E1D21","paint":"stroke","width":0.9,"at":0,"ms":8000,"from":[-415,-205,0.95,0.95,0,0.34],"to":[-415,-205,1.08,1.08,8,0.12],"ease":"smooth","repeat":true,"space":"local"},{"path":"M0 -18 L3 -6 L14 -12 L6 -2 L18 4 L6 5 L12 16 L2 7 L-5 18 L-4 6 L-16 11 L-7 2 L-18 -5 L-6 -5 L-11 -16 L-2 -7 Z","color":"#6E1D21","paint":"stroke","width":0.9,"at":0,"ms":8000,"from":[415,205,0.95,0.95,14,0.34],"to":[415,205,1.08,1.08,22,0.12],"ease":"smooth","repeat":true,"space":"local"}]},{"id":"WX01","layers":[{"path":"M-1.5 -10 L1.5 10","color":"#5D7485","paint":"stroke","width":0.9,"at":0,"ms":1600,"from":[0,0,1,1,0,0.56],"to":[0,0,1,1.08,0,0.12],"copies":48,"delay":33,"ease":"linear","repeat":true,"space":"scatter"},{"path":"M-0.4 -2 L0.8 7","color":"#B3CCDD","paint":"stroke","width":1.15,"at":0,"ms":1600,"from":[0,0,1,1,0,0.72],"to":[0,0,1,1.04,0,0.2],"copies":28,"delay":57,"ease":"linear","repeat":true,"space":"scatter"}]},{"id":"WX02","layers":[{"path":"M-2 0 A2 1.7 0 1 1 2 0 A2 1.7 0 1 1 -2 0 Z","color":"#C5D0DA","paint":"fill","at":0,"ms":4000,"from":[-6,0,0.9,0.9,0,0.62],"to":[8,0,0.85,0.85,0,0.25],"copies":44,"delay":90,"ease":"smooth","repeat":true,"space":"scatter"},{"path":"M0 -3.2 L0.9 -0.9 L3.2 0 L0.9 0.9 L0 3.2 L-0.9 0.9 L-3.2 0 L-0.9 -0.9 Z","color":"#E2EBF2","paint":"fill","at":0,"ms":4000,"from":[4,0,0.85,0.85,0,0.72],"to":[-6,0,0.75,0.75,45,0.22],"copies":14,"rotateStep":25,"delay":285,"ease":"smooth","repeat":true,"space":"scatter"}]},{"id":"WX03","layers":[{"path":"M-3 -1.6 L2.4 -2.2 L3.4 1.2 L-1.8 2.4 Z","color":"#38322E","paint":"fill","at":0,"ms":4000,"from":[0,0,1,1,0,0.76],"to":[0,0,0.72,0.85,95,0.28],"copies":36,"rotateStep":10,"delay":111,"ease":"linear","repeat":true,"space":"scatter"},{"path":"M-1.8 -1 L1.8 -1.2 L1.4 1.4 L-1.4 1 Z","color":"#CF6634","paint":"fill","at":0,"ms":2000,"from":[0,0,0.95,0.95,0,0.88],"to":[0,0,0.35,0.35,40,0],"copies":24,"rotateStep":15,"delay":83,"ease":"out","repeat":true,"space":"scatter"}]},{"id":"WX04","layers":[{"path":"M-4.5 -1.5 C-2 -5 3 -4.5 5.5 -0.5 C3.5 3.5 -1.5 4.2 -4.5 1.5 Z","color":"#E6AAB6","paint":"fill","at":0,"ms":4000,"from":[0,0,0.95,0.9,-20,0.82],"to":[0,0,-0.78,0.92,110,0.34],"copies":30,"rotateStep":12,"delay":133,"ease":"smooth","repeat":true,"space":"scatter"},{"path":"M-3.5 -1 Q0.5 -3.6 4.2 -0.5","color":"#F7E2E6","paint":"stroke","width":0.85,"at":0,"ms":4000,"from":[0,0,0.95,0.9,-20,0.72],"to":[0,0,-0.78,0.92,110,0.2],"copies":30,"rotateStep":12,"delay":133,"ease":"smooth","repeat":true,"space":"scatter"}]},{"id":"WX05","layers":[{"path":"M-16 0 L16 0","color":"#A88B62","paint":"stroke","width":1,"at":0,"ms":2000,"from":[0,0,0.85,1,0,0.42],"to":[0,0,1.25,1,0,0.06],"copies":32,"delay":62,"ease":"out","repeat":true,"space":"scatter"},{"path":"M-2.2 -0.8 L2.6 -0.4 L1.8 1 L-2 0.8 Z","color":"#7D6749","paint":"fill","at":0,"ms":4000,"from":[0,0,0.9,0.9,0,0.48],"to":[0,0,0.7,0.7,45,0.14],"copies":36,"rotateStep":10,"delay":111,"ease":"linear","repeat":true,"space":"scatter"}]},{"id":"WX06","layers":[{"path":"M-140 -10 Q-70 -46 10 -28 Q95 -40 155 -4 Q120 34 25 28 Q-80 42 -140 -10 Z","color":"#111924","paint":"fill","at":0,"ms":8000,"from":[0,0,1.25,1.1,-6,0.16],"to":[0,0,1.38,1.15,2,0.1],"copies":8,"rotateStep":14,"delay":1000,"ease":"smooth","repeat":true,"space":"scatter"},{"path":"M-110 0 Q-30 -24 55 -10 Q115 4 130 22 Q45 30 -60 22 Z","color":"#1C2736","paint":"fill","at":0,"ms":8000,"from":[0,0,1.1,1,8,0.12],"to":[0,0,1.22,1.06,14,0.06],"copies":6,"rotateStep":18,"delay":1333,"ease":"smooth","repeat":true,"space":"scatter"}]},{"id":"TH01","layers":[{"path":"M-480 -270 H480 V270 H-480 Z M-360 -195 H360 V195 H-360 Z","color":"#0A101B","paint":"fill","at":0,"ms":2220,"from":[0,0,1.04,1.04,0,0.54],"to":[0,0,1,1,0,0],"ease":"smooth","space":"local"},{"path":"M-440 -235 H-380 M-440 -235 V-185 M440 -235 H380 M440 -235 V-185 M-440 235 H-380 M-440 235 V185 M440 235 H380 M440 235 V185","color":"#4E6178","paint":"stroke","width":1.1,"at":90,"ms":1960,"from":[0,0,1.02,1.02,0,0.45],"to":[0,0,1,1,0,0],"ease":"smooth","space":"local"}]},{"id":"TH02","layers":[{"path":"M-480 -270 H480 V270 H-480 Z M-350 -190 H350 V190 H-350 Z","color":"#211917","paint":"fill","at":0,"ms":2220,"from":[0,0,1.04,1.04,0,0.48],"to":[0,0,1,1,0,0],"ease":"smooth","space":"local"},{"path":"M-5 -1.5 L5 -2.2 L3.8 2 L-4.4 1.6 Z","color":"#E6DDD3","paint":"fill","at":120,"ms":1900,"from":[-30,-80,0.9,0.85,-18,0.72],"to":[45,95,-0.5,0.85,110,0],"copies":18,"rotateStep":20,"delay":55,"ease":"out","space":"scatter"}]},{"id":"TH03","layers":[{"path":"M-480 -270 H480 V270 H-480 Z M-360 -195 H360 V195 H-360 Z","color":"#0C0E11","paint":"fill","at":0,"ms":2220,"from":[0,0,1.03,1.03,0,0.56],"to":[0,0,1,1,0,0],"ease":"smooth","space":"local"},{"path":"M-4 0 L-1.5 -1.2 L0 0 L2.4 -1.4 L5 0 L2.4 1.4 L0 0 L-1.5 1.2 Z","color":"#262B32","paint":"fill","at":80,"ms":1980,"from":[0,0,0.7,0.7,0,0.78],"to":[360,0,1.05,1.05,0,0],"copies":24,"rotateStep":15,"delay":45,"ease":"out","space":"local"}]},{"id":"TH04","layers":[{"path":"M-480 -270 H480 V270 H-480 Z M-355 -192 H355 V192 H-355 Z","color":"#26100E","paint":"fill","at":0,"ms":2220,"from":[0,0,1.04,1.04,0,0.52],"to":[0,0,1,1,0,0],"ease":"smooth","space":"local"},{"path":"M0 -2.5 L1.8 0 L0 2.5 L-1.8 0 Z","color":"#C95134","paint":"fill","at":80,"ms":1980,"from":[0,130,0.9,0.9,0,0.75],"to":[14,-120,0.4,0.5,25,0],"copies":20,"rotateStep":18,"delay":55,"ease":"out","space":"scatter"}]},{"id":"TH05","layers":[{"path":"M-480 -270 H480 V270 H-480 Z M-355 -192 H355 V192 H-355 Z","color":"#0F1A28","paint":"fill","at":0,"ms":2220,"from":[0,0,1.04,1.04,0,0.48],"to":[0,0,1,1,0,0],"ease":"smooth","space":"local"},{"path":"M-120 -230 A180 42 0 0 0 120 -230","color":"#9BB6D2","paint":"stroke","width":1.3,"at":100,"ms":1950,"from":[0,0,0.96,0.96,0,0.58],"to":[0,6,1.06,1.04,0,0],"ease":"smooth","space":"local"},{"path":"M0 -2 L0.7 -0.7 L2 0 L0.7 0.7 L0 2 L-0.7 0.7 L-2 0 L-0.7 -0.7 Z","color":"#D4E1EE","paint":"fill","at":140,"ms":1880,"from":[0,-10,0.9,0.9,0,0.68],"to":[10,16,0.45,0.45,35,0],"copies":18,"rotateStep":20,"delay":60,"ease":"out","space":"scatter"}]},{"id":"TH06","layers":[{"path":"M-480 -270 H480 V270 H-480 Z M-355 -192 H355 V192 H-355 Z","color":"#211810","paint":"fill","at":0,"ms":2220,"from":[0,0,1.04,1.04,0,0.5],"to":[0,0,1,1,0,0],"ease":"smooth","space":"local"},{"path":"M-5 -1.8 C-2 -5.5 3.5 -5 6 -0.8 C3.5 3.5 -2 4.5 -5 2 Z","color":"#A88150","paint":"fill","at":100,"ms":1940,"from":[-35,-70,0.9,0.85,-24,0.72],"to":[55,85,0.35,0.88,96,0],"copies":18,"rotateStep":20,"delay":55,"ease":"out","space":"scatter"}]},{"id":"ST01","path":"M8 0.5L11.5 5.2L10.2 6.8L13.2 5.4Q15.2 10.6 11.4 14.2Q9.6 15.6 8 15.6Q6.4 15.6 4.6 14.2Q0.8 10.6 2.8 5.8L5.2 7.2L4.6 4.4ZM8 6.8L6.2 10.6L8 13.6L9.8 10.6Z"},{"id":"ST02","path":"M8 0.6L13.4 8.2A5.6 5.6 0 1 1 2.6 8.2ZM6.2 7.8L4.8 10.8L7.2 12.6L6.6 9.8Z"},{"id":"ST03","path":"M1.5 2L8 6.4L14.5 2V5.2L8 9.6L1.5 5.2ZM1.5 8.4L8 12.8L14.5 8.4V11.6L8 15.6L1.5 11.6Z"},{"id":"ST04","path":"M1.5 5.5L4.5 2.5H9.5V5H5.5L4 6.5V9.5L5.5 11H7.5V13.5H4.5L1.5 10.5ZM14.5 10.5L11.5 13.5H6.5V11H10.5L12 9.5V6.5L10.5 5H8.5V2.5H11.5L14.5 5.5ZM6 7H10V9H6Z"},{"id":"ST05","path":"M5.5 0.8H10.5V2.6H9.5V5.2L14 11.4L12.2 15.2H3.8L2 11.4L6.5 5.2V2.6H5.5ZM7.4 5.8L4.4 10.2H11.6L8.6 5.8ZM5.5 11.8H10.5L9.7 13.4H6.3Z"},{"id":"ST06","path":"M9.5 0.5L10.8 5.2L15.5 6.2L10.8 7.6L9.5 12.2L8 7.6L3.2 6.2L8 5.2ZM2.2 10.2L6.8 11.8L1.2 15.4L3.8 12.2Z"},{"id":"ST07","path":"M1.5 2.8L7.4 0.8L6.2 6.2L8.4 7.8L5.4 14.8Q1.8 11.6 1.5 2.8ZM9.6 1.2L14.5 2.8Q14.2 11.4 8.6 15.4L11.2 8.2L8.8 6.4Z"},{"id":"ST08","path":"M8 0.6L14.4 3.2V8.4Q14.2 12.8 8 15.6Q1.8 12.8 1.6 8.4V3.2ZM7 4.2V7H4.2V9H7V11.8H9V9H11.8V7H9V4.2Z"},{"id":"ST09","path":"M1 5.2L4.5 2.6L8 5.2L11.5 2.6L15 5.2V7.6L11.5 5L8 7.6L4.5 5L1 7.6ZM1 10.8L4.5 8.2L8 10.8L11.5 8.2L15 10.8V13.2L11.5 10.6L8 13.2L4.5 10.6L1 13.2Z"},{"id":"ST10","path":"M0.6 8L4.6 3.6H11.4L15.4 8L11.4 12.4H4.6ZM8 4.8A3.2 3.2 0 1 0 8 11.2A3.2 3.2 0 1 0 8 4.8ZM8 6.2L9.1 8L8 9.8L6.9 8Z"},{"id":"ST11","path":"M2 1.5H14V8.8L8 15.4L2 8.8ZM8.4 3.4V12.8L12.1 8.4V3.4Z"},{"id":"ST12","path":"M2.6 2L8 6.8L13.4 2L14.8 3.6L9.6 8.2L13.8 12H10.8L8 9.5L5.2 12H2.2L6.4 8.2L1.2 3.6ZM1.2 13.6H14.8V15.4H1.2Z"},{"id":"NV01","path":"M9 4L12 7L9 10L6 7ZM4 20V16.5L6.5 14H11.5L14 16.5V20M16.5 6L19 8.5L16.5 11M16 14.5H18.5L20.5 16.5V19.5"},{"id":"NV02","path":"M5 19L19 5M19 19L5 5M14.5 5H19V9.5M7 13L11 17M17 13L13 17"},{"id":"NV03","path":"M12 2.5L20 7.2V16.8L12 21.5L4 16.8V7.2ZM4 7.2L12 12L20 7.2M12 12V21.5M12 6.4V7.6M7.6 13.8L8.4 14.3M16.4 13.8L15.6 14.3"},{"id":"NV04","path":"M3 4.5H21V19.5H3ZM3 7.5L7.5 11L4.5 18.5M21 7.5L16.5 11L19.5 18.5M12 10L14.5 13L12 16L9.5 13Z"},{"id":"NV05","path":"M9 17.5V6L19.5 4V15.5M9 17.5L6.5 19L4 17.5L6.5 16ZM19.5 15.5L17 17L14.5 15.5L17 14Z"},{"id":"NV06","path":"M5 3.5H19V20.5H5ZM8.5 3.5V20.5M11.5 8H16.5M11.5 12H16.5M11.5 16H14.5"},{"id":"NV07","path":"M12 2.5L19.5 5.5V12.5L12 21.5L4.5 12.5V5.5ZM6.8 11.5H9.6L11.2 8.5L13 14.5L14.6 11.5H17.2"},{"id":"NV08","path":"M4 4.5H10V10.5H4ZM14 14H20V20H14ZM4 14H10V20H4ZM17 4L20.5 7.5L17 11L13.5 7.5Z"},{"id":"NV09","path":"M3.5 5H20.5V19H3.5ZM3.5 8.5H20.5M8 5L6.5 8.5M13 5L11.5 8.5M18 5L16.5 8.5M10 11.5L15.5 14L10 16.5Z"},{"id":"NV10","path":"M2.5 12L7.5 6.5H16.5L21.5 12L16.5 17.5H7.5ZM12 9A3 3 0 1 0 12 15A3 3 0 1 0 12 9M12 4V5.5M12 18.5V20"}];
+const wjCineExample={"encounter":"雾村 · 雾中伏击","tensionDefault":2,"bossThreeLines":{"unitName":"执旗者","onEnter":"站台已封。报出你们的车票编号。","onHighDangerOrDefeat":"风暴不留活口——接下这一击试试。","onLowHpOrExit":"钟声停了……你们还是走不出去。"},"phaseShifts":[{"phaseTag":"Ⅱ · 雾落井底","quote":"别回头看站台上的钟。","stagePreset":"血盲","bgmTrack":"五界分株礼"}]};
 const villageExercise={"format":"westmarch/script-1","name":"雾村 · 入村到仪式（演练）","scenes":[{"format":"westmarch/encounter-1","plan":{"name":"雾村 · 雾中伏击","steps":[{"title":"进村 · 雾起","actor":"","profile":"","caption":"村口没了路。你们只能看清彼此的背影。","fx":"","motif":"","cue":{"name":"进村 · 雾起","preset":"无动效","layers":[90,0,0,0],"stage":true},"rehearseSeconds":3,"memo":"先确认甲方棋子已在场。调用怪物，选「按步骤登场」。"},{"title":"第一名守卫","actor":"@spawn:[\"雾中守卫\",0]","profile":"","caption":"前方的雾里，伸出一截枪尖。","fx":"墨迹","motif":"","cue":{"name":"第一名守卫","preset":"无动效","layers":[90,0,0,0],"stage":true},"rehearseSeconds":3},{"title":"第二名守卫","actor":"@spawn:[\"雾中守卫\",1]","profile":"","caption":"又一声脚步。第二名守卫从井边转了出来。","fx":"余音","motif":"","cue":{"name":"第二名守卫","preset":"无动效","layers":[90,0,0,0],"stage":true},"rehearseSeconds":3},{"title":"交锋 · 先结算再继续","actor":"","profile":"","caption":"两支长枪一齐压低，封住去路。","fx":"","motif":"","cue":{"name":"交锋 · 先结算再继续","preset":"无动效","layers":[90,0,0,0],"stage":true},"rehearseSeconds":3,"memo":"执行本步后先处理交锋。在左栏选甲方与守卫，预演并结算，核对伤害。暂不结束战斗。"},{"title":"仪式 · 引火","actor":"","profile":"","caption":"井沿的刻痕逐一亮起，雾向井口回流。","fx":"烛火","motif":"","cue":{"name":"仪式 · 引火","preset":"无动效","layers":[35,0,50,0],"stage":true},"rehearseSeconds":3,"memo":"确认战报和耐久已核对，再确认本步触发仪式。","flagged":true},{"title":"仪式 · 雾散","actor":"","profile":"","caption":"最后一缕雾沉入井底。村路重新显露出来。","fx":"","motif":"","cue":{"name":"仪式 · 雾散","preset":"无动效","layers":[0,0,0,0],"stage":true},"rehearseSeconds":3}]},"shape":"file","rows":[{"name":"雾中守卫","count":2}],"monsters":[{"name":"雾中守卫","mod":0,"durability":"6/6","skill":"","fx":"","reaction":{"mode":"auto","base":1,"large":false}}],"profiles":[],"route":{"mode":"battle"}}],"stagePolicy":"battle"};
 /**
  * Waijing Procedural SVG Engine (v1.0.0)
@@ -13211,6 +13213,127 @@ const villageExercise={"format":"westmarch/script-1","name":"雾村 · 入村到
   return { hashStr, makeRng, createSealSvg, createSigilSvg };
 });
 
+// Local visual preference only. No OBR metadata, player knowledge or battle state.
+const wjArtKey='wm/art/edition',wjArtItems=new Map(wjArtData.map(item=>[item.id,item]))
+const wjArtNames={
+ TR:['雷霆','余音','烛火','墨迹','蝶翼'],
+ TH:['常夜','婚礼','聚巢','余烬','月夜','干花'],
+ ST:['燃烧','流血','虚弱','受限','中毒','眩晕','破甲','护盾','潮湿','隐秘','防御','倒地'],
+ NV:['team','clash','dice','stage','music','book','state','tools','cue','eye']
+}
+const wjArtPaths=new Map()
+const wjArtReduced=globalThis.matchMedia?.('(prefers-reduced-motion: reduce)')
+function wjArtV1(){return document.documentElement.dataset.wjArt==='v1'}
+function wjSetArt(version,notify=true){
+ const root=document.documentElement
+ if(version==='v1')root.dataset.wjArt='v1'
+ else delete root.dataset.wjArt
+ if(!notify)return
+ document.querySelectorAll('select[data-room-look="art"]').forEach(e=>e.value=wjArtV1()?'v1':'rc3')
+ document.dispatchEvent(new Event('wj-art-change'))
+}
+function wjArtControl(){
+ const label=document.createElement('label'),input=document.createElement('select')
+ label.textContent='美术'
+ input.dataset.roomLook='art'
+ input.add(new Option('RC3 原版','rc3'));input.add(new Option('刻纹 v1','v1'))
+ input.value=wjArtV1()?'v1':'rc3'
+ input.title='仅在本机切换，重新绘制时生效'
+ input.onchange=()=>{
+  saveRoomPreference(wjArtKey,input.value)
+  wjSetArt(input.value)
+ }
+ label.append(input)
+ return label
+}
+if(typeof document!=='undefined'&&document.documentElement?.dataset&&typeof window!=='undefined'){
+ const query=new URLSearchParams(window.location.search).get('art')
+ wjSetArt(['rc3','v1'].includes(query)?query:roomPreference(wjArtKey,'rc3'),false)
+ window.addEventListener('storage',e=>{if(e.key===wjArtKey||e.key===null)wjSetArt(roomPreference(wjArtKey,'rc3'))})
+}
+function wjArtLookup(kind,key){
+ const n=wjArtNames[kind==='IM'?'TR':kind]?.indexOf(key)??-1
+ return n<0?null:wjArtItems.get(kind+String(n+1).padStart(2,'0'))
+}
+function wjArtIcon(kind,key){
+ return wjArtV1()&&['ST','NV'].includes(kind)?wjArtLookup(kind,key)?.path||'':''
+}
+function wjArtPath(value){
+ if(!wjArtPaths.has(value))wjArtPaths.set(value,new Path2D(value))
+ return wjArtPaths.get(value)
+}
+// Paths refer to a 960 × 540 design surface or to the local origin of a token.
+// A scatter copy uses the same seed for both its contour and its fill.
+function wjArtLayers(c,item,x,y,t,q,amount=1){
+ if(!item?.layers||amount<=0||t<0)return
+ const rad=Math.PI/180,theme=item.id.startsWith('TH')
+ const rnd=n=>{const a=Math.sin(n*125.39)*5131.74;return a-Math.floor(a)}
+ for(const l of item.layers){
+  // Retain the soft RC3 vignette in place of the hard-edged rectangular mask.
+  if((theme&&l===item.layers[0])||t<l.at)continue
+  const scatter=l.space==='scatter'
+  const count=Math.ceil((l.copies||1)*(scatter?amount:1))
+  for(let j=0;j<count;j++){
+   // Fit staggered ornament tails in the existing theme window without extending a clash.
+   const span=l.ms+((l.copies||1)-1)*(l.delay||0)
+   let elapsed=(t-l.at)*(theme?Math.max(1,span/(2220-l.at)):1)-j*(l.delay||0)
+   if(l.repeat)elapsed=((elapsed%l.ms)+l.ms)%l.ms
+   if(elapsed<0||elapsed>=l.ms)continue
+   let f=elapsed/l.ms,fade=1
+   if(l.repeat){
+    if(scatter)fade=Math.min(1,f*10,(1-f)*7)
+    else f=.5-.5*Math.cos(2*Math.PI*f)
+   }
+   const k=l.ease==='linear'?f:l.ease==='smooth'?f*f*(3-2*f):1-(1-f)**3
+   const mix=i=>l.from[i]+(l.to[i]-l.from[i])*k
+   const alpha=mix(5)*fade*(scatter?Math.min(1,amount*(l.copies||1)-j):amount)
+   if(alpha<.001)continue
+   c.save()
+   if(scatter){
+    const s=j+1,d=.4+rnd(s+30)*.8
+    c.translate(rnd(s)*1060-50,rnd(s+90)*640-50);c.scale(d,d)
+   }else{
+    c.translate(x,y)
+    // Keep local motifs outside the opaque centre of the 72px portrait.
+    if(!theme&&!l.repeat&&l.space!=='axis')c.scale(1.16,1.16)
+   }
+   if(l.space==='axis'&&q){
+    c.rotate(Math.atan2(q.y-y,q.x-x));c.scale(Math.hypot(q.y-y,q.x-x)/400,1)
+   }
+   c.rotate(j*(l.rotateStep||0)*rad);c.translate(mix(0),mix(1));c.rotate(mix(4)*rad);c.scale(mix(2),mix(3))
+   c.globalAlpha*=alpha
+   c.globalCompositeOperation=l.blend==='normal'||!l.blend?'source-over':l.blend
+   c.fillStyle=c.strokeStyle=l.color;c.lineWidth=l.width||1;c.lineCap=c.lineJoin='round'
+   const path=wjArtPath(l.path)
+   if(l.paint==='fill')c.fill(path,'evenodd');else c.stroke(path)
+   c.restore()
+  }
+ }
+}
+function wjArtAt(c,kind,key,p,q,t){
+ if(!wjArtV1())return false
+ const item=wjArtLookup(kind,key)
+ if(!item)return false
+ wjArtLayers(c,item,p.x,p.y,t,q)
+ return true
+}
+function wjArtTheme(c,w,h,t,theme){
+ if(!wjArtV1())return false
+ const item=wjArtLookup('TH',theme||'常夜')
+ if(!item)return false
+ c.save();c.scale(w/960,h/540)
+ wjArtLayers(c,item,480,270,wjArtReduced?.matches?730:t)
+ c.restore()
+ return true
+}
+function wjArtVillage(c,w,h,t,fog,petal,fire,blood){
+ c.save();c.scale(w/960,h/540);c.globalAlpha=1
+ for(const [n,level] of [[1,fog],[4,blood],[3,fire],[2,petal]]){
+  if(level>0)wjArtLayers(c,wjArtItems.get('VL0'+n),480,270,t,null,level/100)
+ }
+ c.restore()
+}
+
 const roomAppearanceKey = 'wm/panel/appearance'
 const roomAppearanceOptions = [['obsidian','暗色石板'],['paper','宣纸'],['black-chapter','黑之章']]
 
@@ -13247,6 +13370,8 @@ function roomAppearanceControls(balance){
  }
  label.append(input)
  settings.append(label)
+ if(typeof wjArtControl==='function')settings.append(wjArtControl())
+ if(typeof wjCinemaControl==='function')settings.append(wjCinemaControl())
  if(balance){
   const reset=document.createElement('button')
   reset.type='button';reset.className='resetPaneLayout';reset.textContent='双栏归位'
@@ -13341,8 +13466,1159 @@ function roomResizeHandle(side,resize){
 applyRoomAppearance()
 window.addEventListener('storage',event=>{if(event.key===roomAppearanceKey)applyRoomAppearance()})
 
+// Artwork is a local preference. The public cue contains only this moment's approved text.
+const wjCinemaKey='wm/art/cinema'
+const wjCineMotion=globalThis.matchMedia?.('(prefers-reduced-motion: reduce)')
+let wjCineMode=typeof location!=='undefined'?new URLSearchParams(location.search).get('cinema'):null
+function wjCinemaOn(){
+ return wjCineMode==='1'||(wjCineMode!=='0'&&(typeof wjArtV1==='function'&&wjArtV1()))
+}
+function wjCinemaMode(value){
+ wjCineMode=value===true?'1':value===false?'0':null
+ document.querySelectorAll('[data-room-look="cinema"]').forEach(s=>s.value=wjCineMode??'auto')
+ document.dispatchEvent(new Event('wj-cinema-change'))
+}
+if(typeof window!=='undefined'&&typeof document!=='undefined'&&typeof roomPreference==='function'){
+ if(!['1','0'].includes(wjCineMode))wjCinemaMode(roomPreference(wjCinemaKey,null))
+ window.addEventListener('storage',e=>{
+  if(e.key===wjCinemaKey||e.key===null)wjCinemaMode(roomPreference(wjCinemaKey,null))
+ })
+}
+function wjCinemaControl(){
+ const l=document.createElement('label'),s=document.createElement('select')
+ l.textContent='剧场';s.dataset.roomLook='cinema'
+ for(const [id,name] of [['auto','随刻纹开启'],['1','开启'],['0','关闭']])s.add(new Option(name,id))
+ s.value=wjCineMode??'auto'
+ s.onchange=()=>{
+  const v=s.value==='auto'?null:s.value==='1'
+  saveRoomPreference(wjCinemaKey,v);wjCinemaMode(v)
+ }
+ l.append(s)
+ return l
+}
+function wjCinePublic(raw){
+ if(!raw||!['phase','line','tension'].includes(raw.kind)||![1,2,3].includes(raw.tension))return null
+ const clean=(v,n)=>typeof v==='string'&&v.length<=n?v.replace(/[\x00-\x1f]/g,' ').trim():''
+ const cue={kind:raw.kind,tension:raw.tension}
+ if(cue.kind==='tension')return cue
+ cue.quote=clean(raw.quote,80)
+ if(cue.kind==='line'){
+  cue.speaker=clean(raw.speaker,30)
+  return cue.quote?cue:null
+ }
+ cue.phaseTag=clean(raw.phaseTag,24)
+ return cue.phaseTag?cue:null
+}
+// Keep the clock continuous across tension changes. Never feed elapsed seconds to combat resolution.
+const wjCineClocks=new WeakMap()
+function wjCinemaTime(c,w,h,info,t){
+ const motion=!wjCineMotion?.matches
+ const tier=wjCinemaOn()&&!info?.story?info?.cinema?.tension||1:1
+ const speed=motion&&tier===3?1.45:motion&&tier===2?1.22:1
+ const previous=wjCineClocks.get(c)
+ if(!previous&&tier===1)return t
+ const dt=previous?t-previous.last:0
+ const now=previous&&dt>=0&&dt<2000?previous.now+dt*speed:t
+ wjCineClocks.set(c,{last:t,now})
+ if(tier===2||tier===3){
+  const edge=c.createRadialGradient(w/2,h*.48,Math.min(w,h)*.21,w/2,h*.48,Math.hypot(w,h)*.52)
+  edge.addColorStop(0,'#0e111500');edge.addColorStop(.55,'#0e111500');edge.addColorStop(1,tier===3?'#1f070dbe':'#0e111573')
+  c.save();c.fillStyle=edge;c.fillRect(0,0,w,h);c.restore()
+ }
+ return now
+}
+function wjCinemaTitle(c,w,h,info,point,age){
+ if(!wjCinemaOn()||info.story||info.onlyEffect||age<0)return false
+ const cue=info.cinema
+ const phase=cue?.kind==='phase',line=cue?.kind==='line',tail=info.cinemaTail
+ if(cue?.kind==='tension'&&!tail&&!info.caption)return false
+ if(!phase&&!line&&!tail&&!info.caption)return false
+ const span=tail?880:info.persist?Infinity:phase?3400:line?3600:info.span||7500
+ const still=!!wjCineMotion?.matches
+ if(age>=span||still&&tail)return true
+ const text=tail?.caption??cue?.quote??info.caption??''
+ const heading=tail?.name??cue?.phaseTag??cue?.speaker??info.name??''
+ const anchored=line&&point&&Number.isFinite(point.x)&&Number.isFinite(point.y)
+ const width=Math.max(70,Math.min(w-24,phase?620:anchored?298:560))
+ const body=width-36,size=phase?(text.length*19>width-36?16:19):anchored?15:17
+ c.save()
+ const font='500 '+size+'px "Microsoft YaHei",sans-serif'
+ const lines=captionLayout(c,text,body,font)
+ const top=heading?(phase?44:26):0,step=size+7,H=top+lines.length*step+24
+ const a=still?1:Math.min(tail?1:clamp(age/420),clamp((span-age)/880))
+ // Leave the first row of action dots below the phase header on a 720 × 764 court.
+ let x=w/2,y=phase?H/2+Math.min(14,h*.014):Math.max(H/2+10,h*.15)
+ if(anchored){
+  x=Math.min(w-width/2-8,Math.max(width/2+8,point.x))
+  const up=point.y-H-72
+  y=Math.max(H/2+6,Math.min(h-H/2-6,up>0?up+H/2:point.y+104+H/2))
+ }
+ if(phase){
+  const band=Math.min(62,h*.086)*(still?1:a)
+  c.globalAlpha*=a;c.fillStyle='#0e111593';c.fillRect(0,0,w,h)
+  c.fillStyle='#080a0ded';c.fillRect(0,0,w,Math.min(h*.2,2*y)*(still?1:a));c.fillRect(0,h-band,w,band)
+ }else c.globalAlpha*=a
+ c.translate(x,y)
+ const half=width/2,L=half-12
+ if(!still&&span-age<880){
+  // Uneven retreat towards the centre. This clip affects only the outgoing caption.
+  const edge=L*(.32+.74*Math.sqrt(a))
+  c.beginPath()
+  for(let i=0;i<=16;i++)c.lineTo(-edge+Math.sin(i*17)*4,H*(i/16-.5)-1)
+  for(let i=16;i>=0;i--)c.lineTo(edge+Math.sin(i*13)*4,H*(i/16-.5)+1)
+  c.clip()
+ }
+ c.fillStyle='#0e1115f2';c.fillRect(-half,-H/2,width,H)
+ c.fillStyle='#c8b082'
+ for(const yy of [-H/2+3,H/2-4]){
+  c.fillRect(-L,yy,2*L,1)
+  for(const xx of [-L,L]){
+   c.save();c.translate(xx,yy);c.rotate(Math.PI/4);c.fillRect(-2,-2,4,4);c.restore()
+  }
+ }
+ c.textBaseline='middle';c.textAlign='center'
+ if(heading){
+  c.font='bold '+(phase?29:17)+'px Georgia,SimSun,serif'
+  c.fillStyle='#efd59d';c.fillText(heading,0,-H/2+12+top/2,body)
+ }
+ c.font=font;c.fillStyle='#efe7d8'
+ lines.forEach((s,i)=>c.fillText(s,0,-H/2+12+top+(i+.5)*step,body))
+ c.restore()
+ return true
+}
+
+// A short, public line on the battle canvas. Its clock never advances the encounter.
+const wjSubtitle=(()=>{
+ const styles={
+  shock:{name:'震颤',ink:'#ff4b38',edge:'#a21816',shade:'#300609',angle:7,shake:70,ms:4200},
+  whisper:{name:'低语',ink:'#c6deed',edge:'#68899e',shade:'#0e1b28',angle:-4,shake:22,ms:5400},
+  decree:{name:'宣告',ink:'#ffd892',edge:'#b57e36',shade:'#341607',angle:0,shake:38,ms:3600}
+ }
+ const still=globalThis.matchMedia?.('(prefers-reduced-motion: reduce)')
+ const segmenter=typeof Intl.Segmenter==='function'?new Intl.Segmenter('zh',{granularity:'grapheme'}):null
+ const glyphs=s=>segmenter?Array.from(segmenter.segment(s),g=>g.segment):Array.from(s)
+ const clamp=(x,a=0,b=1)=>Math.max(a,Math.min(b,x))
+ const smooth=t=>clamp(t)**2*(3-2*clamp(t))
+ const range=(v,lo,hi)=>Number.isInteger(v)&&v>=lo&&v<=hi
+ function clean(v){
+  if(typeof v?.text!=='string'||v.text.length>80||typeof v.style!=='string'||!Object.hasOwn(styles,v.style)||
+   !range(v.angle,-12,12)||!range(v.shake,0,100)||!range(v.ms,1800,9000)||!['upper','middle','lower','wide'].includes(v.place))return null
+  const text=v.text.replace(/[\x00-\x1f\x7f\u202a-\u202e\u2066-\u2069]/g,' ').replace(/\s+/g,' ').trim()
+  if(!text)return null
+  return {text,style:v.style,angle:v.angle,shake:v.shake,ms:v.ms,place:v.place}
+ }
+ function preset(style,text='',place='middle'){
+  const {angle,shake,ms}=styles[style]
+  return {text,style,angle,shake,ms,place}
+ }
+ // Use the same measured advances in the small editor and on the actual stage.
+ const layouts=new WeakMap()
+ function layout(ctx,w,h,s){
+  const angle=s.angle*Math.PI/180
+  const key=JSON.stringify([w,h,s.text,s.style,angle])
+  const old=layouts.get(ctx)
+  if(old?.key===key)return old
+  const fraction=s.style==='whisper'?.079:.10
+  const family=s.style==='shock'?'"Microsoft YaHei","PingFang SC",sans-serif':'"STZhongsong","SimSun","Songti SC",serif'
+  const font=n=>(s.style==='whisper'?'600 ':'900 ')+n+'px '+family
+  ctx.font=font(64)
+  const units=glyphs(s.text).map((ch,i)=>({ch,i,advance:ctx.measureText(ch).width/64+(s.style==='decree'?.095:.025)}))
+  const total=units.reduce((a,u)=>a+u.advance,0)
+  const width=w*.895
+  const maxSize=Math.min(90,w*.095,h*fraction)
+  const preferred=Math.min(maxSize,Math.max(17,Math.min(34,w*.044)))
+  const target=Math.max(1,Math.min(4,Math.ceil(total*preferred/width)))
+  const rows=[]
+  let j=0,remaining=total
+  for(let n=target;n>0&&j<units.length;n--){
+   let sum=0,row=[]
+   const limit=remaining/n
+   while(j<units.length){
+    const u=units[j]
+    if(n>1&&row.length&&sum+u.advance*.5>limit&&!/^[，。！？、：；）》」』….,!?]/u.test(u.ch)&&!/[（《「『]/u.test(row.at(-1).ch))break
+    sum+=u.advance;row.push(u);j++
+   }
+   rows.push({row,sum});remaining-=sum
+  }
+  const longest=Math.max(...rows.map(r=>r.sum))
+  const height=rows.length*1.24
+  const size=Math.min(maxSize,width/longest,h*.75/(height+longest*Math.abs(Math.sin(angle))))
+  const positions=[]
+  rows.forEach(({row,sum},i)=>{
+   let x=-sum/2
+   for(const g of row){
+    positions.push({...g,x:(x+g.advance/2)*size,y:(i-(rows.length-1)/2)*1.24*size})
+    x+=g.advance
+   }
+  })
+  const out={key,angle,size,positions,face:font(size),height:height*size,width:longest*size}
+  layouts.set(ctx,out);return out
+ }
+ function center(box,s,line,units){
+  const {x,w,h}=box,mid=x+w/2,tilt=Math.tan(line.angle),half=line.width*.5
+  const margin=Math.min(h*.49,line.height*.5+Math.abs(Math.sin(line.angle))*half+line.size*.31)
+  const y=h*({upper:.21,middle:.50,lower:.77,wide:.56}[s.place])
+  const within=n=>clamp(n,margin,h-margin)
+  // Prefer the chosen band. A wide take may pass over portraits, but steer clear of action dots and vitals.
+  let best=within(y),cost=Infinity,scale=1
+  const wide=s.place==='wide'
+  const scales=!wide&&units.length&&line.size>22?[1,.92,.84,.76,.68,.60,.52]:[1]
+  for(const k of scales){
+   if(k!==1&&line.size*k<19)break
+   const radius=line.height*k*.46
+   for(let n=0;n<=32;n++){
+    const offset=Math.ceil(n/2)*.015*(n%2?-1:1)
+    let score=Math.abs(offset)*4+(1-k)*1.3
+    if(score>=cost)continue
+    const cy=within(y+offset*h)
+    for(const u of units){
+     const dx=u.x-mid
+     if(Math.abs(dx)>half*k+(u.rx||32)+18)continue
+     const d=cy+dx*tilt-u.y,r=u.ry||32
+     const dot=Math.max(r<=26?68:80,r+46)
+     const point=Math.abs(d+dot)
+     if(point<radius+16)score+=4+(radius+16-point)*.18
+     if(d>=r-radius&&d<=r+58+radius)score+=3
+     if(Math.abs(d)<r+radius)score+=wide?.24:2
+     if(d<-r&&d>-dot&&point>=radius+16)score+=.7
+     if(score>=cost)break
+    }
+    if(score<cost){best=cy;cost=score;scale=k}
+    if(cost===0)return {x:mid,y:best,scale}
+   }
+  }
+  return {x:mid,y:best,scale}
+ }
+ function paint(ctx,w,h,s,elapsed,units=[],area=null){
+  if(!s||elapsed<0||elapsed>=s.ms||w<2||h<2)return false
+  const box={x:area?.left||0,w:area?.width||w,h}
+  ctx.save()
+  const l=layout(ctx,box.w,box.h,s)
+  const {size,positions}=l,p=center(box,s,l,units),style=styles[s.style]
+  const quiet=!!still?.matches,t=quiet?1000:elapsed
+  const fade=quiet?1:smooth(elapsed/175)*smooth((s.ms-elapsed)/430)
+  const kick=quiet?0:Math.exp(-t/210)+.45*Math.pow(Math.max(0,Math.sin(t*.008)),7)
+  const strength=quiet?0:s.shake/100
+  const jitter=strength*size*(.028+.065*kick)
+  const tick=Math.floor(t/48)
+  // Deterministic, stepped registration errors. No draws from the dice random stream.
+  const wave=(i,k)=>Math.sin(i*79.47+k*57.93+tick*13.71)*.6+Math.sin(i*14.3+k*9.8+tick*2.71)*.4
+  ctx.beginPath();ctx.rect(box.x,0,box.w,h);ctx.clip()
+  ctx.translate(p.x+jitter*wave(0,0),p.y+jitter*wave(1,2))
+  ctx.rotate(l.angle);ctx.scale(p.scale,p.scale)
+  ctx.globalAlpha=fade
+  const band=l.height*.5+size*.74,reach=l.width*.5+size
+  const wash=ctx.createLinearGradient(0,-band,0,band)
+  wash.addColorStop(0,'#09070a00');wash.addColorStop(.38,'#0b0609a8');wash.addColorStop(.62,'#0b06099c');wash.addColorStop(1,'#09070a00')
+  // Feather the ends as well as the upper and lower edges, keeping distant pawns lit.
+  ctx.fillStyle=wash
+  ctx.fillRect(-reach,-band,reach*2,band*2)
+  for(let i=0;i<10;i++){
+   ctx.globalAlpha=fade*(.94-i*.1)
+   for(const x of [reach+i*size/6,-reach-(i+1)*size/6])ctx.fillRect(x,-band,size/6+.4,band*2)
+  }
+  ctx.globalAlpha=fade
+  const width=Math.min(reach,box.w/2)
+  ctx.font=l.face;ctx.textAlign='center';ctx.textBaseline='middle';ctx.lineJoin='round'
+  if(s.style==='shock'){
+   ctx.fillStyle=style.edge;ctx.globalAlpha=fade*.72
+   for(let i=0;i<20;i++){
+    const x=Math.sin(8.63*i)*width
+    const y=(.4+(i%5)*.065)*size*(i%2?1:-1)
+    ctx.fillRect(x+jitter*wave(i,1),y,Math.sin(i*15.17)*size*.63,Math.max(.65,size*.017))
+   }
+  }
+  for(const g of positions){
+   const order=g.i/Math.max(1,positions.length-1)
+   const reveal=quiet?1:smooth((elapsed-order*245)/155)*smooth((s.ms-elapsed-(1-order)*175)/240)
+   if(!reveal||!g.ch.trim())continue
+   const shakeX=jitter*wave(g.i,3),shakeY=jitter*wave(g.i,4)
+   const x=g.x+shakeX-size*.32*(1-reveal),y=g.y+shakeY
+   ctx.globalAlpha=fade*reveal
+   ctx.strokeStyle='#090509';ctx.lineWidth=Math.max(1.5,size*.108)
+   ctx.strokeText(g.ch,x,y)
+   ctx.fillStyle=style.shade;ctx.fillText(g.ch,x+1,y+1)
+   if(strength){
+    ctx.globalAlpha=fade*reveal*(.24+kick*.16)
+    ctx.fillStyle=style.ink
+    ctx.fillText(g.ch,x-shakeX*3.3-size*strength*.04,y-shakeY*2)
+   }
+   ctx.globalAlpha=fade*reveal
+   ctx.fillStyle=style.edge;ctx.fillText(g.ch,x+size*.029,y+size*.044)
+   ctx.fillStyle=style.ink
+   if(s.style==='shock'&&positions.length<32){
+    ctx.shadowColor='rgba(255,50,26,.6)';ctx.shadowBlur=size*.16
+    ctx.fillText(g.ch,x,y);ctx.shadowBlur=0
+   }else ctx.fillText(g.ch,x,y)
+  }
+  ctx.restore()
+  return true
+ }
+ return {clean,preset,paint,styles}
+})()
+
+// One transient broadcast per take. Nothing here writes to scene metadata, the log or the music transport.
+function wjSubtitleBus(obr,stage,read,refresh){
+ const channel='cn.westmarch/stage-subtitle1'
+ let local=null,live=null,timer,last=0,generation=0
+ function state(){return {preview:!!local,live:!!live}}
+ function paint(){
+  clearTimeout(timer)
+  const now=Date.now()
+  if(local&&local.start+local.ms<=now)local=null
+  if(live&&live.start+live.ms<=now)live=null
+  stage.subtitle(local||live)
+  const deadlines=[local,live].filter(Boolean).map(s=>s.start+s.ms-now)
+  if(deadlines.length)timer=setTimeout(()=>{paint();if(read().host)refresh()},Math.min(...deadlines)+2)
+ }
+ function clear(){
+  generation++;last=0
+  if(!local&&!live)return
+  local=live=null;paint()
+ }
+ async function receive({connectionId,data:m}){
+  const s=read(),turn=generation
+  if(!s.show||s.show.story||s.hidden||!connectionId||m?.show!==s.show.id||
+     !Number.isSafeInteger(m.start)||m.start<=last||m.start>Date.now()+1000||Date.now()-m.start>9000)return
+  const cue=wjSubtitle.clean(m.cue)
+  if(!cue&&m.cue!==null)return
+  const peers=(await obr.party.getPlayers()).filter(p=>p.connectionId===connectionId)
+  const current=read()
+  if(peers.length!==1||peers[0].role!=='GM'||turn!==generation||current.hidden||
+    current.show?.id!==m.show||m.start<=last)return
+  last=m.start
+  live=cue?{...cue,start:Math.min(Date.now(),last)}:null
+  paint();if(current.host)refresh()
+ }
+ if(obr)obr.broadcast.onMessage(channel,event=>receive(event).catch(()=>{}))
+ async function command(op,raw){
+  const s=read(),turn=generation
+  if(!s.host||s.hidden||s.show?.story)throw Error('当前无法播放演出字幕')
+  if(op==='subtitleStopPreview'){
+   local=null;paint();return '已停止本机字幕试演'
+  }
+  const cue=op==='subtitleStop'?null:wjSubtitle.clean(raw)
+  if(!cue&&op!=='subtitleStop')throw Error('请检查字幕内容与参数')
+  if(op==='subtitlePreview'){
+   local={...cue,start:Date.now()};paint();return '演出字幕 · 仅本机试演'
+  }
+  const ready=v=>v.host&&!v.hidden&&v.allowed&&v.show&&!v.show.story&&v.show.id===s.show?.id
+  if(!ready(s))throw Error('开战后可向全桌播放字幕')
+  if(obr&&await obr.player.getRole()!=='GM')throw Error('仅主持人可播放演出字幕')
+  if(turn!==generation||!ready(read()))throw Error('现场已变化，请重新确认')
+  const start=Math.max(last+1,Date.now())
+  if(obr)await obr.broadcast.sendMessage(channel,{show:s.show.id,start,cue},{destination:'REMOTE'})
+  if(turn!==generation||!ready(read())||start<=last)return '字幕现场已更新'
+  last=start
+  if(cue)local=null
+  live=cue?{...cue,start}:null;paint()
+  return cue?'已播放演出字幕':'已停止全桌字幕'
+ }
+ return {clear,command,state}
+}
+
+// The inspector keeps the script on this GM's device. Only the selected take can leave the panel.
+function wjSubtitlePanel(box,group,send){
+ const page=group.querySelector('.subtitlePage'),query=new URLSearchParams(location.search)
+ const demo=window===window.parent&&query.has('arena')&&query.has('subtitle')
+ const example='雾散了……怎么还是看不见？'
+ let view,key='',style='shock',clips=[],loaded='',sample,start=0,pending,timer,opened=false
+ const q=id=>page.querySelector('[data-subtitle="'+id+'"]')
+ const say=s=>q('status').textContent=s
+ const presets=Object.entries(wjSubtitle.styles).map(([id,v])=>
+  '<button type="button" data-style="'+id+'">'+v.name+'</button>').join('')
+ function mount(){
+  page.innerHTML='<div class="subHead"><b>演出字幕</b><small data-subtitle="state"></small><button data-subtitle="example">填入示例</button></div>'+
+   '<textarea data-subtitle="text" aria-label="演出字幕内容" maxlength="80" rows="2" placeholder="输入一句话，最多 80 字"></textarea>'+
+   '<div class="subStyles">'+presets+'</div>'+
+   '<div class="subTransport"><button data-subtitle="preview">本机试演</button><button data-subtitle="stopPreview">停试演</button>'+
+   '<button data-subtitle="play">全桌播出</button><button data-subtitle="stop">全桌停播</button></div>'+
+   '<small role="status" data-subtitle="status"></small>'+
+   '<div class="subBand"><span>位置</span><select data-subtitle="place" aria-label="字幕位置"><option value="upper">上部</option><option value="middle">中部</option><option value="lower">下部</option><option value="wide">横贯舞台</option></select><small data-subtitle="count"></small></div>'+
+   '<details class="subFine"><summary>精调字幕</summary>'+
+   [['shake','抖动',0,100,1],['angle','倾角',-12,12,1],['ms','时长',1800,9000,100]].map(([id,label,lo,hi,step])=>
+    '<label class="subRange">'+label+'<input data-subtitle="'+id+'" type="range" min="'+lo+'" max="'+hi+'" step="'+step+'"><output></output></label>').join('')+
+   '</details><div class="subArchive"><b>本机字幕库</b><button data-subtitle="save">另存新句</button>'+
+   '<select aria-label="已保存的字幕" data-subtitle="clips"></select>'+
+   '<div class="subStyles"><button data-subtitle="load">载入</button><button data-subtitle="replace">覆盖</button><button data-subtitle="delete">删除</button></div>'+
+   '<div data-subtitle="guard" hidden><span></span><button data-subtitle="yes">确认</button><button data-subtitle="no">取消</button></div></div>'
+  for(const b of page.querySelectorAll('[data-style]'))b.onclick=()=>fill(wjSubtitle.preset(b.dataset.style,q('text').value,q('place').value))
+  for(const id of ['place','shake','angle','ms','text'])q(id).oninput=()=>change(id==='text')
+  q('example').onclick=()=>fill(wjSubtitle.preset('shock',example,'wide'))
+  for(const [name,op] of Object.entries({play:'subtitlePlay',stop:'subtitleStop',preview:'subtitlePreview',stopPreview:'subtitleStopPreview'}))
+   q(name).onclick=()=>issue(op)
+  q('save').onclick=()=>save(false)
+  q('load').onclick=()=>{
+   const clip=selected()
+   if(!clip)return
+   loaded=clip.id;fill(clip.cue);say('已载入 · 仅本机')
+  }
+  q('clips').onchange=()=>{q('guard').hidden=true;controls()}
+  q('replace').onclick=()=>confirm('覆盖已载入的字幕？',()=>save(true))
+  q('delete').onclick=()=>{
+   const id=q('clips').value
+   confirm('删除选中的字幕？',()=>store(clips.filter(c=>c.id!==id),'','已删除 · 保留编辑框内容'))
+  }
+  q('no').onclick=()=>{q('guard').hidden=true}
+ }
+ function confirm(label,fn){
+  q('guard').hidden=false;q('guard').querySelector('span').textContent=label
+  q('yes').onclick=()=>{q('guard').hidden=true;fn()}
+ }
+ function fields(){
+  return {style,text:q('text').value,place:q('place').value,angle:+q('angle').value,shake:+q('shake').value,ms:+q('ms').value}
+ }
+ function fill(cue){
+  style=cue.style
+  for(const id of ['text','place','angle','shake','ms'])q(id).value=cue[id]
+  change(true)
+ }
+ function change(restart){
+  const draft=fields()
+  sample=wjSubtitle.clean(draft)
+  if(restart)start=performance.now()-540
+  for(const b of page.querySelectorAll('[data-style]'))b.setAttribute('aria-pressed',String(b.dataset.style===style))
+  for(const [id,v] of [['shake',draft.shake+'%'],['angle',draft.angle+'°'],['ms',(draft.ms/1000).toFixed(1)+' 秒']])
+   q(id).nextElementSibling.textContent=v
+  q('count').textContent=draft.text.length+' / 80'
+  page.querySelector('.subFine summary').textContent='精调 · 抖动 '+draft.shake+'%　'+draft.angle+'°　'+(draft.ms/1000).toFixed(1)+' 秒'
+  q('guard').hidden=true
+  try{sessionStorage.setItem(key+'/draft',JSON.stringify(draft))}catch{}
+  controls();box.dispatchEvent(new Event('stageRefresh'))
+ }
+ box.paintSubtitle=(ctx,w,h)=>{
+  if(!view)return
+  if(sample)wjSubtitle.paint(ctx,w,h,sample,(performance.now()-start)%(sample.ms+300))
+  else{
+   ctx.save();ctx.fillStyle='#f6d69c';ctx.textAlign='center';ctx.font='bold 31px serif'
+   ctx.fillText('在下方输入字幕或填入示例',w/2,h/2);ctx.restore()
+  }
+ }
+ const selected=()=>clips.find(c=>c.id===q('clips').value)
+ function list(){
+  q('clips').replaceChildren(...clips.map(c=>new Option(wjSubtitle.styles[c.cue.style].name+' · '+c.cue.text,c.id)))
+  if(!clips.length)q('clips').add(new Option('尚未保存字幕',''))
+  if(loaded)q('clips').value=loaded
+ }
+ function store(next,id,message){
+  try{localStorage.setItem(key,JSON.stringify(next))}catch{say('本机存储不可用，请保留文字');return}
+  clips=next;loaded=id;list();controls();say(message)
+ }
+ function save(replace){
+  if(!sample||replace&&(!loaded||selected()?.id!==loaded))return
+  const id=replace?loaded:crypto.randomUUID()
+  store([{id,cue:sample},...clips.filter(c=>c.id!==id)],id,'已保存至本机字幕库')
+ }
+ function controls(){
+  const blocked=view.busy||!!pending||view.story
+  const ready=view.workspace==='live'&&view.battle&&!view.encounter?.deskOnly&&!view.story
+  const {preview,live}=view.subtitles||{}
+  q('state').textContent=[preview?'本机试演':'',live?'全桌播放':''].filter(Boolean).join(' / ')||(ready?'就绪':'开战后可播')
+  q('preview').disabled=blocked||!sample
+  q('play').disabled=blocked||!sample||!ready
+  q('stopPreview').hidden=!preview
+  q('stop').hidden=!live
+  q('stopPreview').disabled=blocked||!preview
+  q('stop').disabled=blocked||!ready||!live
+  q('save').disabled=!sample
+  q('replace').disabled=!sample||!loaded||selected()?.id!==loaded
+  q('clips').hidden=q('load').parentElement.hidden=!clips.length
+  q('clips').disabled=q('load').disabled=q('delete').disabled=!selected()
+ }
+ function issue(op){
+  if(!view||pending||view.busy)return
+  const request=pending=crypto.randomUUID()
+  const msg={type:'booth',request,op}
+  if(op==='subtitlePlay'||op==='subtitlePreview')msg.subtitle=sample
+  controls();say('等待演出席响应…')
+  timer=setTimeout(()=>{pending=null;say('暂未收到回执，请核对现场');controls()},7000)
+  try{send(msg)}catch{clearTimeout(timer);pending=null;say('发送失败，请检查连接');controls()}
+ }
+ function update(data){
+  const next=data?.host&&data.booth
+  const storage=next?(data.prefix||'dm')+'stage-subtitles/1'+(demo?'/demo':''):''
+  view=next
+  if(!view||storage!==key){
+   clearTimeout(timer);pending=sample=null;loaded='';key=storage;clips=[];page.replaceChildren()
+   if(!view)return
+   mount()
+   let draft
+   try{
+    const saved=JSON.parse(localStorage.getItem(key)||'[]')
+    if(Array.isArray(saved))clips=saved.filter(c=>typeof c?.id==='string'&&wjSubtitle.clean(c.cue))
+    draft=wjSubtitle.clean(JSON.parse(sessionStorage.getItem(key+'/draft')||'null'))
+   }catch{}
+   list();fill(demo?wjSubtitle.preset('shock',example,'wide'):draft||wjSubtitle.preset('shock'))
+   say('仅播当前一句，布景与配乐继续。')
+   if(demo&&!opened)requestAnimationFrame(()=>{
+    if(!view)return
+    opened=true
+    const nav=box.querySelector('button[data-index="0"]')
+    if(nav?.getAttribute('aria-pressed')!=='true')nav?.click()
+    group.open=true;group.querySelector('.subtitleTab').click()
+    issue('subtitlePreview')
+   })
+  }
+  if(pending&&view.reply===pending){clearTimeout(timer);pending=null;say(view.message||'演出席已响应')}
+  controls()
+ }
+ return {update}
+}
+
+// Host-local drafts. Whitelist template fields separately from each public cue.
+function wjCinemaPrepModel(input){
+ const record=v=>v&&typeof v==='object'&&!Array.isArray(v)
+ const text=(value,max)=>{
+  if(value==null)return ''
+  if(typeof value!=='string'||value.length>max||/[\0-\x08\x0b\x0c\x0e-\x1f]/.test(value))throw Error('模板文字格式或长度不符')
+  return value.replace(/[\r\n\t]+/g,' ')
+ }
+ const fields=input?.bossThreeLines,phases=input?.phaseShifts,tier=input?.tensionDefault??1
+ if(!record(input)||!record(fields)||!Array.isArray(phases)||![1,2,3].includes(tier))throw Error('请选择剧场备团 JSON')
+ // Bound expansion before creating one DOM option per record, including blank records.
+ if(phases.length>512)throw Error('单份模板最多容纳 512 个阶段，请拆分后导入')
+ const bossThreeLines={unitName:text(fields.unitName,30)}
+ for(const key of ['onEnter','onHighDangerOrDefeat','onLowHpOrExit'])bossThreeLines[key]=text(fields[key],80)
+ const phaseShifts=(phases.length?phases:[{}]).map(p=>{
+  if(!record(p))throw Error('阶段格式不符')
+  return {phaseTag:text(p.phaseTag,24),quote:text(p.quote,80),stagePreset:text(p.stagePreset,160),bgmTrack:text(p.bgmTrack,160)}
+ })
+ return {encounter:text(input.encounter,80),tensionDefault:tier,bossThreeLines,phaseShifts}
+}
+function wjCinemaPrep(container,api){
+ const root=document.createElement('details')
+ root.className='cinemaPrep'
+ root.innerHTML=`
+  <summary>剧场 · 转场与台词</summary>
+  <label class="cinemaPrepField"><span>演出</span><select data-cine="mode">
+   <option value="phase">转阶段</option><option value="onEnter">登场台词</option>
+   <option value="onHighDangerOrDefeat">高危或落败</option><option value="onLowHpOrExit">低耐久或离场</option>
+   <option value="tension">只调张力</option></select></label>
+  <label class="cinemaPrepField"><span>张力</span><select data-cine="tier">
+   <option value="1">Ⅰ　压抑</option><option value="2">Ⅱ　焦灼</option><option value="3">Ⅲ　失控</option></select></label>
+  <div data-cine="phases">
+   <div class="cinemaPrepRow"><select data-cine="index" aria-label="备团阶段"></select>
+   <button type="button" data-cine="add">新增</button><button type="button" data-cine="remove">删除</button></div>
+   <label class="cinemaPrepField"><span>阶段</span><input data-cine="phaseTag" maxlength="24" placeholder="公开阶段名"></label>
+   <label class="cinemaPrepField"><span>字幕</span><input data-cine="quote" maxlength="80" placeholder="公开短句，可留空"></label>
+   <label class="cinemaPrepField"><span>布景</span><select data-cine="stagePreset"></select></label>
+   <label class="cinemaPrepField"><span>音乐</span><select data-cine="bgmTrack"></select></label>
+  </div>
+  <div data-cine="lines" hidden>
+   <label class="cinemaPrepField"><span>棋子</span><select data-cine="actor"></select></label>
+   <label class="cinemaPrepField"><span>署名</span><input data-cine="unitName" maxlength="30" placeholder="发言者，可留空"></label>
+   <label class="cinemaPrepField"><span>台词</span><input data-cine="line" maxlength="80" placeholder="本句将向全桌公开"></label>
+  </div>
+  <small data-cine="tip"></small>
+  <div class="cinemaPrepRow">
+   <button type="button" data-cine="preview">本机试演</button>
+   <button type="button" data-cine="stop">停试演</button>
+   <button type="button" data-cine="live" class="cinemaPrepLive">全桌播出</button>
+  </div>
+  <details class="cinemaPrepFile">
+   <summary>本机模板</summary>
+   <label class="cinemaPrepField"><span>场名</span><input data-cine="encounter" maxlength="80" placeholder="仅用于本机与导出"></label>
+   <div class="cinemaPrepRow">
+    <button type="button" data-cine="import">导入 JSON</button><button type="button" data-cine="export">导出 JSON</button>
+    <button type="button" data-cine="blank">新建</button>
+   </div>
+   <input hidden type="file" accept=".json,application/json" data-cine="file" aria-label="备团文件">
+   <small>本机自动保存。导出含全部台词与阶段，不含棋子绑定。</small>
+  </details>
+  <small class="cinemaPrepStatus" role="status" aria-live="polite"></small>
+  <div class="cinemaPrepRow" data-cine="confirm" hidden>
+   <button type="button" data-cine="yes">确定</button><button type="button" data-cine="no">取消</button>
+  </div>`
+ const field=name=>root.querySelector('[data-cine="'+name+'"]')
+ const status=root.querySelector('.cinemaPrepStatus'),mode=field('mode'),actor=field('actor'),picker=field('index')
+ const empty=()=>wjCinemaPrepModel({phaseShifts:[],bossThreeLines:{}})
+ const get=key=>typeof api[key]==='function'?api[key]():api[key]
+ const storageKey=()=>'wm:cinema-prep/'+(get('storageKey')||'local')
+ let key,doc,at=0,version=0,busy=false,confirm=null
+ const phase=()=>doc.phaseShifts[at]
+ const say=msg=>status.textContent=msg
+ const cancel=()=>{confirm=null;field('confirm').hidden=true}
+ function ask(message,fn){
+  confirm=fn;field('confirm').hidden=false;say(message)
+ }
+ field('yes').onclick=()=>{const fn=confirm;cancel();fn?.()}
+ field('no').onclick=()=>{cancel();say('已取消，草稿未更改')}
+ function save(note='已存本机'){
+  cancel()
+  try{localStorage.setItem(key,JSON.stringify(doc));say(note)}
+  catch{say('浏览器无法保存，请导出 JSON 保留本次修改')}
+ }
+ const choices=(name,source,value,placeholder)=>{
+  const select=field(name)
+  const list=(get(source)||[]).filter(v=>v?.id!=null&&String(v.id)!=='').map(v=>[String(v.id),String(v.name||v.id)])
+  const lookup=value==='blood-blind'&&source==='presets'?'血盲':value
+  const matches=list.filter(([,title])=>title===lookup)
+  const found=list.find(([id])=>id===value)||(matches.length===1?matches[0]:null)
+  const stamp=JSON.stringify([list,!found&&value])
+  if(select.cineStamp!==stamp){
+   select.cineStamp=stamp
+   select.replaceChildren(new Option(placeholder,''))
+   for(const [id,title] of list)select.add(new Option(title,id))
+   if(value&&!found)select.add(new Option('未匹配 · '+value,value))
+  }
+  select.value=found?.[0]||value
+  select.dataset.missing=value&&!found?'1':'0'
+  if(found)select.title=found[1]
+  else select.title=value?'请重新指定或选择不切换':''
+ }
+ function resources(){
+  choices('stagePreset','presets',phase().stagePreset,'保持布景')
+  choices('bgmTrack','tracks',phase().bgmTrack,'保持音乐')
+  choices('actor','actors',actor.value,'全场字幕')
+ }
+ function controls(){
+  const line=!['phase','tension'].includes(mode.value),shift=mode.value==='phase'
+  field('phases').hidden=!shift;field('lines').hidden=!line
+  const missing=shift?['stagePreset','bgmTrack'].some(k=>field(k).dataset.missing==='1'):line&&actor.dataset.missing==='1'
+  const canPublish=get('canPublish')!==false
+  const unfilled=(shift&&!field('phaseTag').value.trim())||(line&&!field('line').value.trim())
+  const reason=missing?'未匹配的项目需重选或清空':unfilled?shift?'填写公开阶段名后可试演':'请填写这句公开台词':''
+  field('tip').textContent=reason||(!canPublish?'当前仅可本机试演':line?'公开本句、署名与所选棋子':shift?'公开当前阶段及所选布景、音乐':'只改变演出张力')
+  field('add').disabled=doc.phaseShifts.length>=512
+  field('preview').disabled=busy||!!reason
+  field('live').disabled=busy||!!reason||!canPublish
+  field('stop').disabled=typeof api.stop!=='function'
+ }
+ function paint(){
+  picker.replaceChildren(...doc.phaseShifts.map((p,i)=>new Option((i+1)+' · '+(p.phaseTag||'未命名'),String(i))))
+  picker.value=String(at)
+  for(const k of ['phaseTag','quote'])field(k).value=phase()[k]
+  field('encounter').value=doc.encounter
+  field('unitName').value=doc.bossThreeLines.unitName
+  field('tier').value=String(doc.tensionDefault)
+  field('line').value=doc.bossThreeLines[mode.value]||''
+  resources();controls()
+ }
+ function load(next){
+  version++;busy=false;at=0;doc=next;mode.value='phase';actor.value=''
+  cancel();paint()
+ }
+ function refresh(){
+  const current=storageKey()
+  if(current!==key){
+   root.inert=false
+   key=current
+   try{
+    const saved=localStorage.getItem(key)
+    load(saved?wjCinemaPrepModel(JSON.parse(saved)):api.sample?wjCinemaPrepModel(api.sample):empty())
+    say(saved?'已载入本机草稿':'编辑只存本机，点击全桌播出才会公开')
+   }catch{load(empty());say('无法载入本机草稿，请导入或新建')}
+  }else{resources();controls()}
+ }
+ // Drop any private text on role changes, including names from the last host's lists.
+ function clear(){
+  version++;busy=false;at=0;key=null;doc=empty()
+  root.open=false;root.inert=true;root.querySelector('.cinemaPrepFile').open=false
+  cancel();say('');field('tip').textContent=''
+  for(const input of root.querySelectorAll('input'))input.value=''
+  for(const select of [picker,actor,field('stagePreset'),field('bgmTrack')]){
+   select.replaceChildren();select.title='';delete select.cineStamp
+  }
+  mode.selectedIndex=field('tier').selectedIndex=0
+ }
+ mode.onchange=()=>{cancel();paint();say('已切换待播内容')}
+ picker.onchange=()=>{at=+picker.value;cancel();paint();say('已切换待播阶段')}
+ field('add').onclick=()=>{
+  doc.phaseShifts.push(empty().phaseShifts[0]);at=doc.phaseShifts.length-1
+  paint();save();field('phaseTag').focus()
+ }
+ field('remove').onclick=()=>ask('删除当前阶段？已播出的效果不变。',()=>{
+  doc.phaseShifts.splice(at,1)
+  if(!doc.phaseShifts.length)doc.phaseShifts.push(empty().phaseShifts[0])
+  at=Math.min(at,doc.phaseShifts.length-1);paint();save('已删除本机阶段')
+ })
+ field('blank').onclick=()=>ask('新建会替换本机草稿，需保留请先导出。',()=>{load(empty());save('已新建本机模板')})
+ const edit=(name,apply,event='oninput')=>{
+  const el=field(name)
+  el[event]=()=>{apply(el.value);save();controls()}
+ }
+ edit('tier',v=>doc.tensionDefault=+v,'onchange')
+ edit('encounter',v=>doc.encounter=v)
+ edit('phaseTag',v=>{phase().phaseTag=v;picker.options[at].textContent=(at+1)+' · '+(v||'未命名')})
+ edit('quote',v=>phase().quote=v)
+ for(const k of ['stagePreset','bgmTrack'])edit(k,v=>{phase()[k]=v;resources()},'onchange')
+ edit('unitName',v=>doc.bossThreeLines.unitName=v)
+ edit('line',v=>doc.bossThreeLines[mode.value]=v)
+ actor.onchange=()=>{
+  cancel();resources();controls()
+  say('仅绑定本次面板，不写入模板')
+ }
+ const file=field('file')
+ field('import').onclick=()=>file.click()
+ file.onchange=async()=>{
+  const source=file.files?.[0];file.value=''
+  if(!source)return
+  const session=version
+  cancel()
+  try{
+   if(source.size>512*1024)throw Error('模板超过 512 KB')
+   const next=wjCinemaPrepModel(JSON.parse((await source.text()).replace(/^\uFEFF/,'')))
+   if(session!==version)return
+   ask('导入「'+(next.encounter||'未命名')+'」将替换本机草稿，是否继续？',()=>{
+    load(next);save('已导入 '+next.phaseShifts.length+' 个阶段，未播出')
+   })
+  }catch(error){if(session===version)say(error instanceof SyntaxError?'JSON 无效，草稿未更改':error.message)}
+ }
+ field('export').onclick=()=>{
+  cancel()
+  const link=document.createElement('a')
+  link.download=(doc.encounter||'外境剧场').replace(/[\\/:*?"<>|]/g,'_')+'.json'
+  link.href=URL.createObjectURL(new Blob([JSON.stringify(doc,null,2)],{type:'application/json'}))
+  link.click();setTimeout(()=>URL.revokeObjectURL(link.href),1500);say('已导出整份剧场模板，请仅供主持人使用')
+ }
+ async function run(action){
+  if(storageKey()!==key){refresh();return}
+  resources();controls()
+  if(field(action).disabled)return
+  const session=++version
+  busy=true;cancel();controls()
+  try{
+   let result
+   if(action==='stop')result=await api.stop()
+   else{
+    const kind=['phase','tension'].includes(mode.value)?mode.value:'line'
+    const cue={kind,tension:doc.tensionDefault}
+    if(kind==='phase')Object.assign(cue,{phaseTag:phase().phaseTag.trim(),quote:phase().quote.trim(),
+     stagePreset:field('stagePreset').value,bgmTrack:field('bgmTrack').value})
+    if(kind==='line')Object.assign(cue,{actor:actor.value,speaker:doc.bossThreeLines.unitName.trim()||
+     (actor.value&&!api.resolveActorOnStage?actor.selectedOptions[0].textContent.slice(0,30):''),quote:doc.bossThreeLines[mode.value].trim()})
+    result=await api.play(cue,action==='preview')
+   }
+   if(session===version)say(result===false?'未执行，检查当前战斗状态':typeof result==='string'?result:
+    action==='preview'?'本机试演中':action==='stop'?'已停止本机试演':'已提交全桌播出')
+  }catch(e){if(session===version)say(e?.message||'演出未能执行')}
+  finally{if(session===version){busy=false;controls()}}
+ }
+ for(const action of ['preview','live','stop'])field(action).onclick=()=>run(action)
+ container.append(root)
+ refresh()
+ return {root,refresh,clear,reset(){key=null;refresh()}}
+}
+
+// The inspector and the map controller may be in separate frames. Only send one validated cue.
+function wjCinemaConsole(group,send){
+ let view,owner,actors=[],panel,pending
+ const query=new URLSearchParams(location.search)
+ const sample=window===window.parent&&query.has('arena')&&query.has('theatre')?wjCineExample:null
+ function finish(message){
+  if(!pending)return
+  clearTimeout(pending.timer)
+  pending.resolve(message);pending=null
+ }
+ function issue(op,cinema){
+  if(pending||view?.busy)throw Error('上一条演出尚未完成')
+  if(!view)throw Error('面板已关闭')
+  const request=crypto.randomUUID()
+  return new Promise((resolve,reject)=>{
+   pending={request,resolve,timer:setTimeout(()=>finish('暂未收到回执，请先核对现场'),9000)}
+   try{send({type:'booth',op,cinema,request,encounter:view.encounter?.id,cueVersion:view.encounter?.version})}
+   catch(err){clearTimeout(pending?.timer);pending=null;reject(err)}
+  })
+ }
+ function update(data){
+  if(!data?.host||!data.booth){
+   panel?.clear();finish(false);view=null;owner=null;actors=[]
+   return
+  }
+  view=data.booth;owner=data.prefix||'dm'
+  actors=(data.choices||[]).map(([id,name])=>({id,name}))
+  if(pending&&view.reply===pending.request)finish(view.message||'演出席已响应')
+  if(!panel){
+   panel=wjCinemaPrep(group,{
+    storageKey:()=>JSON.stringify([owner,view?.encounter?.id||'',sample?'demo':'live']),
+    resolveActorOnStage:true,sample,
+    actors:()=>actors,
+    presets:[...Object.keys(villagePresets),'无动效'].map(name=>({id:name,name})),
+    tracks:[...stationCues.map(([name],i)=>({id:'cue-'+i,name})),{id:'stop',name:'停止音乐'}],
+    canPublish:()=>view?.workspace==='live'&&view.battle&&!view.story&&!view.busy&&!view.encounter?.deskOnly&&!view.encounter?.waiting&&!view.ruling?.playing&&!view.review,
+    play:(cue,preview)=>issue(preview?'cinemaPreview':'cinema',cue),
+    stop:()=>issue('cinemaStop')
+   })
+   group.querySelector('.cinemaPage').append(panel.root)
+   panel.root.open=true
+   if(sample)requestAnimationFrame(()=>{
+    if(!view)return
+    const nav=group.closest('.booth')?.querySelector('button[data-index="0"]')
+    if(nav?.getAttribute('aria-pressed')!=='true')nav?.click()
+    group.open=true;group.querySelector('.cineTab').click()
+   })
+   const hint=document.createElement('small')
+   hint.textContent='剧场关闭时仅显示普通字幕。可在「外观」开启。'
+   panel.root.querySelector('summary').after(hint)
+   const sync=()=>hint.hidden=wjCinemaOn()
+   document.addEventListener('wj-cinema-change',sync)
+   document.addEventListener('wj-art-change',sync)
+   sync()
+  }
+  panel.refresh()
+ }
+ return {update}
+}
+function wjCineCommand(raw,base,resolve){
+ const cinema=wjCinePublic(raw)
+ if(!cinema)throw Error('剧场参数不完整')
+ const data={...base,cinema,actor:'',caption:'',slot:-1}
+ let keep=true
+ if(cinema.kind==='phase'){
+  const {stagePreset,bgmTrack}=raw
+  if(stagePreset){
+   if(!Object.hasOwn(villagePresets,stagePreset)&&stagePreset!=='无动效')throw Error('请重新选择布景')
+   data.preset=stagePreset;data.layers=villagePresets[stagePreset]?.slice()||[0,0,0,0]
+  }
+  if(bgmTrack){
+   const m=typeof bgmTrack==='string'&&/^cue-(\d+)$/.exec(bgmTrack)
+   if(bgmTrack!=='stop'&&(!m||!stationCues[+m[1]]))throw Error('请重新选择内置音乐')
+   data.slot=m?+m[1]:-1;keep=false
+  }
+ }else if(cinema.kind==='line'&&raw.actor){
+  if(typeof raw.actor!=='string'||!resolve(raw.actor))throw Error('目标棋子已离场或不可见')
+  data.actor=raw.actor
+ }
+ // Older viewers get the standard 44-character public subtitle.
+ const caption=[cinema.phaseTag||(!data.actor&&cinema.speaker),cinema.quote].filter(Boolean).join('　')
+ data.caption=Array.from(caption).reduce((s,ch)=>s.length+ch.length<=44?s+ch:s,'')
+ data.span=cinema.kind==='phase'?3400:cinema.kind==='line'?3600:6000
+ return {data,keep}
+}
+
+// Optional presentation timing. A public beat travels with the roll, never a skill name.
+// Use the original animation clock for all calculations, including the sidebar and sound.
+const wjClashCinema=(()=>{
+ const quiet=globalThis.matchMedia?.('(prefers-reduced-motion: reduce)')
+ const enabled=()=>typeof wjCinemaOn==='function'&&wjCinemaOn()
+ const pre=1320,post=2080,breath=260,relief=400
+ const danger=b=>[1,2,3].includes(b?.danger)?b.danger:0
+ function prepare(pair,win){
+  if(!enabled())return
+  let mask=0,interceptor=-1
+  for(let i=0;i<2;i++){
+   if(pair.dir===(i?'a':'b'))continue
+   // A numbered extra belongs only to this strike. Do not inspect its unit's other moves.
+   const action=pointAction(pair,i)
+   if(action?.danger||skillMarks(action?.move).includes('高危'))mask|=1<<i
+   if(pair.dir==='both'&&pair.intercept&&action?.kind==='拦截')interceptor=i
+  }
+  return beat(mask,interceptor,win)
+ }
+ function beat(mask,interceptor,win){
+  if(!mask)return
+  const saved=interceptor>=0&&interceptor===win&&!!(mask&(1<<(1-interceptor)))
+  return {danger:mask,...(saved?{saved:true}:{}),...(quiet?.matches?{still:true}:{})}
+ }
+ const before=b=>danger(b)&&!b.still?breath:0
+ const extra=b=>before(b)+(before(b)&&b.saved===true?relief:0)
+ function clock(age,b){
+  if(!before(b))return age
+  const t=age-Math.max(0,Math.min(age-pre,breath))
+  return b.saved===true?t-Math.max(0,Math.min(t-post,relief)):t
+ }
+ const basic=['默认攻击','远程攻击','应对','接招','未对拼','防御','交锋','拦截','未知技能','待命']
+ function title(s){
+  const mask=danger(s.beat)
+  for(let i=0;i<2;i++){
+   if(s.direct===i||s.dir===(i?'a':'b')||(mask&&!(mask&(1<<i))))continue
+   // Only inspect the per-observer label already shown on the card. Never use fullMove.
+   const a=s.arts?.[i]
+   if(typeof a?.label!=='string'||a.kind==='应对'||a.label.includes('未知技能'))continue
+   const text=a.label.split(/[·〈\n\r]/,1)[0].replace(/【[^】]*(?:】|$)/g,'').trim()
+   if(!text||basic.includes(text))continue
+   return [...text].slice(0,12).join('')
+  }
+  return ''
+ }
+ function badge(s,i,t){
+  const high=danger(s.beat)
+  if(!high||s.preview||!enabled()||s.direct===i||s.dir===(i?'a':'b'))return ''
+  if(s.beat.saved===true&&i===s.roll?.win&&t>=1640)return '拦截成功'
+  return high&(1<<i)?'高危':''
+ }
+ function paint(c,s,w,h,t,age,units=[]){
+  if(s.preview||!enabled()||w<220||h<160)return
+  const b=s.beat,high=danger(b),still=quiet?.matches||b?.still
+  const held=!!before(b)&&age>=pre&&age<pre+breath
+  const word=t>=170&&t<1760?title(s):''
+  if(!word&&!held)return
+  c.save()
+  try{
+   const center=w*.5,mid=h*.47
+   const size=Math.max(24,Math.min(124,h*.16,w*.77/Math.max(3,[...word].length)))
+   // Keep the ornament under the cards and outside active portraits, labels and vitals.
+   for(const u of [...s.points,...units]){
+    const rx=Math.max(46,(u.rx||31)+14),ry=Math.max(46,(u.ry||31)+14)
+    if(u.y+ry<mid-size||u.y-ry>mid+size+80)continue
+    c.beginPath();c.rect(0,0,w,h);c.rect(u.x-rx,u.y-ry,rx*2,ry*2);c.clip('evenodd')
+   }
+   c.textAlign='center';c.textBaseline='middle';c.lineJoin='round'
+   if(word){
+    c.save()
+    const drift=still?0:Math.min(42,w*.05)*((t-900)/800)
+    const alpha=still?.18:.31*Math.min(1,(t-170)/340,(1760-t)/330)
+    c.font='bold '+size+'px "Songti SC", SimSun, serif'
+    c.globalAlpha=alpha;c.lineWidth=4;c.strokeStyle='#0e1115'
+    c.strokeText(word,center+drift,mid,w*.8)
+    c.fillStyle=high?'#e9b9a3':'#dec99f';c.fillText(word,center+drift,mid,w*.8)
+    c.restore()
+   }
+   if(held&&!still){
+    const pen=c.createRadialGradient(center,mid,h*.26,center,mid,Math.hypot(w,h)*.54)
+    pen.addColorStop(0,'#0e111500');pen.addColorStop(1,'#100b0bf0')
+    c.fillStyle=pen;c.globalAlpha=.64*Math.sin(Math.PI*(age-pre)/breath);c.fillRect(0,0,w,h)
+   }
+  }finally{c.restore()}
+ }
+ return {prepare,beat,clock,before,extra,title,badge,paint,enabled}
+})()
+
+// Local, confirmed result cues. This map is deliberately outside saves, player data and scene metadata.
+const wjVitalsCinema=(()=>{
+ const cues=new WeakMap()
+ const motion=globalThis.matchMedia?.('(prefers-reduced-motion: reduce)')
+ const enabled=()=>typeof wjCinemaOn==='function'&&wjCinemaOn()
+ const reduced=()=>!!motion?.matches
+ const samePair=(a,b)=>Array.isArray(a)&&a.length===2&&a.every((id,k)=>id===b[k])
+ function split(before,after,damage){
+  if(!/^\d+$/.test(damage)||!Number.isSafeInteger(+damage)||+damage<1)return false
+  // A report-only hit, changed bar layout, correction or healing is not a deduction.
+  if(spendDurability(before,+damage)!==after)return false
+  const from=readDurability(before),to=readDurability(after)
+  return !!from&&!!to&&from.cells.some((s,i)=>s.n>0&&to.cells[i].n===0)
+ }
+ // Call only after successful publication. Raw hits in 'cast' are still estimates.
+ function commit(before,after,row,previousHits,settled=false){
+  if(!enabled()||!row)return false
+  const ruled=settled&&row.direct==null&&[-1,0,1].includes(row.override)
+  let changed=false
+  for(let k=0;k<2;k++){
+   const id=row.ids[k],from=before.find(u=>u?.id===id),to=after.find(u=>u?.id===id)
+   if(!from||!to)continue
+   const hit=row.hits?.[k],old=previousHits?.[k]
+   const broken=!!hit&&!old&&split(from.durability,to.durability,hit.damage)
+   const knock=!!hit?.down&&!old?.down&&!from.down&&!!to.down
+   if(!broken&&!knock&&!ruled)continue
+   cues.set(to,{at:Date.now(),broken,knock,ruled})
+   changed=true
+  }
+  return changed
+ }
+ // An observer derives the same cue from adjacent public snapshots. Initial loads,
+ // undo, restores, the cast itself and an unmatched historical result never start it.
+ function receive(before,after){
+  if(!enabled()||!before||after.cast||before.round!==after.round||
+    before.resetId!==after.resetId||before.drill!==after.drill)return
+  const prior=new Map([...before.log,...(before.past||[])].map(l=>[l.record,l]))
+  for(const l of [...after.log,...(after.past||[])]){
+   if(!l.record)continue
+   const old=prior.get(l.record)
+   if(old&&samePair(old.ids,l.ids)){
+    if(l.hits?.some((hit,i)=>hit&&(!old.hits?.[i]||hit.down&&!old.hits[i].down))){
+     commit(before.units,after.units,l,old.hits)
+    }
+   }else if(!old&&l===after.log.at(-1)&&after.log.length===before.log.length+1&&
+     !before.cast?.replay&&samePair(before.cast?.ids,l.ids)&&Math.abs(Date.now()-before.cast.start)<6000){
+    commit(before.units,after.units,l,null,true)
+   }
+  }
+ }
+ function forToken(unit){
+  const cue=cues.get(unit)
+  if(!cue||!enabled())return
+  if(Date.now()-cue.at>=940){cues.delete(unit);return}
+  return cue
+ }
+ // Local ink cuts for the short frame, then a still broken ring and a 450ms held seal.
+ // A segment breaking is a visual observation only. Never infer a knockdown from it.
+ function paint(c,p,w,h){
+  const cue=p.cinemaCue
+  if(!cue||!enabled()||!(p.x>=0&&p.x<=w&&p.y>=0&&p.y<=h))return false
+  const age=Date.now()-cue.at,quiet=reduced(),end=quiet?700:940
+  const hold=cue.broken&&age<end,impact=!quiet&&age<100&&(cue.knock||cue.ruled)
+  if(age<0||!hold&&!impact)return false
+  const r=Math.min(90,Math.max(17,p.rx,p.ry)+4)
+  c.save()
+  c.translate(p.x,p.y)
+  if(impact){
+   // Keep the centre, nameplate, HP and numeric dice text clear.
+   for(let i=0;i<2;i++){
+    c.save();c.scale(i?-1:1,1)
+    c.beginPath();c.moveTo(r+3,-16);c.lineTo(r+12,-8);c.lineTo(r+17,0)
+    c.lineTo(r+10,8);c.lineTo(r+3,16);c.lineTo(r+6,0);c.closePath()
+    c.fillStyle=cue.knock?'#6e201d':'#282d35';c.fill()
+    c.strokeStyle=cue.knock?'#ff795c':'#eed49b';c.lineWidth=2;c.stroke()
+    c.restore()
+   }
+  }
+  if(hold){
+   c.globalAlpha*=quiet?1:Math.min(1,(end-age)/490)
+   c.beginPath();c.arc(0,0,r,0,Math.PI*2)
+   c.setLineDash([14,6,8,10]);c.strokeStyle='#0e1115';c.lineWidth=4;c.stroke()
+   c.strokeStyle='#eed49b';c.lineWidth=1.5;c.stroke()
+   c.setLineDash([])
+   const x=(p.x+r+49>w?-1:1)*(r+16),y=p.y>=30?-18:18
+   c.translate(x,y);c.fillStyle='#201b18';c.fillRect(-20,-9,40,18)
+   c.strokeStyle='#c8b082';c.lineWidth=1;c.strokeRect(-20,-9,40,18)
+   c.fillStyle='#ffe0a4';c.textAlign='center';c.textBaseline='middle'
+   c.font='bold 13px system-ui';c.fillText('破段',0,0,35)
+  }
+  c.restore()
+  return true
+ }
+ return {commit,receive,forToken,paint,quiet:()=>enabled()&&reduced()}
+})()
+
+// RC3 ArtDelivery B3 / WX01–06. Only local renderers change. Keep climateTypes indexing and legacy uniforms.
+const wjWeatherV1=(()=>{
+ const speeds=[0,540,62,91,84,170,42],tau=Math.PI*2
+ const motion=globalThis.matchMedia?.('(prefers-reduced-motion: reduce)')
+ const wrap=(x,m)=>x-m*Math.floor(x/m)
+ const seed=n=>wrap(Math.sin(n*127.1+311.7)*43758.5453123,1)
+ function cloud(c,w,h,dx,dy,t,cover){
+  for(let i=0;i<9;i++){
+   const rx=w*(.16+.14*seed(i*11+3)),ry=h*(.09+.08*seed(i*17+5))
+   const v=t*speeds[6]*(.6+.5*seed(i))
+   const x=wrap(seed(i*23+1)*(w+2*rx)+dx*v,w+2*rx)-rx
+   const y=wrap(seed(i*29+7)*(h+2*ry)+dy*v,h+2*ry)-ry
+   c.save()
+   c.translate(x,y);c.scale(rx,ry)
+   const g=c.createRadialGradient(0,0,.1,0,0,1)
+   g.addColorStop(0,'#101721');g.addColorStop(.55,'#1c273699');g.addColorStop(1,'#1c273600')
+   c.globalAlpha*=.18*cover;c.fillStyle=g;c.fillRect(-1,-1,2,2)
+   c.restore()
+  }
+ }
+ function oval(c,x,y,a,b,r,color){
+  c.fillStyle=color;c.beginPath();c.ellipse(x,y,a,b,r,0,tau);c.fill()
+ }
+ function paint(c,w,h,s,now,kind,dx,dy){
+  const cover=s.density/100,t=motion?.matches?0:now*.001*s.wind/50
+  const rotation=Math.atan2(dy,dx),opacity=c.globalAlpha
+  c.save()
+  try{
+   c.beginPath();c.rect(0,0,w,h);c.clip()
+   if(kind===6)return cloud(c,w,h,dx,dy,t,cover)
+   const count=Math.min(960,Math.ceil((kind===1?110:kind===5?78:68)*cover*w*h/(960*540)))
+   for(let i=0;i<count;i++){
+    const z=.55+.75*seed(i),v=t*z*speeds[kind]
+    const sway=kind===2||kind===4?14*Math.sin(t*(1.3+z)+i):0
+    const x=wrap(seed(3*i+3)*(w+48)+dx*v-dy*sway,w+48)-24
+    const y=wrap(seed(3*i+4)*(h+48)+dy*v+dx*sway,h+48)-24
+    if(kind===1){
+     const a=x+dx*z*15,b=y+dy*z*15,g=c.createLinearGradient(x,y,a,b)
+     g.addColorStop(0,'#5d748560');g.addColorStop(1,'#b3ccdd')
+     c.globalAlpha=opacity*.48*z;c.lineWidth=z>.95?1.15:.85;c.strokeStyle=g
+     c.beginPath();c.moveTo(x,y);c.lineTo(a,b);c.stroke()
+    }else if(kind===2){
+     c.globalAlpha=opacity*(z<.93?.42:.62)
+     if(z<.93)oval(c,x,y,1.9*z,1.5*z,i,'#c5d0da')
+     else for(let j=0;j<2;j++)oval(c,x,y,2.8*z,.92*z,i+j*tau/4,'#e2ebf2')
+    }else if(kind===3){
+     const pulse=.5+.5*Math.sin(t*2.8+i*2.1),r=rotation+i+t*.7
+     c.globalAlpha=opacity*.7
+     oval(c,x,y,3.1*z,1.35*z,r,'#38322e')
+     if(pulse>.45){
+      c.globalAlpha=opacity*pulse
+      oval(c,x,y,2*z,.73*z,r,'#cf6634')
+     }
+    }else if(kind===4){
+     const flip=Math.cos(t*2.3+i*1.7),r=rotation+t*.5+i
+     const width=2.5*z*Math.max(.25,Math.abs(flip))
+     c.globalAlpha=opacity*.68
+     oval(c,x,y,4.9*z,width,r,flip<0?'#a46a76':'#e6aab6')
+     if(flip>0)oval(c,x,y,3.1*z,width*.26,r,'#f7e2e6')
+    }else{
+     const fade=1-.55*Math.max(0,Math.min(1,(y/h-.72)/.26))
+     c.globalAlpha=opacity*.48*fade
+     if(i%3)oval(c,x,y,2.3*z,.95*z,rotation,'#7d6749')
+     else oval(c,x,y,11*z,.72*z,rotation,'#a88b62')
+    }
+   }
+  }finally{c.restore()}
+ }
+ // Wind-aligned cells, jitter bounded to keep each particle inside its tile.
+ // Explicit Hermite interpolation is portable across older Skia runtimes as well.
+ const shader=`
+uniform float time;
+uniform float2 size;
+uniform float2 drift;
+uniform float power;
+uniform float cover;
+uniform float mode;
+float seedWX(float2 v){return fract(sin(dot(v,float2(27.13,67.81)))*9137.21);}
+float rampWX(float a,float b,float x){
+ float u=clamp((x-a)/(b-a),0.,1.);
+ return u*u*(3.-2.*u);
+}
+float noiseWX(float2 p){
+ float2 q=floor(p),f=fract(p);
+ f=f*f*(3.-2.*f);
+ return mix(mix(seedWX(q),seedWX(q+float2(1.,0.)),f.x),
+            mix(seedWX(q+float2(0.,1.)),seedWX(q+1.),f.x),f.y);
+}
+float4 wxLayer(float2 p,float t,float depth,float base){
+ bool rain=mode<1.5,snow=mode<2.5,dust=mode>4.5;
+ float2 grid=rain?mix(float2(10.,46.),float2(18.,74.),depth):
+  snow?float2(18.+14.*depth):dust?float2(9.,34.):float2(mode<3.5?22.:17.);
+ float2 u=(p-float2(t*(1.-.38*depth),0.))*grid+7.1*depth;
+ float2 id=floor(u);
+ if(seedWX(id)>cover*(rain?.32:dust?.24:.21))return float4(0.);
+ float a=seedWX(id+2.3),b=seedWX(id+6.1);
+ float2 q=fract(u)-.5-(float2(a,b)-.5)*float2(rain||dust?.10:.5,.5);
+ float alpha;
+ float3 color;
+ if(rain||dust){
+  float d=abs(q.x)/(dust?.42:.32-.10*depth);
+  alpha=(1.-rampWX(.72,1.,d))*(1.-rampWX(.01,.055,abs(q.y)));
+  alpha*=dust?.45*base:.59-.21*depth;
+  color=dust?mix(float3(.49,.40,.29),float3(.66,.55,.38),a):
+   mix(float3(.36,.45,.52),float3(.70,.80,.87),clamp(.5+q.x*1.55,0.,1.));
+ }else if(snow){
+  q.y+=.1*sin(t*12.+a*6.);
+  alpha=(.62-.20*depth)*(1.-rampWX(.025,.11-.04*depth,length(q)));
+  color=mix(float3(.89,.92,.95),float3(.77,.82,.86),depth);
+ }else if(mode<3.5){
+  float r=length(q*float2(.75,1.35));
+  float glow=(1.-rampWX(.02,.06,r))*(.5+.5*sin(t*11.+b*6.));
+  alpha=.78*(1.-rampWX(.07,.11,r));
+  color=mix(float3(.22,.20,.18),float3(.81,.40,.20),glow);
+ }else{
+  q.y+=.08*sin(t*9.+b*6.);
+  float turn=cos(t*10.+a*6.);
+  float r=length(q*float2(1.,1.7/max(.28,abs(turn))));
+  alpha=.72*(1.-rampWX(.09,.14,r));
+  color=mix(turn<0.?float3(.64,.42,.46):float3(.90,.67,.71),float3(.97,.89,.90),rampWX(.07,.13,r));
+ }
+ return float4(color*alpha,alpha);
+}
+half4 main(float2 coord){
+ if(cover<=0.)return half4(0.);
+ float h=max(1.,size.y);
+ float2 p=float2(dot(coord,drift),dot(coord,float2(-drift.y,drift.x)))/h;
+ float t=time*power/(mode<1.5?10.:mode<2.5?18.:mode<3.5?22.:mode<4.5?17.:mode<5.5?9.:4.6);
+ if(mode>5.5){
+  float n=.66*noiseWX((p-float2(t,0.))*float2(1.6,2.2))
+   +.34*noiseWX((p-float2(.72*t,0.))*float2(3.1,3.8));
+  float alpha=.26*cover*rampWX(.46,.78,n);
+  return half4(float3(.07,.10,.14)*alpha,alpha);
+ }
+ float4 a=wxLayer(p,t,0.,1.-.55*rampWX(.72,.98,coord.y/h));
+ if(mode<2.5)a+=wxLayer(p,t,1.,1.)*(1.-a.a);
+ return half4(a);
+}`
+ return {paint,shader,motion}
+})()
+
 // Original scene effects. Only parameters travel between clients.
 const climateTypes=['关闭','雨幕','落雪','灰烬','花潮','尘风','云影']
+// Starting looks for a fresh layer. Native Weather quantizes them to its existing levels.
+const stageWeatherLooks={
+ 雨幕:{angle:104,wind:48,density:55},落雪:{angle:108,wind:25,density:58},
+ 灰烬:{angle:254,wind:42,density:46},花潮:{angle:308,wind:55,density:47},
+ 尘风:{angle:7,wind:70,density:48},云影:{angle:16,wind:24,density:62}
+}
 function skyConfig(v){
  if(!v||!climateTypes.includes(v.kind)||v.kind==='关闭')return null
  const limit=(n,max)=>Math.max(0,Math.min(max,Number(n)||0))
@@ -13353,9 +14629,14 @@ function weatherVector(s){
  const a=s.angle*Math.PI/180
  return [Math.cos(a),Math.sin(a)]
 }
+function activeWeatherArt(){
+ return typeof wjWeatherV1!=='undefined'&&typeof wjArtV1==='function'&&wjArtV1()?wjWeatherV1:null
+}
 function paintFront(c,w,h,s,now){
  if(!s?.density||!w||!h)return
  const [dx,dy]=weatherVector(s),kind=climateTypes.indexOf(s.kind),t=now*.001*s.wind/50
+ const art=activeWeatherArt()
+ if(art&&kind>0)return art.paint(c,w,h,s,now,kind,dx,dy)
  const wrap=(a,b)=>a-b*Math.floor(a/b)
  c.save()
  if(kind===6){
@@ -13411,11 +14692,13 @@ half4 main(float2 coord){
 }`
 function localClimate(obr,buildEffect,warn){
  const key='cn.westmarch/front',api=obr.scene.local
+ const motion=typeof wjWeatherV1!=='undefined'?wjWeatherV1.motion:null
  let regions=[],maps=[],wanted=null,last='',queue=Promise.resolve(),revision=0
  function sync(force=false){
   const s=wanted,m=s?.map?maps.find(t=>t.id===s.map):maps[0]
   const active=!!(s?.density&&!s.official&&!s.screen&&m)
-  const sig=JSON.stringify(active?[s,m.id,m.position,m.rotation]:null)
+  const art=activeWeatherArt(),still=!!(art&&motion?.matches)
+  const sig=JSON.stringify(active?[s,m.id,m.position,m.rotation,!!art,still]:null)
   if(!force&&sig===last)return queue
   last=sig
   const rev=++revision
@@ -13426,12 +14709,22 @@ function localClimate(obr,buildEffect,warn){
    if(old.length)await api.deleteItems(old.map(t=>t.id))
    if(!active||rev!==revision)return
    const [x,y]=weatherVector(s),mode=climateTypes.indexOf(s.kind)
-   const effect=buildEffect().attachedTo(m.id).effectType('ATTACHMENT').position(m.position)
+   const effect=shader=>buildEffect().attachedTo(m.id).effectType('ATTACHMENT').position(m.position)
     .rotation(m.rotation||0).locked(true).disableHit(true).disableAttachmentBehavior(['COPY'])
-    .disableAutoZIndex(true).layer('RULER').zIndex(0).metadata({[key]:true}).sksl(frontShader)
-    .uniforms([{name:'drift',value:{x,y}},{name:'power',value:s.wind/50*[0,4,.48,.71,.59,1.3,.16][mode]},
+    .disableAutoZIndex(true).layer('RULER').zIndex(0).metadata({[key]:true}).sksl(shader)
+    .uniforms([{name:'drift',value:{x,y}},{name:'power',value:still?0:s.wind/50*[0,4,.48,.71,.59,1.3,.16][mode]},
       {name:'cover',value:s.density/100},{name:'mode',value:mode}]).build()
-   await api.addItems([effect])
+   if(art){
+    try{await api.addItems([effect(art.shader)]);return}
+    catch{
+     if(rev!==revision)return
+     const partial=(await api.getItems()).filter(t=>t.metadata?.[key]===true)
+     if(partial.length)await api.deleteItems(partial.map(t=>t.id))
+     if(rev!==revision)return
+     warn('新版地图天气加载失败，尝试切回原版天气')
+    }
+   }
+   await api.addItems([effect(frontShader)])
   }).catch(()=>{last='';warn('地图天气加载失败，可切换到「画面」再布景')})
   return queue
  }
@@ -13440,7 +14733,14 @@ function localClimate(obr,buildEffect,warn){
   maps=items.filter(t=>t.type==='IMAGE'&&t.layer==='MAP'&&t.visible!==false).sort((a,b)=>(b.zIndex||0)-(a.zIndex||0)||a.id.localeCompare(b.id))
   sync()
  }
- window.addEventListener('pagehide',()=>{wanted=null;sync(true)})
+ const refresh=()=>sync()
+ motion?.addEventListener?.('change',refresh)
+ globalThis.document?.addEventListener?.('wj-art-change',refresh)
+ window.addEventListener('pagehide',()=>{
+  motion?.removeEventListener?.('change',refresh)
+  globalThis.document?.removeEventListener?.('wj-art-change',refresh)
+  wanted=null;sync(true)
+ })
  return {collect,choices:()=>[...maps,...regions].map(m=>[m.id,m.name||'地图',m.metadata?.[nativeSkyKey],m.layer]),set(s){wanted=skyConfig(s);return sync()},reset(){regions=[];maps=[];wanted=null;return sync(true)}}
 }
 const emberModes={'火矢':'fire_bolt','雷震':'thunderwave','焰爆':'fireball.explosion'}
@@ -13496,8 +14796,68 @@ function impactGlyph(c,m,k){
   c.restore()
  }
 }
+// Manual stage effects use the chosen portraits only. No action or dice data is consumed.
+function paintStageCast(c,w,h,info,from,to,age){
+ if(age<0||age>=1700)return
+ if(info.actor&&!from||info.fxTarget&&!to)return
+ const src=from||{x:w/2,y:h/2},dest=to||src,m=info.effect
+ const dx=dest.x-src.x,dy=dest.y-src.y,len=Math.hypot(dx,dy)
+ const quiet=globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches
+ const ink=({'雷霆':'#ffd477','余音':'#aed9df','烛火':'#ff9c57','墨迹':'#b2a1c3','蝶翼':'#e5b6b8'})[m]
+ if(!ink)return
+ if(quiet){
+  paintImpact(c,dest,m,290)
+  if(len>86){
+   c.save();c.translate(src.x,src.y);c.rotate(Math.atan2(dy,dx))
+   c.strokeStyle=ink;c.lineWidth=1.4;c.beginPath();c.moveTo(38,0)
+   c.lineTo(len-40,0);c.lineTo(len-49,-4);c.stroke();c.restore()
+  }
+  return
+ }
+ if(len<86){
+  if(m!=='雷霆')traceArt(c,dest,dest,{motif:m},age+200,ink)
+  paintImpact(c,dest,m,age-195)
+  return
+ }
+ const travel=Math.round(Math.min(730,Math.max(415,len*.95)))
+ const launch=120,arrival=launch+travel
+ traceArt(c,src,dest,{motif:m},age+(m==='雷霆'?200:245),ink)
+ if(age>=launch&&age<arrival+240){
+  const a=Math.min(1,(age-launch)/travel)
+  const bend=Math.min(68,len*.115)*(m==='雷霆'?0:dx<0?1:-1)
+  const x=f=>32+(len-64)*f,y=f=>bend*Math.sin(f*Math.PI)
+  c.save();c.translate(src.x,src.y);c.rotate(Math.atan2(dy,dx))
+  c.lineCap='round'
+  // A tapered wake converges on the target rim. The portrait centre stays legible.
+  const tail=Math.max(0,(age-launch-240)/travel),alpha=Math.min(1,(arrival+240-age)/235)
+  for(let j=1;j<=18;j++){
+   const f=tail+(a-tail)*j/18,prev=tail+(a-tail)*(j-1)/18
+   c.globalAlpha=alpha*j/20
+   c.strokeStyle=m==='墨迹'?'#211827':ink;c.lineWidth=(m==='墨迹'?9:3)*j/18
+   c.beginPath();c.moveTo(x(prev),y(prev));c.lineTo(x(f),y(f));c.stroke()
+  }
+  if(a<1){
+   c.translate(x(a),y(a));c.fillStyle=ink;c.strokeStyle=ink;c.globalAlpha=.9;c.lineWidth=1.6
+   if(m==='余音'){
+    for(let j=0;j<3;j++){
+     c.beginPath();c.ellipse(-12*j,0,5,19-4*j,0,-1.45,1.45);c.stroke()
+    }
+   }else if(m==='蝶翼'){
+    for(const sign of [-1,1]){
+     c.beginPath();c.ellipse(-2,sign*6,9,3+2*Math.cos(age*.038),sign*.7,0,Math.PI*2);c.fill()
+    }
+   }else{
+    c.shadowBlur=9;c.shadowColor=ink
+    c.beginPath();c.ellipse(0,0,9,3.5,0,0,Math.PI*2);c.fill()
+   }
+  }
+  c.restore()
+ }
+ paintImpact(c,dest,m,age-arrival)
+}
 function paintImpact(c,p,m,t){
  if(!p||t<0||t>820||!['雷霆','余音','烛火','墨迹','蝶翼'].includes(m))return
+ if(typeof wjArtAt==='function'&&wjArtAt(c,'IM',m,p,null,t))return
  const k=t/820,angle=Math.PI*2
  c.save();c.translate(p.x,p.y);c.globalAlpha=(1-k)**1.5
  c.strokeStyle=({雷霆:'#f9ec9c',余音:'#93edff',烛火:'#ff9d51',墨迹:'#d6a6f1',蝶翼:'#ecadc0'})[m]
@@ -13748,7 +15108,7 @@ function pawnVitals(u,selected=false){
   else if(m.stack&&!seen.stack)seen.stack=m.stack
  }
  if(u.down)add('倒地')
- else if(u.kind==='防御')add('防御')
+ else if(u.guard||u.kind==='防御')add('防御')
  if(u.bound)add('受限')
  for(const t of splitConditions(u.condition))add(t)
  // Freeform ability descriptions do not become conditions.
@@ -13760,7 +15120,10 @@ function pawnVitals(u,selected=false){
  }
  const raw=String(u.durability??'').trim()
  const dots=typeof actionSlots==='function'?actionSlots(u).map(a=>!!a.danger||skillMarks(a.move).includes('高危')):[]
- return {dots,id:u.id,side:u.side,hp:readDurability(raw),raw,marks,down:!!u.down,selected}
+ const hud={dots,id:u.id,side:u.side,hp:readDurability(raw),raw,marks,down:!!u.down,selected}
+ const cue=typeof wjVitalsCinema!=='undefined'&&wjVitalsCinema.forToken(u)
+ if(cue)hud.cinemaCue=cue
+ return hud
 }
 
 // The host may put its native name above, below or inside a label token.
@@ -13814,7 +15177,8 @@ function vitalLayout(units,w,h,plates=enemyPlates(units,w,h)){
 }
 const emblemPaths=new Map()
 function paintMark(c,m,x,y,size){
- const [ink,path]=!m.phase&&Object.hasOwn(statusEmblems,m.key)?statusEmblems[m.key]:[m.phase?'#efbf71':'#f0dfc5']
+ const [ink,glyph]=!m.phase&&Object.hasOwn(statusEmblems,m.key)?statusEmblems[m.key]:[m.phase?'#efbf71':'#f0dfc5']
+ const path=glyph&&typeof wjArtIcon==='function'&&wjArtIcon('ST',m.key)||glyph
  c.save();c.translate(x,y);c.scale(size/22,size/22)
  c.beginPath();c.moveTo(-7,-10);c.lineTo(7,-10);c.lineTo(10,-7);c.lineTo(10,7)
  c.lineTo(7,10);c.lineTo(-7,10);c.lineTo(-10,7);c.lineTo(-10,-7);c.closePath()
@@ -13837,22 +15201,26 @@ function paintMark(c,m,x,y,size){
 // Keep the animation local. Never infer HP or a knockdown from a dice result.
 function vitalFeedback(){
  let previous=new Map()
- return (c,units,w,h)=>{
+ return (c,units,w,h,feedbackIds)=>{
   const now=performance.now(),next=new Map()
+  const cinema=typeof wjVitalsCinema==='undefined'?null:wjVitalsCinema
+  const quiet=cinema?.quiet()
   let moving=false
   for(const p of units){
+   if(cinema?.paint(c,p,w,h)){moving=true;feedbackIds?.add(p.id)}
    const old=previous.get(p.id),hp=p.hp
    let pulse=old?.pulse
    if(old?.hp&&hp&&old.hp.total===hp.total&&old.hp.value!==hp.value){
     pulse={at:now,delta:hp.value-old.hp.value,down:p.down&&!old.down}
    }else if(old&&p.down&&!old.down)pulse={at:now,delta:0,down:true}
    if(pulse&&now-pulse.at<1050){
+    feedbackIds?.add(p.id)
     moving=true
     const t=(now-pulse.at)/1050
-    const x=Math.max(56,Math.min(w-56,p.x)),y=Math.max(25,Math.min(h-25,p.y-p.ry-34-38*(1-(1-t)**3)))
+    const x=Math.max(56,Math.min(w-56,p.x)),y=Math.max(25,Math.min(h-25,p.y-p.ry-34-(quiet?38:38*(1-(1-t)**3))))
     const value=pulse.delta>0?'耐久 +'+pulse.delta:pulse.delta||''
     const text=value+(pulse.down?' 击倒':'')
-    c.save();c.translate(x,y);c.globalAlpha=Math.min(1,(1-t)*4)
+    c.save();c.translate(x,y);c.globalAlpha=quiet?1:Math.min(1,(1-t)*4)
     c.textAlign='center';c.textBaseline='middle';c.font='bold 25px Georgia,SimSun,serif'
     c.lineWidth=6;c.lineJoin='round';c.strokeStyle='#180f0d';c.strokeText(text,0,0,106)
     c.fillStyle=pulse.down?'#ffc564':pulse.delta>0?'#86f3ce':'#ff8867';c.fillText(text,0,0,106)
@@ -13864,7 +15232,25 @@ function vitalFeedback(){
   return moving
  }
 }
+// PL07. The active pawn and legal targets come from drawOrderBadges.
+function wjSelectionRing(c,b){
+ const r=Math.max(14,b.rx||32,b.ry||32)+(b.active?7:8)
+ c.save();c.translate(b.x,b.y);c.beginPath()
+ if(b.active){
+  for(let j=0;j<4;j++){
+   c.rotate(Math.PI/2)
+   c.moveTo(r-3,0);c.lineTo(r+4,0)
+   c.moveTo(r*Math.cos(.11),r*Math.sin(.11));c.arc(0,0,r,.11,Math.PI/2-.11)
+  }
+ }else{
+  c.setLineDash([6,4]);c.arc(0,0,r,0,Math.PI*2)
+ }
+ c.lineWidth=4.5;c.strokeStyle='#121519db';c.stroke()
+ c.lineWidth=1.8;c.strokeStyle=b.active?'#e6ca8b':'#7edcc9';c.stroke()
+ c.restore()
+}
 function drawVitals(c,units,w,h){
+ const metal=typeof wjArtV1==='function'&&wjArtV1()
  const plates=enemyPlates(units,w,h)
  c.save()
  for(const {p} of plates){
@@ -13911,8 +15297,12 @@ function drawVitals(c,units,w,h){
   const half=width/k/2
   c.beginPath();c.moveTo(-half,0);c.lineTo(-half+6,-8);c.lineTo(half-6,-8);c.lineTo(half,0)
   c.lineTo(half-6,8);c.lineTo(-half+6,8);c.closePath()
-  c.strokeStyle='#100908';c.lineWidth=3.5;c.stroke();c.fillStyle='#1d1113';c.fill()
-  c.strokeStyle=p.raw?rim:'#aa967b';c.lineWidth=1;c.stroke()
+  c.strokeStyle='#100908';c.lineWidth=3.5;c.stroke();c.fillStyle=metal?'#121519':'#1d1113';c.fill()
+  c.strokeStyle=metal&&!p.selected?'#c8b082':p.raw?rim:'#aa967b';c.lineWidth=1;c.stroke()
+  if(metal){
+   c.fillStyle=p.selected?rim:'#c8b082'
+   for(const edge of [-1,1])c.fillRect(edge*(half-4)-.75,-5,1.5,10)
+  }
   let textX=0,textMax=half*2-16
   if(hp){
    const grad=c.createLinearGradient(0,-6,0,6)
@@ -13928,9 +15318,12 @@ function drawVitals(c,units,w,h){
     c.fillStyle='#402328';c.fillRect(left+.8,-5.5,bar,11)
     if(s.n){
      c.fillStyle=grad;c.fillRect(left+.8,-5.5,bar*s.n/s.max,11)
-    }else{
-     c.save();c.beginPath();c.rect(left+.8,-5.5,bar,11);c.clip()
-     c.strokeStyle='#805152';c.lineWidth=1.2;c.beginPath()
+    }
+    if(!s.n||metal&&s.n<s.max){
+     const fill=bar*s.n/s.max
+     c.save();c.beginPath();c.rect(left+.8+fill,-5.5,bar-fill,11);c.clip()
+     if(metal){c.fillStyle='#23262c';c.fill()}
+     c.strokeStyle=metal?'#645652':'#805152';c.lineWidth=1.2;c.beginPath()
      for(let i=0;i<bar+8;i+=6){c.moveTo(left+i,-6);c.lineTo(left+i-7,6)}
      c.stroke();c.restore()
     }
@@ -13948,13 +15341,145 @@ function drawVitals(c,units,w,h){
  return placed.concat(plates)
 }
 
+// Rebuild from this round's public receipts. A replay never appends to these totals.
+function wjRoundSummary(state,resultNames=l=>l.names,{busy=false,trial=false}={}){
+ if(trial||!state?.log?.length)return null
+ const rows=new Map(),players=new Map()
+ for(const l of state.log){
+  if(!l||l.trial||l.replay||l.round!=null&&l.round!==state.round||l.ids?.length!==2)continue
+  // Corrections replace the original receipt. Older logs have no key and can
+  // legitimately contain multiple strikes with identical dice and participants.
+  rows.set(l.record||l,l)
+ }
+ if(!rows.size)return null
+ const summary={round:state.round,busy,groups:rows.size,direct:0,applied:0,downs:0,pending:0,recorded:0,units:[],rows:[]}
+ function participant(id,name){
+  if(!players.has(id)){
+   players.set(id,summary.units.length)
+   summary.units.push({name:name||'棋子',wins:0,losses:0,inflicted:0,suffered:0,down:false})
+  }
+  return players.get(id)
+ }
+ for(const l of rows.values()){
+  const names=resultNames(l)
+  const pair=l.ids.map((id,i)=>participant(id,names?.[i]))
+  const row={pair,win:l.win,direct:l.direct!=null,ruled:l.override!=null&&l.direct==null,hits:[]}
+  summary.rows.push(row)
+  if(row.direct)summary.direct++
+  else if(l.win===0||l.win===1){
+   summary.units[pair[l.win]].wins++
+   summary.units[pair[1-l.win]].losses++
+  }
+  for(let i=0;i<2;i++){
+   const hit=l.hits?.[i],estimate=l.estimate?.[i]
+   if(!hit&&!estimate)continue
+   const target=summary.units[pair[i]],source=summary.units[pair[1-i]]
+   const entry={side:i,down:hit?.down===true}
+   row.hits.push(entry)
+   if(entry.down){target.down=true;summary.downs++}
+   if(!hit||hit.estimate||hit.damage===''){
+    if(estimate||hit?.estimate){entry.pending=true;summary.pending++}
+   }else if(Number.isSafeInteger(hit.applied)&&hit.applied>=0){
+    entry.applied=hit.applied
+    summary.applied+=hit.applied
+    source.inflicted+=hit.applied
+    target.suffered+=hit.applied
+   }else if(/^\d+(\.\d+)?$/.test(hit.damage)&&Number.isFinite(+hit.damage)){
+    // Reports without a known durability delta (including legacy saves).
+    entry.recorded=+hit.damage
+    summary.recorded+=entry.recorded
+   }
+  }
+ }
+ const counts=new Map(),seen=new Map()
+ for(const u of summary.units)counts.set(u.name,(counts.get(u.name)||0)+1)
+ for(const u of summary.units)if(counts.get(u.name)>1){
+  const n=(seen.get(u.name)||0)+1;seen.set(u.name,n);u.name+=' · '+n
+ }
+ return summary
+}
+
+// One compact line stays visible below the stage, even with both drawers closed.
+// Details open only on request and never shift pawns or the settlement button.
+function wjRoundPanel(root,surface){
+ const map=surface==='map',sheet=surface==='sheet'
+ const panel=document.createElement('details')
+ panel.className='roundStats';panel.dataset.surface=surface;panel.hidden=true
+ const add=(parent,tag,cls,text)=>{
+  const el=document.createElement(tag)
+  if(cls)el.className=cls
+  if(text!=null)el.textContent=text
+  parent.append(el);return el
+ }
+ const toggle=add(panel,'summary','roundStatsToggle')
+ const headline=add(toggle,'strong'),numbers=add(toggle,'em')
+ toggle.title='展开或收起本轮统计与逐组战果'
+ toggle.setAttribute('aria-live','polite')
+ const body=add(panel,'div','roundStatsBody')
+ body.tabIndex=0
+ if(map){
+  root.querySelector('footer button').before(panel)
+  const dismiss=e=>{if(panel.open&&!panel.contains(e.target))panel.open=false}
+  root.addEventListener('pointerdown',dismiss,true)
+  root.addEventListener('focusin',dismiss)
+ }else if(sheet)root.append(panel)
+ else root.querySelector('.dockTitle').after(panel)
+ panel.addEventListener('keydown',e=>{
+  if(e.key==='Escape'&&panel.open){
+   panel.open=false;toggle.focus();e.stopPropagation()
+  }
+ })
+ let last='',round
+ return data=>{
+  const signature=JSON.stringify(data)
+  if(last===signature)return
+  last=signature
+  panel.hidden=!data||map&&data.busy
+  if(!data){
+   panel.open=false;headline.textContent='';numbers.textContent='';body.replaceChildren()
+   return
+  }
+  if(sheet||data.round!==round||data.busy&&map)panel.open=sheet
+  round=data.round
+  headline.textContent='第 '+round+' 轮'+(data.busy?'进度':'统计')+' · '+data.groups+' 组'
+  numbers.textContent='实扣 '+data.applied+'　击倒 '+data.downs+'　待裁 '+data.pending
+  panel.classList.toggle('hasPending',!!data.pending)
+  const before=body.scrollTop
+  body.replaceChildren()
+  const table=add(body,'table','roundStatsTable')
+  const header=table.createTHead().insertRow()
+  for(const t of ['参战者','对拼胜 / 负','造成','承受'])add(header,'th','',t).scope='col'
+  const units=table.createTBody()
+  for(const u of data.units){
+   const tr=units.insertRow();tr.className='roundStatsUnit'
+   const name=add(tr,'th','',u.name);name.scope='row'
+   if(u.down)add(name,'small','',' 被击倒')
+   for(const n of [u.wins+' / '+u.losses,u.inflicted,u.suffered])add(tr,'td','',n)
+  }
+  const recorded=data.rows.some(row=>row.hits.some(h=>h.recorded!=null))
+  add(body,'div','roundStatsNote',(data.direct?'单向命中 '+data.direct+' 组，单列于对拼胜负之外。':'')+'造成与承受只计实扣耐久。'+(recorded?'另有 '+Number(data.recorded.toFixed(8))+' 点记伤未确认扣血。':''))
+  const list=add(body,'ol','roundStatsList')
+  for(const row of data.rows){
+   const actors=row.pair.map(i=>data.units[i].name)
+   const li=add(list,'li','roundStatsHit')
+   const title=row.win<0?actors.join(' 与 ')+' 平局':actors[row.win]+(row.direct?' 单向命中 ':' 胜过 ')+actors[1-row.win]
+   add(li,'div','',(row.ruled?'改判 · ':'')+title)
+   for(const h of row.hits){
+    const label=h.pending?'待裁定':h.applied!=null?'实扣 '+h.applied:h.recorded!=null?'记伤 '+h.recorded:''
+    add(li,'div',h.pending?'roundStatsDue':'roundStatsValue',actors[h.side]+' '+label+(h.down?' · 被击倒':''))
+   }
+  }
+  body.scrollTop=before
+ }
+}
+
 // Public adjudication. No inferred damage, HP or automatic phase triggers.
 function unitCondition(u){
  return [u.phase&&'阶段 '+u.phase,u.condition,u.down?'已击倒':''].filter(Boolean).join(' · ')
 }
 function outcomeText(hit){
  if(hit?.estimate)return '预计受伤 '+hit.damage
- return hit?[hit.damage!==''?'受伤 '+hit.damage:'',hit.down?'击倒':'未击倒'].filter(Boolean).join(' · '):''
+ return hit?[hit.damage!==''?'受伤 '+hit.damage:'',hit.applied!=null?'实扣 '+hit.applied:'',hit.down?'击倒':'未击倒'].filter(Boolean).join(' · '):''
 }
 function outcomeDesk(box,send){
  let lastPick=''
@@ -13966,7 +15491,7 @@ function outcomeDesk(box,send){
  <div class="boothRow"><input class="phase" maxlength="22" placeholder="阶段" aria-label="当前阶段"><input class="condition" maxlength="56" placeholder="状态" title="如燃烧×2、虚弱" aria-label="当前状态"><button type="button" class="toggleMarks" aria-expanded="false">状态图标</button></div>
  <div class="markChoices" hidden></div>
  <div class="boothRow" hidden><select class="phaseList" aria-label="本机阶段档案"></select><button data-op="profile">应用阶段</button></div>
- <div class="boothRow editVitals"><select aria-label="血条预设" class="barPresets"><option value="">血条预设</option><option value="3｜3">凡人　3｜3</option><option value="3｜3｜3">九阶　3｜3｜3</option><option value="full">当前各段补满</option><option value="clear">清空耐久</option></select>
+ <div class="boothRow editVitals"><select aria-label="血条预设" class="barPresets"><option value="">血条预设</option><option value="3｜3">凡人　3｜3</option><option value="24/24">九阶　24/24</option><option value="30/30">八阶　30/30</option><option value="36/36">七阶　36/36</option><option value="45/45">六阶　45/45</option><option value="full">当前各段补满</option><option value="clear">清空耐久</option></select>
   <button type="button" class="hpMinus" aria-label="减少耐久" title="从右边仍有耐久的一段减 1">−</button>
   <input class="durability" maxlength="36" placeholder="耐久 6/9 或 3｜2｜0" title="填当前值/上限或用竖线分段。自定义段长可写 4/4｜1/2。" aria-label="公开耐久">
   <button type="button" class="hpPlus" aria-label="增加耐久" title="只补当前未耗尽的一段。跨段请手填。">＋</button></div>
@@ -14035,12 +15560,14 @@ function outcomeDesk(box,send){
  hp.oninput=conditions.oninput=previewVitals
  q('.hpMinus').onclick=()=>{hp.value=editDurability(hp.value,'minus');previewVitals()}
  q('.hpPlus').onclick=()=>{hp.value=editDurability(hp.value,'plus');previewVitals()}
+ let draftTier
  preset.onchange=()=>{
   const op=preset.value
+  draftTier=({'24/24':9,'30/30':8,'36/36':7,'45/45':6})[op]
   if(op)hp.value=op==='clear'?'':op==='full'?editDurability(hp.value,'full'):op
   preset.value='';previewVitals()
  }
- const statusInput=()=>JSON.stringify([q('.phase').value,q('.condition').value,q('.down').checked,q('.durability').value])
+ const statusInput=()=>JSON.stringify([q('.phase').value,q('.condition').value,q('.down').checked,q('.durability').value,draftTier])
  const hitInput=()=>JSON.stringify([q('.damage').value,q('.knock').checked])
  function list(select,rows){
  const old=select.value,signature=JSON.stringify(rows)
@@ -14049,13 +15576,16 @@ function outcomeDesk(box,send){
  if(rows.some(([id])=>id===old))select.value=old
  select._signature=signature
  }
- function waiting(){return model.logs.filter(l=>l.pending>=0&&model.units.some(u=>u.id===l.ids[l.pending]))}
+ function waiting(){
+  return model.logs.flatMap(l=>(l.due||[l.pending]).filter(i=>i>=0&&model.units.some(u=>u.id===l.ids[i]))
+   .map(i=>({...l,pending:i,option:i===l.pending?l.key:JSON.stringify([l.key,i])})))
+ }
  function jump(log){
   if(!log)return
   who.value=log.ids[log.pending]
   refresh(log.key)
  }
- pending.onchange=()=>!preventLoss()&&jump(waiting().find(l=>l.key===pending.value))
+ pending.onchange=()=>!preventLoss()&&jump(waiting().find(l=>l.option===pending.value))
  function refresh(prefer){
  const u=model.units.find(x=>x.id===who.value)
  const key=JSON.stringify([u?.id,u?.phase,u?.condition,u?.down,u?.durability,u?.gone])
@@ -14063,7 +15593,7 @@ function outcomeDesk(box,send){
  list(profiles,u?.profiles||[])
  profiles.parentElement.hidden=!profiles.length
  if(unitKey!==key){
- showChoices(false)
+ draftTier=undefined;showChoices(false)
  unitKey=key;q('.phase').value=u?.phase||'';q('.condition').value=u?.condition||'';q('.down').checked=!!u?.down
  q('.durability').value=u?.durability||'';statusBaseline=statusInput()
  }
@@ -14073,8 +15603,8 @@ function outcomeDesk(box,send){
  if(prefer&&rows.some(l=>l.key===prefer))pair.value=prefer
  const l=rows.find(x=>x.key===pair.value),idx=l?.ids.indexOf(who.value),hit=l?.hits?.[idx],estimate=l?.estimate?.[idx]
  const queue=waiting()
- list(pending,[['','待裁定 '+queue.length+' 项'],...queue.map(x=>[x.key,x.label+' · '+x.names[x.pending]+' 预伤 '+x.estimate[x.pending].damage])])
- pending.value=l&&l.pending===idx?l.key:''
+ list(pending,[['','待裁定 '+queue.length+' 项'],...queue.map(x=>[x.option,x.label+' · '+x.names[x.pending]+' 预伤 '+x.estimate[x.pending].damage])])
+ pending.value=queue.find(x=>x.key===l?.key&&x.pending===idx)?.option||''
  selectedUnit=who.value;selectedPair=pair.value;selectedPending=pending.value
  pending.disabled=!queue.length||model.busy
  q('[data-op=defer]').disabled=!pending.value||model.busy
@@ -14086,14 +15616,14 @@ function outcomeDesk(box,send){
  let strip=q('.scoreStrip');strip.replaceChildren()
  if(l?.tot)for(let i of [0,1]){
  let cell=document.createElement('div'),name=document.createElement('span'),n=document.createElement('b'),tag=document.createElement('small')
- name.textContent=l.names[i];n.textContent=l.tot[i];tag.textContent=l.win<0?'平局':l.win===i?'胜出':'失败'
+ name.textContent=l.names[i];n.textContent=l.tot[i];tag.textContent=l.win<0?'平局':l.direct!=null?'单向命中':l.win===i?'胜出':'失败'
  if(l.direct===i){n.textContent='—';tag.textContent='单向受击'}
  cell.classList.toggle('winner',l.win===i);cell.append(name,n,tag);strip.append(cell)
  }
  strip.hidden=!!l?.entry
  q('.rollRead').replaceChildren(l?.entry?clashReportRow(l.entry):l?.summary||'暂无该棋子的正式交锋')
- q('.estimate').textContent=l?l.names[idx]+' · '+(hit?'已记录 '+outcomeText(hit):estimate?'演示预伤 '+estimate.damage+' · 请核算后裁定':'未预计受伤 · 可手动指定'):''
- q('.rulingTip').textContent=model.block||(u?.gone?'已离场。仅补记战报，不改变地图。':'扣耐久从右侧开始。仅记录不扣血，击倒需手动勾选。')
+ q('.estimate').textContent=l?l.names[idx]+' · '+(hit?'已记录 '+outcomeText(hit):estimate?'待裁预伤 '+estimate.damage+' · 请核算后裁定':'未预计受伤 · 可手动指定'):''
+ q('.rulingTip').textContent=model.block||(u?.gone?'已离场。仅补记战报，不改变地图。':'正式拼点自动扣耐久。手动裁定时可勾选击倒，仅记录不会扣血。')
  for(const op of ['damage','lessDamage','moreDamage','status','profile','replay'])q('[data-op='+op+']').disabled=model.busy||!u||(op==='replay'?model.playing||!l||l.old:!!model.block||!['status','profile'].includes(op)&&!l)
  const commit=q('[data-op=applyHit]')
  commit.hidden=!!u?.gone||!!hit
@@ -14135,7 +15665,7 @@ function outcomeDesk(box,send){
   const row=view.logs.find(l=>l.key===pick.key)
   if(editing&&preventLoss())return
   if(row){
-   const idx=row.pending>=0?row.pending:row.direct??(row.win===0?1:0)
+   const idx=pick.side??(row.pending>=0?row.pending:row.direct??(row.win===0?1:0))
    const id=[row.ids[idx],...row.ids].find(id=>view.units.some(u=>u.id===id))
    if(!id){q('.rulingTip').textContent='双方均已离场，无法定位到当前单位';return}
    who.value=id;prefer=row.key;panel.open=true
@@ -14154,7 +15684,7 @@ function outcomeDesk(box,send){
  }
  if(['defer','takeUnit','profile'].includes(op)&&preventLoss())return
  if(op==='defer'){
-  const rows=waiting(),i=rows.findIndex(l=>l.key===pair.value)
+  const rows=waiting(),i=rows.findIndex(l=>l.option===pending.value)
   if(rows.length>1)jump(rows[(i+1)%rows.length])
   else q('.rulingTip').textContent='已保留在待裁定列表，可在下轮继续。'
   return
@@ -14164,7 +15694,7 @@ function outcomeDesk(box,send){
  else q('.rulingTip').textContent='请先在地图上选中已编队棋子'
  return
  }
- send(op==='applyHit'?'damage':op,{deduct:op==='applyHit',subject:who.value,record:pair.value,profile:profiles.value,durability:q('.durability').value.trim(),phase:q('.phase').value.trim(),condition:q('.condition').value.trim(),down:q('.down').checked,damage:q('.damage').value.trim(),knock:q('.knock').checked})
+ send(op==='applyHit'?'damage':op,{deduct:op==='applyHit',subject:who.value,tier:draftTier,record:pair.value,profile:profiles.value,durability:q('.durability').value.trim(),phase:q('.phase').value.trim(),condition:q('.condition').value.trim(),down:q('.down').checked,damage:q('.damage').value.trim(),knock:q('.knock').checked})
  }
  }
 }
@@ -14185,8 +15715,18 @@ function stationIcon(key){
  }
  const svg=document.createElementNS('http://www.w3.org/2000/svg','svg')
  svg.setAttribute('viewBox','0 0 24 24');svg.setAttribute('aria-hidden','true')
- const path=document.createElementNS(svg.namespaceURI,'path');path.setAttribute('d',paths[key]);svg.append(path)
+ svg.setAttribute('data-station-icon',key)
+ const icon=typeof wjArtIcon==='function'&&wjArtIcon('NV',key)
+ const path=document.createElementNS(svg.namespaceURI,'path');path.setAttribute('d',icon||paths[key]);svg.append(path)
  return svg
+}
+if(typeof document!=='undefined'&&document.addEventListener){
+ document.addEventListener('wj-art-change',()=>{
+  for(const svg of document.querySelectorAll('svg[data-station-icon]')){
+   const icon=stationIcon(svg.getAttribute('data-station-icon'))
+   svg.replaceChildren(icon.firstChild)
+  }
+ })
 }
 
 function segmentLabel(button,index,label){
@@ -14240,12 +15780,18 @@ function clashReportRow(entry){
  label.className='wj-meta'
  if(override!=null&&entry.direct==null)label.classList.add('rulingSeal')
  label.textContent=trial?'试掷':entry.direct!=null?'单向命中':override!=null?'主持人裁定':'拼点结算'
- result.append(label,clashTag(win===-1?'平局':names[win]+' 胜出',win===-1?'':'win'))
+ result.append(label,clashTag(win===-1?'平局':names[win]+(entry.direct!=null?' 命中':' 胜出'),win===-1?'':'win'))
  row.append(grid,result)
  if(notes.length){
   const details=document.createElement('div')
   details.className='wj-clash-notes'
-  details.textContent=notes.join(' / ')
+  notes.forEach((note,i)=>{
+   if(i)details.append(' / ')
+   const span=document.createElement('span')
+   span.textContent=note
+   if(entry.noteKinds?.[i])span.dataset.damage=entry.noteKinds[i]
+   details.append(span)
+  })
   row.append(details)
  }
  return row
@@ -14319,162 +15865,12 @@ function drawAssignments(board,units,list,selected,photo,title,token,choose){
  board.insertBefore(svg,board.lastChild)
 }
 
-function formationArrows(obr,curve,tag,warn){
- const local=obr.scene.local
- let desired=[],signature='',drawn=null,generation=0,revision=0,running=false,ready=false
- let pulse,phase=0,dpi=150,zoom=1,scaleTimer,unwatch,tracking=0
- // This SDK exposes viewport.getScale but no viewport change event.
- // Poll only when links are displayed and never queue overlapping requests.
- async function measure(scene,watch=++tracking){
-  if(!ready||generation!==scene||!desired.length)return
-  if(!document.hidden){
-   try{
-    const value=await obr.viewport.getScale()
-    if(!ready||scene!==generation||watch!==tracking)return
-    if(Number.isFinite(value)&&value>0&&value!==zoom){zoom=value;revision++;sync()}
-   }catch{} // Retain the last valid scale across transient viewport changes.
-  }
-  if(ready&&scene===generation&&watch===tracking&&desired.length)scaleTimer=setTimeout(()=>measure(scene,watch),120)
- }
- function setDpi(value){
-  if(Number.isFinite(value)&&value>0&&value!==dpi){dpi=value;revision++;sync()}
- }
- function stopTracking(){
-  clearTimeout(scaleTimer);clearInterval(pulse);unwatch?.();unwatch=null
- }
- function paths({a,b,dir,settled,black,active,dim}){
-  if(![a?.x,a?.y,b?.x,b?.y].every(Number.isFinite))return []
-  const dx=b.x-a.x,dy=b.y-a.y,d=Math.hypot(dx,dy)
-  if(d<.001)return []
-  // Clamp the appearance in screen pixels, then convert to scene coordinates.
-  const u=dpi/150
-  const size=(n,min,max)=>Math.max(min,Math.min(max,n*u*zoom))/zoom
-  const width=size(active||dir==='both'?6:5,active||dir==='both'?2.8:2.3,active||dir==='both'?6:5)
-  const edge=size(11,5.5,11),wingLength=size(22,10,22)
-  const radius=p=>p.cells*dpi*.55+edge/2
-  const ra=radius(a),rb=radius(b)
-  const normal=Math.min(54*u,d*.15)
-  const clearance=Math.max(ra,rb)+wingLength*1.5
-  const bend=d>ra+rb+wingLength*2?normal:Math.max(normal,Math.sqrt(Math.max(0,clearance**2-(d/2)**2)))
-  const at=(t,h)=>({x:a.x+dx*t+dy/d*h*4*t*(1-t),y:a.y+dy*t-dx/d*h*4*t*(1-t)})
-  // Solve the distance on the curve independently at each token's rim.
-  function trim(r){
-   let lo=0,hi=1
-   for(let i=0;i<16;i++){
-    const t=(lo+hi)/2
-    if(Math.hypot(d*t,bend*4*t*(1-t))<r)lo=t
-    else hi=t
-   }
-   return hi
-  }
-  const left=trim(ra),right=1-trim(rb)
-  function branch(start,end,h,color,arrow=true){
-   const points=Array.from({length:17},(_,i)=>at(start+(end-start)*i/16,h))
-   if(arrow){
-    const tip=points.at(-1),prev=points.at(-2),angle=Math.atan2(tip.y-prev.y,tip.x-prev.x)
-    const wing=side=>({x:tip.x-wingLength*Math.cos(angle+side*.48),y:tip.y-wingLength*Math.sin(angle+side*.48)})
-    points.push(wing(-1),tip,wing(1))
-   }
-   const strength=dim?.3:active?1:settled?.9:1
-   const line=(z,w,ink,opacity,pts=points)=>curve().name('外境 · 交锋箭头').layer('DRAWING').locked(true).disableHit(true)
-    .metadata({[tag]:true}).zIndex(100+z).points(pts).tension(0).closed(false).fillOpacity(0)
-    .strokeWidth(w).strokeColor(ink).strokeOpacity(opacity*strength)
-   if(!black)return [line(0,edge,'#211810',.9).build(),line(1,width,active?'#fff1c4':color,1).build()]
-   const ink=dir==='both'?'#d45b54':active?'#ffe2a4':'#c8b082'
-   const thread=points.slice(0,17),r=size(3,1.6,3)
-   const pin=({x,y})=>line(3,size(1,.8,1.5),'#c8b082',1,Array.from({length:12},(_,i)=>({
-    x:x+r*Math.cos(i*Math.PI/6),y:y+r*Math.sin(i*Math.PI/6)
-   }))).closed(true).fillColor('#0c0c0e').fillOpacity(strength).build()
-   return [line(0,edge,'#0c0c0e',.85).build(),line(1,width,ink,active||dir==='both'?1:.92).build(),
-    line(2,size(2,1,2),'#efeae0',active?.95:.65,thread).strokeDash([size(10,4,10),size(22,9,22)]).build(),pin(thread[0]),pin(thread.at(-1))]
-  }
-  if(dir==='both')return [...branch(left,right,bend,'#ffd16c'),...branch(right,left,-bend,'#ff8963')]
-  if(dir==='a')return branch(left,right,bend,'#ffd16c')
-  if(dir==='b')return branch(right,left,-bend,'#ff8963')
-  return branch(left,right,bend,'#e9dbc4',false)
- }
- // Advance only local highlight dashes. Keep the original geometry for every tick.
- async function tick(){
-  if(running||!ready||!drawn||document.hidden)return
-  const flows=drawn.filter(x=>x.zIndex===102&&x.style.strokeOpacity>.8)
-  if(!flows.length)return
-  phase=(phase+1)%8
-  const offset=new Map(flows.map(({id,points})=>{
-   let remain=phase*flows[0].style.strokeDash.reduce((a,b)=>a+b,0)/8,i=1
-   for(;i<points.length;i++){
-    const a=points[i-1],b=points[i],length=Math.hypot(b.x-a.x,b.y-a.y)
-    if(remain<length)return [id,[{x:a.x+(b.x-a.x)*remain/length,y:a.y+(b.y-a.y)*remain/length},...points.slice(i)]]
-    remain-=length
-   }
-   return [id,points]
-  }))
-  running=true
-  const before=revision
-  try{await local.updateItems(flows,items=>items.forEach(x=>{x.points=offset.get(x.id)}))}
-  catch{clearInterval(pulse)}
-  finally{running=false;if(before!==revision)sync()}
- }
- async function sync(){
-  if(running||!ready)return
-  running=true
-  let tried
-  try{
-   do{
-    tried=revision
-    const scene=generation
-    const old=drawn??(await local.getItems()).filter(it=>it.type==='CURVE'&&it.metadata?.[tag]===true)
-    if(scene!==generation)continue
-    const next=desired.flatMap(paths)
-    if(old.length){
-     const retained=old.slice(0,next.length)
-     const updates=new Map(retained.map((item,i)=>[item.id,next[i]]))
-     if(retained.length)await local.updateItems(retained,items=>items.forEach(item=>{
-      const replacement=updates.get(item.id)
-      if(replacement){item.points=replacement.points;item.style=replacement.style;item.zIndex=replacement.zIndex}
-     }))
-     if(scene!==generation)continue
-     if(old.length>next.length)await local.deleteItems(old.slice(next.length).map(item=>item.id))
-    }
-    if(scene!==generation)continue
-    if(next.length>old.length)await local.addItems(next.slice(old.length))
-    if(scene===generation)drawn=next.map((item,i)=>old[i]?{...item,id:old[i].id}:item)
-   }while(ready&&tried!==revision)
-  }catch(error){drawn=null;signature='';warn(error)}
-  finally{running=false;if(ready&&tried!==revision)sync()}
- }
- window.addEventListener('pagehide',()=>{
-  stopTracking();ready=false;generation++
-  if(drawn?.length)local.deleteItems(drawn.map(item=>item.id)).catch(()=>{})
- })
- return {
-  reset(){stopTracking();generation++;revision++;ready=false;drawn=null;desired=[];signature=''},
-  start(){
-   const scene=generation
-   ready=true
-   unwatch=obr.scene.grid.onChange(grid=>{if(scene===generation)setDpi(grid?.dpi)})
-   obr.scene.grid.getDpi().then(value=>{if(scene===generation)setDpi(value)}).catch(()=>{})
-   measure(scene);sync()
-  },
-  set(links){
-   const key=JSON.stringify(links)
-   if(key===signature)return
-   clearInterval(pulse)
-   if(links.some(x=>x.black&&x.active)&&!matchMedia('(prefers-reduced-motion: reduce)').matches)pulse=setInterval(tick,200)
-   const wasEmpty=!desired.length
-   signature=key;desired=links;revision++
-   if(!links.length){tracking++;clearTimeout(scaleTimer)}
-   else if(wasEmpty&&ready)measure(generation)
-   sync()
-  }
- }
-}
-
 function guideBooth(box,groups){
  const tabs=document.createElement('nav');tabs.className='sceneTabs wj-seg-rail';tabs.setAttribute('aria-label','演出席')
  const entries=[[4,'I','战况'],[0,'II','舞台'],[1,'III','音乐'],[2,'IV','场次'],[3,'V','干涉']]
- let current=0,all=false,stamp,prior=0,queued=false,workspace,battle=false,planTip=''
+ let current=0,all=false,stamp,prior=0,queued=false,workspace,battle=false,planTip='',pausedPick
  const preferredPane=new Map()
- const words=['先看预览，点「布景」同步给全桌。','播放与暂停影响全桌，收听音量由个人设置。','先选场次，点「开演」同步场景与配乐。','预约后，下一组在公布前等待你确认。','已预选受伤方。核对伤害后记入战报，可跨轮补记。']
+ const words=['先看预览，点「布景」同步给全桌。','播放与暂停影响全桌，收听音量由个人设置。','先选场次，点「开演」同步场景与配乐。','预约后，下一组在公布前等待你确认。','自动结算后查看实扣。暂停或无血条的伤害可跨轮补记。']
  const hint=box.querySelector('.onAir')
  hint.after(tabs)
  const caption=document.createElement('div');caption.className='guideTip';tabs.after(caption)
@@ -14487,10 +15883,18 @@ function guideBooth(box,groups){
  b.classList.toggle('active',!all&&i===current)
  groups[i].classList.toggle('activePane',i===current)
  }
- caption.textContent=all?'':workspace==='config'&&current<3?['修改后保存舞台，试演仅本机可见。','选择配乐后可在场次中保存。','保存新场次，切换到表现层开演。'][current]:
+ caption.textContent=all?'':current===0?stageHint():workspace==='config'&&current<3?['修改后保存舞台，试演仅本机可见。','选择配乐后可在场次中保存。','保存新场次，切换到表现层开演。'][current]:
   workspace==='live'&&current===2&&planTip?planTip:
   workspace==='live'&&!battle&&current<3?'开始演出或开战后，可向全桌同步。':words[current]
  }
+ function stageHint(){
+  const page=box.querySelector('.studio')?.dataset.page
+  if(page==='cast')return box.querySelector('.castMode')?.value==='live'?'点特效向全桌播放，登场只用起点和台词。':'点特效只在本机试演。'
+  if(page==='subtitle')return '试演仅自己可见，播出时只发送当前一句。'
+  if(page==='cinema')return '点试演核对当前台词或转场。'
+  return workspace==='live'&&battle?'保存只改本机，点「布景」同步给全桌。':'可直接试演。开战后可以全桌布景。'
+ }
+ box.addEventListener('stageRefresh',()=>{if(!all&&current===0)caption.textContent=stageHint()})
  function show(i){
  if(groups[i].hidden)i=entries.find(([j])=>!groups[j].hidden)?.[0]??i
  current=i;groups[i].open=true;paint()
@@ -14516,10 +15920,14 @@ function guideBooth(box,groups){
   sampleLandscape(background)
  }
  const cast=scene.classList.contains('castSample')
+ const live=cast&&box.querySelector('.castMode')?.value==='live'
+ scene.querySelector('small').textContent=cast?(live?'悬停预览 · 点击向全桌播放':'悬停预览 · 点击本机试演'):'本机效果预览 · 不更换地图'
  scene.querySelector('b').textContent=cast?box.querySelector('.route')?.textContent||'选择起点和目标':box.querySelector('.stageName')?.value||weather.value
  pen.drawImage(background,0,0)
  paintVillage(pen,840,372,{layers:box.layers?.()||ranges().map(x=>Number(x.value)),speed:1},performance.now())
  paintFront(pen,840,372,box.front(),performance.now())
+ if(cast)box.paintCast?.(pen,840,372)
+ if(scene.classList.contains('subtitleSample'))box.paintSubtitle?.(pen,840,372)
  }
  const visible=new IntersectionObserver(([e])=>{
  clearInterval(timer);if(e.isIntersecting){draw();if(!matchMedia('(prefers-reduced-motion: reduce)').matches)timer=setInterval(draw,80)}
@@ -14551,6 +15959,12 @@ function guideBooth(box,groups){
  if(id&&!queued){prior=current;queued=true;groups[3].hidden=false;show(3)}
  if(!id&&queued){queued=false;show(prior)}
  if(last&&last!==stamp&&!queued&&workspace!=='config'&&!groups[4].hidden)show(4)
+ const pick=view.ruling.historyPick
+ if(pick?.paused&&pausedPick!==pick.nonce&&!queued){
+  pausedPick=pick.nonce
+  groups[4].hidden=false;groups[4].open=true;show(4)
+  groups[4].scrollIntoView({block:'nearest'})
+ }
  stamp=last
  if(changed)paint()
  }
@@ -14663,7 +16077,7 @@ function mountStageEditor(box,pane,sliders,wind){
  const q=s=>box.querySelector(s),kind=q('.frontType'),region=q('.frontMap'),actor=q('.actor'),target=q('.emberTarget')
  const root=document.createElement('div');root.className='studio'
  root.innerHTML=`
- <div class="studioNav"><button>预设库</button><button>效果层</button><button>棋子演出</button><button class="skyTab">天气</button></div>
+ <div class="studioNav"><button>预设库</button><button>效果层</button><button>棋子特效</button><button class="skyTab">天气</button><button class="subtitleTab">演出字幕</button><button class="cineTab">转场台词</button></div>
  <div class="stageFile">
  <div class="boothRow"><input class="stageName" placeholder="舞台名称" maxlength="36"><button class="saveStage">保存</button><button class="copyStage">另存为</button></div>
  <small class="fileState" role="status"></small></div>
@@ -14674,29 +16088,38 @@ function mountStageEditor(box,pane,sliders,wind){
  <section><h4>图层　·　选择要调整的效果</h4>
  <div class="boothRow"><select class="layerPick"></select><button class="addLayer">＋ 添加效果</button></div>
  <div class="layerStack"></div><small class="noLayers">从上方添加效果。勾选图层可暂停或恢复。</small><div class="layerProps"><h4></h4><div class="mixChoice"></div><details class="fineLayer"><summary>精调强度</summary></details>
- <div class="skyProps"><div class="boothRow"><select class="engine"><option value="native">原版 Weather</option><option value="local">外境天气</option></select><button class="readSky">读取地图天气</button></div>
+ <div class="skyProps"><div class="boothRow"><select class="engine" aria-label="天气来源"><option value="native">原版 Weather</option><option value="local">外境天气</option></select><button class="readSky">读取地图天气</button></div>
  <div class="skyLevels"></div><details class="fineWind"><summary>精调风向、风速和密度</summary></details><small class="skyNote"></small></div></div></section>
- <section class="castPane"><h4>01　起点　/　登场棋子</h4>
+ <section class="castPane"><h4>起点 · 可单独登场</h4>
  <div class="boothRow castSource"><button data-op="locate">定位起点</button><button class="swapCast">互换</button></div>
- <h4>02　目标　/　Embers 落点</h4><div class="boothRow castDest"><button>选中作目标</button></div>
- <b class="route"></b><h4>03　临时演出　/　登场与短时特效</h4><div class="boothRow"><select class="castMode"><option value="live">正式 · 全桌</option><option value="test">排练 · 仅本机</option></select><button data-op="stopPreview">停试演</button></div><small>Embers 仅支持全桌播放，排练时禁用。</small></section>
- <section class="weatherPage"><h4>天气　·　选中后加入草稿</h4>
+ <h4>落点 · 留空则在原地播放</h4><div class="boothRow castDest"><button>选中作目标</button></div>
+ <b class="route" role="status"></b><div class="boothRow"><select class="castMode" aria-label="棋子特效播放范围"><option value="live">正式 · 全桌</option><option value="test">排练 · 仅本机</option></select><button data-op="stopPreview">停试演</button></div><small>Embers 仅支持全桌播放，排练时禁用。</small></section>
+ <section class="weatherPage">
  <div class="skyKinds"></div><div class="boothRow"><strong class="skyState"></strong><button class="skyToggle">暂停</button><button class="skyRemove">移除天气</button></div>
- <small class="skyHelp">选择上方天气，再点「布景 · 全桌」同步。</small></section>
+ <small class="skyHelp">点一种天气即可预览。</small></section>
+ <section class="subtitlePage"></section><section class="cinemaPage"></section>
  <div class="stageSummary"></div><div class="boothRow studioPublish"><button data-op="previewStage">本机试演 6 秒</button><button data-op="stopPreview">停试演</button></div>`
  pane.append(root)
  const tabs=[...root.querySelectorAll('.studioNav button')],pages=[...root.querySelectorAll('section')]
  let activePage=0
  function tab(index){
+  if(!Number.isInteger(index)||index<0||index>=pages.length)index=0
+  if(activePage!==index)q('.stageConfirm')?.remove()
   activePage=index
   if(index===3)q('.weatherPage').append(q('.skyProps'))
   else q('.layerProps h4').after(q('.skyProps'))
 
   if(view)render()
   tabs.forEach((b,i)=>{b.setAttribute('aria-pressed',i===index);pages[i].hidden=i!==index})
-  for(const el of [q('.stageFile'),q('.studioPublish'),q('.stageSummary')])el.hidden=index===2
-  root.dataset.page=['library','layers','cast','sky'][index]
-  q('.sceneWindow').classList.toggle('castSample',index===2)
+  for(const el of [q('.stageFile'),q('.studioPublish'),q('.stageSummary')])el.hidden=index===2||index>=4
+  root.dataset.page=['library','layers','cast','sky','subtitle','cinema'][index]
+  const monitor=q('.sceneWindow')
+  // Keep the effect monitor next to its triggers, even in a short inspector.
+  if(index===2)q('.fxKeys').before(monitor)
+  else q('.studioNav').after(monitor)
+  monitor.classList.toggle('castSample',index===2)
+  monitor.classList.toggle('subtitleSample',index===4)
+  monitor.hidden=index===5
   box.dispatchEvent(new Event('stageRefresh'))
  }
  tabs.forEach((b,i)=>b.onclick=()=>{tab(i);cacheStage()})
@@ -14704,11 +16127,13 @@ function mountStageEditor(box,pane,sliders,wind){
  const templates=q('.weather').cloneNode(true);templates.className='templateOptions'
  q('.weather').add(new Option('自定义舞台','无动效'));q('.weather').hidden=true;q('.templates').prepend(templates,q('.weather'));pages[0].append(q('.weatherShortcuts'))
  q('.studioPublish').append(q('[data-op=scene]'),q('[data-op=clear]'));template.remove()
+ q('.studioNav').after(q('.studioPublish'))
  q('[data-op=scene]').textContent='布景 · 全桌'
  q('.fineLayer').append(q('.faders'))
  q('.skyLevels').before(kind.parentElement)
  q('.fineWind').append(q('.windBank'))
  q('.stageName').setAttribute('aria-label','舞台名称')
+ q('.stageName').placeholder='保存时自动命名'
  q('.stageList').setAttribute('aria-label','我的舞台')
  pages[0].prepend(q('.templates').previousElementSibling,q('.templates'),q('.weatherShortcuts'))
  q('.templateOptions').setAttribute('aria-label','舞台模板')
@@ -14716,7 +16141,7 @@ function mountStageEditor(box,pane,sliders,wind){
  const source=actor.parentElement
  q('.castSource').before(source);q('[data-op=follow]').textContent='选中作起点'
  q('.castDest').prepend(target)
- pages[2].append(q('.caption').parentElement,q('.fxKeys'),q('.embersRow'))
+ pages[2].append(q('.fxKeys'),q('.caption').parentElement,q('.embersRow'))
  const name=q('.stageName'),list=q('.stageList'),engine=q('.engine'),pick=q('.layerPick'),status=q('.fileState')
  const labels=[...stageLayers,'天气']
  const levels=[['angle','风向',['东 →','东南 ↘','南 ↓','西南 ↙','西 ←','西北 ↖','北 ↑','东北 ↗']],['wind','风速',['低','中','高','最大']],['density','密度',['低','中','高','最大']]]
@@ -14730,10 +16155,7 @@ function mountStageEditor(box,pane,sliders,wind){
  for(const type of climateTypes.slice(1)){
   const button=document.createElement('button')
   button.textContent=type
-  button.onclick=()=>{
-   if(flags[4]==null)setSky(null)
-   kind.value=type;flags[4]=true;selected=4;changed();render()
-  }
+  button.onclick=()=>chooseSky(type)
   q('.skyKinds').append(button)
  }
  q('.skyToggle').onclick=()=>{flags[4]=!flags[4];changed();render()}
@@ -14746,7 +16168,7 @@ function mountStageEditor(box,pane,sliders,wind){
    const snapshot={id,name:name.value,preset:q('.weather').value,flags,layers:sliders.map(r=>+r.value),
     front:flags[4]==null?null:{kind:kind.value,official:engine.value==='native',map:missing||box.skyRegion||'',screen:!missing&&!box.skyRegion,
      ...Object.fromEntries(Object.entries(wind).map(([k,r])=>[k,+r.value]))},
-    selected,activePage,dirty,base:id?files.find(f=>f.id===id):null}
+    selected,activePage,dirty,tuned:[...tuned],base:id?files.find(f=>f.id===id):null}
    const raw=JSON.stringify(snapshot)
    sessionStorage.setItem(key+'/draft',raw);localStamp=raw
   }catch{say('当前标签无法缓存草稿，请手动保存')}
@@ -14781,12 +16203,26 @@ function mountStageEditor(box,pane,sliders,wind){
   const replace=()=>{fn();cacheStage()}
   if(dirty)check('丢弃当前未保存的修改？',replace);else replace()
  }
+ // Only untouched values follow the weather. A hand-tuned direction, speed or density survives a change of kind.
+ const tuned=new Set()
+ function chooseSky(type){
+  if(flags[4]==null)setSky(null)
+  kind.value=type
+  const look=stageWeatherLooks[type]
+  for(const [k,r] of Object.entries(wind)){
+   if(tuned.has(k))continue
+   r.value=look[k];r.oninput()
+  }
+  flags[4]=true;selected=4;changed();render()
+ }
  function weatherUI(){
   const native=engine.value==='native'
   q('.readSky').hidden=!native&&region.value==='@screen'
   q('.fineWind').hidden=native
   q('.windBank').hidden=false
-  q('.skyLevels').hidden=false
+  const levelsBox=q('.skyLevels'),details=q('.fineWind')
+  if(native&&levelsBox.parentElement===details)details.before(levelsBox)
+  if(!native&&levelsBox.parentElement!==details)q('.windBank').before(levelsBox)
   q('.skyNote').textContent=missing?'原地图缺失，请重新选择范围':native?'需在房间启用 Weather。小窗为示意，布景后由官方渲染。':'外境自带效果，支持全屏和连续调节。'
   for(const [k] of levels){
    const n=k==='angle'?Math.round(wind[k].value/45)%8:Math.max(0,Math.round(wind[k].value/25)-1)
@@ -14797,15 +16233,20 @@ function mountStageEditor(box,pane,sliders,wind){
   const field=document.createElement('label'),s=document.createElement('select')
   s.className='level-'+k
   values.forEach(v=>s.add(new Option(v)))
-  s.onchange=()=>{wind[k].value=k==='angle'?s.selectedIndex*45:(s.selectedIndex+1)*25;wind[k].oninput();changed()}
+  s.onchange=()=>{
+   wind[k].value=k==='angle'?s.selectedIndex*45:(s.selectedIndex+1)*25
+   wind[k].dispatchEvent(new Event('input',{bubbles:true}))
+  }
   field.append(label,s);q('.skyLevels').append(field)
  }
- function setSky(s){
+ function setSky(s,manual){
+  tuned.clear()
+  if(s)for(const k of Object.keys(wind))if(!Array.isArray(manual)||manual.includes(k))tuned.add(k)
   kind.value=s?.kind||'落雪'
-  engine.value=s?s.official?'native':'local':view?.maps?.length?'native':'local'
+  engine.value=s?s.official?'native':'local':(view?.maps?.[0]?.[2]?.type||view?.maps?.[0]?.[3]==='FOG')?'native':'local'
   const map=s?.screen?'@screen':s?.map||view?.maps?.[0]?.[0]||'@screen'
   box.skyRegion=map==='@screen'?'':map;region.value=map;missing=region.value?'':map
-  for(const [k,r] of Object.entries(wind)){r.value=s?.[k]??({angle:135,wind:25,density:75})[k];r.oninput()}
+  for(const [k,r] of Object.entries(wind)){r.value=s?.[k]??stageWeatherLooks[kind.value][k];r.oninput()}
   weatherUI()
  }
  function render(){
@@ -14830,9 +16271,10 @@ function mountStageEditor(box,pane,sliders,wind){
   q('.layerProps h4').textContent=(labels[selected]||'')+'　/　'+(flags[selected]?'已启用':'已暂停')
   sliders.forEach((r,i)=>r.parentElement.hidden=i!==selected)
   q('.faders').hidden=selected===4;q('.skyProps').hidden=activePage===3?flags[4]==null:selected!==4
+  kind.hidden=activePage===3
   q('.skyToggle').hidden=q('.skyRemove').hidden=flags[4]==null
   q('.skyToggle').textContent=flags[4]?'暂停':'恢复'
-  q('.skyState').textContent=flags[4]==null?'未添加天气':kind.value+(flags[4]?' · 已启用':' · 已暂停')
+  q('.skyState').textContent=flags[4]==null?'未添加天气':kind.value+(flags[4]?' · 草稿':' · 已暂停')
   q('.skyHelp').hidden=flags[4]!=null
   for(const b of q('.skyKinds').children)b.setAttribute('aria-pressed',flags[4]!=null&&kind.value===b.textContent)
   weatherUI()
@@ -14844,23 +16286,26 @@ function mountStageEditor(box,pane,sliders,wind){
   q('.loadStage').disabled=q('.deleteStage').disabled=!files.length
  }
  function load(f){
-  id=f.id||'';name.value=f.name||'';q('.weather').value=f.preset||'无动效'
+  id=f.id||'';name.value=f.name||(Object.hasOwn(villagePresets,f.preset)?f.preset:'');q('.weather').value=f.preset||'无动效'
   const values=f.layers||villagePresets[f.preset]||[0,0,0,0]
   sliders.forEach((r,i)=>{r.value=values[i];r.oninput()})
   flags=f.flags?.slice()||[...values.map(v=>v?true:null),f.front?true:null]
   selected=flags[4]!=null?4:flags.findIndex(x=>x!=null)
-  setSky(f.front);refresh();render();dirty=false;say(id?'已打开 · '+f.name:'新草稿 · 保存到本机')
+  setSky(f.front,f.tuned);refresh();render();dirty=false;say(id?'已打开 · '+f.name:'本机草稿 · 可直接试演')
  }
  function write(next){
   try{localStorage.setItem(key,JSON.stringify(next));files=next;return true}catch{say('保存失败，请检查浏览器存储');return false}
  }
  function save(copy){
-  if(!name.value.trim()){say('请填写舞台名称');name.focus();return}
-  let title=name.value.trim()
-  if(copy&&files.some(f=>f.name===title))title+=' 副本'
+  const fallback=[flags[4]&&kind.value,...stageLayers.filter((_,i)=>flags[i])].filter(Boolean).slice(0,2).join(' · ')||'空白舞台'
+  let title=name.value.trim()||fallback
+  if((copy||!id)&&files.some(f=>f.name===title)){
+   const base=title.slice(0,28)
+   for(let n=1;files.some(f=>f.name===title);n++)title=base+' 副本'+(n===1?'':' '+n)
+  }
   if(files.some(f=>f.name===title&&(copy||f.id!==id)))return say('名称已存在，请修改名称')
   if(flags[4]!=null&&(missing||!region.value||engine.value==='native'&&region.value==='@screen'))return say('请重新选择天气区域')
-  const f={id:copy||!id?crypto.randomUUID():id,name:title,preset:q('.weather').value,flags,layers:sliders.map(r=>+r.value),front:flags[4]!=null?box.front(true):null}
+  const f={id:copy||!id?crypto.randomUUID():id,name:title,preset:q('.weather').value,flags,tuned:[...tuned],layers:sliders.map(r=>+r.value),front:flags[4]!=null?box.front(true):null}
   if(write(files.filter(v=>v.id!==f.id).concat(f))){load(f);cacheStage();say('已保存 · '+title)}
  }
  q('.saveStage').onclick=()=>save(false);q('.copyStage').onclick=()=>save(true)
@@ -14873,8 +16318,11 @@ function mountStageEditor(box,pane,sliders,wind){
  q('.readLive').onclick=()=>replaceDraft(()=>{load({...view.base,name:'现场副本'});tab(1)})
  q('.templates button').onclick=()=>replaceDraft(()=>{load({preset:templates.value,name:templates.value});tab(1)})
  for(const b of q('.weatherShortcuts').children){
-  const fill=b.onclick
-  b.onclick=()=>replaceDraft(()=>{setSky(null);fill();load({name:b.textContent,preset:q('.weather').value,front:box.front(true)});tab(1)})
+  b.onclick=()=>replaceDraft(()=>{
+   const {name,preset,...look}=b.look
+   setSky(null)
+   load({name,preset,front:{...box.front(true),...look},tuned:[]});tab(1)
+  })
  }
  q('.addLayer').onclick=()=>{
   selected=+pick.value;flags[selected]=true
@@ -14891,21 +16339,60 @@ function mountStageEditor(box,pane,sliders,wind){
  region.onchange=()=>{box.skyRegion=region.value==='@screen'?'':region.value;missing='';if(region.value==='@screen')engine.value='local'
   if(view.maps.find(m=>m[0]===region.value)?.[3]==='FOG')engine.value='native'
   weatherUI();changed();render()}
- kind.options[0].disabled=true;kind.onchange=()=>{changed();render()}
+ kind.options[0].disabled=true;kind.onchange=()=>chooseSky(kind.value)
  name.oninput=()=>{changed();box.dispatchEvent(new Event('stageRefresh'))}
- for(const r of [...sliders,...Object.values(wind)])r.addEventListener('input',()=>{changed();render()})
+ for(const r of sliders)r.addEventListener('input',()=>{changed();render()})
+ for(const [k,r] of Object.entries(wind))r.addEventListener('input',()=>{tuned.add(k);changed();render()})
  const route=()=>{
-  q('.route').textContent=(actor.selectedOptions[0]?.textContent||'')+'　→　'+(target.selectedOptions[0]?.textContent||'')
+  const from=actor.value&&actor.selectedOptions[0]?.textContent,to=target.value&&target.selectedOptions[0]?.textContent
+  q('.route').textContent=from&&to&&actor.value!==target.value?from+' → '+to:'特效落点 · '+(to||from||'画面中央')
   if(activePage===2)box.dispatchEvent(new Event('stageRefresh'))
  }
  actor.onchange=target.onchange=route
  function take(s){
-  if(!view.mapPick||![...s.options].some(o=>o.value===view.mapPick))return q('.route').textContent='请先在地图上选中一枚可用棋子'
+  if(!view.mapPick||![...s.options].some(o=>o.value===view.mapPick)){
+   q('.route').textContent='请先在地图上选中一枚可用棋子'
+   box.dispatchEvent(new Event('stageRefresh'));return
+  }
   s.value=view.mapPick;route()
  }
- q('.castMode').onchange=()=>{q('.embersRow').hidden=!view.native||q('.castMode').value==='test'}
+ q('.castMode').onchange=event=>{
+  const test=q('.castMode').value==='test'
+  q('.embersRow').hidden=!view.native||test
+  q('.castPane small').hidden=!view.native||!test||q('.castMode').disabled
+  q('.castPane').dataset.mode=test?'preview':'live'
+  for(const b of q('.fxKeys').children)b.title=(test?'仅本机试演 · ':'向全桌播放 · ')+b.textContent
+  q('[data-op=intro]').textContent=test?'试演登场':'登场'
+  q('.castPane [data-op=stopPreview]').hidden=!test||!['角色登场','临时特效'].includes(view?.stagePreview)
+  q('.castPane [data-op=stopPreview]').disabled=!!view?.busy
+  q('.castMode').hidden=q('.castMode').disabled
+  q('.castMode').parentElement.hidden=q('.castMode').hidden&&q('.castPane [data-op=stopPreview]').hidden
+  if(event)box.dispatchEvent(new Event('stageRefresh'))
+ }
  q('.castDest button').onclick=()=>take(target)
  q('.swapCast').onclick=()=>{const a=actor.value;actor.value=target.value;target.value=a;route()}
+ // Hover and keyboard focus only affect the local monitor. No command leaves the panel.
+ let sample=null
+ const sampleCast=b=>{
+  sample={effect:b.textContent,start:performance.now()}
+  box.dispatchEvent(new Event('stageRefresh'))
+ }
+ for(const b of q('.fxKeys').children){
+  b.onpointerenter=()=>sampleCast(b)
+  b.onfocus=()=>sampleCast(b)
+ }
+ box.paintCast=(ctx,w,h)=>{
+  const linked=actor.value&&target.value&&target.value!==actor.value
+  const at=x=>({x:w*x,y:h*.405}),from=at(linked ? .235 : .5),to=linked?at(.765):null
+  for(const p of to?[from,to]:[from]){
+   ctx.save();ctx.translate(p.x,p.y)
+   ctx.fillStyle='#141519eb';ctx.strokeStyle=p===from?'#e1bf7d':'#d88161';ctx.lineWidth=3
+   ctx.beginPath();ctx.arc(0,0,34,0,Math.PI*2);ctx.fill();ctx.stroke()
+   ctx.fillStyle=ctx.strokeStyle;ctx.textAlign='center';ctx.textBaseline='middle';ctx.font='bold 24px serif'
+   ctx.fillText(p===from&&linked?'起':'落',0,0);ctx.restore()
+  }
+  if(sample)paintStageCast(ctx,w,h,sample,from,to,performance.now()-sample.start)
+ }
  const raw=box.front
  box.front=force=>{
   if(!force&&!flags[4])return null
@@ -14921,6 +16408,10 @@ function mountStageEditor(box,pane,sliders,wind){
   return true
  },update(v,owner){
   view=v;route();q('.castMode').onchange()
+  const testing=v.stagePreview==='布景与天气'
+  q('.studioPublish [data-op=stopPreview]').hidden=!testing
+  q('.studioPublish [data-op=previewStage]').textContent=testing?'重新试演':'本机试演 6 秒'
+  q('.studioPublish').dataset.preview=String(testing)
   if(flags[4]!=null&&box.skyRegion&&!v.maps.some(m=>m[0]===box.skyRegion)){
    missing=box.skyRegion;region.value='';weatherUI()
   }else if(missing&&v.maps.some(m=>m[0]===missing)){region.value=missing;missing='';weatherUI()}
@@ -15430,7 +16921,7 @@ function encounterEditor({work,control,field,cueCard,book,save,draftPrefix,units
 }
 
 // Local inspector view. The room controller validates and executes every command.
-const stageBroadcastOps=new Set(['scene','fire','clear','bed','song','pause','stop','embers','beginBattle','beginStory','end','playStep','playGroup','confirmStep','releaseLine','fx','intro'])
+const stageBroadcastOps=new Set(['cinema','subtitlePlay','subtitleStop','scene','fire','clear','bed','song','pause','stop','embers','beginBattle','beginStory','end','playStep','playGroup','confirmStep','releaseLine','fx','intro'])
 // The directory only selects a step. All playback still uses the existing host controls.
 function mountCueDesk(bar,picker){
  const q=s=>bar.querySelector(s)
@@ -15557,10 +17048,10 @@ function makeBooth(node,send){
  <div class="faders"></div>
  <div class="boothRow"><select class="frontType" aria-label="天气类型"></select><select class="frontMap" aria-label="天气范围"></select></div>
  <div class="windBank" hidden></div>
- <div class="boothRow"><select class="actor"></select><button data-op="follow">取选中</button></div>
- <div class="boothRow"><input class="caption" maxlength="44" placeholder="全桌字幕，可留空"><button data-op="intro">登场</button></div>
+ <div class="boothRow"><select class="actor" aria-label="特效起点或登场棋子"></select><button data-op="follow">取选中</button></div>
+ <div class="boothRow"><input class="caption" maxlength="44" placeholder="登场台词，可留空" aria-label="登场台词"><button data-op="intro">登场</button></div>
  <div class="fxKeys"></div>
- <div class="boothRow embersRow"><select class="emberMode" aria-label="Embers 效果"></select><select class="emberTarget" aria-label="特效目标"></select><button data-op="embers" title="以上方人物为起点，需启用 Embers">联动播放</button></div></details>
+ <div class="boothRow embersRow"><select class="emberMode" aria-label="Embers 效果"></select><select class="emberTarget" aria-label="特效落点"></select><button data-op="embers" title="以上方人物为起点，需启用 Embers">联动播放</button></div></details>
  <details open><summary>留声机　/　环境声</summary>
  <div class="boothRow"><select class="songs"></select><button data-op="song">播放</button><button data-op="pause">暂停</button><button data-op="stop">停止</button></div>
  <div class="boothRow"><select class="ambience"></select><button data-op="bed">换环境声</button><button data-op="mix">音量 / 曲库</button></div></details>
@@ -15638,20 +17129,14 @@ function makeBooth(node,send){
  label.append(name,r,n);q('.faders').append(label);return r
  })
  q('.weather').onchange=()=>faders(villagePresets[q('.weather').value])
- for(const [name,preset,type,angle,speed,density] of [
+ for(const [name,preset,kind,angle,speed,density] of [
   ['村口细雨','村口 · 暮霭','雨幕',104,36,44],
   ['祭场花潮','五界分株礼','花潮',308,59,48],
   ['余烬逆风','祭典之后','灰烬',254,42,64]
  ]){
   const button=document.createElement('button');button.textContent=name
   button.title='填入预览，点布景后同步'
-  button.onclick=()=>{
-   q('.weather').value=preset;q('.weather').onchange()
-   kind.value=type;kind.onchange()
-   wind.angle.value=angle;wind.wind.value=speed;wind.density.value=density
-   for(const r of Object.values(wind))r.oninput()
-   kind.dispatchEvent(new Event('input',{bubbles:true}))
-  }
+  button.look={name,preset,kind,angle,wind:speed,density}
   q('.weatherShortcuts').append(button)
  }
  q('.weather').onchange()
@@ -15659,6 +17144,8 @@ function makeBooth(node,send){
  q('.opening').add(new Option(fx,fx));let b=document.createElement('button');b.textContent=fx;b.dataset.op='fx';b.dataset.fx=fx;q('.fxKeys').append(b)
  }
  const studio=mountStageEditor(box,groups[0],sliders,wind)
+ const cinemaPanel=wjCinemaConsole(groups[0],send)
+ const subtitlePanel=wjSubtitlePanel(box,groups[0],send)
  function describe(){
  let p=view?.slots[q('.slots').selectedIndex]
  q('.cueInfo').textContent=p?p.detail:''
@@ -15746,7 +17233,7 @@ function makeBooth(node,send){
  let b=e.target.closest('button[data-op]');if(!b||!view)return
  let op=b.dataset.op
  if(b.closest('.ruling'))return ruling.act(op)
- if(['intro','fx'].includes(op)&&(view.workspace==='config'||q('.castMode').value==='test'))op='previewCast'
+ if(['intro','fx'].includes(op)&&(view.workspace!=='live'||!view.battle||view.story||q('.castMode').value==='test'))op='previewCast'
  if(op==='layout'){q('.layoutOpts').hidden=!q('.layoutOpts').hidden;return}
  if(op==='follow')return studio.take()
  if(['store','scene','previewStage'].includes(op)&&!studio.valid())return
@@ -15761,6 +17248,8 @@ function makeBooth(node,send){
  }
  function apply(data){
  node.dataset.workspace=data.host?data.booth?.workspace||'':''
+ cinemaPanel.update(data)
+ subtitlePanel.update(data)
  box.hidden=!data.host
  if(!data.host){
  paintDesk(null);updateClock(0);paintPin(null)
@@ -15839,19 +17328,30 @@ function makeBooth(node,send){
  q('[data-op=pause]').textContent=view.paused?'继续':'暂停'
  options(region,[...(view.maps||[]).map(([id,name,,layer])=>[id,(layer==='FOG'?'雾区 · ':'地图 · ')+name]),['@screen','画面 · 全屏']])
  q('.embersRow').hidden=!view.native
- options(q('.emberTarget'),[['','选择目标'],...data.choices.map(([id,name])=>[id,name])])
- options(q('.actor'),[['','无指定人物'],...data.choices.map(([id,name])=>[id,name])])
+ // Only keep the short token ID when names collide in this cast.
+ const counts=new Map()
+ const castNames=data.choices.map(([id,label])=>{
+  const suffix=' · '+id.slice(-4)
+  const name=label.endsWith(suffix)?label.slice(0,-suffix.length):label
+  counts.set(name,(counts.get(name)||0)+1)
+  return [id,name,label]
+ }).map(([id,name,label])=>[id,counts.get(name)>1?label:name])
+ options(q('.emberTarget'),[['','原地播放'],...castNames])
+ options(q('.actor'),[['','无指定人物'],...castNames])
  const cast=q('.castMode')
- if(view.workspace==='config'){
+ const testOnly=view.workspace!=='live'||!view.battle||view.story||plan?.deskOnly
+ if(testOnly){
   if(!cast.disabled)cast.dataset.beforePrep=cast.value
   cast.value='test';cast.disabled=true
+ }else if(cast.disabled){cast.disabled=false;cast.value=cast.dataset.beforePrep||'live'}
+ if(view.workspace==='config'){
   for(const el of box.querySelectorAll('button[data-op]')){
    if(stageBroadcastOps.has(el.dataset.op)&&!['intro','fx'].includes(el.dataset.op)){
     el.disabled=true;el.title='切换到表现层后发送到全桌';el.dataset.prepLock='1'
    }
   }
  }else{
-  if(cast.disabled){cast.disabled=false;cast.value=cast.dataset.beforePrep||'live'}
+  // A pre-battle preview stays local until combat opens.
   for(const el of box.querySelectorAll('[data-prep-lock]')){
    delete el.dataset.prepLock
    if(el.title==='切换到表现层后发送到全桌')el.removeAttribute('title')
@@ -15908,6 +17408,10 @@ function arbiterPreview(d){
 function directWinner(dir,override){
  return override==null&&(dir==='a'||dir==='b')?(dir==='a'?0:1):null
 }
+function reviewTotals(d,r,separator){
+ const direct=directWinner(d.dir,r.override)
+ return r.tot.map((n,i)=>direct!=null&&i!==direct?'—':n).join(separator)
+}
 function decisionText(d,r){
  const direct=directWinner(d.dir,r.override)
  if(direct!=null)return '单向命中 · '+(direct?'乙 → 甲':'甲 → 乙')
@@ -15921,7 +17425,7 @@ function interventionUI(el,d){
  let r=arbiterPreview(d)
  let info=document.createElement('div');info.className='rollRead'
  info.setAttribute('role','status')
- info.textContent=['原骰复核','取骰与加值','胜负裁定'][d.step]+'　'+r.tot.join(' ∶ ')+'\n'+decisionText(d,r)+(r.audit?'\n'+r.audit:'')
+ info.textContent=['原骰复核','取骰与加值','胜负裁定'][d.step]+'　'+reviewTotals(d,r,' ∶ ')+'\n'+decisionText(d,r)+(r.audit?'\n'+r.audit:'')
  el.append(info)
  if(d.settlement)bossVerdictUI(el,d,r)
  if(d.step===0)for(let [op,label] of [['break','破坏'],['roll','重掷'],['lock','锁定'],...Array.from({length:6},(_,i)=>[String(i+1),String(i+1)])]){
@@ -15961,6 +17465,7 @@ function makeInspector(node,send){
  const get=s=>node.querySelector(s),sel=get('select'),surface=get('canvas'),paper=surface.getContext('2d'),strip=document.createElement('canvas')
  strip.width=1800;strip.height=460
  const desk=makeBooth(node,send)
+ const updateRecap=wjRoundPanel(node,'dock')
  const filter=document.createElement('button')
  filter.textContent='与我有关';filter.hidden=true
  get('.reports').previousElementSibling.append(filter)
@@ -16007,7 +17512,7 @@ function makeInspector(node,send){
  const serial=++turn
  function tick(){
  if(serial!==turn)return
- let age=Math.max(0,Date.now()-event.start)
+ let age=wjClashCinema.clock(Math.max(0,Date.now()-event.start),event.beat)
  paintTray(strip.getContext('2d'),event,age)
  paper.clearRect(0,0,900,920)
  for(let i=0;i<2;i++){
@@ -16019,7 +17524,7 @@ function makeInspector(node,send){
  tick()
  }
  return data=>{
- node.dataset.skin=data.skin||0;desk.apply(data)
+ node.dataset.skin=data.skin||0;desk.apply(data);updateRecap(data.recap)
  get('.dockTitle b').textContent=data.host?({config:'主持人·备场',log:'主持人·记录'}[data.booth?.workspace]||'主持人·演出席'):'乘客·随身簿';choices=data.choices;prefix=data.prefix
  let mark=JSON.stringify([data.choices,prefix,data.mine])
  let pick=sel.value
@@ -16268,7 +17773,7 @@ function splitView(obr,root,edit,command){
  },set(data){
   if(!data.host){storyboard=null;pickShot=null}
   view=data;followCast(data);sync()
- },roll(e,elapsed=0){roll=e?{direct:e.direct,override:e.override,broken:e.broken,labels:e.labels,ids:e.ids,mods:e.mods,pools:e.pools,keep:e.keep,tot:e.tot,win:e.win,key:crypto.randomUUID(),start:Date.now()-elapsed}:null;sync()}}
+ },roll(e,elapsed=0){roll=e?{beat:e.beat,direct:e.direct,override:e.override,broken:e.broken,labels:e.labels,ids:e.ids,mods:e.mods,pools:e.pools,keep:e.keep,tot:e.tot,win:e.win,key:crypto.randomUUID(),start:Date.now()-elapsed}:null;sync()}}
 }
 
 function bindSkillDrag(zone,origin,send){
@@ -16445,10 +17950,169 @@ function jewel(p){
 
 const castSeeds=[6,24,25,26,32,34,37,42,97,103,113,117,122,123,129,144,146,155,161,168,170,177,181,187,202,212,214,217,220,227,232,242,271,282,283,288,289,308,322,323,324,330,333,338,344,348,352,365,366,369,370,373,375,383,396,398,408,414,416,425,429,438,446,466]
 
+// B2 renderer. Callers own the clock, visible text, authorised effects and dice.
+const clashArtV1=(()=>{
+ const reduce=globalThis.matchMedia?.('(prefers-reduced-motion: reduce)')
+ const copper='#e4c68e',ink='#14171a'
+ function shape(c,points,fill,stroke,width=1){
+  c.beginPath();c.moveTo(...points[0])
+  for(let k=1;k<points.length;k++)c.lineTo(...points[k])
+  if(fill){c.closePath();c.fillStyle=fill;c.fill()}
+  if(stroke){c.strokeStyle=stroke;c.lineWidth=width;c.stroke()}
+ }
+ function diamond(c,x,y,d,color){
+  shape(c,[[x-d,y],[x,y-d],[x+d,y],[x,y+d]],color)
+ }
+ // CL01–02. Draw only beneath the opaque cards. No additional animation clock.
+ function strike(c,from,to,i,hit,mx,my,near){
+  const quiet=reduce?.matches
+  if(hit<250){
+   const t=hit/250,length=Math.hypot(to.x-from.x,to.y-from.y)
+   const end=length*(quiet?1:1-(1-Math.min(1,t*2.7))**3)
+   c.save();c.translate(from.x,from.y);c.rotate(Math.atan2(to.y-from.y,to.x-from.x))
+   c.globalAlpha*=(1-t)**1.4*(quiet?.48:1)
+   const edge=i?'#e88a76':'#eed6a3'
+   if(quiet)shape(c,[[0,0],[end,0]],null,edge,1.5)
+   else{
+    shape(c,[[0,3],[end*.38,-4],[end*.92,-2],[end,0],[end*.78,3]],ink,ink,3)
+    shape(c,[[0,2],[end*.41,-2.5],[end,.2],[end*.79,1]],edge)
+    shape(c,[[end*.24,1],[end*.68,-1.4],[end,0]],'#fff6e2')
+    shape(c,[[end*.37,7],[end*.83,3],[end*.48,6]],copper)
+   }
+   c.restore()
+  }
+  const t=hit/350
+  c.save();c.translate(mx,my+(near?26:0));c.globalAlpha*=1-t*t
+  if(!quiet){
+   c.rotate(-.3)
+   const spread=1-(1-t)**3
+   for(let j=0;j<21;j++){
+    c.save();c.rotate(j*2.4)
+    const r=18+(j*37%98)*spread
+    shape(c,[[r,0],[r+10+j%11,-2-j%3],[r+5,1]],j%4?copper:'#fff0ce',ink,.7)
+    c.restore()
+   }
+  }
+  const size=quiet?42:72+38*t
+  for(const s of [-1,1])shape(c,[[s*7,-2],[s*size,0],[s*7,3]],'#f3dfb4',ink,1.3)
+  shape(c,[[0,-8],[8,0],[0,8],[-8,0],[0,-8]],null,copper,2)
+  c.restore()
+ }
+ // CL03. Fold only the local pennant. No change to the unit's map position.
+ function pennant(c,x,y,i,color,t,art){
+  const k=(t-1430)/420,quiet=reduce?.matches
+  const fold=Math.sin(Math.PI*k)*(1-k),shake=quiet?0:Math.sin(k*22)*fold
+  c.save();c.translate(x,y);c.transform(1,0,(i?-1:1)*fold*(quiet?0:.14),1-fold*(quiet?.04:.15),shake*2,0)
+  banner(c,0,0,i,color,quiet?1850:t,true,art)
+  c.restore()
+ }
+ // CL04–05. A fan of clipped fragments retains the actual face, including the numeral.
+ const edge=Array.from({length:12},(_,j)=>{
+  const a=j*Math.PI/6+Math.PI/12,d=50/Math.max(Math.abs(Math.cos(a)),Math.abs(Math.sin(a)))
+  return [Math.cos(a)*d,Math.sin(a)*d]
+ })
+ function fragments(c,n,i,t){
+  if(t>=1)return
+  const quiet=reduce?.matches
+  c.save();c.globalAlpha*=(1-t*t)**1.45
+  for(let j=0;j<edge.length;j++){
+   const a=edge[j],b=edge[(j+1)%edge.length],d=quiet?0:t*(.56+(j*7%11)*.16)
+   c.save();c.translate(a[0]*d,a[1]*d+d*d*9)
+   if(!quiet)c.rotate((j%5-2)*.31*t)
+   shape(c,[[6,-7],a,b,[6,-7]],null,i?'#cd8666':'#c6b490',2.5)
+   c.clip();mineral(n,i)
+   if(j%3===0){c.fillStyle='#130d1666';c.fillRect(-50,-50,100,100)}
+   c.restore()
+  }
+  c.restore()
+ }
+ // CL06. All three states use only the exterior of the face.
+ function frame(c,i,kept,broken=false){
+  const accent=broken?'#ff806a':i?'#f0aa7e':'#eed59c'
+  c.save()
+  if(!kept&&!broken){
+   c.setLineDash([7,5]);c.strokeStyle='#c7bfb5';c.lineWidth=1.35;c.strokeRect(-32,-32,64,64)
+  }else{
+   for(let j=0;j<4;j++){
+    c.rotate(Math.PI/2)
+    if(broken)shape(c,[[19,19],[32,32]],null,accent,4)
+    else shape(c,[[16,32],[32,32],[32,16],[28,27]],accent,accent,1)
+   }
+   if(!broken)diamond(c,0,33,4,accent)
+  }
+  c.restore()
+ }
+ // CL07–08. No embedded labels; the caller supplies the existing localised text.
+ function plate(c,border,i){
+  const edge=i?'#995d4b':'#788ba1'
+  const f=c.createLinearGradient(0,-56,0,55)
+  f.addColorStop(0,i?'#39211e':'#252f3a');f.addColorStop(1,'#111318')
+  shape(c,border,f,edge,2)
+  c.shadowBlur=0
+  for(const y of [-51,50]){
+   shape(c,[[-100,y],[100,y]],null,edge)
+   for(const x of [-106,106])diamond(c,x,y,2.5,copper)
+  }
+ }
+ function result(c,ruled){
+  shape(c,[[-225,0],[-207,-29],[207,-29],[225,0],[207,29],[-207,29]],'#15181d',ruled?'#c98f5b':'#9b8765',1.6)
+  for(const s of [-1,1]){
+   diamond(c,s*211,0,3,copper)
+   shape(c,[[s*44,-24],[s*201,-24]],null,'#866f53')
+   shape(c,[[s*44,24],[s*201,24]],null,'#866f53')
+  }
+ }
+ function seal(c,x,y,w,h){
+  c.save();c.translate(x,y)
+  const r=w/2-1,d=h/2-1
+  shape(c,[[-r+4,-d],[r-4,-d],[r,-d+4],[r,d-4],[r-4,d],[-r+4,d],[-r,d-4],[-r,-d+4]],'#561d1c','#dfc388',1.2)
+  for(const s of [-1,1])diamond(c,s*(r-5),0,2.2,copper)
+  c.restore()
+ }
+ // CL09. One cached tile per die value and faction. Never sample gameplay randomness.
+ function tile(n,i){
+  const node=document.createElement('canvas');node.width=node.height=200
+  const c=node.getContext('2d'),f=c.createLinearGradient(0,0,68,200)
+  const stops=i?['#552d25','#3e1f1a','#261310']:['#39404a','#282d35','#1a1e24']
+  stops.forEach((col,k)=>f.addColorStop(k/2,col))
+  c.fillStyle=f;c.fillRect(0,0,200,200)
+  let seed=71*n+394*i+51
+  const next=()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296)
+  for(let j=0;j<1050;j++){
+   c.fillStyle=j%2?'#ffdfad26':'#10121e40'
+   c.fillRect(next()*200,next()*200,1+3*next(),1+next())
+  }
+  c.strokeStyle=i?'#b17254':'#919aa3';c.lineWidth=4;c.beginPath();c.roundRect(5,5,190,190,13);c.stroke()
+  c.save();c.translate(100,100)
+  for(let j=0;j<4;j++){
+   shape(c,[[-87,-48],[-87,-87],[-48,-87],[-76,-77]],copper)
+   diamond(c,0,-86,4,copper);c.rotate(Math.PI/2)
+  }
+  c.globalAlpha=.32
+  const marks=[[],[[0,76],[-12,-46],[0,-76],[12,-46],[0,76]],[[-61,-49],[0,8],[61,-49],[0,8],[0,73]],[[-67,52],[0,-70],[67,52],[-67,52]],[[0,-75],[71,0],[0,75],[-71,0],[0,-75]]]
+  if(n===6){
+   c.beginPath();c.arc(0,0,70,.45,5.83);c.bezierCurveTo(-36,-80,-36,80,63,30)
+   c.strokeStyle=copper;c.stroke()
+  }else{
+   const star=Array.from({length:6},(_,k)=>[71*Math.sin(k*2.51327),-71*Math.cos(k*2.51327)])
+   shape(c,marks[n]||star,null,copper,5)
+  }
+  c.restore()
+  c.textAlign='center';c.textBaseline='middle';c.font='bold 139px Georgia,serif'
+  c.strokeStyle='#130e10';c.lineWidth=8;c.strokeText(n,100,105)
+  c.fillStyle='#ffe7b5';c.fillText(n,100,105)
+  if(n===6)c.fillRect(77,164,46,5)
+  return node
+ }
+ return {get quiet(){return !!reduce?.matches},strike,pennant,fragments,frame,plate,result,seal,tile}
+})()
+
 // Felt tray. Fixed-step contact simulation; the supplied rolls remain authoritative.
 const surfaces=new Map()
 function mineral(n,i){
- let key=i*10+n
+ const skin=typeof wjArtV1==='function'&&wjArtV1()&&typeof clashArtV1!=='undefined'?clashArtV1:null
+ let key=i*10+n+(skin?100:0)
+ if(skin&&!surfaces.has(key))surfaces.set(key,skin.tile(n,i))
  if(!surfaces.has(key)){
  let tile=document.createElement('canvas');tile.width=tile.height=200
  let ctx=tile.getContext('2d'),seed=key*61+17,rnd=()=>((seed=Math.imul(1664525,seed)+1013904223>>>0)/4294967296)
@@ -16487,7 +18151,7 @@ function runTray(ctx,e,check=()=>true,elapsed=0){
  let start=performance.now()-elapsed
  function tick(now){
  try{if(!check())return ok(false)
- let age=Math.max(0,now-start);paintTray(ctx,e,age)
+ let age=wjClashCinema.clock(Math.max(0,now-start),e.beat);paintTray(ctx,e,age)
  if(age<2190)requestAnimationFrame(tick);else ok(true)
  }catch(err){fail(err)}
  }
@@ -16504,6 +18168,7 @@ function paintTray(ctx,e,age){
  const frames=e.motion??=simulate(e),step=frames[Math.min(frames.length-1,Math.floor(age*.178))]
  const impact=age-1430,hit=impact>=0,pull=1-(1-clamp((age-1020)/175))**3
  const ruled=e.override!=null&&e.direct==null
+ const skin=typeof wjArtV1==='function'&&wjArtV1()&&typeof clashArtV1!=='undefined'?clashArtV1:null
  for(let i of [0,1]){
  let center=i?684:216,color=i?'#ff8962':'#ffd276',loss=e.win===1-i
  g.save();g.translate(center,0);g.beginPath();g.rect(-216,0,432,230);g.clip()
@@ -16514,8 +18179,8 @@ function paintTray(ctx,e,age){
  for(let j=-215;j<240;j+=11)line(j,0,j-30,46,color,.6)
  g.globalAlpha=1
  if(e.direct===i){text(hit?'单向受击':'未对拼',0,112,28,color);g.restore();continue}
- if(hit&&impact<150&&e.win>=0)g.translate(Math.sin(impact*.23)*(1-impact/150)*(loss?6:2),0)
- if(hit&&impact<330&&e.win>=0){
+ if(hit&&impact<150&&e.win>=0&&!skin?.quiet)g.translate(Math.sin(impact*.23)*(1-impact/150)*(loss?6:2),0)
+ if(hit&&impact<330&&e.win>=0&&!skin?.quiet){
   const t=impact/330
   g.save()
   g.globalAlpha=(1-t)**3*.48;g.fillStyle=loss?'#ff805d':'#ffdc84';g.fillRect(-216,0,432,230)
@@ -16530,15 +18195,23 @@ function paintTray(ctx,e,age){
  for(let p of step.slice(i*3,i*3+3).sort((a,b)=>a.z-b.z)){
  let kept=e.keep[i].includes(p.k),x=(p.x-center)*(.95-.95*pull)+pull*(p.k-1)*102,y=102+(23+(p.y-95)*.85)*(1-pull)
  g.save();g.translate(x,y)
- if(e.broken?.[i]===p.k&&age>=1100){
- let pen=g;pen.scale(.65,.65);shatter(0,0,p.n,i,clamp((age-1100)/300))
+ if(e.broken?.[i]===p.k&&age>=1100&&!(skin&&hit&&loss)){
+ let pen=g
+ if(skin){skin.frame(g,i,false,true);pen.scale(.65,.65);skin.fragments(g,p.n,i,clamp((age-1100)/300))}
+ else{pen.scale(.65,.65);shatter(0,0,p.n,i,clamp((age-1100)/300))}
  pen.fillStyle='#ff9676';pen.font='bold 38px Georgia';pen.textAlign='center';pen.fillText('×'+p.n,0,10);pen.restore();continue
  }
- if(hit&&loss){g.scale(.65,.65);shatter(0,0,p.n,i,clamp(impact/325));g.restore();continue}
+ if(hit&&loss){
+  g.scale(.65,.65)
+  if(skin){if(e.broken?.[i]!==p.k)skin.fragments(g,p.n,i,clamp(impact/325))}
+  else shatter(0,0,p.n,i,clamp(impact/325))
+  g.restore();continue
+ }
  g.save();g.translate(5+p.z*.06,10);g.scale(1,.72);glow(0,0,54+p.z*.1,p.z>12?'#0000008c':'#000000fa');g.restore()
  g.translate(0,-p.z*.09*(1-pull))
  if(age>=1160){
- if(!kept)g.globalAlpha=.38
+ if(skin){skin.frame(g,i,kept);if(!kept)g.globalAlpha=.47}
+ else if(!kept)g.globalAlpha=.38
  else{g.shadowColor=color;g.shadowBlur=13;g.strokeStyle=color;g.lineWidth=2;g.strokeRect(-32,-32,64,64);g.shadowBlur=0}
  }
  if(pull===1)mineralAtRest(p)
@@ -16550,15 +18223,18 @@ function paintTray(ctx,e,age){
  g.textAlign='left';g.textBaseline='middle';g.fillStyle=color;g.font='bold 21px Georgia,SimSun,serif'
  g.fillText((i?'乙  /  ':'甲  /  ')+(e.labels?.[i]||['甲方','乙方'][i]),-200,21,hit&&ruled?208:277)
  if(hit){
- let tag=e.win<0?'平 局':loss?'败 北':'胜 出'
+ let tag=e.direct!=null?'命 中':e.win<0?'平 局':loss?'败 北':'胜 出'
  if(ruled)tag='主持人裁定 · '+tag.replace(' ','')
+ if(skin&&ruled)skin.seal(g,121,20,188,37)
+ else{
  g.fillStyle=loss?'#9c3027':e.win<0?'#716a65':'#ffd17a'
  g.beginPath();g.moveTo(ruled?18:98,39);g.lineTo(ruled?42:122,0);g.lineTo(216,0);g.lineTo(216,39);g.fill()
- text(tag,ruled?124:164,20,ruled?20:22,loss||e.win<0?'#ffefe3':'#20141a')
+ }
+ text(tag,ruled?(skin?121:124):164,20,ruled?20:22,loss||e.win<0||(skin&&ruled)?'#ffefe3':'#20141a')
  if(loss&&impact>=330){
  g.save();g.globalAlpha=clamp((impact-330)/70)
  text('拼 点 失 败',0,90,31,'#ff947b')
- text('原骰   '+e.pools[i].join('   ·   '),0,128,19,'#f6cbb5')
+ text('原骰   '+e.pools[i].map((v,j)=>skin&&e.broken?.[i]===j?'×'+v:v).join('   ·   '),0,128,19,'#f6cbb5')
  g.restore()
  }
  }
@@ -16580,14 +18256,38 @@ function mineralAtRest(p){if(roundedMesh)jewel({...p,z:0,axes:[[1,0,0],[0,1,0],[
 // Passenger insignia and chapter ambience. Presentation only.
 function banner(c,x,y,i,color,age,loss,art){
  let hit=age-1430,impact=loss&&hit>=0&&hit<390?Math.sin(hit/390*Math.PI)*(1-hit/440):0
+ const metal=typeof wjArtV1==='function'&&wjArtV1()
+ const still=metal&&typeof matchMedia==='function'&&matchMedia('(prefers-reduced-motion: reduce)').matches
+ if(still)impact=0
  c.save();c.translate(x,y);c.rotate((i?1:-1)*impact*.23)
- let open=1-(1-clamp(age/280))**3
+ let open=still?1:1-(1-clamp(age/280))**3
  c.scale(.9+.1*open,.9+.1*open)
  const shape=(pts,fill,stroke,width=1)=>{
  c.beginPath();for(let p of pts)c.lineTo(...p);c.closePath();c.fillStyle=fill;c.fill()
  c.strokeStyle=stroke;c.lineWidth=width;c.stroke()
  }
  c.shadowColor='#080307';c.shadowBlur=5
+ if(metal){
+  // Leave the 32 px portrait aperture free, even on a folding pennant.
+  const rim=i?'#c45a4a':'#b7c4d4',brass=i?'#d4a076':'#dec387'
+  const defeated=loss&&hit>=0,cloth=defeated?'#34272a':i?'#3d1716':'#1e242d'
+  const fold=(1-open)*18+impact*12
+  shape([[-18,28],[18,28],[14,52-.4*fold],[0,68-fold],[-14,52-fold]],cloth,rim,1.5)
+  c.shadowBlur=0
+  c.beginPath();c.arc(0,0,34.5,0,Math.PI*2)
+  c.strokeStyle='#101317';c.lineWidth=5;c.stroke()
+  c.strokeStyle=rim;c.lineWidth=2;c.stroke()
+  for(const a of [0,Math.PI]){
+   c.beginPath();c.arc(0,0,44,a-.45,a+.45);c.strokeStyle=brass;c.lineWidth=1.25;c.stroke()
+  }
+  shape([[0,-44],[4,-39],[0,-34],[-4,-39]],cloth,brass)
+  if(open>.72){
+   c.fillStyle=brass;c.font='bold 13px Georgia,SimSun';c.textAlign='center';c.textBaseline='middle'
+   c.fillText(({雷霆:'ϟ',余音:'◎',墨迹:'◆',烛火:'✦',蝶翼:'⋈'})[art?.motif]||(i?'Ⅱ':'Ⅰ'),0,46)
+   c.fillRect(-.5,54,1,Math.max(0,8-fold))
+  }
+  c.restore();return
+ }
  let cloth=i?'#6a211b':'#263442'
  if(loss&&hit>=0)cloth='#34272a'
  let tip=33+open*38
@@ -16624,6 +18324,7 @@ function atmosphere(c,w,h,t,theme){
  let vignette=c.createRadialGradient(w*.5,h*.46,h*.19,w*.5,h*.5,Math.hypot(w,h)*.55)
  vignette.addColorStop(0,tint+'00');vignette.addColorStop(1,tint+'b0')
  c.fillStyle=vignette;c.fillRect(0,0,w,h)
+ if(typeof wjArtTheme==='function'&&wjArtTheme(c,w,h,t,theme)){c.restore();return}
  if(theme&&theme!=='常夜'){
  for(let j=1;j<=52;j++){
  let k=theme==='聚巢',ash=theme==='余烬',v=j%7+2
@@ -16641,6 +18342,7 @@ function atmosphere(c,w,h,t,theme){
 function traceArt(c,p,q,art,t,color){
  let type=art?.motif
  if(!type||type==='素描'||t<250||t>=1780)return
+ if(typeof wjArtAt==='function'&&wjArtAt(c,'TR',type,p,q,t-250))return
  let dx=q.x-p.x,dy=q.y-p.y,len=Math.hypot(dx,dy)||1,ux=dx/len,uy=dy/len
  let phase=Math.floor(t/55),power=t>1430?1-(t-1430)/350:clamp((t-250)/330)
  c.save();c.translate(p.x,p.y);c.globalAlpha=power*.85
@@ -16682,6 +18384,8 @@ function weatherSpec(v){
 }
 function paintVillage(c,w,h,spec,now){
  let [fog,petal,fire,blood]=spec.layers.map(n=>Math.min(100,Math.max(0,Number(n)||0))),t=now*.001*spec.speed
+ const engraved=typeof wjArtV1==='function'&&wjArtV1()
+ if(engraved&&typeof wjArtReduced!=='undefined'&&wjArtReduced?.matches)t=2.3
  const hash=j=>{let n=Math.sin(j*74.121)*9533;return n-Math.floor(n)}
  c.save()
  if(fog){
@@ -16697,11 +18401,11 @@ function paintVillage(c,w,h,spec,now){
    c.fillStyle=f;c.fillRect(-320,-320,640,640);c.restore()
   }
  }
- c.globalAlpha=fog*.006
+ c.globalAlpha=fog*(engraved?.004:.006)
  let wash=c.createLinearGradient(0,0,0,h)
  wash.addColorStop(0,'#41555399');wash.addColorStop(.58,'#65817b11');wash.addColorStop(1,'#a6ae96c9')
  c.fillStyle=wash;c.fillRect(0,0,w,h)
- for(let i=0;i<11;i++){
+ if(!engraved)for(let i=0;i<11;i++){
  let x=(hash(i+3)*(w+700)+t*(9+hash(i)*12))%(w+700)-350,y=h*(.68+.28*hash(91+i)) + Math.sin(i+t*.37)*20
  c.save();c.translate(x,y);c.scale(1,.22+hash(i)*.16)
  let f=c.createRadialGradient(0,0,1,0,0,365)
@@ -16711,12 +18415,12 @@ function paintVillage(c,w,h,spec,now){
  }
  if(blood){
  let pulse=.84+.12*Math.sin(t*2.2)+.035*Math.sin(t*5)
- c.globalAlpha=blood*.009*pulse
+ c.globalAlpha=blood*(engraved?.007:.009)*pulse
  c.save();c.scale(w,h)
  let tone=c.createRadialGradient(.5,.47,.21,.5,.47,.67)
  tone.addColorStop(0,'#4b091000');tone.addColorStop(.65,'#5b0d18a6');tone.addColorStop(1,'#240408f0')
  c.fillStyle=tone;c.fillRect(0,0,1,1);c.restore()
- for(let j=0;j<5;j++){
+ if(!engraved)for(let j=0;j<5;j++){
  c.save();c.translate((.5+.45*Math.cos(j*1.256-1.57))*w,(.5+.44*Math.sin(j*1.256-1.57))*h)
  c.strokeStyle='#ef9d6480';c.lineWidth=1.2
  for(let k=0;k<7;k++){
@@ -16725,6 +18429,7 @@ function paintVillage(c,w,h,spec,now){
  c.restore()
  }
  }
+ if(engraved){wjArtVillage(c,w,h,t*1000,fog,petal,fire,blood);c.restore();return}
  for(let j=0;j<Math.floor(fire*.92);j++){
  let f=(t*(.04+.08*hash(j+53))+hash(j+6))%1,x=w*hash(j+22)+Math.sin(t*.91+j+f*7)*25,y=h*(1-f*.91)
  c.globalAlpha=Math.sin(f*Math.PI)*(.57+.38*Math.sin(j+3*t))
@@ -16781,6 +18486,12 @@ const stageToken=new URLSearchParams(location.search).get('wmStage')
 function mapStage(obr,token,enabled,warn){
  const key=crypto.randomUUID(),id='cn.westmarch.stage.'+key
  let bc=typeof BroadcastChannel==='function'?new BroadcastChannel(id):null
+ let ribbon=[],railWatch
+ function rail(rows){
+  ribbon=rows;clearInterval(railWatch)
+  if(rows.length){open();railWatch=setInterval(()=>sendFeed(),250)}
+  bc?.postMessage({ribbon,blocked:document.getElementById('squad')?.stageInsets?.()||[]})
+ }
  let feed=[],expiry,feedTimer,boundsKey=''
  function sendFeed(force=false){
   const blocked=document.getElementById('squad')?.stageInsets?.()||[]
@@ -16791,6 +18502,8 @@ function mapStage(obr,token,enabled,warn){
  }
  let labels=[],labelTimer,labelBusy=false,results=[],selection=[],health=[],lastFrame=''
  const sizes=new Map()
+ let routes=null,letters=null,letterTimer
+ const positions=new Map()
  // Cache world dimensions, never screen positions. Moving a token is a cheap update.
  function measure(t){
   const sig=JSON.stringify([t.image?.width,t.image?.height,t.grid,t.scale,t.rotation,t.type])
@@ -16824,7 +18537,9 @@ function mapStage(obr,token,enabled,warn){
     const rx=(s?.rx||32)*zoom,ry=(s?.ry||32)*zoom
     return {...b,x,y,rx,ry,gap:t.type==='LABEL'?8:t.text?.plainText||!t.image?.height?30:12,toolbar:!!b.selected}
    }
-   const packet={badges:labels.map(point).filter(Boolean),vitals:health.map(point).filter(Boolean)}
+   const packet={badges:labels.map(point).filter(Boolean),vitals:health.map(point).filter(Boolean),routes}
+   positions.clear()
+   for(const {id,x,y,ry} of packet.vitals)positions.set(id,{x,y,ry})
    const frame=JSON.stringify(packet)
    if(lastFrame!==frame){lastFrame=frame;bc.postMessage(packet)}
   }catch{}finally{labelBusy=false}
@@ -16839,6 +18554,7 @@ function mapStage(obr,token,enabled,warn){
    project()
   }else{
    clearInterval(labelTimer);labelTimer=null;lastFrame=''
+   positions.clear()
    bc?.postMessage({badges:[],vitals:[]});if(!active&&!weather)stop()
   }
  }
@@ -16851,9 +18567,9 @@ function mapStage(obr,token,enabled,warn){
  }
  function badges(next){selection=next;syncBadges()}
  function report(next){results=next;if(!selection.length)syncBadges()}
- let spotTimer,weather=null,opened=false,ready=false,active=null,op=Promise.resolve(),timer,checking=false
+ let spotTimer,projectCast,weather=null,opened=false,ready=false,active=null,op=Promise.resolve(),timer,checking=false
  if(bc)bc.onmessage=({data})=>{
- if(data==='ready'){ready=true;lastFrame='';bc.postMessage({sky:weather});sendFeed(true);send();project()}
+ if(data==='ready'){ready=true;bc.postMessage({ribbon});lastFrame='';bc.postMessage({sky:weather});bc.postMessage({subtitle:letters});projectCast?.();sendFeed(true);send();project()}
  if(data==='gone'){opened=ready=false}
  }
  function send(){if(ready&&active?.points)bc.postMessage({...active,arrows:enabled(active.ids)})}
@@ -16891,27 +18607,45 @@ function mapStage(obr,token,enabled,warn){
  }
  function stop(close=true){
  clearInterval(timer);active=null;bc?.postMessage(null)
- if(close&&!feed.length&&!labels.length&&!health.length&&!weather&&obr)op=op.then(async()=>{
+ if(close&&!ribbon.length&&!feed.length&&!labels.length&&!health.length&&!weather&&!letters&&obr)op=op.then(async()=>{
   // Another selection may already be using this same transparent window.
-  if(!opened||active||feed.length||labels.length||health.length||weather)return
+  if(!opened||active||ribbon.length||feed.length||labels.length||health.length||weather||letters)return
   opened=ready=false;await obr.modal.close(id)
  }).catch(()=>{})
  }
+ function subtitle(v){
+  letters=v
+  clearInterval(letterTimer)
+  if(v){open();sendFeed(true);letterTimer=setInterval(sendFeed,180)}
+  bc?.postMessage({subtitle:v})
+  if(!v&&!active&&!weather)stop()
+ }
  function climate(v){
  clearInterval(spotTimer)
- weather=v
- if(v?.show?.actor&&Date.now()-v.show.start<7500){
- const updateSpot=async()=>{
- if(weather!==v||Date.now()-v.show.start>7500){clearInterval(spotTimer);return}
- let item=token(v.show.actor)
- if(!item)return
- try{let point=await obr.viewport.transformPoint(item.position);if(weather===v)bc?.postMessage({spot:point})}catch{}
- }
- spotTimer=setInterval(updateSpot,110)
- }
+ weather=v;projectCast=null
  if(!v&&!active)stop()
  else open()
  bc?.postMessage({sky:v})
+ const take=v?.show
+ if(!take?.actor)return
+ const until=take.start+(take.onlyEffect?1700:7500)
+ let pending=false
+ const point=id=>{
+  const t=token(id)
+  return t&&t.visible!==false?obr.viewport.transformPoint(t.position):null
+ }
+ // Resolve both endpoints in the same frame and discard projections from superseded takes.
+ projectCast=async()=>{
+  if(weather!==v||pending)return
+  if(Date.now()>until){clearInterval(spotTimer);projectCast=null;return}
+  if(!ready)return
+  pending=true
+  try{
+   const [spot,landing]=await Promise.all([point(take.actor),take.fxTarget?point(take.fxTarget):null])
+   if(weather===v)bc?.postMessage({spot,landing,start:take.start})
+  }catch{}finally{pending=false}
+ }
+ spotTimer=setInterval(projectCast,90);projectCast()
  }
  function announce(rows=[]){
   clearTimeout(expiry);clearInterval(feedTimer)
@@ -16924,11 +18658,12 @@ function mapStage(obr,token,enabled,warn){
   sendFeed(true)
   if(!feed.length&&!active&&!weather)stop()
  }
- window.addEventListener('pagehide',()=>{clearTimeout(expiry);clearInterval(feedTimer);feed=[];weather=null;labels=[];health=[];clearInterval(labelTimer);stop()})
- return {open,play,stop,climate,announce,badges,report,vitals}
+ window.addEventListener('pagehide',()=>{clearTimeout(expiry);clearInterval(feedTimer);clearInterval(letterTimer);clearInterval(spotTimer);projectCast=null;feed=[];weather=letters=null;labels=[];health=[];clearInterval(labelTimer);stop()})
+ return {rail,open,play,stop,climate,subtitle,announce,badges,report,vitals,projected:id=>positions.get(id),
+  routes(next){routes=next;project()}}
 }
 // Use the widest unoccupied stretch instead of the action's transient collapsed width.
-function scoreArea(w,blocked=[]){
+function scoreArea(w,blocked=[],maxWidth=516){
  let start=12,left=12,width=0
  const ranges=blocked.filter(([l,r])=>Number.isFinite(l+r)&&r>0&&l<w).sort((a,b)=>a[0]-b[0])
  for(const [l,r] of [...ranges,[w,w]]){
@@ -16937,18 +18672,66 @@ function scoreArea(w,blocked=[]){
   start=Math.max(start,r+12)
  }
  if(width<172){left=12;width=Math.max(1,w-24)}
- const size=Math.min(width,516)
+ const size=Math.min(width,maxWidth)
  return {left:Math.round(left+(width-size)/2),width:size}
+}
+// Visual interpolation is local. A cue that only changes text or a pawn never restarts the weather.
+function stageBackdrop(){
+ let current,previous,started=0
+ function paint(ctx,w,h,sky,show,units,now){
+  if(!sky){previous=current=null;return}
+  const quiet=!!wjCineMotion?.matches
+  if(current!==sky){
+   const same=(a,b)=>a?.kind===b?.kind&&a?.wind===b?.wind&&a?.angle===b?.angle&&a?.density===b?.density
+   if(!current||!same(current.front,sky.front)||current.layers.some((n,i)=>n!==sky.layers[i])){
+    previous=current;started=now
+   }
+   current=sky
+  }
+  const p=quiet||!previous?1:Math.max(0,Math.min(1,(now-started)/580))
+  const k=p*p*(3-2*p)
+  if(p===1)previous=null
+  const layers=previous?sky.layers.map((n,i)=>previous.layers[i]*(1-k)+n*k):sky.layers
+  const t=wjCinemaTime(ctx,w,h,show,quiet?2300:now%3600000)
+  paintVillage(ctx,w,h,previous?{...sky,layers}:sky,t)
+  if(layers[0]>60){
+   const wash=ctx.createLinearGradient(0,h*.6,0,h)
+   wash.addColorStop(0,'transparent');wash.addColorStop(1,'rgba(0,0,0,'+(layers[0]-60)*.01+')')
+   ctx.save();ctx.globalCompositeOperation='destination-out';ctx.fillStyle=wash
+   ctx.fillRect(0,h*.6,w,h*.4);ctx.restore()
+  }
+  if(previous?.front&&previous.front.kind!==sky.front?.kind)
+   paintFront(ctx,w,h,{...previous.front,density:previous.front.density*(1-k)},t)
+  if(sky.front){
+   const initial=previous?.front?.kind===sky.front.kind?previous.front.density:0
+   paintFront(ctx,w,h,previous?{...sky.front,density:initial*(1-k)+sky.front.density*k}:sky.front,t)
+  }
+  if(!units.length||!sky.front&&!layers.some(Boolean))return
+  // This is still the transparent weather layer. Restore visibility around portraits before drawing any text or effects.
+  ctx.save();ctx.globalCompositeOperation='destination-out'
+  for(const u of units){
+   const r=Math.max(36,u.rx||0,u.ry||0),x=u.x,y=u.y+6
+   if(!Number.isFinite(x+y+r)||x<-3*r||x>w+3*r||y<-4*r||y>h+4*r)continue
+   const shade=ctx.createRadialGradient(x,y,r*.54,x,y,r+72)
+   shade.addColorStop(0,'rgba(0,0,0,.84)');shade.addColorStop(.45,'rgba(0,0,0,.62)');shade.addColorStop(1,'transparent')
+   ctx.fillStyle=shade;ctx.fillRect(x-r-72,y-r-72,2*r+144,2*r+144)
+  }
+  ctx.restore()
+ }
+ return paint
 }
 function stageWindow(){
  document.body.replaceChildren()
  let canvas=document.createElement('canvas'),ctx=canvas.getContext('2d')
  document.body.append(canvas)
- canvas.style='position:fixed;inset:0;width:100%;height:100%;pointer-events:none'
+ canvas.style='position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:2'
  let channel=new BroadcastChannel('cn.westmarch.stage.'+stageToken)
- let badges=[],health=[]
+ const updateRail=eventRibbon(document.body)
+ const actionLayer=pointBoard(document.body,null)
+ let badges=[],health=[],routes=null
  const pulses=vitalFeedback()
- let state=null,raf=0,sky=null,last=0,intro=null,spot=null
+ const backdrop=stageBackdrop()
+ let state=null,raf=0,sky=null,last=0,intro=null,spot=null,landing=null,subtitle=null
  const feed=document.createElement('aside')
  feed.className='wj-score-feed';feed.setAttribute('aria-live','polite');document.body.append(feed)
  let blocked=[]
@@ -16979,6 +18762,11 @@ function stageWindow(){
     name.textContent=side.name
     score.textContent=side.total
     result.textContent=side.result
+    if(side.damage!=null||side.down||side.due){
+     const hp=document.createElement('small')
+     hp.textContent=side.due?'待裁':(side.damage==null?'':'实扣 '+side.damage)+(side.down?' 倒地':'')
+     result.append(hp)
+    }
     who.append(avatar,name,score,result);line.append(who)
    }
    return line
@@ -16988,55 +18776,53 @@ function stageWindow(){
  function tick(){
  raf=0
  let age=state?Math.max(0,Date.now()-state.start):3000
- if((age>=2500||state?.preview)&&sky&&performance.now()-last<39){raf=requestAnimationFrame(tick);return}
+ const finished=!state||age>=2500+wjClashCinema.extra(state.beat)
+ if((finished||state?.preview)&&sky&&performance.now()-last<39){raf=requestAnimationFrame(tick);return}
  last=performance.now()
  let ratio=Math.min(devicePixelRatio,1.5)
  if(canvas.width!==Math.round(innerWidth*ratio)||canvas.height!==Math.round(innerHeight*ratio)){
  canvas.width=Math.round(innerWidth*ratio);canvas.height=Math.round(innerHeight*ratio)
  }
  ctx.setTransform(ratio,0,0,ratio,0,0);ctx.clearRect(0,0,innerWidth,innerHeight)
- if(sky){
-  paintVillage(ctx,innerWidth,innerHeight,sky,Date.now()%3600000)
-  if(sky.layers[0]>60){
-   // Feather dense ground fog near the lower edge, before drawing the rest of the stage.
-   const wash=ctx.createLinearGradient(0,innerHeight*.6,0,innerHeight)
-   wash.addColorStop(0,'transparent');wash.addColorStop(1,'rgba(0,0,0,'+(sky.layers[0]-60)*.01+')')
-   ctx.save();ctx.globalCompositeOperation='destination-out';ctx.fillStyle=wash
-   ctx.fillRect(0,innerHeight*.6,innerWidth,innerHeight*.4);ctx.restore()
-  }
-  paintFront(ctx,innerWidth,innerHeight,sky.front,Date.now()%3600000)
- }
+ backdrop(ctx,innerWidth,innerHeight,sky,intro,health,Date.now())
  if(intro){
   // Only move a scenic effect with no assigned actor. Actor effects remain anchored.
   const w=innerWidth,h=innerHeight,clear=p=>health.every(u=>Math.abs(u.x-p.x)>u.rx+86||p.y<u.y-u.ry-76||p.y>u.y+u.ry+135)
-  const near=intro.effect&&!intro.actor&&!spot&&!clear({x:w/2,y:h/2})&&
+  const near=intro.effect&&!intro.actor&&!intro.fxTarget&&!spot&&!clear({x:w/2,y:h/2})&&
    [[1,0],[-1,0],[0,-1],[0,1]].map(([x,y])=>({x:w/2+x*164,y:h/2+y*184})).find(p=>p.x>95&&p.y>135&&p.x<w-95&&p.y<h-90&&clear(p))
   if(near){
    stageTitle(ctx,w,h,{...intro,onlyEffect:true},near)
    if(!intro.onlyEffect)stageTitle(ctx,w,h,{...intro,effect:null},null)
-  }else stageTitle(ctx,w,h,intro,spot)
+  }else stageTitle(ctx,w,h,intro,spot,landing)
  }
- if(state?.preview)drawEncounter(ctx,state,Math.min(age,420),innerWidth,innerHeight)
+ const writing=subtitle&&wjSubtitle.paint(ctx,innerWidth,innerHeight,subtitle,Date.now()-subtitle.start,health,scoreArea(innerWidth,blocked,innerWidth))
  const reserved=drawVitals(ctx,health,innerWidth,innerHeight)
- if(badges.length&&(!state||state.preview||age>=2500))drawOrderBadges(ctx,badges,innerWidth,innerHeight,reserved)
- const moving=pulses(ctx,health,innerWidth,innerHeight)
- if(age>=2500&&!sky&&!state?.preview&&!moving)return
- if(state&&!state.preview&&age<2500)drawEncounter(ctx,state,age,innerWidth,innerHeight,health)
- if(state?.preview&&age>400&&!sky&&!moving)return
+ if(badges.length&&(finished||state.preview))drawOrderBadges(ctx,badges,innerWidth,innerHeight,reserved)
+ const feedbackIds=new Set(),moving=pulses(ctx,health,innerWidth,innerHeight,feedbackIds)
+ actionLayer.draw(routes,health,finished&&!state?.preview?null:state,age,feedbackIds)
+ if(finished&&!sky&&!state?.preview&&!moving&&!writing)return
+ if(!finished&&!state.preview)drawEncounter(ctx,{...state,arrows:false},age,innerWidth,innerHeight,health)
+ if(state?.preview&&age>400&&!sky&&!moving&&!writing)return
  raf=requestAnimationFrame(tick)
  }
  channel.onmessage=({data})=>{
- if(data?.badges){badges=data.badges;health=data.vitals||[];if(!raf)tick();return}
+ if(data?.ribbon){updateRail(data.ribbon,data.blocked);return}
+ if(data?.blocked)updateRail(null,data.blocked)
+ if(data?.badges){badges=data.badges;health=data.vitals||[];routes=data.routes;if(!raf)tick();return}
  if(data?.feed){
   blocked=data.blocked||[];placeFeed()
   showScores(data.feed);return
  }
- if(data?.spot){spot=data.spot;return}
- if(data&&'sky' in data){intro=data.sky?.show;spot=null;sky=weatherSpec(data.sky);if(sky)sky.front=skyConfig(data.sky.front);if(!raf)tick();return}
+ if(data&&'spot' in data){
+  if(intro&&data.start===intro.start){spot=data.spot;landing=data.landing}
+  return
+ }
+ if(data&&'subtitle' in data){subtitle=data.subtitle;if(!raf)tick();return}
+ if(data&&'sky' in data){intro=data.sky?.show;spot=landing=null;sky=weatherSpec(data.sky);if(sky)sky.front=skyConfig(data.sky.front);if(!raf)tick();return}
  if(!data){state=null;if(!raf)tick();return}
  if(state?.event!==data.event)state={...data,roll:data.preview?{win:-1}:reviewedRoll(data.pools,data.mods,data.broken,data.override)}
  else Object.assign(state,data)
- if(!raf&&(state.preview||Date.now()-data.start<2500))tick()
+ if(!raf&&(state.preview||Date.now()-data.start<2500+wjClashCinema.extra(state.beat)))tick()
  }
  channel.postMessage('ready')
  window.addEventListener('resize',()=>{placeFeed();if(!raf)tick()})
@@ -17050,9 +18836,12 @@ function drawOrderBadges(ctx,badges,width,height,reserved=[]){
   const {x,y,text}=b,col=b.ink||(b.valid===false?'#dfad9b':b.valid?'#8aefcf':b.side?'#ff956b':'#ffd585')
   if(!Number.isFinite(x+y)||x<0||x>width||y<0||y>height)continue
   if(b.active||b.valid){
+   if(typeof wjArtV1==='function'&&wjArtV1()&&typeof wjSelectionRing==='function')wjSelectionRing(ctx,b)
+   else{
    ctx.beginPath();ctx.arc(x,y,Math.max(14,b.rx||32,b.ry||32)+(b.active?10:8),0,Math.PI*2)
    ctx.lineWidth=b.active?7:6;ctx.strokeStyle='#160f0ecc';ctx.stroke()
    ctx.lineWidth=b.active?3.5:3;ctx.strokeStyle=col;ctx.stroke()
+   }
   }
   const half=ctx.measureText(text).width/2+10
   const cx=Math.max(half+2,Math.min(width-half-2,x))
@@ -17078,13 +18867,18 @@ function drawOrderBadges(ctx,badges,width,height,reserved=[]){
  ctx.restore()
 }
 function drawEncounter(c,s,t,w,h,units=[]){
+ const cinema=typeof wjClashCinema==='undefined'||s.preview?null:wjClashCinema
+ const age=t
+ if(cinema)t=cinema.clock(age,s.beat)
  if(!s.preview)atmosphere(c,w,h,t,s.theme)
+ if(cinema)cinema.paint(c,s,w,h,t,age,units)
  const r=s.roll,colors=['#ffd26e','#ff7452'],[a,b]=s.points
  const dx=b.x-a.x,dy=b.y-a.y,len=Math.hypot(dx,dy)||1,nx=dx/len,ny=dy/len
  const bend=Math.min(100,len*.19)*(nx>=0?1:-1)
  const at=u=>[a.x+u*dx+ny*4*bend*u*(1-u),a.y+u*dy-nx*4*bend*u*(1-u)]
  const hit=t-1430,shock=clamp((hit-62)/320),won=r.win
  const ruled=r.override!=null&&s.direct==null
+ const skin=typeof wjArtV1==='function'&&wjArtV1()&&typeof clashArtV1!=='undefined'?clashArtV1:null
  if(!s.preview&&won>=0)paintImpact(c,s.points[1-won],s.arts?.[won]?.motif,hit)
  s.points.forEach((p,i)=>traceArt(c,p,s.points[1-i],s.arts?.[i],t,colors[i]))
  function path(points,color,width,fill=false){
@@ -17122,7 +18916,8 @@ function drawEncounter(c,s,t,w,h,units=[]){
  if(s.preview)return
  let [mx,my]=at(.5)
  if(len<175){mx=Math.max(65,Math.min(w-65,mx+(Math.abs(nx)<.65?105:0)));my=Math.max(24,Math.min(h-24,my+(Math.abs(nx)<.65?0:my>h/2?-85:85)))}
- if(hit>=0&&hit<250&&won>=0){
+ if(skin&&hit>=0&&hit<350&&won>=0)skin.strike(c,s.points[won],s.points[1-won],won,hit,mx,my,len<175)
+ if(!skin&&hit>=0&&hit<250&&won>=0){
  let k=hit/250,start=s.points[won],end=s.points[1-won],v=1-(1-clamp(k*2.7))**3
  c.save();c.globalAlpha=(1-k)**1.6
  for(let j=-2;j<=2;j++){
@@ -17131,7 +18926,7 @@ function drawEncounter(c,s,t,w,h,units=[]){
  }
  c.restore()
  }
- if(hit>=0&&hit<350&&won>=0){
+ if(!skin&&hit>=0&&hit<350&&won>=0){
  c.save();c.translate(mx,my);c.globalAlpha=1-shock
  let d=1-(1-shock)**3
  for(let j=0;j<38;j++){
@@ -17183,7 +18978,9 @@ function drawEncounter(c,s,t,w,h,units=[]){
   const [ox,oy]=recoilOffset(s.points[1-i],s.points[i],t)
   x+=ox;y+=oy
  }
- banner(c,x,y,i,color,t,lose,art)
+ if(skin?.quiet)kick=0
+ if(skin&&lose&&hit>=0&&hit<420)skin.pennant(c,x,y,i,color,t,art)
+ else banner(c,x,y,i,color,t,lose,art)
  c.save();c.translate(x,y)
  c.shadowColor='#110c09';c.shadowBlur=4;c.strokeStyle=color;c.lineWidth=3
  c.beginPath();c.arc(0,0,34+Math.max(0,1-t/330)*14,0,Math.PI*2);c.stroke()
@@ -17191,18 +18988,32 @@ function drawEncounter(c,s,t,w,h,units=[]){
  c.save();c.translate(X+kick,Y);c.scale(scale,scale)
  c.shadowColor='#080509';c.shadowBlur=9
  let border=[[-119,-47],[-108,-56],[119,-56],[119,45],[108,55],[-119,55],[-119,-47]]
+ if(skin)skin.plate(c,border,i)
+ else{
  let panel=c.createLinearGradient(-115,-54,104,60)
  panel.addColorStop(0,i?'#401e1b':'#1b2b37');panel.addColorStop(.61,'#161416');panel.addColorStop(1,'#0c0b10')
  path(border,color,2.5,true);c.shadowBlur=0
  c.fillStyle=panel;c.fill()
  c.strokeStyle=color;c.lineWidth=.8;c.setLineDash([2,4]);c.strokeRect(-114,-51,228,101);c.setLineDash([])
- if(art?.label&&art.label!=='交锋'){
+ }
+ const status=cinema?.badge(s,i,t)
+ if(status||art?.label&&art.label!=='交锋'){
  path([[-105,-57],[-91,-80],[86,-80],[103,-57]],'#181316',1,true)
  path([[-105,-57],[-91,-80],[86,-80],[103,-57]],color,1)
- label(art.label,0,-68,14,color,174)
+ if(status){
+  const rescue=status==='拦截成功',accent=rescue?'#71ffec':'#ffad92',split=rescue?-7:-35
+  const text=String(art?.label||'').replace(/【高危】/g,'').trim()||'交锋'
+  const concise=rescue&&text==='拦截',left=concise?-43:-82
+  path([[left-4,-68],[left,-74],[left+4,-68],[left,-62],[left-4,-68]],accent,1.5,!rescue)
+  label(status,concise?2:(-74+split)/2,-68,14,accent,split+74)
+  if(!concise)label(text,(split+90)/2,-68,14,'#f5ebd6',80-split)
+ }else label(art.label,0,-68,14,color,174)
  }
  if(hit>=0){
+ if(skin&&ruled)skin.seal(c,75,-40,84,27)
+ else{
  c.fillStyle=lose?'#7f291e':won<0?'#584b45':color;c.fillRect(ruled?35:51,-54,ruled?80:64,28)
+ }
  if(hit<240&&won>=0){
   // The strike passes behind the opaque cards. Only their rims catch the flash.
   c.save();c.globalAlpha=(1-hit/240)**2;path(border,'#fff1b5',4*(1-hit/240));c.restore()
@@ -17210,9 +19021,9 @@ function drawEncounter(c,s,t,w,h,units=[]){
  }
  path([[-117,-24],[117,-24]],color,1)
  label(s.labels[i],ruled&&hit>=0?-42:-34,-40,16,color,ruled&&hit>=0?135:151)
- let tag=hit>=0?(won<0?'平局':s.direct===i?'受击':lose?'败北':'胜出'):i?'乙方':'甲方'
+ let tag=hit>=0?(won<0?'平局':s.direct!=null?(s.direct===i?'受击':'命中'):lose?'败北':'胜出'):i?'乙方':'甲方'
  if(ruled&&hit>=0)tag='裁定'+tag
- label(tag,ruled&&hit>=0?75:83,-40,16,hit>=0&&won===i?'#191315':'#fff1c8')
+ label(tag,ruled&&hit>=0?75:83,-40,16,hit>=0&&won===i&&!(skin&&ruled)?'#191315':'#fff1c8')
  if(s.direct===i){
  label(hit<0?'未对拼':s.hits?.[i]?outcomeText(s.hits[i]):'单向受击',0,13,22,color,202)
  c.restore();continue
@@ -17223,17 +19034,30 @@ function drawEncounter(c,s,t,w,h,units=[]){
  let f=clamp((t-1000)/185),px=(p.x-(i?684:216))*.31*(1-f)+(p.k-1)*45*f
  c.save();c.translate(-38+px,3+(p.y-95)*.18*(1-f)-p.z*.05*(1-f));c.scale(.56,.56)
  if(r.broken?.[i]===p.k&&t>=1100){
- let pen=c;pen.scale(.65,.65);shatter(0,0,p.n,i,clamp((t-1100)/300))
+ let pen=c
+ if(skin){skin.frame(c,i,false,true);pen.scale(.65,.65);skin.fragments(c,p.n,i,clamp((t-1100)/300))}
+ else{pen.scale(.65,.65);shatter(0,0,p.n,i,clamp((t-1100)/300))}
  pen.fillStyle='#ff9676';pen.font='bold 38px Georgia';pen.textAlign='center';pen.fillText('×'+p.n,0,10);pen.restore();continue
  }
+ if(skin&&t>=1160){
+  const kept=r.keep[i].includes(p.k)
+  skin.frame(c,i,kept)
+  if(!kept)c.globalAlpha=.47
+ }else{
  if(t>=1160&&!r.keep[i].includes(p.k))c.globalAlpha=.35
  if(t>=1160&&r.keep[i].includes(p.k)){c.shadowColor=color;c.shadowBlur=8;c.strokeStyle=color;c.lineWidth=3;c.strokeRect(-32,-32,64,64)}
+ }
  if(f===1)mineralAtRest(p);else jewel(p)
  c.restore()
  }
  }else{
  c.save();c.beginPath();c.rect(-114,-23,151,51);c.clip()
- for(let j=0;j<3;j++){c.save();c.translate(-83+j*45,3);c.scale(.48,.48);shatter(0,0,r.pools[i][j],i,shock);c.restore()}
+ for(let j=0;j<3;j++){
+  c.save();c.translate(-83+j*45,3);c.scale(.48,.48)
+  if(skin){if(r.broken?.[i]!==j)skin.fragments(c,r.pools[i][j],i,shock)}
+  else shatter(0,0,r.pools[i][j],i,shock)
+  c.restore()
+ }
  if(shock>=1){
   c.globalAlpha=clamp((hit-382)/70)
   label('原骰  '+r.pools[i].map((v,j)=>r.broken?.[i]===j?'×'+v:v).join(' · '),-38,3,17,'#ffb49e',145)
@@ -17264,16 +19088,20 @@ function drawEncounter(c,s,t,w,h,units=[]){
  if(t>=1640&&!s.preview&&h>300){
  c.save();c.translate(w/2,h-101);let z=Math.min(1,(w-24)/462);c.scale(z,z)
  c.globalAlpha=clamp((t-1640)/85)
+ if(skin)skin.result(c,ruled)
+ else{
  path([[-226,0],[-207,-30],[207,-30],[226,0],[207,30],[-207,30],[-226,0]],'#c79c60',1.5,true)
  path([[-223,0],[-205,-28],[205,-28],[223,0],[205,28],[-205,28],[-223,0]],'#161115',1,true)
+ }
  for(let i of [0,1]){
  let x=i?122:-122
- label(s.labels[i]+' · '+(won<0?'平局':won===i?'胜出':s.direct===i?'受击':'失败'),x,-10,16,colors[i],155)
+ label(s.labels[i]+' · '+(won<0?'平局':s.direct!=null?(s.direct===i?'受击':'命中'):won===i?'胜出':'失败'),x,-10,16,colors[i],155)
  label(s.hits?.[i]?outcomeText(s.hits[i]):s.arts?.[i]?.label||'交锋',x,12,15,'#fff0d3',155)
  }
  if(ruled){
-  c.fillStyle='#f0cb8b';c.fillRect(-42,-24,84,21)
-  label('主持人裁定',0,-13,14,'#27150d',78)
+  if(skin)skin.seal(c,0,-14,90,21)
+  else{c.fillStyle='#f0cb8b';c.fillRect(-42,-24,84,21)}
+  label('主持人裁定',0,skin?-14:-13,14,skin?'#fff1ce':'#27150d',skin?70:78)
  }
  label(s.direct!=null?'命中':r.tot[0]+(ruled?' ∶ ':won<0?' = ':won===0?' > ':' < ')+r.tot[1],0,ruled?11:1,21,'#ffdfa1',88)
  c.restore()
@@ -17285,21 +19113,78 @@ function stageDemo(){
  canvas.style='position:fixed;inset:0;width:100%;height:100%;background:center/cover url(station.png);cursor:pointer'
  document.body.append(canvas)
  let time=performance.now(),rolls=[trayRoll(),trayRoll(),trayRoll()],freeze=new URLSearchParams(location.search).get('frame')
- canvas.onclick=()=>{time=performance.now();rolls=rolls.map(trayRoll);freeze=null}
+ const review=typeof wjArtV1==='function'&&new URLSearchParams(location.search).has('art')
+ // A labelled fixed fixture demonstrates a successful interception on first open.
+ // Clicking the board replaces the fixture with regular random rolls.
+ const cinema=review&&new URLSearchParams(location.search).get('cinema')==='1'&&wjClashCinema.enabled()
+ let fixture=cinema
+ if(fixture)rolls[0]=reviewedRoll([[1,4,2],[3,6,5]],[0,0])
+ let pauseButton,positionBar
+ let beats,offsets,duration
+ function timeline(){
+  // Match one-way demo arrows to the direct-hit path used by the room.
+  if(cinema)for(const i of [1,2]){
+   const r=rolls[i]
+   rolls[i]=reviewedRoll(r.pools,r.mods,r.broken,i-1)
+  }
+  beats=cinema?[wjClashCinema.beat(1,1,rolls[0].win),null,wjClashCinema.beat(2,-1,rolls[2].win)]:[null,null,null]
+  offsets=[0,2400+wjClashCinema.extra(beats[0])]
+  offsets.push(offsets[1]+2400)
+  duration=offsets[2]+3100+wjClashCinema.extra(beats[2])
+  if(positionBar)positionBar.max=duration-1
+ }
+ timeline()
+ const elapsedNow=()=>freeze===null?(performance.now()-time)%duration:Math.max(0,Math.min(duration-1,Number(freeze)||0))
+ const sceneAt=t=>t>=offsets[2]?2:t>=offsets[1]?1:0
+ function scrub(v){
+  if(v===null)time=performance.now()-elapsedNow()
+  freeze=v
+  if(positionBar)positionBar.value=elapsedNow()
+  if(pauseButton)pauseButton.textContent=freeze===null?'暂停':'播放'
+ }
+ if(review){
+  const bar=document.createElement('div')
+  bar.className='skyTools';document.body.append(bar)
+  const button=(name,fn)=>{const b=document.createElement('button');b.textContent=name;b.onclick=fn;bar.append(b);return b}
+  const version=button(wjArtV1()?'切到 RC3':'切到刻纹',()=>{wjSetArt(wjArtV1()?'rc3':'v1');version.textContent=wjArtV1()?'切到 RC3':'切到刻纹'})
+  pauseButton=button(freeze===null?'暂停':'播放',()=>scrub(freeze===null?elapsedNow():null))
+  positionBar=document.createElement('input')
+  positionBar.type='range';positionBar.min='0';positionBar.max=duration-1;positionBar.step='1'
+  positionBar.setAttribute('aria-label','三组交锋时间轴');positionBar.style.width='clamp(80px,16vw,270px)'
+  positionBar.oninput=()=>scrub(+positionBar.value)
+  bar.append(positionBar)
+  for(const [title,at] of [['起手',680],['碰撞',1510],['碎骰',1630],['战果',2070]]){
+   button(title,()=>{
+    const i=sceneAt(elapsedNow())
+    scrub(offsets[i]+at+(at>=1430?wjClashCinema.before(beats[i]):0))
+   })
+  }
+  if(cinema){
+   button('高危前摇',()=>scrub(1370))
+   button('拦截结果',()=>scrub(2080+wjClashCinema.before(beats[0])))
+   button('未知高危',()=>scrub(offsets[2]+1370))
+  }
+ }
+ canvas.onclick=()=>{scrub(null);time=performance.now();rolls=rolls.map(trayRoll);fixture=false;timeline()}
  function frame(){
  let w=innerWidth,h=innerHeight,d=devicePixelRatio
  if(canvas.width!==Math.round(w*d)||canvas.height!==Math.round(h*d)){canvas.width=Math.round(w*d);canvas.height=Math.round(h*d)}
  ctx.setTransform(d,0,0,d,0,0);ctx.clearRect(0,0,w,h)
  ctx.fillStyle='#0e09163d';ctx.fillRect(0,0,w,h)
- let elapsed=freeze===null?(performance.now()-time)%7900:Number(freeze),j=Math.min(2,Math.floor(elapsed/2400))
+ let elapsed=elapsedNow(),j=sceneAt(elapsed)
+ if(positionBar)positionBar.value=elapsed
  let pos=[[.34,.39],[.36,.68],[.49,.77],[.66,.56],[.6,.28],[.53,.46]].map(([x,y])=>({x:x*w,y:y*h}))
  for(let [i,p] of pos.entries()){
  ctx.save();ctx.globalAlpha=[j,j+3].includes(i)?1:.55;ctx.beginPath();ctx.arc(p.x,p.y,30,0,Math.PI*2);ctx.lineWidth=5;ctx.strokeStyle='#1a1010';ctx.stroke();ctx.clip();portrait(ctx,i,p.x-30,p.y-30,60);ctx.restore()
  }
  let ids=[j,j+3]
- drawEncounter(ctx,{theme:['婚礼','聚巢','余烬'][j],arts:[[{label:'持握雷霆',motif:'雷霆'},{label:'拦截',motif:'墨迹'}],[{label:'余音',motif:'余音'},{label:'交锋',motif:'蝶翼'}],[{label:'临时仪轨',motif:'烛火'},{label:'交锋',motif:'素描'}]][j],points:ids.map(i=>pos[i]),labels:ids.map(i=>people[i].name),arrows:true,dir:['both','a','b'][j],roll:rolls[j]},elapsed-2400*j,w,h)
+ const arts=[[{label:'持握雷霆',motif:'雷霆'},{label:'拦截',motif:'墨迹'}],[{label:'余音',motif:'余音'},{label:'交锋',motif:'蝶翼'}],[{label:'临时仪轨',motif:'烛火'},{label:'交锋',motif:'素描'}]][j]
+ const direct=cinema&&j>0?2-j:undefined
+ if(direct!=null)arts[direct]={label:'应对',motif:'素描'}
+ if(cinema&&j===2)arts[1]={label:'未知技能',motif:'素描'}
+ drawEncounter(ctx,{theme:['婚礼','聚巢','余烬'][j],beat:beats[j],arts,direct,points:ids.map(i=>pos[i]),labels:ids.map(i=>people[i].name),arrows:true,dir:['both','a','b'][j],roll:rolls[j]},elapsed-offsets[j],w,h)
  ctx.textAlign='center';ctx.fillStyle='#171111ed';ctx.fillRect(w/2-145,h-53,290,36)
- ctx.fillStyle='#ffe7b3';ctx.font='16px SimSun';ctx.fillText('地图演示　0'+(j+1)+' / 03　·　点击重新投掷',w/2,h-30)
+ ctx.fillStyle='#ffe7b3';ctx.font='16px SimSun';ctx.fillText((fixture&&j===0?'固定示例':'地图演示')+'　0'+(j+1)+' / 03　·　点击重新投掷',w/2,h-30)
  requestAnimationFrame(frame)
  }
  frame()
@@ -17308,12 +19193,30 @@ if(window.parent===window&&new URLSearchParams(location.search).has('stage'))sta
 
 // The standalone team view reuses the same cast payload as an Owlbear client.
 function rehearsalStage(token,enabled){
- let surface,frame,overlay,panel,skyCanvas,skyFrame,sky
+ let surface,frame,overlay,panel,skyCanvas,skyFrame,sky,letterCanvas,letterFrame
+ function subtitle(v){
+  cancelAnimationFrame(letterFrame);letterCanvas?.remove();if(!v)return
+  letterCanvas=document.createElement('canvas');letterCanvas.className='deskSky';document.body.append(letterCanvas)
+  const pen=letterCanvas.getContext('2d')
+  function draw(){
+   if(letterCanvas.width!==innerWidth||letterCanvas.height!==innerHeight){
+    letterCanvas.width=innerWidth;letterCanvas.height=innerHeight
+   }
+   pen.clearRect(0,0,innerWidth,innerHeight)
+   if(wjSubtitle.paint(pen,innerWidth,innerHeight,v,Date.now()-v.start))letterFrame=requestAnimationFrame(draw)
+   else letterCanvas.remove()
+  }
+  draw()
+ }
  function climate(value){
  sky=value;cancelAnimationFrame(skyFrame);skyCanvas?.remove();if(!value)return
  skyCanvas=document.createElement('canvas');skyCanvas.className='deskSky';document.body.append(skyCanvas)
  let pen=skyCanvas.getContext('2d'),last=0
- function draw(t){if(t-last>39){last=t;if(skyCanvas.width!==innerWidth||skyCanvas.height!==innerHeight){skyCanvas.width=innerWidth;skyCanvas.height=innerHeight}pen.clearRect(0,0,innerWidth,innerHeight);paintVillage(pen,innerWidth,innerHeight,value,t);paintFront(pen,innerWidth,innerHeight,value.front,t);if(value.show)stageTitle(pen,innerWidth,innerHeight,value.show)}skyFrame=requestAnimationFrame(draw)}
+ function draw(t){if(t-last>39){last=t;if(skyCanvas.width!==innerWidth||skyCanvas.height!==innerHeight){skyCanvas.width=innerWidth;skyCanvas.height=innerHeight}pen.clearRect(0,0,innerWidth,innerHeight);const at=wjCinemaTime(pen,innerWidth,innerHeight,value.show,t);paintVillage(pen,innerWidth,innerHeight,value,at);paintFront(pen,innerWidth,innerHeight,value.front,at);if(value.show){
+   const pair=value.show.fxTarget
+   const point=x=>({x:innerWidth*x,y:innerHeight*.47})
+   stageTitle(pen,innerWidth,innerHeight,value.show,value.show.actor?point(pair ? .36 : .5):null,pair?point(.64):null)
+  }}skyFrame=requestAnimationFrame(draw)}
  skyFrame=requestAnimationFrame(draw)
  }
  function stop(){
@@ -17337,7 +19240,7 @@ function rehearsalStage(token,enabled){
  if(surface.width!==Math.round(w*d)||surface.height!==Math.round(h*d)){surface.width=Math.round(w*d);surface.height=Math.round(h*d)}
  ctx.setTransform(d,0,0,d,0,0);ctx.clearRect(0,0,w,h)
  const age=Date.now()-data.start,small=w<820
- if(data.replay&&age>2500){stop();return}
+ if(data.replay&&age>2500+wjClashCinema.extra(data.beat)){stop();return}
  let points=[{x:w*(small?.46:.34),y:h*(small?.32:.44)},{x:w*(small?.54:.66),y:h*(small?.69:.56)}]
  points.forEach(({x,y},i)=>{
  ctx.save();ctx.beginPath();ctx.arc(x,y,31,0,2*Math.PI);ctx.clip();portrait(ctx,token(data.ids[i]).index,x-31,y-31,62);ctx.restore()
@@ -17347,7 +19250,7 @@ function rehearsalStage(token,enabled){
  }
  draw()
  }
- return {open:async()=>{},play,stop,climate}
+ return {open:async()=>{},play,stop,climate,subtitle}
 }
 
 function villagePreview(){
@@ -17367,7 +19270,15 @@ function villagePreview(){
  })
  if(!sky)b.click()
  }
- btn('停景',()=>{sky=null;bar.querySelector('.skyOn')?.classList.remove('skyOn')})
+ let front,weather
+ if(typeof wjArtV1==='function'&&new URLSearchParams(location.search).has('art')){
+  weather=document.createElement('select');weather.setAttribute('aria-label','叠加天气')
+  for(const kind of climateTypes)weather.add(new Option(kind==='关闭'?'天气关':kind,kind))
+  weather.onchange=()=>{front=skyConfig({kind:weather.value,density:72,wind:50,angle:104,screen:true})}
+  bar.append(weather)
+  const change=btn(wjArtV1()?'切到 RC3':'切到刻纹',()=>{wjSetArt(wjArtV1()?'rc3':'v1');change.textContent=wjArtV1()?'切到 RC3':'切到刻纹'})
+ }
+ btn('停景',()=>{sky=null;front=null;if(weather)weather.selectedIndex=0;bar.querySelector('.skyOn')?.classList.remove('skyOn')})
  btn('切换指向',()=>{preview=!preview})
  btn('拼点',()=>{start=performance.now();roll=trayRoll()})
  function tick(t){
@@ -17382,6 +19293,7 @@ function villagePreview(){
  c.save();c.beginPath();c.arc(p.x,p.y,30,0,7);c.strokeStyle=i?'#e6784f':'#ffd383';c.lineWidth=3;c.stroke();c.clip();portrait(c,i*3,p.x-30,p.y-30,60);c.restore()
  }
  if(sky)paintVillage(c,w,h,sky,t)
+ if(front)paintFront(c,w,h,front,t)
  if(roll&&t-start>2290){roll=null;preview=false}
  if(roll||preview)drawEncounter(c,{points,arrows:true,dir:'both',labels:[people[0].name,people[3].name],preview:!roll,roll:roll||{win:-1}},roll?t-start:400,w,h)
  }
@@ -17389,6 +19301,42 @@ function villagePreview(){
 }
 if(window.parent===window&&new URLSearchParams(location.search).has('village'))villagePreview()
 
+
+// Map-local, non-interactive. Reuse keyed rows so completing an event lifts the rest.
+function eventRibbon(parent){
+ const list=document.createElement('aside')
+ list.className='wmEventRail';list.hidden=true;list.setAttribute('aria-label','主持人事件队列')
+ parent.append(list)
+ let blocked=[],last=''
+ function place(){
+  const area=scoreArea(parent.clientWidth||innerWidth,blocked,innerWidth)
+  list.style.left=(area.left+10)+'px'
+  list.style.width=Math.max(100,Math.min(235,area.width-20))+'px'
+ }
+ window.addEventListener('resize',place)
+ return (rows,insets=blocked)=>{
+  blocked=insets;place()
+  if(!rows)return
+  const sig=JSON.stringify(rows)
+  if(last===sig)return
+  last=sig;list.hidden=!rows.length
+  const old=new Map([...list.children].map(el=>[el.dataset.event,[el,el.offsetTop]]))
+  const els=rows.map((r,i)=>{
+   const el=old.get(r.id)?.[0]||document.createElement('div')
+   el.dataset.event=r.id;el.dataset.type=r.type
+   const type=document.createElement('small'),name=document.createElement('b')
+   type.textContent=(i===0?'▶  ':'')+r.type
+   name.textContent=r.label
+   el.replaceChildren(type,name);return el
+  })
+  list.replaceChildren(...els)
+  if(matchMedia('(prefers-reduced-motion: reduce)').matches)return
+  for(const el of els){
+   const dy=(old.get(el.dataset.event)?.[1]??el.offsetTop)-el.offsetTop
+   if(dy>0)el.animate([{transform:'translateY('+dy+'px)'},{transform:'none'}],{duration:270,easing:'ease-out'})
+  }
+ }
+}
 
 // A scene cue publishes only explicitly public fields, never the DM's running sheet.
 const showKey='cn.westmarch/show1'
@@ -17434,21 +19382,25 @@ function captionLayout(ctx,text,width,font){
  captionLayoutCache.set(ctx,{text,width,font,lines})
  return lines
 }
-function stageTitle(ctx,w,h,info,point){
+function stageTitle(ctx,w,h,info,point,landing){
  const age=Date.now()-info.start
  if(info.effect){
- if(age>=0&&age<1700){let p=point||{x:w*.5,y:h*.5};let q={x:p.x+w*.25,y:p.y-h*.22};paintImpact(ctx,p,info.effect,age-230);traceArt(ctx,p,q,{motif:info.effect},age+200,'#ffd67a')}
+ paintStageCast(ctx,w,h,info,point,landing,age)
  if(info.onlyEffect)return
  }
+ if(typeof wjCinemaTitle==='function'&&wjCinemaTitle(ctx,w,h,info,point,age))return
  const span=info.persist?Infinity:info.span||7500
  if(age<0||age>span||(!info.caption&&!info.name))return
- let k=clamp(age/420)*clamp((span-age)/880),accent='#efc679'
+ const metal=typeof wjArtV1==='function'&&wjArtV1()
+ const still=metal&&typeof matchMedia==='function'&&matchMedia('(prefers-reduced-motion: reduce)').matches
+ let k=still?1:clamp(age/420)*clamp((span-age)/880),accent=metal?'#dfc48a':'#efc679'
  ctx.save();ctx.globalAlpha=k
- if(point&&Number.isFinite(point.x)&&Number.isFinite(point.y)){
+ if(point&&Number.isFinite(point.x)&&Number.isFinite(point.y)&&(!metal||age<1700)){
  ctx.save();ctx.translate(point.x,point.y)
- let r=46+25*(1-k)
- ctx.strokeStyle=accent;ctx.lineWidth=2;ctx.shadowColor='#e3a254';ctx.shadowBlur=9
- for(let j=0;j<4;j++){ctx.rotate(Math.PI/2);ctx.beginPath();ctx.arc(0,0,r,.13,1.43);ctx.stroke()}
+ if(metal&&!still)ctx.globalAlpha*=clamp((1700-age)/300)
+ const r=46+(metal?10:25)*(1-k),gap=metal?.17:.13
+ ctx.strokeStyle=accent;ctx.lineWidth=metal?1.5:2;ctx.shadowColor=metal?'#101419':'#e3a254';ctx.shadowBlur=metal?4:9
+ for(let j=0;j<4;j++){ctx.rotate(Math.PI/2);ctx.beginPath();ctx.arc(0,0,r,gap,metal?Math.PI/2-gap:1.43);ctx.stroke()}
  ctx.restore()
  }
  const width=Math.max(60,Math.min(w-22,580)),limit=width*.8
@@ -17457,7 +19409,8 @@ function stageTitle(ctx,w,h,info,point){
  const body=(info.name?27:0)+rows.length*lineHeight,half=Math.max(41,body/2+10)
  ctx.translate(w/2,Math.max(half+8,76,h*.16))
  let fade=ctx.createLinearGradient(-width/2,0,width/2,0)
- for(let [v,col] of [[0,'#0c0b1000'],[.14,'#151116ed'],[.86,'#151116ed'],[1,'#0c0b1000']])fade.addColorStop(v,col)
+ const iron=metal?'#11151af5':'#151116ed'
+ for(let [v,col] of [[0,'#0c0b1000'],[.14,iron],[.86,iron],[1,'#0c0b1000']])fade.addColorStop(v,col)
  ctx.fillStyle=fade;ctx.fillRect(-width/2,-half,width,half*2)
  ctx.fillStyle=accent
  for(let y of [1-half,half-2])ctx.fillRect(-width*.36,y,width*.72,1)
@@ -19565,7 +21518,6 @@ function handoffDesk({work,book,motifs,volume,read,apply,scene,cloud}){
  const guard=()=>{
   if(localStorage.getItem(ctx.scope)!==original)throw Error('本机战役已在别处更新，请刷新后再接续')
  }
- const needsCurrent=!!book.reactions?.length||!!book.monsters?.some(m=>m.reaction)||!!volume?.stagePolicy||handoffPlans(volume||{scenes:[]},book).some(p=>p?.boss?.settlement||p?.boss?.reaction)
  function snapshot(){
   guard()
   const file=read()
@@ -19587,7 +21539,7 @@ function handoffDesk({work,book,motifs,volume,read,apply,scene,cloud}){
  save.disabled=!volume
  head.append(save)
  const more=el(panel,'details','handoffLocal')
- el(more,'summary','','本机恢复点与旧版导出')
+ el(more,'summary','','本机恢复点')
  const point=el(more,'p','')
  const backup=button('保存恢复点',()=>{
   const file=snapshot()
@@ -19599,21 +21551,13 @@ function handoffDesk({work,book,motifs,volume,read,apply,scene,cloud}){
   // work() owns the status on this button. Schedule load after it releases it.
   setTimeout(()=>load([new Blob([JSON.stringify(file)])]),0)
  })
- const older=button('导出 3.17 格式',()=>{
-  guard()
-  if(needsCurrent)throw Error('新版结算需要 3.18 或更高版本')
-  const file=read()
-  unpackHandoff(file,{},motifs)
-  downloadHandoff(file)
-  return '已导出 3.17 格式 · 不含投放关联'
- })
  const updateRecent=()=>{
   const file=recent()
   point.textContent=file?file.script.name+'　·　第 '+(file.active+1)+' 场　·　'+time(file.savedAt):'本机还没有恢复点'
-  restore.disabled=!file;backup.disabled=!volume||!!scene().state.drill;older.disabled=!volume||needsCurrent
+  restore.disabled=!file;backup.disabled=!volume||!!scene().state.drill
  }
- more.append(backup,restore,older)
- el(more,'small','','本浏览器按房间和主持人保留最近一份。'+(ctx.state.drill?'5v5 演练期间保留原恢复点。':'导出新版也会更新。')+(needsCurrent?'已配置演出边界、首领机制或反应点，无法导出旧版。':'旧版仅带剧情进度，不带投放关联。'))
+ more.append(backup,restore)
+ el(more,'small','','本浏览器按房间和主持人保留最近一份。'+(ctx.state.drill?'5v5 演练期间保留原恢复点。':'导出交接包也会更新。'))
  updateRecent()
  cloud?.mount(panel,(file,head)=>load([new Blob([JSON.stringify(file)])],head),reset)
  const drop=el(panel,'label','handoffDrop')
@@ -20018,7 +21962,7 @@ function bossFirstRoll(boss,state,side,base,die){
  const pools=base.pools.map(p=>p.slice()),mods=base.mods.slice()
  pools[side]=v.keep.slice(0,3).map(d=>d[1]);mods[side]+=v.mod
  if(Math.abs(mods[side])>99)throw Object.assign(Error('首领修正超过骰盘上限，请手裁'),{code:'BOSS_MOD_LIMIT'})
- return {roll:resolve({ids:base.ids,pools,mods}),state:rolled,
+ return {roll:resolve({ids:base.ids,pools,mods}),state:rolled,numeric:v.threes*v.sum('perThree'),
   reason:'首领 · '+v.keep.map(([n,x])=>'d'+n+'·'+x).join(' ')+'　修正 '+(v.mod>0?'+':'')+v.mod}
 }
 function bossDesk({config,plan,work,field,control,act,players,actors,armed,opponent,save,bind,existing,healthWarning}){
@@ -20062,12 +22006,17 @@ function bossDesk({config,plan,work,field,control,act,players,actors,armed,oppon
   const hint=el(calc,'p','bossEquation')
   function explain(){
    const p=settings()
-   const n=p.base==='field'?'场地预伤':'拼点威力'
+   inputs.order.disabled=inputs.rounding.disabled=p.base==='field'
+   if(p.base==='field'){
+    hint.textContent='向下取整（威力 × 承伤倍率）− 护甲 − 掩体 − 防御 · 最低 0'
+    return
+   }
+   const n='拼点威力'
    const ratio=p.resistance==='multiplier'?'抗性':'(1 − 抗性)'
    hint.textContent=(p.order==='armor'?'('+n+' − 护甲) × '+ratio:n+' × '+ratio+' − 护甲')+'\n最低 0 · '+spec.settlement.rounding.options[p.rounding]+'取整'+(p.review?' · 公布前复核':' · 按暂停条件复核')
   }
   calc.addEventListener('change',explain);explain()
-  el(calc,'small','','护甲和抗性仅作用于首领受击。无抗性时按原伤害。场地预伤按威力除三向下取整，扣除掩体、防御。拼点威力直接使用胜方总点数。自动扣耐久对双方生效，缺少血条则待裁。')
+  el(calc,'small','','护甲和抗性仅作用于首领受击。无抗性时按原伤害。场地预伤按完整威力计算，先乘抗性向下取整，再扣护甲、掩体和本次防御。拼点威力直接使用胜方总点数。自动扣耐久对双方生效，缺少血条则待裁。')
   el(calc,'small','','追加从第一组主动攻击派生，已有追加优先。依次分配按编队顺序轮换。关闭逐次复核后，仍可预约暂停。')
   const reply=fold(panel,'反应点')
   const startReply=draft.reaction||spec.reactionDefaults
@@ -20326,7 +22275,7 @@ function bossDesk({config,plan,work,field,control,act,players,actors,armed,oppon
   armedLine.textContent=binding?'已预约 · '+(actors.find(x=>x[0]===binding)?.[1]||'棋子已离场'):v.d6+v.d4<3?'不足三枚骰，请手动裁定':'本轮仅下一次匹配此棋子的拼点生效'
   if(auto){
    const labels=spec.settlement,{armor,ratio}=bossDefense(policy,v)
-   verdict.textContent=[labels.damage.options[policy.damage],labels.extras.options[policy.extras],policy.review?'逐次复核':'条件暂停'].join(' · ')+'\n'+labels.base.options[policy.base]+(policy.order==='armor'?' − '+armor+' 后 × '+ratio:' × '+ratio+' − '+armor)+' · '+labels.rounding.options[policy.rounding]+'取整'
+   verdict.textContent=[labels.damage.options[policy.damage],labels.extras.options[policy.extras],policy.review?'逐次复核':'条件暂停'].join(' · ')+'\n'+labels.base.options[policy.base]+(policy.base==='field'?' × '+ratio+' 向下取整 − '+armor+' − 掩体与防御':policy.order==='armor'?' − '+armor+' 后 × '+ratio:' × '+ratio+' − '+armor)+(policy.base==='field'?'':' · '+labels.rounding.options[policy.rounding]+'取整')
    if(!binding)armedLine.textContent=v.d6+v.d4<3?'少于三骰 · 仅处理单向受击':'本轮匹配的全部攻防'
    cap.disabled=!!binding;cap.parentElement.hidden=policy.extras==='manual'
    planCount();showExample()
@@ -20369,20 +22318,20 @@ function bossDefense(p,v){
 function bossDamage(ctx,win,total,edit={}){
  if(win<0)return null
  const {policy:p,side}=ctx,k=1-win
- const base=p.base==='power'?Math.max(0,total):Math.max(0,Math.floor(total/3)-ctx.penalty[k])
+ const field=p.base==='field',base=Math.max(0,total),penalty=(field?ctx.penalty[k]:0)+(ctx.guards?.[k]||0)
  const armor=k===side&&!edit.pierce?ctx.armor:0
  const ratio=k===side&&!edit.ignore?ctx.ratio:1
  // Decimal factors have at most four places. Round the product once before choosing an integer.
- const x=p.order==='armor'?(base-armor)*ratio:base*ratio-armor
- const value=Math[p.rounding](Math.max(0,+x.toFixed(6)))
+ const x=!field&&p.order==='armor'?(base-armor)*ratio:base*ratio-armor
+ const value=Math.max(0,Math[field?'floor':p.rounding](+x.toFixed(6))-penalty)
  const damage=Math.max(0,value+(edit.delta||0))
  const hp=ctx.health[k],after=spendDurability(hp,damage)
  const missing=p.damage==='apply'&&after==null
  const mode=edit.defer||missing?'manual':p.damage
  const deduct=mode==='apply',down=deduct&&readDurability(hp).value>0&&readDurability(after).value===0
  const factor=armor<0?' + '+Math.abs(armor):' − '+armor
- const equation=p.order==='armor'?'('+base+factor+') × '+ratio:base+' × '+ratio+factor
- const detail=(k===side?equation+' → '+value:'基数 '+base)+(edit.pierce?' · 穿甲':'')+(edit.ignore?' · 忽略抗性':'')
+ const equation=!field&&p.order==='armor'?'('+base+factor+') × '+ratio:base+' × '+ratio+factor
+ const detail=(k===side?equation:'基数 '+base)+(penalty?' − '+penalty:'')+(' → '+value)+(edit.pierce?' · 穿甲':'')+(edit.ignore?' · 忽略抗性':'')
  const desc=detail+(edit.delta?' · 手改 '+damage:'')+' · '+(missing?'无有效耐久，待裁':mode==='manual'?'待裁':deduct?hp+' → '+after+(down?' · 击倒':''):'仅记战报')
  return {k,base,armor,ratio,damage,desc,down,mode,after:deduct?after:null}
 }
@@ -20455,17 +22404,39 @@ function bossRulingEdit(review,op){
   if(v)m.delta=Math.min(9999,Math.max(-v.damage+(m.delta||0),(m.delta||0)+(op==='less'?-1:1)))
  }
 }
+// A normal attack uses the same mitigated estimate shown during its cast.
+// Resolve only after playback so a live pause can still reserve this hit for the GM.
+function fieldHit(actors,impact,win){
+ if(win!==0&&win!==1)return null
+ const k=1-win,damage=Number(impact.hits?.[k]?.damage)
+ if(!Number.isFinite(damage))return null
+ const before=actors[k].durability,after=spendDurability(before,damage)
+ if(after==null)return null
+ return {mode:'apply',damage,k,after,desc:before+' → '+after,down:readDurability(before).value>0&&readDurability(after).value===0}
+}
+function applyConfirmedHit(units,actor,v){
+ const before=actor.durability
+ const hit=bossApplyHit(units,actor,v)
+ if(hit&&v.mode==='apply')hit.applied=readDurability(before).value-readDurability(actor.durability).value
+ return hit
+}
 function bossApplyHit(units,u,v){
  if(v.mode==='manual')return
  if(v.after!==null)u.durability=v.after
  if(v.down){
   u.down=true
-  for(const x of units){
-   if(x===u||x.target===u.id)Object.assign(x,{target:'',kind:'',move:'',object:'',motif:''})
-   if(x.extra)x.extra=x===u?[]:x.extra.filter(a=>a.target!==u.id)
-  }
+  cancelDownActions(units,u)
  }
  return {damage:String(v.damage),down:v.down}
+}
+function cancelDownActions(units,u){
+ for(const x of units){
+  if(x===u||x.target===u.id){
+   Object.assign(x,{target:'',kind:'',move:'',object:'',motif:''})
+   delete x.aim
+  }
+  if(x.extra)x.extra=x===u?[]:x.extra.filter(a=>a.target!==u.id)
+ }
 }
 
 // Opt-in, GM-private budgets. Unit IDs, never names, identify a piece across reloads.
@@ -20677,15 +22648,21 @@ function reactionModuleEditor(parent,field,control){
  }
  return {load,show:value=>pane.hidden=!value,value:()=>rows.map(r=>({...r,bonus:r.then==='keep'?0:r.bonus}))}
 }
-function sequencePreview({area,items,draft,run,tools,reason,paused,active,index=0}){
+function sequencePreview({area,items,draft,run,tools,reason,paused,active,index=0,editor}){
  const panel=seqNode(area,'div','seqDesk')
  const head=seqNode(panel,'div','seqHead')
  seqNode(head,'b','',paused?'组后暂停':active?'正在执行':'行动预演')
- seqNode(head,'small','',items.length+' 组 · '+items.filter(x=>x.ask).length+' 处待定')
+ seqNode(head,'small','',items.length+' 组 · '+items.filter(x=>x.ask).length+' 处可指定反应')
  if(run){
   const buttons=seqNode(panel,'div','seqRun')
+  if(items.some(x=>x.ask||x.reviewNeeded))seqButton(buttons,'按预约复核',()=>run('policy'))
   seqButton(buttons,'逐组确认',()=>run(true)).disabled=!items.length
-  seqButton(buttons,'确认全部执行',()=>run(false),'primary').disabled=!items.length
+  seqButton(buttons,'确认全部执行',()=>run(false),'primary').disabled=!items.length&&!editor?.hasCues
+ }
+ if(editor){
+  editor.compose?.(panel)
+  seqNode(panel,'small','','主持人时序 · 改速度自动排序，同速可调先后。按词条配对，确认后依次执行。')
+  seqButton(panel,'还原本轮时序',()=>{editor.clock.reset();editor.refresh()})
  }
  const bar=seqNode(panel,'div','seqTools')
  for(const [label,action,blocked,selected] of tools){
@@ -20695,16 +22672,22 @@ function sequencePreview({area,items,draft,run,tools,reason,paused,active,index=
  }
  if(reason)seqNode(panel,'small','seqReason',reason)
  if(!items.length)seqNode(panel,'p','','先在交锋图指定目标。这里也可以预约暂停或插入演出。')
- else seqNode(panel,'small','','按已编排动作推演，实际效果随骰点、站位和耐久重算。批量执行仍会停在手动决策和暂停点。')
+ else seqNode(panel,'small','','确认后自动执行。对向同速独立攻击一起扣血。预约暂停、逐组确认或缺血条时保留待裁。')
+ const strip=seqNode(panel,'nav','seqTools seqStrip')
+ strip.setAttribute('aria-label','主持人执行顺序')
  const line=seqNode(panel,'ol','seqList')
  items.forEach((row,i)=>{
   const li=seqNode(line,'li','seqItem')
+  const jump=seqButton(strip,(i+1)+' · '+(row.clock?.speed??'追'),()=>li.scrollIntoView({block:'center'}))
+  jump.title=row.label
+  if(row.key===active)jump.setAttribute('aria-current','step')
   const number=seqNode(li,'span','seqIndex',String(i+1).padStart(2,'0'))
   if(row.key===active)li.classList.add('now')
   const done=i<index||paused&&row.key===active
-  if(done)number.textContent='✓'
+  if(done){number.textContent='✓';jump.textContent='✓ '+jump.textContent}
   const content=seqNode(li,'div','seqContent')
   seqNode(content,'b','',row.label)
+  timingControls(content,row,items,editor)
   for(const [k,v] of [['攻击',row.attack],['反应',row.response],['效果',row.effect]]){
    const p=seqNode(content,'div','seqEvent')
    seqNode(p,'span','',k);seqNode(p,'span',row.ask&&k==='反应'?'seqAsk':'',v)
@@ -20754,7 +22737,7 @@ function sequenceQuick(area,d,step,total,send,tools){
   const win=directWinner(d.dir,r.override)??r.win
   const v=c&&bossDamage(c,win,r.tot[win],d.ruling)
   score.replaceChildren()
-  seqNode(score,'strong','',d.names[0]);seqNode(score,'b','',r.tot.join(' : '));seqNode(score,'strong','',d.names[1])
+  seqNode(score,'strong','',d.names[0]);seqNode(score,'b','',reviewTotals(d,r,' : '));seqNode(score,'strong','',d.names[1])
   result.textContent=[d.reason,decisionText(d,r),p&&[p.blocked||((d.respond?'接招':'保留')+' · 反应点 '+p.left+'/'+p.max),p.reason].filter(Boolean).join(' · '),v&&d.names[v.k]+' 受伤 '+v.damage+' · '+v.desc].filter(Boolean).join('\n')
   chip.hidden=!d.options;chip.textContent=d.respond?'改为保留反应点':'改为消耗 1 点接招'
   editor.replaceChildren()
@@ -20770,6 +22753,115 @@ function sequenceQuick(area,d,step,total,send,tools){
   interventionUI(editor,d)
  }
  panel.refresh()
+}
+
+// The timing draft lives only in the GM closure. No private slot data goes into state.
+function newTiming(roll=()=>1+Math.floor(Math.random()*6)){
+ const dice=new Map(),fixed=new Map(),mode=new Map(),reply=new Map(),priority=new Map(),claims=new Map()
+ function slot(u,a){
+  const id=JSON.stringify([u.id,a===u?'':a.id])
+  if(!dice.has(id))dice.set(id,roll())
+  const ritual=a.kind==='仪轨'||/【仪式(?:性攻击|攻击)?】/.test(a.move)
+  const bonus=Number(a.speedBonus??a.move?.match(/【速度([+-]\d+)】/)?.[1])||0,base=dice.get(id)+bonus
+  return {id,ritual,base,speed:ritual?1:fixed.get(id)??base}
+ }
+ function reorder(rows,key,offset){
+  const list=rows.filter(r=>r.clock&&!r.generated),i=list.findIndex(r=>r.key===key),j=i+offset
+  if(!list[i]||list[j]?.clock.speed!==list[i].clock.speed)return
+  ;[list[i],list[j]]=[list[j],list[i]]
+  list.forEach((r,n)=>priority.set(r.key,n))
+ }
+ function queue(units,available,key,order){
+  const speed=(u,a)=>slot(u,a).speed
+  const challengers=new Map()
+  for(const row of actionRows(units)){
+   if(row.a.kind!=='拦截'||!available(row.u.id))continue
+   const target=pointClaim(units,row,speed)
+   if(!target||target.target===row.u.id)continue
+   if(!challengers.has(target))challengers.set(target,[])
+   challengers.get(target).push(slot(row.u,row.a))
+  }
+  const claimKey=a=>JSON.stringify([a.target,a.aim])
+  const pairs=actionPairs(units,available,speed,r=>Number(claims.get(claimKey(r.a))===slot(r.u,r.a).id))
+  const events=[]
+  for(const pair of pairs){
+   const group=key(pair),slots=[]
+   for(const [k,u] of [pair.a,pair.b].entries()){
+    if(pair.dir===(k?'a':'b'))continue
+    const a=pointAction(pair,k)
+    const target=a.kind==='拦截'&&pointClaim(units,{u,a,key:a===u?'':a.id},speed)
+    const rivals=challengers.get(target)||[]
+    const tied=rivals.length>1&&rivals.filter(x=>x.speed===speed(u,a)).length>1&&rivals.every(x=>x.speed<=speed(u,a))
+    slots.push({...slot(u,a),claim:tied?claimKey(a):null,missed:a.kind==='拦截'&&!pair.intercept,k,actor:u.id,index:actionSlots(u).indexOf(a)+1,
+     unblock:/【不可阻挡】/.test(a.move),clash:(!a.move&&a.kind==='交锋')||a.move==='交锋'||/【交锋】/.test(a.move)})
+   }
+   const paired=slots.length===2,unblock=slots.some(s=>s.unblock)
+   const manual=mode.get(group)||'auto'
+   const split=paired&&(manual==='split'||manual==='auto'&&(unblock||!slots.some(s=>s.clash)))
+   for(const acting of split?slots.map(x=>[x]):[slots]){
+    const dir=split?(acting[0].k?'b':'a'):pair.dir
+    const clock={group,slots:acting,speed:Math.max(...acting.map(x=>x.speed)),paired,split,manual,unblock,
+     label:acting.some(s=>s.missed)?'未截获 · 单向攻击':split?(unblock?'不可阻挡':'各自出手'):pair.intercept?'截获拼点':paired?'拼点':'单向攻击'}
+    events.push({...pair,dir,clock})
+   }
+  }
+  const rank=p=>priority.get(key(p))??(order.has(p.clock.group)?order.get(p.clock.group)+events.length:Infinity)
+  events.sort((a,b)=>b.clock.speed-a.clock.speed||rank(a)-rank(b))
+  // At a speed boundary the independent hits must be contiguous so they
+  // can share a damage commit even when a duel has the same initiative.
+  for(let from=0;from<events.length;){
+   let end=from+1
+   while(events[end]?.clock.speed===events[from].clock.speed)end++
+   const band=events.slice(from,end),direct=band.filter(e=>e.dir!=='both')
+   if(new Set(direct.map(x=>x.dir)).size===2){
+    const pos=band.indexOf(direct[0])
+    const duels=band.filter(e=>e.dir==='both')
+    duels.splice(pos,0,...direct)
+    events.splice(from,band.length,...duels)
+   }
+   from=end
+  }
+  for(const p of events){
+   const c=p.clock
+   c.parallel=p.dir!=='both'&&events.some(q=>q.dir!=='both'&&q.dir!==p.dir&&q.clock.speed===c.speed)
+  }
+  return events
+ }
+ return {slot,fixed,mode,reply,claims,reorder,queue,reset(){claims.clear();fixed.clear();mode.clear();priority.clear();reply.clear()}}
+}
+function timingControls(content,row,items,editor){
+ const c=row.clock
+ if(!c)return
+ const bar=seqNode(content,'div','seqTools seqClock')
+ seqNode(bar,'strong','',String(c.speed).padStart(2,'0')+' · '+c.label+(c.parallel?' · 同速并行':''))
+ if(!editor)return
+ const {clock,refresh}=editor
+ for(const s of c.slots){
+  const label=seqNode(bar,'label','',s.name+' #'+s.index+(s.ritual?' 仪式':''))
+  if(s.claim&&s.missed)seqButton(bar,'同速优先截获',()=>{clock.claims.set(s.claim,s.id);refresh()})
+  const input=seqNode(label,'input','')
+  input.type='number';input.step='1';input.value=s.speed;input.disabled=s.ritual
+  input.title='最终速度 · 原速 '+s.base
+  input.setAttribute('aria-label',s.name+' 第'+s.index+'槽速度')
+  input.onchange=()=>{
+   const n=input.valueAsNumber
+   if(!Number.isSafeInteger(n)){input.value=s.speed;return}
+   clock.fixed.set(s.id,n);refresh()
+  }
+ }
+ function toggle(label,map,id,options,value){
+  const el=seqNode(bar,'select','')
+  el.setAttribute('aria-label',label)
+  for(const [v,name] of options)seqNode(el,'option','',name).value=v
+  el.value=value
+  el.onchange=()=>{map.set(id,el.value);refresh()}
+ }
+ if(c.paired)toggle('相遇判定',clock.mode,c.group,[['auto','按词条'],['split','各自出手'],['duel','强制拼点']],c.manual)
+ if(row.canReply)toggle('反应安排',clock.reply,row.key,[['auto','按配置'],['keep','留点'],['take','接招']],clock.reply.get(row.key)||'auto')
+ const rows=items.filter(r=>r.clock),i=rows.indexOf(row)
+ for(const [n,label] of [[-1,'同速提前'],[1,'同速延后']]){
+  if(rows[i+n]?.clock.speed===c.speed)seqButton(bar,label,()=>{clock.reorder(items,row.key,n);refresh()})
+ }
 }
 
 // The quick form only edits scenes it can reproduce. Script routes, boss rules,
@@ -21978,6 +24070,9 @@ function scriptDesk({work,editRoute,transitionSummary,browse,batches,buttonFacto
  if(sample&&!shelf.length)demo();else show()
 }
 
+function guardAmount(u){return u?.guard||u?.kind==='防御'?guardLimit(u):0}
+function guardLimit(u){return [6,7,8,9].includes(u?.tier)?12-u.tier:3}
+function guardText(u){return '防御 · 反应 1 · 本轮下一次伤害 −'+guardLimit(u)+' · 保留攻击'}
 // Scene coordinates determine automatic rows and terrain intersections.
 // Ranks are inputs to optional monster tactics. Only terrain can obstruct the line.
 function fieldRules(){
@@ -21989,7 +24084,7 @@ function fieldRules(){
    &&cross(a,b,c)*cross(a,b,d)<=1e-6&&cross(c,d,a)*cross(c,d,b)<=1e-6
  }
  function actions(u){
-  const list=[{name:'默认攻击',range:'近战'},{name:'远程攻击',range:'远程'},{name:'防御',range:''}]
+  const list=[{name:'默认攻击',range:'近战'},{name:'远程攻击',range:'远程'},{name:'防御',range:'',block:guardLimit(u),ready:!!u.guard}]
   for(const line of (u.skill||'').split('\n')){
    const name=line.trim().slice(0,96)
    if(!name||list.some(a=>a.name===name))continue
@@ -22003,7 +24098,8 @@ function fieldRules(){
   return actions(u).find(a=>a.name===name)||actions({skill:name||''})[3]||actions(u)[0]
  }
  function menuLabel(m){
-  const suffix=m.range||'减伤 1'
+  if(!m.range)return (m.ready?'已防御':'防御')+' · 反应 1 · 挡 '+m.block
+  const suffix=m.range
   return m.name.split('·').at(-1).trim()===suffix?m.name:m.name+' · '+suffix
  }
  function rank(u,units,pos,g){
@@ -22021,14 +24117,18 @@ function fieldRules(){
  }
  return {actions,option,menuLabel,point,attack,rank,dist}
 }
-function battleField({obr,curve,bar,read,token,title,act,box,field,note,commit,publish,declareMove,close,tag,own,controls,skills,inspectId}){
+function battleField({obr,curve,bar,read,token,title,act,box,field,note,commit,publish,declareMove,close,tag,own,controls,skills,handFor,inspectId}){
  const r=fieldRules(),offline=!obr,mark=tag+'/ground'
  let dpi=offline?140:150,terrain=[],busy=false
  const state=()=>read().state
  const pos=id=>offline&&r.point(state().units.find(u=>u.id===id)?.localPos)?state().units.find(u=>u.id===id).localPos:token(id)?.position
  function rank(u){return r.rank(u,state().units,pos,dpi)}
  const label=rank
- function options(u){return r.actions({skill:[u.skill,skills(u.id)].filter(Boolean).join('\n')})}
+ function rawOptions(u){return r.actions({tier:u.tier,guard:u.guard,skill:[u.skill,skills(u.id)].filter(Boolean).join('\n')})}
+ function options(u,i=0){
+  const all=rawOptions(u),hand=handFor?.(u,i,all)
+  return hand?[...hand,...all.filter(m=>!m.range)]:all
+ }
  const walls=()=>offline?(state().ground||[]):terrain
  function collect(all){
   terrain=[]
@@ -22068,17 +24168,17 @@ function battleField({obr,curve,bar,read,token,title,act,box,field,note,commit,p
  function impact(a,b,e,dir){
   const i=e.win
   if(i<0)return {}
-  const [from,to]=i?[b,a]:[a,b],cover=check(from,to).cover,defend=to.kind==='防御'
-  const raw=Math.max(0,Math.floor(e.tot[i]/3)),damage=Math.max(0,raw-Number(cover)-Number(defend))
+  const [from,to]=i?[b,a]:[a,b],cover=check(from,to).cover,defend=guardAmount(to)
+  const raw=Math.max(0,Math.floor(e.tot[i])),damage=Math.max(0,raw-Number(cover)-Number(defend))
   const hits=[null,null]
   hits[1-i]={damage:String(damage),down:false,estimate:true}
-  const text=[dir==='both'?'':'单向命中',cover?'掩体 −1':'',defend?'防御 −1':'',title(to.id)+' 预计受伤 '+damage].filter(Boolean).join(' · ')
+  const text=[cover?'掩体 −1':'',defend?'防御 −'+defend:'',title(to.id)+' 预计受伤 '+damage].filter(Boolean).join(' · ')
   return {hits,text}
  }
  function step(){
   state().step='attack'
   for(const u of state().units){
-   delete u.walked
+   delete u.walked;delete u.guard;delete u.guardPaid
    if(u.kind&&!u.target)Object.assign(u,{kind:'',move:'',target:'',object:'',motif:''})
    if(u.delegate?.round<=state().round)delete u.delegate
   }
@@ -22132,7 +24232,7 @@ function battleField({obr,curve,bar,read,token,title,act,box,field,note,commit,p
   function reset(){
    u=list.find(v=>v.id===who.value)
    mode='';start=end=target=null
-   choice=r.option(u,initial||u.move);initial=''
+   choice=options(u).find(m=>m.name===(initial||u.move))||options(u)[0];initial=''
    draw()
   }
   who.onchange=reset
@@ -22145,11 +24245,10 @@ function battleField({obr,curve,bar,read,token,title,act,box,field,note,commit,p
    }catch(e){info.textContent=e.message}}
    {
     const menu=el('div','','fieldMenu')
-    let options=r.actions({skill:[u.skill,skills(u.id)].filter(Boolean).join('\n')})
-    if(!options.some(v=>v.name===choice.name))options.push(choice)
-    for(const m of options){
-     let b=act(r.menuLabel(m),()=>{choice=m;start=end=target=null;mode='';draw()})
-     b.classList.toggle('primary',!mode&&choice.name===m.name);menu.append(b)
+    const cards=options(u)
+    for(const m of cards){
+     let b=act(m.face?m.face+'击 0'+(m.card+1)+' · '+m.name:r.menuLabel(m),()=>{choice=m;start=end=target=null;mode='';draw()})
+     b.classList.toggle('primary',!mode&&choice.name===m.name&&choice.card===m.card);menu.append(b)
     }
     pane.append(menu)
    }
@@ -22226,12 +24325,12 @@ function battleField({obr,curve,bar,read,token,title,act,box,field,note,commit,p
      b.disabled=!!x.error;b.classList.toggle('on',target===v);opts.append(b)
     }
     err=u.down?'已倒地':choice.range?target?issue(u,target,choice):'点对方棋子或下方目标':''
-    info.textContent=err||(choice.range?title(u.id)+' → '+title(target.id)+' · '+desc(check(u,target,choice)):'本轮放弃攻击，受到的每次攻击伤害 −1')
+    info.textContent=err||(choice.range?title(u.id)+' → '+title(target.id)+' · '+desc(check(u,target,choice)):guardText(u))
     pane.append(opts)
     button=act(host?(choice.range?'确认连线':'确认防御'):'提交给主持人',run(async()=>{
      const error=choice.range&&issue(u,target,choice)
      if(error)throw Error(error)
-     await declareMove({actor:u.id,target:choice.range?target.id:'',move:choice.name,kind:choice.range?'交锋':'防御',motif:u.motif||'素描'})
+     await declareMove({actor:u.id,target:choice.range?target.id:'',move:choice.name,card:choice.card,kind:choice.range?'交锋':'防御',motif:u.motif||'素描'})
     }))
    }
    button.className='primary';button.disabled=!!err;pane.append(button)
@@ -22239,9 +24338,55 @@ function battleField({obr,curve,bar,read,token,title,act,box,field,note,commit,p
   }
   reset()
  }
- return {open,paint,step,collect,grid,check,issue,desc,spec,problem,rank,label,options,impact,r,pos,showAim}
+ return {open,paint,step,collect,grid,check,issue,desc,spec,problem,rank,label,options,rawOptions,impact,r,pos,showAim}
 }
 
+// The published deck contains only physical card numbers. Card names come from
+// the observer's own skill list. A reset starts a new shuffle.
+function sixCards(u,reset,options,slot=0){
+ let seed=2166136261
+ for(const c of JSON.stringify([reset||'',u.id]))seed=Math.imul(seed^c.charCodeAt(0),16777619)
+ const shuffle=(a,n)=>{
+  let x=seed^Math.imul(n+1,2654435761)
+  for(let i=a.length-1;i>0;i--){
+   x=(Math.imul(x,1664525)+1013904223)>>>0
+   const j=Math.floor((x/4294967296)*(i+1))
+   ;[a[i],a[j]]=[a[j],a[i]]
+  }
+  return a
+ }
+ const valid=u.six&&Array.isArray(u.six.cards)&&u.six.cards.slice().sort().join(',')==='0,1,2,3,4,5'&&Number.isInteger(u.six.used)&&u.six.used>=0&&u.six.used<=6
+ const deck=valid?structuredClone(u.six):{cards:shuffle([0,1,2,3,4,5],0),used:0,cycle:0}
+ const available=options.filter(m=>m.range)
+ const custom=available.filter(m=>!['默认攻击','远程攻击'].includes(m.name))
+ const pool=[...custom,...available.filter(m=>!custom.includes(m))]
+ const cards=Array.from({length:6},(_,n)=>({...pool[n%pool.length],card:n,face:['轻','轻','轻','中','中','重'][n]}))
+ function refill(count){
+  if(6-deck.used<count&&deck.used){
+   deck.cards.push(...shuffle(deck.cards.splice(6-deck.used),++deck.cycle))
+   deck.used=0
+  }
+ }
+ function deal(count,spent=[]){
+  if(count<1||count>3)return []
+  refill(count*2)
+  const live=deck.cards.slice(0,count*2),draw=deck.cards.slice(count*2,6-deck.used)
+  const discard=deck.cards.slice(6-deck.used)
+  const holes=[]
+  for(const id of new Set(spent)){
+   const i=live.indexOf(id)
+   if(i<0)continue
+   holes.push(i);discard.push(id)
+  }
+  for(const i of holes){
+   if(!draw.length)draw.push(...shuffle(discard.splice(0),++deck.cycle))
+   live[i]=draw.shift()
+  }
+  if(holes.length)u.six={cards:[...live,...draw,...discard],used:discard.length,cycle:deck.cycle}
+  return live.slice(2*slot,2*slot+2).map(i=>cards[i])
+ }
+ return {hand:deal(Math.min(3,Math.max(slot+1,1+(u.extra?.length||0)))),deal}
+}
 // The popover is a local view. Only the main action can commit or propose orders.
 const ordersKey=new URLSearchParams(location.search).get('wmOrders')
 function ordersWindow(){
@@ -22276,6 +24421,13 @@ function orderCard(container,bc){
   line('small',data.info)
   for(const [action,label,disabled,detail] of data.buttons){
    const b=line('button',label);b.disabled=disabled;b.onclick=()=>send(action)
+   if(action.startsWith('pick')&&detail?.face){
+    b.className='sixPick';b.dataset.face=detail.face
+    b.textContent=''
+    const n=document.createElement('span');n.textContent=detail.face+'击 · 0'+(1+detail.card)
+    const t=document.createElement('b');t.textContent=label
+    b.append(n,t)
+   }
    if(action==='commit')b.className='primary'
    if(action.startsWith('target:')){
     b.className='aimChoice'
@@ -22292,11 +24444,12 @@ function mapOrders({obr,stage,tactical,read,unit,title,token,own,note,submit,cha
  let actor='',target='',move='',version=0,queue=Promise.resolve(),sending=false,warning=''
  const can=u=>read().host||own()?.id===u.id
  const list=()=>read().units.filter(u=>token(u.id))
- const choice=u=>tactical.options(u).find(m=>m.name===move)
+ let card,rankOpen=false
+ const choice=u=>tactical.options(u).find(m=>m.name===move&&(card==null||card===m.card))
  function clear(){
   if(!actor)return
   if(move)endArrow(false)
-  actor=target=move=warning='';version++
+  actor=target=move=warning='';card=undefined;rankOpen=false;version++
   tactical.showAim()
   guideAim(null)
   stage.badges([])
@@ -22324,11 +24477,11 @@ function mapOrders({obr,stage,tactical,read,unit,title,token,own,note,submit,cha
   if(!can(u))info=[info,u.skill,'仅查看 · 选择自己的棋子下令'].filter(Boolean).join('\n')
   else if(!u.down){
    if(m&&!m.range){
-    info='防御 · 放弃本轮攻击，每次受击预计减伤 1'
+    info=guardText(u)
     buttons.push(['commit',read().host?'确认防御':'提交给主持人',sending],['back','重选招式'])
    }else if(m){
     const err=target?tactical.issue(u,v,m):''
-    const match=target&&!err?(v.target===actor?'双方对拼':v.kind==='防御'?'单向攻击 · 对方防御':'单向攻击'):''
+    const match=target&&!err?(v.target===actor?'互相指定':guardAmount(v)?'单向攻击 · 对方防御':'单向攻击'):''
     info=m.name+' · '+(target?[title(target),tactical.desc(tactical.check(u,v,m)),match].filter(Boolean).join(' · '):count?'点亮起的敌人或名字 ('+count+')':'无可达目标，请重选')
     if(target)buttons.push(['commit',read().host?'确认攻击':'提交给主持人',!!err||sending])
     if(target)buttons.push(['retarget','换目标'])
@@ -22338,8 +24491,12 @@ function mapOrders({obr,stage,tactical,read,unit,title,token,own,note,submit,cha
      buttons.push(['target:'+t.id,title(t.id)+(duplicate?' · '+t.id.slice(-4):''),!!x.error||sending,t.down?'已倒地':tactical.label(t)+' · '+tactical.desc(x)])
     }
    }else{
-    tactical.options(u).forEach((m,i)=>buttons.push(['pick'+i,tactical.r.menuLabel(m),sending]))
-    if(read().host)for(const row of ['自动','前排','后排'])buttons.push(['row'+row,(u.row||'自动')===row?'✓ '+row:row])
+    const picked=tactical.options(u)
+    if(picked.some(m=>m.face))info='行动槽 01 · 六抽二　选一张，再指定目标'+(u.guard?' · 已防御':'')
+    if(read().host)buttons.push(['rank','阵线 · '+tactical.label(u)])
+    if(read().host&&rankOpen)for(const row of ['自动','前排','后排'])buttons.push(['row'+row,(u.row||'自动')===row?'✓ '+row:row])
+    picked.forEach((m,i)=>buttons.push(['pick'+i,m.face?m.name:tactical.r.menuLabel(m),sending,m.face&&{card:m.card,face:m.face}]))
+
    }
   }
   bc.postMessage({version,name:title(actor)+' · '+tactical.label(u),info:warning||info||'选择行动',buttons})
@@ -22395,13 +24552,14 @@ function mapOrders({obr,stage,tactical,read,unit,title,token,own,note,submit,cha
    endArrow(false)
    return hadTarget?pickTarget(actor):refresh()
   }
+  if(read().host&&a==='rank'){rankOpen=!rankOpen;return refresh()}
   if(read().host&&['row自动','row前排','row后排'].includes(a)){
    u.row=a.slice(3);changed();return refresh()
   }
   if(a.startsWith('pick')){
    const m=tactical.options(u)[Number(a.slice(4))]
    if(!m)return
-   move=m.name;target='';endArrow(false)
+   move=m.name;card=m.card;target='';endArrow(false)
    return refresh()
   }else if(a!=='commit')return
   const m=choice(u),v=unit(target)
@@ -22409,7 +24567,7 @@ function mapOrders({obr,stage,tactical,read,unit,title,token,own,note,submit,cha
   const rev=version
   sending=true
   try{
-   await submit({actor,target,move,kind:m.range?'交锋':'防御',motif:u.motif||'素描'})
+   await submit({actor,target,move,card,kind:m.range?'交锋':'防御',motif:u.motif||'素描'})
    if(rev===version){clear();if(v)highlight(u.id,v.id,read().host?undefined:m)}
   }catch(e){warning=e.message}finally{sending=false;refresh()}
  }
@@ -22444,7 +24602,7 @@ function orderAnchor(p,others,w,h,room=false){
 
 // Local rehearsal. No SDK, network, scene writes or room data.
 function practiceMap({root,read,token,title,select,enabled,villageRun,exerciseHint}){
- const pulses=vitalFeedback()
+ const pulses=vitalFeedback(),backdrop=stageBackdrop()
  document.body.classList.add('arenaMode')
  document.title='外境 · 阵线演练'
  const board=document.createElement('section')
@@ -22456,6 +24614,8 @@ function practiceMap({root,read,token,title,select,enabled,villageRun,exerciseHi
  const court=board.querySelector('.parquet'),card=court.querySelector('.orderWindow')
  const canvas=court.querySelector('canvas'),ctx=canvas.getContext('2d')
  const go=board.querySelector('footer button'),hint=board.querySelector('footer span')
+ const actionLayer=pointBoard(court,null)
+ let projection=null
  const ground=villageRun?villageGround():null
  if(ground){
   document.title='雾村 · 井畔伏击 | 外境演练'
@@ -22473,7 +24633,7 @@ function practiceMap({root,read,token,title,select,enabled,villageRun,exerciseHi
   canvas.className='villageEffects'
  }
  const buttons=new Map()
- let actor='',sky=null,badges=[],cast=null,frame=0
+ let actor='',sky=null,badges=[],cast=null,subtitle=null,frame=0
  const localCard={postMessage:data=>receive({data})}
  const receive=orderCard(card,{postMessage:data=>localCard.onmessage?.({data})})
  const project=p=>{
@@ -22504,13 +24664,17 @@ function practiceMap({root,read,token,title,select,enabled,villageRun,exerciseHi
    canvas.width=Math.round(w*d);canvas.height=Math.round(h*d)
   }
   ctx.setTransform(d,0,0,d,0,0);ctx.clearRect(0,0,w,h)
+  const now=Date.now(),small=court.classList.contains('compactFormation')
+  const health=read().state.units.filter(u=>token(u.id)).map(u=>({
+   ...pawnVitals(u,u.id===read().inspection),...position(u.id),rx:small?26:34,ry:small?26:34,gap:small?24:28
+  }))
+  backdrop(ctx,w,h,sky,sky?.show,health,now)
   for(const wall of read().state.ground||[]){
    const a=project(wall.a),b=project(wall.b)
    ctx.beginPath();ctx.moveTo(a.x,a.y);ctx.lineTo(b.x,b.y)
    ctx.strokeStyle='#140d0b';ctx.lineWidth=6;ctx.stroke()
    ctx.strokeStyle=wall.type==='wall'?'#ef7a5a':'#6ed2b2';ctx.lineWidth=3;ctx.stroke()
   }
-  const now=Date.now()
   if(sky){
    if(ground&&sky.layers?.[2]>0){
     ctx.save();ctx.translate(.538*w,.503*h);ctx.scale(w/1000,h/1000)
@@ -22521,30 +24685,31 @@ function practiceMap({root,read,token,title,select,enabled,villageRun,exerciseHi
     }
     ctx.restore()
    }
-   paintVillage(ctx,w,h,sky,now%3600000);paintFront(ctx,w,h,sky.front,now%3600000)
-   if(sky.show)stageTitle(ctx,w,h,sky.show,token(sky.show.actor)?position(sky.show.actor):null)
+   if(sky.show){
+    const atToken=id=>id&&token(id)&&token(id).visible!==false?position(id):null
+    stageTitle(ctx,w,h,sky.show,atToken(sky.show.actor),atToken(sky.show.fxTarget))
+   }
   }
-  const small=court.classList.contains('compactFormation')
-  const health=read().state.units.filter(u=>token(u.id)).map(u=>({
-   ...pawnVitals(u,u.id===read().inspection),...position(u.id),rx:small?26:34,ry:small?26:34,gap:small?24:28
-  }))
-  const routing=!!court.querySelector('.pointBoard')
-  if(routing)for(const p of health)p.dots=[]
-  if(!routing&&cast?.preview&&cast.ids.every(token))drawEncounter(ctx,{...cast,points:cast.ids.map(position),arrows:enabled()},Math.min(now-cast.start,420),w,h)
+  // Action dots are drawn by the independent map layer.
+  for(const p of health)p.dots=[]
+  if(cast&&!cast.preview&&now-cast.start>2500+wjClashCinema.extra(cast.beat))cast=null
+  const active=cast?.ids.every(token)?{...cast,arrows:enabled()}:null
+  const writing=subtitle&&wjSubtitle.paint(ctx,w,h,subtitle,now-subtitle.start,health)
   const reserved=drawVitals(ctx,health,w,h)
   if(cast&&!cast.preview&&cast.ids.every(token)){
    const age=Math.max(0,now-cast.start)
    const winner=cast.roll.win
    if(winner===0||winner===1){
     const loser=cast.ids[1-winner],btn=buttons.get(loser)
-    const [dx,dy]=recoilOffset(position(cast.ids[winner]),position(loser),age)
+    const [dx,dy]=recoilOffset(position(cast.ids[winner]),position(loser),wjClashCinema.clock(age,cast.beat))
     if(btn)btn.style.translate=dx+'px '+dy+'px'
    }
-   if(age>2500)cast=null
-   else drawEncounter(ctx,{...cast,points:cast.ids.map(position),arrows:enabled()},age,w,h,health)
+   drawEncounter(ctx,{...cast,points:cast.ids.map(position),arrows:false},age,w,h,health)
   }
   if(badges.length)drawOrderBadges(ctx,badges.filter(b=>token(b.id)).map(b=>({...b,...position(b.id)})),w,h,reserved)
-  if(pulses(ctx,health,w,h)||sky||cast&&(!cast.preview||now-cast.start<420))redraw()
+  const feedbackIds=new Set(),moving=pulses(ctx,health,w,h,feedbackIds)
+  actionLayer.draw(court.querySelector('.pointBoard')?null:projection,health,active,active?now-active.start:0,feedbackIds)
+  if(writing||moving||sky||cast&&(!cast.preview||now-cast.start<420))redraw()
  }
  function redraw(){if(!frame)frame=requestAnimationFrame(draw)}
  function place(){
@@ -22566,9 +24731,10 @@ function practiceMap({root,read,token,title,select,enabled,villageRun,exerciseHi
   return btn
  }
  function sync(){
-  const {state,blocked,field,inspection}=read()
+  const {state,blocked,field,inspection,paused}=read()
   const list=state.units.filter(u=>token(u.id))
   for(const [id,btn] of buttons)if(!list.some(u=>u.id===id)){btn.remove();buttons.delete(id)}
+  const ready=list.some(u=>!u.down&&actionSlots(u).some(a=>token(a.target)))
   for(const u of list){
    const btn=buttons.get(u.id)||addUnit(u.id),i=token(u.id).index
    btn.style.backgroundPosition=(i%3)*50+'% '+(i>2?100:0)+'%'
@@ -22578,15 +24744,15 @@ function practiceMap({root,read,token,title,select,enabled,villageRun,exerciseHi
    btn.classList.toggle('down',!!u.down)
    btn.firstChild.textContent=title(u.id)
    const last=state.log.filter(l=>l.ids.includes(u.id)).at(-1)
-   const result=last&&(last.win<0?'平':last.ids[last.win]===u.id?'胜':'败')
-   btn.lastChild.textContent=u.down?'倒地':u.kind==='防御'?'防御':result&&!blocked?result+' · '+last.tot[last.ids.indexOf(u.id)]:field.label(u)
+   const k=last?.ids.indexOf(u.id)
+   const result=last&&(last.direct===k?'受击':(last.direct!=null?'命中':last.win<0?'平':last.win===k?'胜':'败')+' · '+last.tot[k])
+   btn.lastChild.textContent=u.down?'倒地':u.guard||u.kind==='防御'?'防御':result&&!blocked&&!ready?result:field.label(u)
    btn.title=[title(u.id),field.label(u),u.durability&&'耐久 '+u.durability,unitCondition(u),u.skill,u.fx].filter(Boolean).join(' · ')
   }
-  const ready=list.some(u=>token(u.target))
   go.disabled=blocked||!ready
-  go.textContent=blocked?'交锋中':'结算交锋'
+  go.textContent=paused?'已暂停':blocked?'交锋中':'结算交锋'
   const help=ground&&exerciseHint()
-  hint.textContent=blocked?'交锋演出中':ready?(ground?'核对目标 → 结算交锋':'点棋子更改行动　·　行动点连线'):help||'点棋子选招　·　行动点连线'
+  hint.textContent=paused?'已暂停 · 继续不会重复扣血':blocked?'交锋演出中':ready?(ground?'核对目标 → 结算交锋':'点棋子更改行动　·　行动点连线'):help||'点棋子选招　·　行动点连线'
   place()
  }
  go.onclick=()=>$('settle').click()
@@ -22622,10 +24788,12 @@ function practiceMap({root,read,token,title,select,enabled,villageRun,exerciseHi
   if(narrow.matches)closeDrawers()
  }
  new ResizeObserver(place).observe(court)
- return {localCard,showCard,hideCard,sync,open:async()=>{},
+ return {localCard,showCard,hideCard,sync,projected:position,open:async()=>{},
+  routes(value){projection=value;redraw()},
   play(data){cast={...data,roll:data.preview?{win:-1}:reviewedRoll(data.pools,data.mods,data.broken,data.override)};redraw()},
   stop(){cast=null;for(const b of buttons.values())b.style.translate='';redraw()},
   climate(value){sky=value;redraw()},
+  subtitle(value){subtitle=value;redraw()},
   badges(next){badges=next;redraw()}
  }
 }
@@ -22801,8 +24969,8 @@ async function fiveAside({obr,buildImage,buildLabel,key,uid,state,items,restore,
      }
     }
     const {id,mod=0,skill='',alias='',face='',size=''}=actor
-    const durability=readDurability(source?.durability)?editDurability(source.durability,'full'):'3｜3｜3'
-    display.units.push({id,side,mod,alias,face,size,skill,...(actor.pilot?{pilot:actor.pilot}:{}),durability,fx:'',target:'',row:'自动',kind:'',move:'',phase:'',condition:'',down:false,...(obr?{}:{localPos:p})})
+    const durability=readDurability(source?.durability)?editDurability(source.durability,'full'):'24/24'
+    display.units.push({id,side,tier:actor.tier,mod,alias,face,size,skill,...(actor.pilot?{pilot:actor.pilot}:{}),durability,fx:'',target:'',row:'自动',kind:'',move:'',phase:'',condition:'',down:false,...(obr?{}:{localPos:p})})
    }
   }
   localStorage.setItem(storage,JSON.stringify(record))
@@ -22844,7 +25012,7 @@ function roundTools(){
  const next=s=>(s.round||0)+1
  const controller=(u,s)=>u?.delegate?.round===next(s)?u.delegate.id:u?.pilot||''
  const open=p=>p&&['sending','pending','withdrawing','accepted','unconfirmed'].includes(p.status)
- const matched=(u,p)=>!!u&&[u,...(u.extra||[])].some(a=>(p.aim==null||(a===u?'':a.id)===p.slot&&a.aim===p.aim)&&a.kind===p.kind&&(a.move===p.move||a.move==='未知技能')&&(a.target||a.object||'')===p.target)
+ const matched=(u,p)=>p.kind==='防御'?!!u?.guard:!!u&&[u,...(u.extra||[])].some(a=>(p.aim==null||(a===u?'':a.id)===p.slot&&a.aim===p.aim)&&a.kind===p.kind&&(a.move===p.move||a.move==='未知技能')&&(a.target||a.object||'')===p.target)
  const label={sending:'发送中',pending:'待主持人确认',accepted:'已采纳 · 等待发布',locked:'已锁定',returned:'已退回',withdrawn:'已撤回',withdrawing:'撤回中',expired:'已过期',done:'已结算',unconfirmed:'未收到回执 · 可重发'}
  function receipt(entry){
   if(!entry)return ''
@@ -22872,14 +25040,18 @@ function roundTools(){
   const rows=units.filter(u=>!u.down).map(u=>{
    const proposal=proposals.find(p=>p.actor===u.id)
    const error=problem(u)
-   const ready=!!(u.target||u.extra?.length||u.kind&&!['交锋','拦截'].includes(u.kind))&&!error
+   const ready=!!(u.guard||u.target||u.extra?.length||u.kind&&!['交锋','拦截'].includes(u.kind))&&!error
    return {id:u.id,player:!!controller(u,s),ready,error,proposal}
   })
   const tally=group=>[group.filter(r=>r.ready).length,group.length].join('/')
   return {rows,players:tally(rows.filter(r=>r.player)),gm:tally(rows.filter(r=>!r.player)),
    invalid:rows.filter(r=>r.error),idle:rows.filter(r=>!r.ready&&!r.error)}
  }
- const pending=l=>l?.estimate?.findIndex((h,i)=>h&&(!l.hits?.[i]||l.hits[i].damage===''))??-1
+ function pendingSides(l){
+  const first=l?.win>=0?1-l.win:0
+  return [first,1-first].filter(i=>l?.estimate?.[i]&&(!l.hits?.[i]||l.hits[i].damage===''))
+ }
+ const pending=l=>pendingSides(l)[0]??-1
  // A compact copy of previous outcomes keeps unresolved estimates available
  // after the full dice log rotates. Previously confirmed entries can be trimmed.
  function archive(s){
@@ -22914,7 +25086,7 @@ function roundTools(){
    default:return false
   }
  }
- return {shouldPause,next,controller,open,matched,label,receipt,issue,summary,pending,archive,fit}
+ return {shouldPause,next,controller,open,matched,label,receipt,issue,summary,pending,pendingSides,archive,fit}
 }
 
 // Basic proposals are public. Custom moves use the private channel. Only the room transport identifies its sender.
@@ -22965,7 +25137,7 @@ function actionExchange({obr,tools,context,channel,update,note}){
    Object.assign(p,{target,kind,move,motif,adjusted:true})
    reason='主持人已调整'
   }
-  if(status==='accepted')accepted.set(slotKey(p.actor,p.slot),p)
+  if(status==='accepted')accepted.set(slotKey(p.actor,p.kind==='防御'?'@guard':p.slot),p)
   ack(p,status,reason)
  }
  function closeRound(){
@@ -23013,7 +25185,7 @@ function actionExchange({obr,tools,context,channel,update,note}){
   const ctx=context(),{user,valid,state,stamp,blocked}=ctx
   if(blocked)throw Error('结算中，请稍后再试')
   if(!stamp)throw Error('请等待主持人发布编队')
-  const actor=proposal.actor,key=slotKey(actor,proposal.slot),previous=sent.get(key)
+  const actor=proposal.actor,key=slotKey(actor,proposal.kind==='防御'?'@guard':proposal.slot),previous=sent.get(key)
   const p=cancel?previous:{...proposal,user,id:crypto.randomUUID(),round:tools.next(state),reset:state.resetId||''}
   if(cancel&&(!p||!['pending','unconfirmed'].includes(p.status)))throw Error('当前提案无法撤回')
   if(!cancel){
@@ -23062,7 +25234,7 @@ function actionExchange({obr,tools,context,channel,update,note}){
   const p={id:d.id,actor:d.actor,sender:connectionId,user:from?.id,round:d.round,reset:d.reset}
   if(!from||from.role!=='PLAYER')return ack(p,'returned','未识别到在线玩家，请重试')
   if(blocked||d.round!==tools.next(state)||d.reset!==(state.resetId||''))return ack(p,'expired','本轮已结束')
-  const old=inbox.find(x=>x.user===p.user&&x.actor===p.actor&&(d.type==='withdraw'?x.id===p.id:(x.slot||'')===(d.proposal?.slot||'')))
+  const old=inbox.find(x=>x.user===p.user&&x.actor===p.actor&&(d.type==='withdraw'?x.id===p.id:(x.kind==='防御')===(d.proposal?.kind==='防御')&&(x.slot||'')===(d.proposal?.slot||'')))
   if(d.type==='withdraw'){
    if(old?.id===p.id){remove(old,'withdrawn');update()}
    else ack(p,[...accepted.values()].some(v=>v.id===p.id&&v.user===p.user)?'accepted':'returned','提案已处理，请核对编排')
@@ -23072,6 +25244,7 @@ function actionExchange({obr,tools,context,channel,update,note}){
   if(!valid(d.proposal)||d.proposal.actor!==p.actor)return ack(p,'returned','无效行动')
   const {move,kind,target,motif,slot,aim}=d.proposal
   if(typeof aim==='string'&&typeof slot==='string')Object.assign(p,{slot,aim})
+  if(Number.isInteger(d.proposal.card)&&d.proposal.card>=0&&d.proposal.card<6)p.card=d.proposal.card
   Object.assign(p,{move:kind==='防御'?'防御':move,kind,target,motif})
   const error=issue(p)
   if(error)return ack(p,'returned',error)
@@ -23116,23 +25289,24 @@ function pointSlot(u,id){return !u?null:id?u.extra?.find(a=>a.id===id):u}
 function actionRows(units){
  return units.flatMap(u=>actionSlots(u).map((a,i)=>({u,a,i,key:i?a.id:''})))
 }
-function pointClaim(units,row){
+function pointClaim(units,row,initiative){
  const {u,a}=row,v=units.find(t=>t.id===a.target)
  if(!v||v.side===u.side)return
  const b=pointSlot(v,a.aim||'')
  if(!b||!b.target||u.down||v.down)return
  if(b.target===u.id&&(b.aim==null||b.aim===row.key)&&(!row.i||a.aim!=null||b.aim===row.key))return b
  if(a.aim==null||a.kind!=='拦截'||b.target===u.id||b.kind==='拦截')return
+ if(initiative)return initiative(u,a)>initiative(v,b)?b:undefined
  const speed=x=>['低速','中速','高速'].indexOf(x.speed)
  if(speed(a)===0||speed(a)>=0&&speed(b)>speed(a))return
  return b
 }
-function actionPairs(units,available){
+function actionPairs(units,available,initiative,preferred=()=>0){
  const rows=actionRows(units).filter(r=>available(r.u.id)).sort((a,b)=>Number(!!a.i)-Number(!!b.i)),taken=new Set(),mates=new Map()
  // Explicit endpoints take precedence over the legacy main-to-main shortcut.
- for(const r of [...rows].sort((l,r)=>Number(r.a.kind==='拦截')-Number(l.a.kind==='拦截')||Number(r.a.aim!=null)-Number(l.a.aim!=null))){
+ for(const r of [...rows].sort((l,r)=>Number(r.a.kind==='拦截')-Number(l.a.kind==='拦截')||(initiative&&l.a.kind==='拦截'?initiative(r.u,r.a)-initiative(l.u,l.a)||preferred(r)-preferred(l):0)||Number(r.a.aim!=null)-Number(l.a.aim!=null))){
   if(taken.has(r.a))continue
-  const b=pointClaim(units,r),other=rows.find(t=>t.a===b)
+  const b=pointClaim(units,r,initiative),other=rows.find(t=>t.a===b)
   if(!other||taken.has(b))continue
   if(r.a.aim==null&&b.aim!=null&&pointClaim(units,other)!==r.a)continue
   mates.set(r.a,other);mates.set(b,r);taken.add(r.a);taken.add(b)
@@ -23161,7 +25335,7 @@ function consumePoints(p){
   if(p.dir===(i?'a':'b'))continue
   const id=p.points?.[i]||p.extra?.id
   if(id)u.extra=u.extra.filter(a=>a.id!==id)
-  else{Object.assign(u,{target:'',kind:'',move:'',motif:''});delete u.aim}
+  else{Object.assign(u,{target:'',kind:'',move:'',motif:''});delete u.aim;delete u.card}
  }
 }
 function skillMarks(text){
@@ -23175,6 +25349,7 @@ function publicActions(state){
  for(const u of safe.units){
   if(u.skill&&!['长柄','默认攻击','远程攻击','防御'].includes(u.skill)){u.hasSkills=true;delete u.skill}
   for(const a of actionSlots(u)){
+   delete a.card
    if(hiddenMove(a)){
     a.danger=!!a.danger||skillMarks(a.move).includes('高危')
     a.move='未知技能';a.motif='素描'
@@ -23318,13 +25493,36 @@ function pointRoutes(model,w,h){
  }
  return routes
 }
+// Read-only and interactive maps use the same screen coordinates and routes.
+function placeActionPoint(row,anchor){
+ const {x,y,compact,ry}=anchor
+ return {...row,anchor,x:x+(row.n-(row.count+1)/2)*56,
+  y:y-Math.max(compact?68:80,(ry||0)+46)-Math.min(2,row.n-1)*22}
+}
+// Only public ordinals and danger travel with a cast. Snapshot the queue before
+// consumption so removing the previous extra never renumbers the next hit.
+function pointFrame(pair){
+ const attack=pair.dir==='b'?pair.b:pair.a
+ const move=pair.extra||attack
+ return [pair.a,pair.b].map((u,i)=>{
+  const acting=pair.dir!==(i?'a':'b')
+  const slot=acting?pointAction(pair,i):pointSlot(u,move.aim)||u
+  const list=actionSlots(u),n=Math.max(1,list.indexOf(slot)+1)
+  return [n,list.length,!!(acting&&(slot?.danger||skillMarks(slot?.move).includes('高危')))]
+ })
+}
 function pointBoard(parent,send){
  const board=document.createElement('div')
- board.className='pointBoard'
- board.innerHTML='<svg width="100%" height="100%"></svg><div class="pointTools"><b>行动点</b><span>拖动己方圆点到敌方圆点 · 右键撤线</span><button>撤线</button><button>返回地图</button></div>'
+ const interactive=typeof send==='function'
+ board.className=interactive?'pointBoard':'mapPoints'
+ if(!interactive){
+  board.setAttribute('aria-hidden','true')
+  board.style='position:'+(parent===document.body?'fixed':'absolute')+';inset:0;pointer-events:none;z-index:2;overflow:hidden'
+ }
+ board.innerHTML=!interactive?'<svg width="100%" height="100%"></svg>':'<svg width="100%" height="100%"></svg><div class="pointTools"><b>行动点</b><span>拖动己方圆点到敌方圆点 · 右键撤线</span><button>撤线</button><button>返回地图</button></div>'
  parent.append(board)
  const svg=board.querySelector('svg'),hint=board.querySelector('span'),[undo,exit]=board.querySelectorAll('button')
- let model=[],from=null,chosen=null,pointer=null
+ let source=[],model=[],from=null,chosen=null,pointer=null
  const id=o=>JSON.stringify([o.unit,o.slot])
  const find=k=>model.find(x=>id(x)===k)
  const here=e=>{const r=board.getBoundingClientRect();return {x:e.clientX-r.left,y:e.clientY-r.top}}
@@ -23334,6 +25532,7 @@ function pointBoard(parent,send){
   parent.append(el);return el
  }
  let routes=[],hovered='',preview,mask=''
+ const metal=()=>typeof wjArtV1==='function'&&wjArtV1()
  function spotlight(key){
   hovered=key
   const dense=routes.length>=4&&routes.some(({a})=>id(a)===key||a.to===key)
@@ -23345,17 +25544,25 @@ function pointBoard(parent,send){
  }
  function line({a,b,segments},live=false){
   if(Math.hypot(b.x-a.x,b.y-a.y)<18)return
-  const color=live?'#fff6d9':a.paired?'#71ffec':a.side?'#ff6049':'#ffe58d'
+  const art=metal(),draft=live||a.pending,paired=a.paired&&!draft
+  const color=live||art&&draft?'#fff6d9':a.paired?'#71ffec':a.side?'#ff6049':'#ffe58d'
   const g=element('g',live?{}:{'data-from':id(a),'data-to':a.to,'data-paired':!!a.paired})
   const [,,x2,y2]=segments.at(-1)
   const t=Math.atan2(b.y-y2,b.x-x2),x=b.x-18*Math.cos(t),y=b.y-18*Math.sin(t)
   const d='M'+a.x+' '+a.y+segments.map(([cx,cy,ex,ey,p])=>' C'+cx+' '+cy+' '+ex+' '+ey+' '+(p===b?x:p.x)+' '+(p===b?y:p.y)).join('')
-  for(const w of [8,3]){
-   const p=element('path',{d,stroke:w===8?'#120d10':color,'stroke-width':w,fill:'none','stroke-linecap':'round'},g)
+  const ink=art?'#121519':'#120d10',widths=art?(paired?[6.5,2.2]:[7.5,2.7]):[8,3]
+  for(const w of widths){
+   const p=element('path',{d,stroke:w===widths[0]?ink:color,'stroke-width':w,fill:'none','stroke-linecap':'round'},g)
    if(mask)p.setAttribute('mask',mask)
-   if(a.pending&&!live)p.setAttribute('stroke-dasharray','8 8')
+   if(art?draft:a.pending&&!live)p.setAttribute('stroke-dasharray','8 8')
   }
-  element('polygon',{points:'0,0 -15,-7 -12,0 -15,7',transform:'translate('+x+' '+y+') rotate('+t*180/Math.PI+')',fill:color,stroke:'#120d10','stroke-width':2,'stroke-linejoin':'round'},g)
+  const transform='translate('+x+' '+y+') rotate('+t*180/Math.PI+')'
+  const points=art?(paired?'0,0 -10,-5 -10,5':'0,0 -13,-6 -13,6'):'0,0 -15,-7 -12,0 -15,7'
+  element('polygon',{points,transform,fill:art&&draft?ink:color,stroke:art&&draft?color:ink,'stroke-width':2,'stroke-linejoin':'round'},g)
+  // Mark a confirmed pair on its arrowhead, never where unrelated lines cross.
+  if(art&&paired&&Math.hypot(b.x-a.x,b.y-a.y)>100){
+   element('rect',{x:-4,y:-4,width:8,height:8,transform:transform+' translate(-18 0) rotate(45)',fill:ink,stroke:color,'stroke-width':1.65},g)
+  }
   return g
  }
  function dragLine(){
@@ -23394,24 +25601,89 @@ function pointBoard(parent,send){
   for(const r of routes)if(id(r.a)!==from)line(r)
   spotlight(from||hovered);dragLine()
  }
- const describe=a=>a.name+' · '+a.n+'　'+(a.danger?'⚠ 高危　':'')+a.move+'　'+a.status
+ if(!interactive){
+  let last=''
+  function pin(a){
+   const ink='#121519',color=a.paired?'#71ffec':a.side?'#ff927c':'#ffe58d'
+   const pin=element('g',{'data-pin':id(a),'data-danger':!!a.danger,transform:'translate('+a.x+' '+a.y+')'})
+   element('circle',{r:13,fill:ink,stroke:ink,'stroke-width':4},pin)
+   element('circle',{r:12,fill:ink,stroke:color,'stroke-width':1.8},pin)
+   const label={fill:color,'font-size':14,'font-weight':700,'text-anchor':'middle','font-family':'system-ui,sans-serif'}
+   element('text',{...label,y:5},pin).textContent=a.n
+   if(a.danger){
+    element('path',{d:'M-16 -35 H16 L21 -26 L16 -17 H-16 L-21 -26 Z',fill:'#a32e20',stroke:ink,'stroke-width':2},pin)
+    element('text',{...label,y:-22,fill:'#fff8e8','font-size':12},pin).textContent='高危'
+   }
+  }
+  function draw(plan,pawns,cast,age,feedbackIds){
+   const strike=cast&&!cast.preview,w=board.clientWidth,h=board.clientHeight
+   const compact=parent.classList.contains('compactFormation')
+   const positions=new Map(pawns.map(({id,x,y,ry})=>[id,{x,y,ry,compact}]))
+   let list=plan?.rows||[]
+   if(plan?.enabled===false)list=list.map(a=>({...a,to:'',paired:false}))
+   if(strike){
+    list=[]
+    if(cast.arrows&&age>=0&&age<1430&&cast.ids?.length===2){
+     list=cast.ids.map((unit,side)=>{
+      const ordinal=cast.pointFrame?.[side]
+      const count=Number.isInteger(ordinal?.[1])&&ordinal[1]>=1&&ordinal[1]<=512?ordinal[1]:1
+      const n=Number.isInteger(ordinal?.[0])&&ordinal[0]>=1&&ordinal[0]<=count?ordinal[0]:1
+      const paired=cast.dir==='both'
+      return {unit,slot:'',n,count,side,danger:!!ordinal?.[2],paired,
+       to:paired||cast.dir===(side?'b':'a')?id({unit:cast.ids[1-side],slot:''}):''}
+     })
+    }
+   }else if(cast?.draft&&cast.arrows){
+    // The tentative target replaces only the selected action, never its extras.
+    const {from,to}=cast.draft
+    list=list.map(a=>id(a)===from?{...a,to,paired:false,pending:true}:a.to===from?{...a,paired:false}:a)
+   }
+   const rows=list.filter(a=>positions.has(a.unit)).map(a=>placeActionPoint(a,positions.get(a.unit)))
+   const key=JSON.stringify([w,h,!!strike,rows,metal(),plan?.hover,[...feedbackIds]])
+   if(last===key)return
+   // The dice and score must always sit above an incoming trajectory.
+   board.style.zIndex=strike?'1':'2'
+   last=key;source=rows;model=layoutPoints(rows,w,h);routes=pointRoutes(model,w,h)
+   hovered=!strike&&plan?.hover?id({unit:plan.hover,slot:''}):''
+   lines()
+   // Yield the idle marker to damage text until the pulse clears. Never
+   // conceal a pending threat or any endpoint still connected to an action.
+   for(const a of model){
+    if(!strike&&feedbackIds.has(a.unit)&&!a.danger&&!a.to&&!routes.some(r=>r.b===a))continue
+    pin(a)
+   }
+  }
+  return {draw}
+ }
+ const describe=a=>a.name+' · '+a.n+'　'+(a.danger&&!(metal()&&/【高危】/.test(a.move))?'⚠ 高危　':'')+a.move+'　'+a.status
  const picker=document.createElement('select')
  picker.setAttribute('aria-label','本次行动招式')
  hint.setAttribute('role','status');hint.after(picker)
+ const hand=document.createElement('div');hand.className='pipHand';picker.after(hand)
  const empty='拖动圆点连线 · 可先选招 · 右键撤线'
  function choose(key){
   const a=find(key)
   if(!a?.can)return
-  const last=key===chosen?picker.value:''
+  const last=key===chosen?picker.value:'',oldIndex=key===chosen?picker.selectedIndex:-1
   chosen=key
-  picker.replaceChildren(...a.choices.map(m=>new Option(m,m)))
-  picker.value=a.choices.includes(last)?last:a.choices.includes(a.move)?a.move:'默认攻击'
-  picker.hidden=false;undo.disabled=false
+  picker.replaceChildren(...a.choices.map((m,i)=>new Option(a.cards?.[i]!=null?'0'+(a.cards[i]+1)+' · '+m:m,m)))
+  picker.value=a.choices.includes(last)?last:a.choices.includes(a.move)?a.move:a.choices[0]||''
+  if(oldIndex>=0&&a.choices[oldIndex]===last)picker.selectedIndex=oldIndex
+  picker.hidden=!!a.cards?.some(n=>n!=null);undo.disabled=false
+  hand.replaceChildren()
+  if(picker.hidden)a.cards.forEach((n,i)=>{
+   const b=document.createElement('button')
+   b.className='sixPick';b.dataset.face=['轻','轻','轻','中','中','重'][n]
+   b.textContent=b.dataset.face+'击 0'+(n+1)+' · '+a.choices[i]
+   b.setAttribute('aria-pressed',String(i===picker.selectedIndex))
+   b.onclick=()=>{picker.selectedIndex=i;for(const child of hand.children)child.setAttribute('aria-pressed',String(child===b))}
+   hand.append(b)
+  })
   for(const el of board.querySelectorAll('.actionPip'))el.setAttribute('aria-pressed',String(el.dataset.key===key))
   hint.textContent=describe(a)
  }
  function clearChoice(){
-  chosen=from=null;picker.hidden=true;picker.replaceChildren();undo.disabled=true
+  chosen=from=null;hand.replaceChildren();picker.hidden=true;picker.replaceChildren();undo.disabled=true
   for(const el of board.querySelectorAll('.actionPip'))el.removeAttribute('aria-pressed')
   hint.textContent=empty
  }
@@ -23419,7 +25691,7 @@ function pointBoard(parent,send){
  function cancel(){if(find(chosen)?.can)send({from:chosen,clear:true})}
  function link(a,b){
   if(!a?.can||!b||a.side===b.side)return
-  const data={from:id(a),to:id(b),move:picker.value}
+  const data={from:id(a),to:id(b),move:picker.value,card:a.cards?.[picker.selectedIndex]??undefined}
   if(!a.gm||!b.attack||b.attack===a.unit)return send(data)
   const box=document.createElement('dialog')
   box.innerHTML='<p></p><button>取消</button><button>确认拦截</button>'
@@ -23449,7 +25721,6 @@ function pointBoard(parent,send){
   hovered=hit?.dataset.key||'';from=null;lines()
  }
  board.onpointercancel=()=>{from=null;lines()}
- let source=[]
  function draw(rows,message){
   source=rows
   const prev=find(chosen)
@@ -23457,7 +25728,7 @@ function pointBoard(parent,send){
   routes=pointRoutes(model,board.clientWidth,board.clientHeight)
   const current=find(chosen)
   if(!current?.can)clearChoice()
-  else if(JSON.stringify(prev?.choices)!==JSON.stringify(current.choices)||prev?.move!==current.move){
+  else if(JSON.stringify(prev?.choices)!==JSON.stringify(current.choices)||prev?.move!==current.move||JSON.stringify(prev?.cards)!==JSON.stringify(current.cards)){
    picker.value=''
    choose(chosen)
   }
@@ -23495,7 +25766,9 @@ function pointBoard(parent,send){
  }
  const resize=new ResizeObserver(()=>draw(source))
  resize.observe(board)
- return {draw,close:()=>{resize.disconnect();board.remove()}}
+ const repaint=()=>draw(source)
+ document.addEventListener('wj-art-change',repaint)
+ return {draw,close:()=>{document.removeEventListener('wj-art-change',repaint);resize.disconnect();board.remove()}}
 }
 function pointWindow(){
  document.body.replaceChildren();document.body.className='pointMode'
@@ -23504,7 +25777,7 @@ function pointWindow(){
  window.addEventListener('pagehide',()=>{bc.postMessage({close:true});bc.close()},{once:true})
  bc.postMessage({ready:true})
 }
-function pointTransport(obr,rows,act,toggle){
+function pointTransport(obr,rows,act,toggle,projected){
  let name='',generation=0,sequence=0
  let bc,ui,timer,last='',busy=false
  function close(){
@@ -23524,15 +25797,13 @@ function pointTransport(obr,rows,act,toggle){
    for(const a of list){
     if(!points.has(a.unit)){
      const el=court?.querySelector('[data-unit="'+CSS.escape(a.unit)+'"]')?.getBoundingClientRect()
-     points.set(a.unit,obr?obr.viewport.transformPoint(a.pos):el?{x:el.x+el.width/2-rect.x,y:el.y-rect.y+el.height/2}:a.pos)
+     points.set(a.unit,projected?.(a.unit)||(obr?obr.viewport.transformPoint(a.pos):el?{x:el.x+el.width/2-rect.x,y:el.y-rect.y+el.height/2}:a.pos))
     }
    }
    await Promise.all(list.map(async a=>{
     const p=await points.get(a.unit)
     const compact=!!court?.classList.contains('compactFormation')
-    a.anchor={x:p.x,y:p.y,compact}
-    a.x=p.x+(a.n-(a.count+1)/2)*56
-    a.y=p.y-(compact?68:80)-Math.min(2,a.n-1)*22
+    Object.assign(a,placeActionPoint(a,{x:p.x,y:p.y,ry:p.ry,compact}))
    }))
    if(version!==generation||ticket!==sequence)return
    const sig=JSON.stringify(list)
@@ -23562,7 +25833,7 @@ function pointTransport(obr,rows,act,toggle){
 }
 
 function squad(obr,buildLabel,curve,legacy,buildImage,buildEffect){
- const params=new URLSearchParams(location.search),arena=!obr&&params.has('arena')&&!params.has('learn')
+ const params=new URLSearchParams(location.search),arena=!obr&&(params.has('arena')||!location.search)&&!params.has('learn')
  const villageRun=arena&&params.get('view')==='village'&&!params.has('player')
  // A fresh rehearsal URL keeps the previous take's local cues, party and log intact.
  const take=villageRun&&/^[0-9a-f]{32}$/.test(params.get('take'))?'/'+params.get('take'):''
@@ -23571,7 +25842,7 @@ function squad(obr,buildLabel,curve,legacy,buildImage,buildEffect){
  root.classList.toggle('learning',learning)
  root.id='squad'
  root.classList.add('wj-popover')
- root.innerHTML=`<div class="bar roomHeader wj-head wj-double-rule"><div class="roomIdentity"><b class="wj-title">外境调度台</b><span class="wj-meta" id="network"></span></div><div class="wj-inline-tools"></div><button id="readClashes" hidden>交锋图</button><button id="mine">我的能力</button><button id="recap">战报</button><button id="backPair">双人模式</button></div>
+ root.innerHTML=`<div class="bar roomHeader wj-head wj-double-rule"><div class="roomIdentity"><b class="wj-title">外境调度台</b><span class="wj-meta" id="network"></span></div><div class="wj-inline-tools"></div><button id="readClashes" hidden>交锋图</button><button id="mine">我的能力</button><button id="recap">战报</button></div>
  <div class="bar wj-compact-bar" role="group" aria-label="同步与快捷操作"><label title="实时共享"><input id="live" class="wj-check" type="checkbox" aria-label="实时共享">同步</label><button id="lines" title="隐藏地图箭头" aria-label="地图箭头" aria-pressed="true">箭头</button><div class="wj-quick"></div></div>
  <div class="bar wj-room-status"><div id="admin"><button id="assign">棋子编队</button><button id="saveTeam" class="wj-micro-btn">发布编队</button><button id="removeMarks">清除结果</button><button id="settle" class="primary">拼点并标记</button></div><span id="activity" role="status" tabindex="0"></span><button id="practice">试掷</button></div>
  <div class="columns"><section><h3 class="wj-faction-rail wj-double-rule">甲方 <span class="wj-meta wj-faction-count"></span></h3><div class="camp" id="camp0"></div></section><section><h3 class="wj-faction-rail wj-double-rule">乙方 <span class="wj-meta wj-faction-count"></span></h3><div class="camp" id="camp1"></div></section></div>
@@ -23584,13 +25855,19 @@ function squad(obr,buildLabel,curve,legacy,buildImage,buildEffect){
  const title=id=>{let it=token(id);return (unit(id)?.alias||it?.text?.plainText||it?.name||'棋子').slice(0,18)}
  const act=(text,fn)=>{let b=document.createElement('button');b.textContent=text;b.onclick=fn;return b}
  const stage=arena?practiceMap({root,villageRun,exerciseHint,token,title,select:mapSelect,refresh:render,enabled:()=>preview,
-   read:()=>({field:tactical,state,inspection:inspected,blocked:playing||remote})})
-   :offline?rehearsalStage(token,()=>preview):mapStage(obr,token,ids=>preview&&!hasMapLink(ids),note)
- const mapArrows=offline?null:formationArrows(obr,curve,tag,error=>note('地图交锋箭头暂未更新 · '+error.message))
- let openGraph=null,aimIds=[],temporaryLink=null
+   read:()=>({field:tactical,state,inspection:inspected,blocked:playing||remote,paused:!!resume})})
+   :offline?rehearsalStage(token,()=>preview):mapStage(obr,token,()=>preview,note)
+ const mapRoot=arena?document.querySelector('.practiceMap'):null
+ const updateMapRecap=mapRoot?wjRoundPanel(mapRoot,'map'):null
+ const mapPause=mapRoot?act('暂停本击',()=>$('hold').click()):null
+ if(mapPause){mapPause.hidden=true;mapPause.className='mapPause';mapRoot.querySelector('footer').append(mapPause)}
+ let openGraph=null,aimIds=[]
 
  let inspected='',trials=[],hideWeather=false,aimKey='',aimActive=false
  let show=null
+ const subtitles=wjSubtitleBus(obr,stage,()=>({host,show,hidden:root.hidden||hideWeather,
+  allowed:workspace==='live'&&!learning&&!deskOnly()}),inspect)
+ window.addEventListener('pagehide',subtitles.clear)
  const fronts=obr&&buildEffect?localClimate(obr,buildEffect,note):null
  const playheads=new Map()
  let rehearsalTimer,rehearsal=null,cueRetry=null,cuePreview=null,cuePlan,cueIndex=0,cueVersion=0,cueLast="",cueHistory=[]
@@ -23610,8 +25887,8 @@ function squad(obr,buildLabel,curve,legacy,buildImage,buildEffect){
  const front=skyConfig(show?.front)
  fronts?.set(hideWeather||root.hidden?null:front)
  if(visual&&front&&(front.screen||!fronts))visual.front=front
- const intro=show&&(show.actor||show.caption||show.effect)&&(show.persist||Date.now()-show.start<(show.span||7500))
- const animated=visual?.front||visual?.layers.some(n=>n>0)
+ const intro=show&&(show.actor||show.caption||show.effect||show.cinemaTail||show.cinema?.kind==='tension')&&(show.persist||Date.now()-show.start<(show.span||7500))
+ const animated=visual?.front||visual?.layers.some(n=>n>0)||visual?.show?.cinema?.tension>1
  stage.climate(hideWeather||root.hidden||!animated&&!intro?null:visual)
  if(intro&&!animated&&!show.persist)rehearsalTimer=setTimeout(climate,Math.max(50,show.start+(show.span||7500)+10-Date.now()))
  }
@@ -23632,13 +25909,16 @@ function squad(obr,buildLabel,curve,legacy,buildImage,buildEffect){
  let dir=match?.dir||(unit(to)?.target===from?'both':unit(from)?.side?'b':'a')
  if(!match&&unit(from)?.side)ids.reverse()
  markFocus(ids);if(offline&&!arena)return
- let sig=JSON.stringify([ids,dir,waiting]);if(aimActive&&sig===aimKey)return;aimKey=sig;aimActive=true
+ const pending=!host&&draft&&turns.open(draft)
+ const targetEdit=!!to&&!match&&!pending&&!!explicit?.range
+ const draftEdge=targetEdit?{from:pid(from,''),to:pid(to,'')}:null
+ let sig=JSON.stringify([ids,dir,waiting,draftEdge]);if(aimActive&&sig===aimKey)return;aimKey=sig;aimActive=true
  aimIds=ids;syncClashMap()
- stage.play({preview:true,ids,dir,waiting,start:Date.now()})
- 
+ stage.play({preview:true,ids,dir,waiting,draft:draftEdge,start:Date.now()})
+
  }
  function markFocus(ids){root.querySelectorAll('.unit').forEach(row=>row.classList.toggle('previewed',ids.includes(row.dataset.id)))}
- function endArrow(close=true){markFocus([]);if(aimActive){stage.stop(close);aimIds=[];temporaryLink=null;syncClashMap()}aimActive=false}
+ function endArrow(close=true){markFocus([]);if(aimActive){stage.stop(close);aimIds=[];syncClashMap()}aimActive=false}
  const dock=splitView(obr,root,personal,command)
 // Local decisions and room proposals. Only the GM commits them to scene metadata.
  const dispatch=document.createElement('section')
@@ -23656,7 +25936,7 @@ function squad(obr,buildLabel,curve,legacy,buildImage,buildEffect){
  }),update:()=>{
   render()
   if(!host&&!orders.aiming()&&!remote&&!playing){
-   const p=exchange.sent.get(own()?.id)
+   const p=currentOrder(own()?.id)
    if(p&&turns.open(p)&&p.target&&['交锋','拦截'].includes(p.kind))hintArrow(p.actor,p.target,tactical.r.option(unit(p.actor),p.move))
    else if(p&&['withdrawn','returned','expired'].includes(p.status))endArrow()
   }
@@ -23666,6 +25946,10 @@ function squad(obr,buildLabel,curve,legacy,buildImage,buildEffect){
  const controlled=()=>state.units.filter(u=>token(u.id)&&controls(u))
  function turnSummary(){
   return turns.summary(state,state.units.filter(u=>token(u.id)),u=>tactical.problem([u],state.units),proposals)
+ }
+ function currentOrder(id){
+  const guard=exchange.bySlot(id,'@guard')
+  return guard&&['pending','unconfirmed','sending'].includes(guard.status)?guard:exchange.sent.get(id)
  }
  function playerStatus(u){
   const p=exchange.sent.get(u.id)
@@ -23697,7 +25981,7 @@ function squad(obr,buildLabel,curve,legacy,buildImage,buildEffect){
  return pairs().sort((a,b)=>(rank(a)<0?Infinity:rank(a))-(rank(b)<0?Infinity:rank(b)))
  }
  function describe(u){
- return [u?.kind,u?.move,u?.motif&&u.motif!=='素描'?u.motif:'',u?.object?'→ '+title(u.object):''].filter(Boolean).join(' · ')
+ return [u?.guard&&guardText(u),u?.kind,u?.move,u?.motif&&u.motif!=='素描'?u.motif:'',u?.object?'→ '+title(u.object):''].filter(Boolean).join(' · ')
  }
  function intentOf(u){
  let threats=state.units.filter(v=>(v.target===u.id||v.extra?.some(a=>a.target===u.id))&&token(v.id)).map(v=>title(v.id))
@@ -23727,6 +26011,12 @@ function squad(obr,buildLabel,curve,legacy,buildImage,buildEffect){
  $('declare').disabled=busy||!state.units.length
  $('hold').hidden=$('skipFilm').hidden=!playing
  $('hold').textContent=resume?'继续':hold?'取消暂停':'组后暂停'
+ if(mapPause){
+  mapPause.hidden=!playing||!host||!sequence
+  mapPause.textContent=resume?'继续执行':hold?'取消暂停':'暂停本击'
+  mapPause.title=resume?'本击保留待裁，继续处理后续行动':'本击拼点后暂停，保留预伤，等待手动裁定'
+  mapPause.setAttribute('aria-pressed',String(hold))
+ }
  $('skipFilm').disabled=!!resume
  $('scenery').textContent=state.weather?'病村 · 舞台':state.theme||'场景';paintRole()
  ticketBar.replaceChildren()
@@ -23749,10 +26039,9 @@ function squad(obr,buildLabel,curve,legacy,buildImage,buildEffect){
   return a&&b&&token(a.id)&&token(b.id)?[{a,b,dir:result.dir,result}]:[]
  })
  }
- function currentLinks(){return graphLinks(openGraph?.active()&&openGraph.draft||ordered())}
- function matchesPair(p,ids){return ids.includes(p.a.id)&&ids.includes(p.b.id)}
- function hasMapLink(ids){return !root.hidden&&currentLinks().some(p=>matchesPair(p,ids))}
- if(mapArrows)new MutationObserver(syncClashMap).observe(document.documentElement,{attributes:true,attributeFilter:['data-wj-theme']})
+ // Historical results belong to the report diagram only. They must never
+ // synthesize a fresh target on the live map when an actor is selected.
+ function currentLinks(){return openGraph?.active()&&openGraph.draft||ordered()}
  function mapEndpoint(id,it=token(id)){
   if(!it?.position)return null
   const diameter=Math.max(it.image?.width*Math.abs(it.scale?.x??1),it.image?.height*Math.abs(it.scale?.y??1))
@@ -23773,17 +26062,13 @@ function squad(obr,buildLabel,curve,legacy,buildImage,buildEffect){
  }
  let hoverUnit=''
  function syncClashMap(){
- if(!mapArrows)return
- if(routing||!preview||root.hidden){mapArrows.set([]);return}
- const links=[...currentLinks()]
- if(temporaryLink&&!links.some(p=>matchesPair(p,aimIds)))links.push(temporaryLink)
- const hovered=hoverUnit&&!focus.length&&links.some(p=>[p.a.id,p.b.id].includes(hoverUnit))
- const black=document.documentElement.dataset.wjTheme==='black-chapter'
- mapArrows.set(groupClashes(links).map(p=>({
-  a:mapEndpoint(p.a.id),b:mapEndpoint(p.b.id),dir:p.dir,settled:!!p.result,black,
-  dim:!!hovered&&![p.a.id,p.b.id].includes(hoverUnit),
-  active:matchesPair(p,focus.length?focus:aimIds)
- })))
+ if(!stage.routes)return
+ // The map is a read-only projection of the same endpoints as the editor.
+ // Never forward move names, controls, choices or private proposals to it.
+ const hidden=routing||root.hidden||playing||remote
+ const roster=openGraph?.active()&&openGraph.units||state.units
+ const rows=hidden?[]:pointRows(roster,true)
+ stage.routes({rows,hover:hoverUnit,enabled:preview})
  }
  function planOrder(){
  const edit=host&&!playing&&!remote
@@ -23801,8 +26086,9 @@ function squad(obr,buildLabel,curve,legacy,buildImage,buildEffect){
   if(err){info.textContent=err;return}
   appendMove(picked,a.id,extraMove);picked=null;adding=false;extraMove='';paint();return
  }
- if(picked.kind==='防御'){info.textContent='防御无需连线；请先更换行动。';return}
+
  if(picked.kind&&!['拦截','交锋'].includes(picked.kind))Object.assign(picked,{kind:'交锋',object:'',move:'',motif:'素描'})
+ if(hasDeck(picked)&&!pointChoices(picked,0).some(c=>c.name===picked.move&&c.card===picked.card)){const m=pointChoices(picked,0)[0];Object.assign(picked,{card:m.card,move:m.name,kind:'交锋'})}
  const err=tactical.issue(picked,a)
  if(err){info.textContent=err;return}
  delete picked.aim;picked.target=a.id;picked=null
@@ -23817,15 +26103,23 @@ function squad(obr,buildLabel,curve,legacy,buildImage,buildEffect){
  drawAssignments(board,draft||state.units,groupClashes(shown),picked?.id,photo,title,token,edit?chooseDraft:null)
  sequence.replaceChildren();footer.replaceChildren()
  if(picked&&adding){
-  const menu=tactical.r.actions(picked).filter(m=>m.range)
+  const menu=pointChoices(picked,actionSlots(picked).length)
   const pick=field(footer,'追加招式',menu.map(m=>[m.name,m.name+' · '+m.range]),extraMove)
   extraMove=pick.value;pick.onchange=()=>extraMove=pick.value
  }else  if(picked&&host){
- const actor=picked,menu=tactical.r.actions(actor)
+ const actor=picked,menu=tactical.options(actor).filter(m=>m.range)
+ if(menu.some(m=>m.face)){
+  const hand=seqNode(footer,'div','draftHand')
+  for(const m of menu.filter(c=>c.face)){
+   const b=act(m.face+'击 · 0'+(m.card+1)+' '+m.name,()=>{Object.assign(actor,{move:m.name,card:m.card,kind:'交锋',object:'',target:''});paint()})
+   b.className='sixPick';b.setAttribute('aria-pressed',String(actor.card===m.card));hand.append(b)
+  }
+ }else{
  if(actor.move&&!menu.some(m=>m.name===actor.move))menu.push(tactical.spec(actor))
  const pick=field(footer,'先选行动',menu.map(m=>[m.name,m.name+' · '+(m.range?m.range:'自身')]),actor.move)
- pick.onchange=()=>{Object.assign(actor,{move:pick.value,kind:pick.value==='防御'?'防御':'交锋',object:'',target:''});paint()}
- if(actor.kind==='防御')info.textContent='已选防御，无需连线，直接应用编排。'
+ pick.onchange=()=>{Object.assign(actor,{move:pick.value,kind:'交锋',object:'',target:''});paint()}
+ }
+ if(actor.guard)info.textContent=guardText(actor)
  }
  const heading=document.createElement('h3')
  heading.textContent=list.length?'待结算':shown.length?'最近一轮已结算':'尚未指定目标'
@@ -23834,7 +26128,7 @@ function squad(obr,buildLabel,curve,legacy,buildImage,buildEffect){
  let line=document.createElement('div');line.className='formLine'
  let name=document.createElement('span')
  name.textContent=(i+1)+'　'+actionText(p)
- if(p.result)name.textContent+=' · '+(p.result.win<0?'平局':title(p.result.ids[p.result.win])+' 胜出')
+ if(p.result)name.textContent+=' · '+(p.result.win<0?'平局':title(p.result.ids[p.result.win])+(p.result.direct!=null?' 单向命中':' 胜出'))
  line.append(name)
  if(edit&&!p.result)for(let d of [-1,1]){
  let btn=act(d<0?'↑':'↓',()=>{[list[i],list[i+d]]=[list[i+d],list[i]];order=list.map(pairKey);paint()})
@@ -23868,7 +26162,7 @@ function squad(obr,buildLabel,curve,legacy,buildImage,buildEffect){
  function applyDraft(previewNext){
  if(!host||playing||remote||resetBusy||placing||!openGraph?.active()||version!==revision||draft.some(u=>!unit(u.id)||u.target&&!token(u.target))){info.textContent='编队已改变，请关闭后重开交锋图。';return}
  const error=tactical.problem(draft);if(error){info.textContent=error;return}
- for(let u of draft)Object.assign(unit(u.id),{aim:u.aim,extra:u.extra,target:u.target,kind:u.kind||'',move:u.move||'',object:u.object||'',motif:u.motif||''})
+ for(let u of draft)Object.assign(unit(u.id),{card:u.card,aim:u.aim,extra:u.extra,target:u.target,kind:u.kind||'',move:u.move||'',object:u.object||'',motif:u.motif||''})
  state.order=list.map(pairKey);chosen='';$('sheet').close();changed()
  if(carry?.items&&carry===sequenceDraft&&(carry.before.size||carry.after.size)){
   // Keep a pause on the same action, never on an unrelated replacement in that slot.
@@ -23894,7 +26188,7 @@ function squad(obr,buildLabel,curve,legacy,buildImage,buildEffect){
  mapToggle.className='graphMapToggle'
  mapToggle.hidden=offline
  function paintToggle(){mapToggle.textContent=preview?'隐藏地图箭头':'显示地图箭头';mapToggle.setAttribute('aria-pressed',String(preview))}
- openGraph={active:()=>board.isConnected&&$('sheet').open,paint,paintToggle,editable:edit}
+ openGraph={active:()=>board.isConnected&&$('sheet').open,paint,paintToggle,editable:edit,units:draft}
  area.append(info,mapToggle,board,footer,sequence)
  if(edit)bindDrag(board,'button[data-id]','button[data-id]',(a,b)=>{
  let actor=draft.find(u=>u.id===a.dataset.id),to=draft.find(u=>u.id===b.dataset.id)
@@ -23915,22 +26209,30 @@ function squad(obr,buildLabel,curve,legacy,buildImage,buildEffect){
  if(!host||playing||!validProposal(p)){note('行动已失效，请核对角色与目标');return}
  let u=unit(p.actor),duel=['交锋','拦截'].includes(p.kind)
  if(u.down)return note('倒地无法行动')
+ if(duel&&p.card!=null){
+  const slot=actionSlots(u).indexOf(pointSlot(u,p.slot||''))
+  if(!pointChoices(u,slot).some(m=>m.card===p.card&&m.name===p.move))return note('备选牌已变化，请重新选择')
+ }
  if(duel){
  const issue=tactical.issue(u,unit(p.target),tactical.r.option(u,p.move))
  if(issue){note(issue);return}
  }
- if(p.kind==='防御')p.move='防御'
- if(p.aim!=null){
+ if(p.kind==='防御'){
+  const row=reactionRows().find(r=>r.id===u.id)
+  if(row&&partyOpportunity(row).blocked)return note(partyOpportunity(row).blocked)
+  p.move='防御';u.guard=true
+ }else if(p.aim!=null){
   try{wirePoint(u,p.slot||'',unit(p.target),p.aim,p.move,p.motif)}catch(e){note(e.message);return}
  }
  else if(append&&duel)appendMove(u,p.target,p.move,p.kind,p.motif)
  else Object.assign(u,{aim:undefined,kind:p.kind,motif:p.motif,move:p.move,target:duel?p.target:'',object:duel?'':p.target})
+ if(!append&&duel)pointSlot(u,p.slot||'').card=p.card
  if(queued)exchange.remove(queued,'accepted','',p)
  inspected=p.actor;chosen=''
  if(batch)return true
  if(!queued||!proposals.length)$('sheet').close()
  changed()
- if(p.kind==='防御')note('防御 · 本轮受到的每次伤害 −1');else if(!duel)note('已记录声明 · 由主持人裁定，不自动掷骰')
+ if(p.kind==='防御')note(guardText(u));else if(!duel)note('已记录声明 · 由主持人裁定，不自动掷骰')
  return true
  }
  function declare(actor,target,ability,editing=null){
@@ -23948,7 +26250,7 @@ function squad(obr,buildLabel,curve,legacy,buildImage,buildEffect){
  let opposed=['交锋','拦截'].includes(type.value)
  aim.replaceChildren()
  if(!opposed)aim.add(new Option('不指定对象',''))
- if(type.value==='防御'){info.textContent='本轮放弃攻击，受伤 −1';return}
+ if(type.value==='防御'){info.textContent=guardText(unit(who.value));return}
  for(let [id,label] of optionList((opposed?state.units.filter(v=>v.side!==unit(who.value)?.side):items).filter(v=>v.id!==who.value&&token(v.id))))aim.add(new Option(label,id))
  if([...aim.options].some(o=>o.value===pick))aim.value=pick
  info.textContent=(opposed?'仅指定对方，顺序由主持人安排。':'记录行动和场景对象，效果由主持人裁定。')+(host?'':'提案会广播到房间，请勿填写秘密。')
@@ -23956,11 +26258,11 @@ function squad(obr,buildLabel,curve,legacy,buildImage,buildEffect){
  function sync(){
  let u=unit(who.value);if(!u)return
  type.value=target?'交锋':u.kind||'交锋';fx.value=u.motif||'素描';targets(target||u.target||u.object)
- skill.replaceChildren(new Option('默认攻击 · 近战',''),new Option('远程攻击','远程攻击'))
- for(let name of (u.skill||'').split('\n').map(s=>s.trim()).filter(Boolean))skill.add(new Option(name.slice(0,30),name.slice(0,96)))
+ const options=pointChoices(u,0)
+ skill.replaceChildren(...options.map(m=>new Option(m.face?m.face+'击 0'+(1+m.card)+' · '+m.name:m.name,m.name)))
  let draft=drafts.get(u.id)
  if(draft&&!target){type.value=draft.kind;fx.value=draft.motif;targets(draft.target);move.value=draft.move}
- else move.value=u.move||''
+ else move.value=u.move||(['交锋','拦截'].includes(type.value)?skill.value:'')
  }
  function remember(){drafts.set(who.value,{move:move.value,kind:type.value,motif:fx.value,target:aim.value});if(!host)paintRole()}
  who.onchange=()=>{target='';sync()};type.onchange=()=>{targets(aim.value);remember()};skill.onchange=()=>{move.value=skill.value;remember()}
@@ -23968,6 +26270,9 @@ function squad(obr,buildLabel,curve,legacy,buildImage,buildEffect){
  sync();if(ability){type.value=ability.kind;targets(target);move.value=ability.move;fx.value=ability.motif||fx.value;remember()}area.append(move,info,act(host?'确认行动':'提交给主持人',async()=>{
  let p={actor:who.value,target:aim.value,kind:type.value,motif:fx.value,move:move.value.trim()}
  if(['交锋','拦截'].includes(p.kind)&&unit(p.target)){
+ const hand=pointChoices(unit(p.actor),0)
+ if(!host&&hasDeck(unit(p.actor))&&!hand.some(c=>c.name===p.move)){info.textContent='请从本槽两张备选牌中选择攻击';return}
+ if(!editing&&hand[skill.selectedIndex]?.name===p.move)p.card=hand[skill.selectedIndex].card
  let error=tactical.issue(unit(p.actor),unit(p.target),tactical.r.option(unit(p.actor),p.move))
  if(error){info.textContent=error;return}
  }
@@ -24041,7 +26346,7 @@ function squad(obr,buildLabel,curve,legacy,buildImage,buildEffect){
   progress.hidden=!host||learning
   if(progress.hidden)return
   const info=turnSummary()
-  const pending=allResults().filter(l=>turns.pending(l)>=0).length
+  const pending=allResults().flatMap(turns.pendingSides).length
   const invalid=info.invalid.length+proposals.filter(p=>exchange.issue(p)).length
   const counts=[['玩家',info.players],['主持',info.gm],['提案',proposals.length],['无效',invalid],['待裁定',pending]]
   countText.replaceChildren(...counts.filter(([,value])=>value||!simple).map(([label,value])=>{
@@ -24096,7 +26401,7 @@ function squad(obr,buildLabel,curve,legacy,buildImage,buildEffect){
   if(info.idle.length)line('待命　'+info.idle.map(r=>title(r.id)).join('、'))
   for(const r of info.invalid)line(r.error)
   for(const p of proposals)line('提案　'+title(p.actor)+' · '+p.move+'　'+exchange.issue(p))
-  for(const l of allResults())if(turns.pending(l)>=0)line('待裁定　第 '+(l.round??state.round)+' 轮 · '+resultNames(l)[turns.pending(l)]+' · 预计受伤 '+l.estimate[turns.pending(l)].damage)
+  for(const l of allResults())for(const i of turns.pendingSides(l))line('待裁定　第 '+(l.round??state.round)+' 轮 · '+resultNames(l)[i]+' · 预计受伤 '+l.estimate[i].damage)
   if(proposals.length)area.append(act('处理提案',openInbox))
   if(info.invalid.length)area.append(act('修正指令',()=>tactical.open(info.invalid[0].id)))
   if(proposals.length)line('继续结算会将尚未采纳的提案标为过期，待裁定伤害保留。')
@@ -24114,7 +26419,7 @@ function squad(obr,buildLabel,curve,legacy,buildImage,buildEffect){
  revision++;dirty=true;state.weather=v;hideWeather=false;climate();$('sheet').close();updateBoard()
  if($('live').checked)publish().catch(e=>note(e.message))
  else note((v?'已备好开战氛围':'已取消开战氛围')+' · 发布编队后同步')
- },()=>{hideWeather=!hideWeather;climate();$('sheet').close();note(hideWeather?'已隐藏本机动效':'已恢复本机动效')})
+ },()=>{hideWeather=!hideWeather;if(hideWeather)subtitles.clear();climate();$('sheet').close();note(hideWeather?'已隐藏本机动效':'已恢复本机动效')})
  let theme=field(area,'交锋氛围',themes,state.theme)
  theme.disabled=!host
  let tip=document.createElement('p');tip.textContent='氛围只影响交锋演出。可把公开说明附着到一枚可见棋子或场景物件。';area.append(tip)
@@ -24151,18 +26456,18 @@ function squad(obr,buildLabel,curve,legacy,buildImage,buildEffect){
  area.append('这会替换当前编排与公开战报。',act('确认恢复',async()=>{
  if(!host||!undo||playing)return
  let previous=state;state=structuredClone(undo);climate();$('sheet').close()
- let published=false;try{await clearPractice();await publish();published=true;stage.announce?.();const result=(restoreBossBook(undo)||'')+restoreReactions(undo);undo=null;dock.roll(null);note('已恢复上一轮前的编排'+(result||''))}catch(e){if(!published){state=previous;climate()}note('回退未完成 · '+(e.message||e))}
+ let published=false;try{await clearPractice();await publish();published=true;stage.announce?.();const result=(restoreBossBook(undo)||'')+restoreReactions(undo)+restoreRoundHits(previous);undo=null;dock.roll(null);note('已恢复上一轮前的编排'+(result||''))}catch(e){if(!published){state=previous;climate()}note('回退未完成 · '+(e.message||e))}
  render()
  }))
  }
  $('bells').onclick=()=>{
  try{audio??=new AudioContext();audio.resume();muted=!muted;$('bells').textContent=muted?'音效关':'音效开';sound(false)}catch{note('音效不可用')}
  }
- function cue(start){
+ function cue(start,beat){
  sounds.forEach(clearTimeout);sounds=[]
  if(muted)return
  for(let ms of [185,385,660,1130,1430,1515]){
- let delay=ms+start-Date.now();if(delay<0)continue
+ let delay=ms+start-Date.now()+(ms>=1430?wjClashCinema.before(beat):0);if(delay<0)continue
  sounds.push(setTimeout(()=>{if(!fast)sound(ms===1430||ms===385)},delay))
  }
  }
@@ -24173,10 +26478,10 @@ function squad(obr,buildLabel,curve,legacy,buildImage,buildEffect){
  roles.innerHTML='<div class="musicBar"><button id="openScore">留声机</button><span data-song></span><button id="localWeather">隐藏舞台</button><button id="directorDesk">导演台</button><button id="workbench">面板设置</button></div><div class="gmCue"><b>场记</b><button id="gmMemo">私密提词</button><span id="roundTag"></span><span id="pendingTag"></span></div><div class="myTicket"><b></b><p></p><button id="pickSelf">选择角色</button><button id="myTurn">我的行动</button><button id="aimAt">对选中单位行动</button></div>'
  root.querySelector('.columns').before(roles)
  const withdraw=act('撤回提案',async()=>{
-  try{const p=exchange.sent.get(own()?.id);if(p)await exchange.send(p,true)}catch(e){note(e.message)}
+  try{const p=currentOrder(own()?.id);if(p)await exchange.send(p,true)}catch(e){note(e.message)}
  })
  const revise=act('修改提案',()=>{
-  const p=exchange.sent.get(own()?.id)
+  const p=currentOrder(own()?.id)
   if(p)declare(p.actor,p.target,p)
  })
  roles.querySelector('.myTicket').append(revise,withdraw)
@@ -24246,26 +26551,30 @@ function squad(obr,buildLabel,curve,legacy,buildImage,buildEffect){
   if(intercept){
    const reach=tactical.issue(u,v,tactical.r.option(u,'默认攻击'))
    if(reach)throw Error(reach)
-   if(actionRows(state.units).some(r=>r.a!==a&&r.a.target===v.id&&r.a.aim===aim&&r.a.kind==='拦截'))throw Error('该行动已有拦截申请，请主持人裁定并撤去旧线')
+   // Multiple challengers compete at lock-in.
    if(!pointClaim(state.units,{u,a:{...a,target:v.id,aim,kind:'拦截'},key:slot}))throw Error('当前行动无法拦截')
   }
   Object.assign(a,{target:v.id,aim,move:name,kind:intercept?'拦截':'交锋',object:'',motif:motif||a.motif||'素描'})
  }
  const pid=(id,slot)=>JSON.stringify([id,slot])
- function pointRows(){
+ function pointRows(units=state.units,project=false){
   const links=new Map()
-  for(const p of pairs())if(p.dir==='both'){
+  for(const p of pairs(units))if(p.dir==='both'){
    const first=pid(p.a.id,p.points?.[0]||''),second=pid(p.b.id,p.points?.[1]||'')
    links.set(first,second);links.set(second,first)
   }
-  return actionRows(state.units).filter(r=>token(r.u.id)).map(({u,a,i,key})=>{
+  return actionRows(units).filter(r=>token(r.u.id)&&!r.u.down).map(({u,a,i,key})=>{
    const link=links.get(pid(u.id,key)),q=!host&&exchange.bySlot(u.id,key)
    const pending=q&&q.slot===key&&['pending','accepted','sending','unconfirmed'].includes(q.status)
-   return {gm:host,attack:a.kind!=='拦截'?a.target||'':'',unit:u.id,slot:key,n:i+1,count:actionSlots(u).length,name:title(u.id),side:u.side,can:controls(u)&&!u.down,
-    choices:controls(u)&&!u.down?[...new Set([...tactical.options(u).filter(x=>x.range).map(x=>x.name),...(a.move&&a.move!=='防御'&&!['未知技能','招式同步中'].includes(visibleMove(u,i))?[visibleMove(u,i)]:[])])]:[],
-    pos:token(u.id).position,move:visibleMove(u,i),danger:!!a.danger||skillMarks(a.move).includes('高危'),
-    paired:!!link&&!pending,pending:!!pending,status:pending?'待主持人确认':link?(a.kind==='拦截'?'拦截':'对拼'):a.target?'单向':'待命',
-    to:pending?pid(q.target,q.aim):link||(a.target?pid(a.target,a.aim||''):'')}
+   const pin={unit:u.id,slot:key,n:i+1,count:actionSlots(u).length,side:u.side,
+    danger:!!a.danger||skillMarks(a.move).includes('高危'),paired:!!link&&!pending,pending:!!pending,
+    to:pending?pid(q.target,q.aim||''):link||(a.target?pid(a.target,a.aim||''):'')}
+   if(project)return pin
+   return {...pin,gm:host,attack:a.kind!=='拦截'?a.target||'':'',name:title(u.id),can:controls(u),
+    choices:controls(u)&&!u.down?pointChoices(u,i).map(m=>m.name):[],
+    cards:controls(u)&&!u.down?pointChoices(u,i).map(m=>m.card??null):[],
+    pos:token(u.id).position,move:visibleMove(u,i),
+    status:pending?'待主持人确认':link?(a.kind==='拦截'?'申请截获':'互相指定'):a.target?'单向':'待命'}
   })
  }
  const points=pointTransport(obr,pointRows,async m=>{
@@ -24285,21 +26594,21 @@ function squad(obr,buildLabel,curve,legacy,buildImage,buildEffect){
   if(!b||u.side===v.side||v.down)throw Error('目标无效')
   const entry=pointRows().find(r=>r.unit===id&&r.slot===slot)
   const move=m.move||'默认攻击'
-  if(!entry?.choices.includes(move))throw Error('招式或控制权已变化，请重新选择')
+  if(!entry?.choices.some((v,i)=>v===move&&(entry.cards[i]??null)===(m.card??null)))throw Error('招式或控制权已变化，请重新选择')
   if(['未知技能','招式同步中'].includes(move))return '请等待自己的技能情报同步'
   if(!host){
-   await exchange.send({actor:id,target,slot,aim,move,kind:b.target&&b.target!==id?'拦截':'交锋',motif:a.motif||'素描'})
+   await exchange.send({actor:id,target,slot,aim,move,card:m.card,kind:b.target&&b.target!==id?'拦截':'交锋',motif:a.motif||'素描'})
    return '已提交 · 虚线待确认'
   }
   const expected=b.target&&b.target!==u.id&&b.kind!=='拦截'?b.target:undefined
   if(m.confirmed!==expected)throw Error('目标已变化，请重新连线')
-  wirePoint(u,slot,v,aim,move);changed()
+  wirePoint(u,slot,v,aim,move);a.card=m.card;changed()
   return title(id)+' → '+title(target)+' · '+(pointRows().find(r=>r.unit===id&&r.slot===slot).status)
  },active=>{
   routing=active
   if(active){orders.clear();endArrow(false)}
   syncClashMap();inspect()
- })
+ },stage.projected)
  function openPoints(){
   if(playing||remote)return
   if(!state.units.some(u=>token(u.id)))return note('请先编入参战棋子')
@@ -24399,6 +26708,14 @@ function squad(obr,buildLabel,curve,legacy,buildImage,buildEffect){
   const report='接招 '+count+' 次 · '+active.length+' 位已换轮'
   if(!state.drill)logPerformance('反应点',report)
   return ' · '+report
+ }
+ function restoreRoundHits(previous){
+  const records=new Set(previous.log.map(l=>l.record).filter(Boolean))
+  const history=(sessionBook.history||[]).filter(x=>!records.has(x.ref))
+  if(history.length!==(sessionBook.history||[]).length){
+   try{persistBook({...sessionBook,history})}catch{return ' · 本机伤害履历未恢复，请复核'}
+  }
+  return ''
  }
  function restoreBossBook(previous){
   const entry=bossBackups.get(previous)
@@ -24595,6 +26912,111 @@ function squad(obr,buildLabel,curve,legacy,buildImage,buildEffect){
  await perform({preset:s.preset,slot:s.slot,bed:s.bed,actor:s.actor,caption:s.caption,effect:s.effect||'',layers:s.layers,front:s.front,source})
  }
  let reel=null,reelTick
+ async function executeLine(line){
+ let [op,id]=line.key.split(':')
+ if(op==='show')await playSlot(id)
+ else if(op==='phase')await applyPhase(sessionBook.profiles?.find(x=>x.key===id))
+ else if(op==='fx')await perform({...manualBase(),actor:line.actor,effect:id,onlyEffect:true},true)
+ else if(op==='sting')await strike(+id)
+ else if(op==='song')await music.manual('song',id)
+ else if(op==='stop')await music.manual('stop')
+ else if(op==='end')await perform(null)
+ else if(op==='camera'){
+ let p=token(line.actor)?.position
+ if(!p)throw Error('找不到取景单位')
+ if(obr){
+ let half=Number(id)
+ await obr.viewport.animateToBounds({min:{x:p.x-half,y:p.y-half},max:{x:p.x+half,y:p.y+half},center:{x:p.x,y:p.y},width:half*2,height:half*2})
+ }else{inspected=line.actor;inspect();markFocus([line.actor]);note('本机预演 · 取景 '+title(line.actor))}
+ }else if(op!=='wait')throw Error('未识别的指令')
+ return op
+ }
+ const localRail=mapRoot?eventRibbon(mapRoot):null
+ let pendingCues=[],railRows=[],flash=null,flashTimer,railSerial=''
+ function sceneChoices(){
+  return [...Object.keys(villagePresets).map(k=>['scene:'+k,'布景 · '+k]),
+   ...reelOptions().filter(([k])=>/^(show:|song:|fx:|sting:|stop$)/.test(k)).map(([k,label])=>[k,k.startsWith('show:')?'场次 · '+label:k.startsWith('fx:')?'特效 · '+label:label]),
+   ...[1,2,3,5].map(n=>['delay:'+n,'等待 '+n+' 秒'])]
+ }
+ function markEvent(id,key,label){
+  const type=({scene:'布景',show:'场次',phase:'阶段',fx:'特效',song:'配乐',stop:'停乐',camera:'镜头',wait:'等待',delay:'等待',sting:'提示',end:'收场'})[key.split(':')[0]]||'演出'
+  return {id,type,label}
+ }
+ function syncRail(){
+  const rows=[]
+  if(host&&!root.hidden){
+   if(flash)rows.push(flash)
+   if(reel){
+    const names=new Map(reelOptions())
+    reel.lines.slice(reel.index).forEach((l,i)=>rows.push(markEvent('reel'+(reel.index+i),l.key,names.get(l.key)||l.key)))
+   }
+   rows.push(...railRows)
+   if(show&&cuePlan?.steps&&!deskOnly(cuePlan)){
+    cuePlan.steps.slice(cueIndex).forEach((s,i)=>rows.push({id:'cue'+cuePlan.id+(cueIndex+i),type:s.hold?'等待':s.phase?'阶段':s.cue?'场次':'步骤',label:[s.title,s.cue?.name,s.effect,s.cue&&stationCues[s.cue.slot]?.[0]].filter(Boolean).join(' · ')}))
+   }
+  }
+  const visible=rows.slice(0,7),sig=JSON.stringify(visible)
+  if(sig===railSerial)return
+  railSerial=sig;stage.rail?.(visible);localRail?.(visible)
+ }
+ function flashEvent(type,label){
+  if(!host||!type||reel||railRows[0]?.id.startsWith('cue-'))return
+  clearTimeout(flashTimer)
+  flash={id:crypto.randomUUID(),type,label:label||type};syncRail()
+  flashTimer=setTimeout(()=>{flash=null;syncRail()},1050)
+ }
+ function planRail(items){
+  const rows=[],todo=new Set(pendingCues)
+  for(const item of items){
+   for(const c of pendingCues)if(c.before===item.key){rows.push(c);todo.delete(c)}
+   rows.push({id:item.key,type:item.clock?'速 '+item.clock.speed+' · '+item.clock.label:'追加',label:item.label})
+  }
+  railRows=[...rows,...todo];syncRail()
+ }
+ function cueEditor(panel,items,refresh){
+  const bar=seqNode(panel,'div','seqTools cueComposer')
+  const select=(name,opts)=>{
+   const el=seqNode(bar,'select','');el.setAttribute('aria-label',name)
+   for(const [v,t] of opts)seqNode(el,'option','',t).value=v
+   return el
+  }
+  const opts=sceneChoices(),pick=select('演出事件',opts)
+  const anchor=select('插入位置',[...items.filter(x=>x.clock).map((r,i)=>[r.key,'第 '+(i+1)+' 组前 · '+r.label]),['','队尾']])
+  seqButton(bar,'＋ 插入事件',()=>{
+   const key=pick.value
+   pendingCues.push({...markEvent('cue-'+crypto.randomUUID(),key,new Map(opts).get(key)),key,before:anchor.value})
+   refresh()
+  })
+  if(reactionRows().some(row=>unit(row.id)?.guard&&!unit(row.id)?.guardPaid&&partyOpportunity(row).blocked)){status.textContent='已声明防御的单位反应点不足，请撤销防御或调整反应名册';return}
+    if(pendingCues.length&&!show)seqNode(bar,'small','seqReason','已有演出事件，请先在表现层开战。')
+  for(const c of pendingCues){
+   const row=seqNode(panel,'div','seqTools cueScheduled')
+   const i=items.findIndex(r=>r.key===c.before)
+   seqNode(row,'span','',(i<0?(c.before?'原行动已改变':'队尾'):(i+1)+' 前')+' · '+c.label)
+   const siblings=pendingCues.filter(x=>x.before===c.before)
+   const prev=siblings[siblings.indexOf(c)-1]
+   if(prev)seqButton(row,'上移',()=>{pendingCues.splice(pendingCues.indexOf(c),1);pendingCues.splice(pendingCues.indexOf(prev),0,c);refresh()})
+   seqButton(row,'移除',()=>{pendingCues=pendingCues.filter(x=>x!==c);refresh()})
+  }
+ }
+ async function drainCues(before,version,run){
+  for(const c of pendingCues.slice()){
+   if(before!==null&&before!==c.before)continue
+   if(!host||epoch!==version||run!==animation)throw Error('场景已变化')
+   const [op,id]=c.key.split(':')
+   if(!show)throw Error('请先开战')
+   if(new Map(sceneChoices()).get(c.key)!==c.label)throw Error('演出预设已改变，请重新添加')
+   if(op==='delay')await new Promise(ok=>setTimeout(ok,Number(id)*1000))
+   else if(op==='scene')await perform({...manualBase(),preset:id,layers:villagePresets[id],front:null},true,true)
+   else await executeLine(c)
+   if(epoch!==version||run!==animation)throw Error('场景已变化')
+   logPerformance(c.type,c.label)
+   pendingCues=pendingCues.filter(x=>x!==c)
+   railRows=railRows.filter(r=>r.id!==c.id);syncRail()
+   if(op!=='delay')await new Promise(ok=>setTimeout(ok,450))
+  }
+ }
+
  function stopReel(){
  clearTimeout(reelTick)
  if(reel)clearTimeout(reel.timer)
@@ -24616,22 +27038,7 @@ function squad(obr,buildLabel,curve,legacy,buildImage,buildEffect){
  r.busy=true;r.error='';paintStudio()
  try{
  if(boothBusy)throw Error('上一条指令尚未完成，请稍后继续')
- let [op,id]=line.key.split(':')
- if(op==='show')await playSlot(id)
- else if(op==='phase')await applyPhase(sessionBook.profiles?.find(x=>x.key===id))
- else if(op==='fx')await perform({...manualBase(),actor:line.actor,effect:id,onlyEffect:true},true)
- else if(op==='sting')await strike(+id)
- else if(op==='song')await music.manual('song',id)
- else if(op==='stop')await music.manual('stop')
- else if(op==='end')await perform(null)
- else if(op==='camera'){
- let p=token(line.actor)?.position
- if(!p)throw Error('找不到取景单位')
- if(obr){
- let half=Number(id)
- await obr.viewport.animateToBounds({min:{x:p.x-half,y:p.y-half},max:{x:p.x+half,y:p.y+half},center:{x:p.x,y:p.y},width:half*2,height:half*2})
- }else{inspected=line.actor;inspect();markFocus([line.actor]);note('本机预演 · 取景 '+title(line.actor))}
- }else if(op!=='wait')throw Error('未识别的指令')
+ const op=await executeLine(line)
  if(reel!==r)return
  logPerformance('剧目',r.name+' · '+(r.index+1)+' / '+r.lines.length+' · '+(new Map(reelOptions()).get(line.key)||op))
  r.index++;r.paused=r.paused||op==='wait'||!!review
@@ -24794,11 +27201,20 @@ function squad(obr,buildLabel,curve,legacy,buildImage,buildEffect){
  if(!u)return
  const c=sessionBook.cards?.find(x=>x.id===sessionBook.links?.[u.id])
  const strip=document.createElement('div');strip.className='cardStrip'
- const incoming=currentLens()?.rows.flatMap(r=>r.clues?.flatMap((c,i)=>c?[c+' · '+title(r.id)+' 点'+(i+1)+' '+r.moves[i]]:[])||[])||[]
- strip.textContent=[c?.name,c?.rank,c?.aspect,c?.resource,unitCondition(u),incoming.length?incoming.join('　'):''].filter(Boolean).join('　')
+ strip.textContent=[c?.name,c?.rank,c?.aspect,c?.resource,unitCondition(u)].filter(Boolean).join('　')
+ // Only render clues already authorized by this observer's lens.
+ for(const r of currentLens()?.rows||[])r.clues?.forEach((clue,i)=>{
+  if(!clue)return
+  const entry=document.createElement('span'),label=document.createElement('span')
+  entry.className='lensClue'
+  label.textContent=clue+' · '+title(r.id)+' 点'+(i+1)
+  entry.append(label,' '+r.moves[i])
+  if(strip.textContent)strip.append('　')
+  strip.append(entry)
+ })
  if(strip.textContent)toolsBar.append(strip)
  let group=''
- for(let [kind,text] of [['交锋',[u.skill,c?.skills].filter(Boolean).join('\n')],['仪轨',c?.rituals||'']]){
+ for(let [kind,text] of [['交锋',pointChoices(u,0).map(m=>m.name).join('\n')],['仪轨',c?.rituals||'']]){
  for(let skill of new Set(text.split('\n').map(s=>s.trim()).filter(Boolean))){
  if(group!==kind){group=kind;const label=document.createElement('strong');label.className='ownSkills';label.textContent=kind==='交锋'?'我的招式':'我的仪轨';toolsBar.append(label)}
  let b=act((kind==='仪轨'?'◇ ':'◆ ')+skill.slice(0,20),()=>useSkill(b.dataset,targetPick))
@@ -25149,6 +27565,7 @@ function squad(obr,buildLabel,curve,legacy,buildImage,buildEffect){
  }catch(e){note(e.message)}finally{boothBusy=false;inspect();paintStudio()}
  }
  function paintStudio(){
+ syncRail()
  paintLayers()
  syncTestButtons()
  root.dataset.skin=styleIndex();toolsBar.replaceChildren();quickBar.replaceChildren();toolsBar.hidden=!uid
@@ -25196,8 +27613,21 @@ function squad(obr,buildLabel,curve,legacy,buildImage,buildEffect){
  modes.className='bar gmLayers'
  heading.after(modes)
  // Transient GM intent stays in this controller, outside public booth messages and saves.
- let sequence=null,sequenceDraft=null
+ let sequence=null,sequenceDraft=null,timingRound='',timingClock
+ function privateTiming(){
+  const id=JSON.stringify([epoch,state.resetId,state.round])
+  if(id!==timingRound){timingRound=id;timingClock=newTiming()}
+  return timingClock
+ }
+ function plannedReply(p,pair,clock){
+  const choice=clock?.reply.get(attackKey(pair))
+  if(!p.blocked&&choice&&choice!=='auto'){
+   p.selected=choice==='take';p.mode='auto'
+   p.reason='主持人指定'
+  }
+ }
  function attackKey(pair){
+  if(pair.clock?.split)return pair.clock.group+'#'+pair.dir
   return pair.generated?'follow:'+JSON.stringify([pair.a.id,pair.b.id,pair.generated]):pairKey(pair)
  }
  function partyCheck(party,actors,pair){
@@ -25214,8 +27644,8 @@ function squad(obr,buildLabel,curve,legacy,buildImage,buildEffect){
   const ranks=rows.some(row=>row.rules?.some(rule=>rankReactionKeys.includes(rule.when))&&unit(row.id))?state.units.map(tactical.rank):null
   return JSON.stringify([epoch,state.round,state.resetId,state.units,state.order,ordered().map(attackKey),bossLink?.actor,bossLink?.opponent,bossLink?.cap,bossLink?.plan?.bossState,rows,ranks,proposals])
  }
- function projectedActions(start=0,tail=ordered(),reservation=bossLink){
-  const queue=tail.slice(),rows=reactionRows().map(row=>({...row})),out=[]
+ function projectedActions(start=0,tail=ordered(),reservation=bossLink,clock=sequence?.clock){
+  const queue=tail.slice(),rows=reactionRows().map(row=>unit(row.id)?.guard&&!unit(row.id)?.guardPaid?{...row,spent:row.spent+1}:{...row}),out=[]
   const link=reservation&&{...reservation}
   if(link){
    const {boss,bossState}=link.plan
@@ -25229,10 +27659,10 @@ function squad(obr,buildLabel,curve,legacy,buildImage,buildEffect){
     fired=true;queue.splice(i+1,0,...followActions(link,pair,match.side))
    }
    let response=dir==='both'?'互相指定 · 不扣点':'单向命中',ask=false
-   const party=partyDefender(pair,rows,link?.plan.boss.reaction?link.actor:'')
+   const party=!pair.clock?.split&&partyDefender(pair,rows,link?.plan.boss.reaction?link.actor:'')
    let p
    if(party)p=partyCheck(party,actors,pair)
-   else if(auto&&match.passive&&match.plan.boss.reaction){
+   else if(!pair.clock?.split&&auto&&match.passive&&match.plan.boss.reaction){
     const u=actors[match.side],from=actors[1-match.side]
     p=reactionOpportunity(match.plan.boss,match.plan.bossState,{down:u.down||readDurability(u.durability)?.value===0,
      reach:tactical.check(u,from,tactical.r.option(u,'默认攻击')).error})
@@ -25241,8 +27671,9 @@ function squad(obr,buildLabel,curve,legacy,buildImage,buildEffect){
     if(!p.left){p.blocked||='反应点不足';p.selected=false}
    }
    if(p){
+    plannedReply(p,pair,clock)
     ask=!p.blocked&&p.mode==='manual'
-    const decision=p.blocked||(ask?'等主持人选择':p.selected?'接招 '+p.left+' → '+(p.left-1):'保留 '+p.left+' 点')
+    const decision=p.blocked||(ask?'自动执行留点 · 可指定接招':p.selected?'接招 '+p.left+' → '+(p.left-1):'保留 '+p.left+' 点')
     response=[p.name,p.reason,decision,p.bonus&&!p.blocked?'接招修正 '+sign(p.bonus):''].filter(Boolean).join(' · ')
     if(p.selected){
      if(party)Object.assign(party.row,changeReaction(party.row,'respond'))
@@ -25255,10 +27686,10 @@ function squad(obr,buildLabel,curve,legacy,buildImage,buildEffect){
     const boss=match.plan.boss,s=boss.settlement||bossRuleSpec.defaults
     const def=bossDefense(s,bossValues(boss,match.plan.bossState))
     effects.push('首领护甲 '+def.armor+' · 承伤 ×'+def.ratio,bossRuleSpec.settlement.damage.options[s.damage])
-   }else effects.push('按场地预伤 · 主持人裁定')
+   }else effects.push('拼点后自动扣耐久 · 暂停或无血条待裁')
    for(const [k,u] of actors.entries()){
     if(u.down)effects.push(title(u.id)+' 已倒地 · 跳过')
-    if(u.kind==='防御')effects.push(title(u.id)+' 防御 −1')
+    if(guardAmount(u))effects.push(title(u.id)+' '+guardText(u))
     if(tactical.check(actors[1-k],u).cover)effects.push(title(u.id)+' 掩体 −1')
     if(u.condition)effects.push(title(u.id)+' · '+u.condition)
     const art=pointAction(pair,k)
@@ -25266,9 +27697,10 @@ function squad(obr,buildLabel,curve,legacy,buildImage,buildEffect){
    }
    const rule=pauseRule()
    const stop=['nth','actor'].includes(rule?.type)&&turns.shouldPause(rule,start+i+1,[0,0],ids,pauseActor)
-   const reviewNeeded=match&&(auto?(match.plan.boss.settlement||bossRuleSpec.defaults).review:!match.passive)
-   out.push({key,dir,attack:attacks.join(' / '),response,effect:effects.join(' · '),ask,
-    note:[!i&&armed&&'已预约复核',stop&&'命中暂停条件',reviewNeeded&&'首领复核'].filter(Boolean).join(' · '),
+   const reviewNeeded=match&&(!auto||match.plan.boss.settlement?.review!==false)
+   if(pair.clock)for(const s of pair.clock.slots)s.name=title(s.actor)
+   out.push({key,dir,reviewNeeded,clock:pair.clock,canReply:p&&!p.blocked,attack:attacks.join(' / '),response,effect:effects.join(' · '),ask,
+    note:[!i&&armed&&'已预约复核',stop&&'命中暂停条件',reviewNeeded&&'可按预约复核'].filter(Boolean).join(' · '),
     label:(pair.extra?'追加 · ':'')+title(a.id)+(dir==='a'?' → ':dir==='b'?' ← ':' ↔ ')+title(b.id)})
   }
   return out
@@ -25295,7 +27727,11 @@ function squad(obr,buildLabel,curve,legacy,buildImage,buildEffect){
    const stamp=sequence?'':sequenceStamp()
    if(!sequence&&sequenceDraft?.stamp!==stamp)sequenceDraft={stamp,before:new Set(),after:new Set()}
    const draft=sequence||sequenceDraft
-   if(!sequence)draft.items=projectedActions()
+   if(!sequence){
+    draft.clock=privateTiming()
+    draft.queue=draft.clock.queue(state.units,token,attackKey,new Map(ordered().map((pair,i)=>[attackKey(pair),i])))
+    draft.items=projectedActions(0,draft.queue,bossLink,draft.clock)
+   }
    else if(resume&&sequence.tail){
     const next=sequence.index+1
     draft.items.splice(next,Infinity,...projectedActions(next,sequence.tail,sequence.link||bossLink))
@@ -25310,20 +27746,47 @@ function squad(obr,buildLabel,curve,legacy,buildImage,buildEffect){
    if(sequence){
     if(resume){
      tools.unshift(['继续执行',()=>{if(!boothBusy){$('sheet').close();$('hold').click()}}])
+     if(turns.pending(state.log.at(-1))>=0)tools.push(['裁定本击',()=>{
+      $('sheet').close();workspace='live'
+      historyPick={key:state.log.at(-1).record,nonce:crypto.randomUUID(),paused:true}
+      mapRoot?.querySelector('[data-panel="right"][aria-expanded="false"]')?.click()
+      inspect();note('在右栏「战况」核对本击，继续执行不会补扣。')
+     }])
      tools.push(['修改场况',editPausedUnit])
     }else tools.unshift([hold?'取消组后停':'本组后暂停',()=>{$('hold').click();showSequence()},false,hold])
     tools.push([sequence.each?'改为自动':'改为逐组',()=>{sequence.each=!sequence.each;showSequence()}])
    }
-   const run=sequence?null:each=>{
+   const run=sequence?null:async each=>{
     if(!host||playing||!$('sheet').open||draft!==sequenceDraft||stamp!==sequenceStamp()){
      showSequence();return note('现场有变动，请重新确认序列')
     }
+    if(pendingCues.length&&!show){status.textContent='先开战，再执行演出事件';return}
+    if(pendingCues.some(c=>c.before&&!draft.queue.some(p=>attackKey(p)===c.before))){status.textContent='有事件的原行动已改变，移除并重新插入后再执行';return}
     $('sheet').close()
-    return play(true,checked,{...draft,each})
+    if(!draft.queue.length){
+     const version=epoch,run=++animation
+     playing=true
+     try{await drainCues(null,version,run)}
+     catch(err){note(err.message)}
+     finally{if(epoch===version){playing=false;railRows=[];syncRail();render()}}
+     return
+    }
+    return play(true,checked,{...draft,each:each===true,manualReview:each==='policy',dockReview:each==='policy'})
    }
    const reason=[!sequence&&dirty&&!offline&&!$('live').checked&&'本机草稿 · 确认执行才结算并同步',rule&&pauseLabel(),armed&&'下一组等待复核',sequence?.each&&'逐组确认',
-    resume&&'可修改场况或插演，继续后按最新条件判断'].filter(Boolean).join(' · ')
-   sequencePreview({area,items:draft.items,draft,run,tools,reason,paused:!!resume,active:sequence?.active,index:sequence?.index||0})
+    resume&&'本击保留待裁，继续执行不会补扣。可先核定伤害或修改场况'].filter(Boolean).join(' · ')
+   const editor=!sequence&&{clock:draft.clock,refresh:()=>{
+    const scroll=$('sheet').scrollTop,body=$('sheetBody').scrollTop
+    showSequence(checked)
+    $('sheet').scrollTop=scroll;$('sheetBody').scrollTop=body
+   }}
+   if(editor){
+    editor.compose=panel=>cueEditor(panel,draft.items,editor.refresh)
+    editor.hasCues=pendingCues.length>0
+    planRail(draft.items)
+    $('sheet').addEventListener('close',()=>{if(!playing&&!$('sheet').open){railRows=[];syncRail()}},{once:true})
+   }
+   sequencePreview({area,editor,items:draft.items,draft,run,tools,reason,paused:!!resume,active:sequence?.active,index:sequence?.index||0})
   }catch(e){status.textContent=e.message}
  }
  function editPausedUnit(){
@@ -25789,7 +28252,7 @@ function squad(obr,buildLabel,curve,legacy,buildImage,buildEffect){
   }else if(workspace==='log'){
    add('本轮战报',()=>$('recap').click());add('战役存档',archiveDesk);add('个人记录',personal);add('进度交接',openHandoff)
    const filters=group('gmNav historyNav'),search=group('historySearch'),log=group('gmHistory')
-   const entries=records,pending=entries.filter(l=>l.pending>=0)
+   const entries=records,pending=entries.flatMap(l=>l.due.map(i=>({...l,pending:i})))
    const query=document.createElement('input'),count=document.createElement('span')
    query.type='search';query.placeholder='搜轮次、角色或演出';query.value=historyQuery
    query.setAttribute('aria-label','搜索记录');count.setAttribute('role','status')
@@ -25841,10 +28304,10 @@ function squad(obr,buildLabel,curve,legacy,buildImage,buildEffect){
     for(const l of historyFilter==='pending'?pending:entries){
      const p=document.createElement('p'),score=document.createElement('span')
      const target=l.pending>=0?l.pending:l.direct??(l.win===0?1:0)
-     const b=act(l.label,()=>{historyPick={key:l.key,nonce:crypto.randomUUID()};inspect()})
+     const b=act(l.label,()=>{historyPick={key:l.key,side:target,nonce:crypto.randomUUID()};inspect()})
      b.title='在战况定位 · '+l.label
      score.textContent=l.tot?.map((v,i)=>i===l.direct?'—':v).join(' ∶ ')||''
-     const summary=l.pending>=0?'待裁 · '+l.names[target]+' 预伤 '+l.estimate[target].damage:l.win<0?'平局':l.names[l.win]+' 胜'
+     const summary=l.pending>=0?'待裁 · '+l.names[target]+' 预伤 '+l.estimate[target].damage:l.win<0?'平局':l.names[l.win]+(l.direct!=null?' 单向命中':' 胜')
      p.append(b,score,summary);appendLine(p,l.label,score.textContent,summary)
     }
     if(!log.childElementCount)log.textContent=historyFilter==='pending'?'没有待裁定的交锋':'暂无正式交锋记录'
@@ -25881,7 +28344,13 @@ function squad(obr,buildLabel,curve,legacy,buildImage,buildEffect){
   }
  }
 
- const tactical=battleField({obr,curve,bar:guide,read:()=>({state,host,blocked:playing||remote}),token,title,act,box,field,note,publish,tag:key,own,controls,skills:id=>sessionBook.cards?.find(c=>c.id===sessionBook.links?.[id])?.skills||'',inspectId:()=>chosen||inspected,
+ function hasDeck(u){return !learning&&u.id!==bossLink?.actor&&(!u.side||u.pilot)}
+ function handFor(u,i,all){
+  if(!hasDeck(u)||i>=3)return null
+  return sixCards(u,state.resetId,all,i).hand
+ }
+ function pointChoices(u,i){return tactical.options(u,i).filter(m=>m.range)}
+ const tactical=battleField({handFor,obr,curve,bar:guide,read:()=>({state,host,blocked:playing||remote}),token,title,act,box,field,note,publish,tag:key,own,controls,skills:id=>currentLens()?.rows.find(u=>u.id===id)?.skill||sessionBook.cards?.find(c=>c.id===sessionBook.links?.[id])?.skills||'',inspectId:()=>chosen||inspected,
  close:()=>$('sheet').close(),
  commit:(edit,moved)=>{if(moved)undo=null;edit?changed():render()},
  declareMove:submitOrder})
@@ -25891,7 +28360,7 @@ function squad(obr,buildLabel,curve,legacy,buildImage,buildEffect){
  if(!controls(unit(p.actor)))throw Error('未获得该棋子的控制权')
  if(!offline)await exchange.send(p)
  drafts.delete(p.actor);$('sheet').close();paintRole()
- note(offline?'已模拟提案':turns.receipt(exchange.sent.get(p.actor)))
+ note(offline?'已模拟提案':turns.receipt(exchange.bySlot(p.actor,p.kind==='防御'?'@guard':p.slot)))
  }
  let mapAim=null,resetBusy=false
  const resetFive=act('重置 5v5',()=>testFormation(false))
@@ -25995,7 +28464,7 @@ function squad(obr,buildLabel,curve,legacy,buildImage,buildEffect){
  ['team','带团准备',[['棋子编队','从地图分出两队','assign'],['怪物档案','存阶段、改头像、查伤害'],['乘客证','绑定人物和能力'],['历石存档','换图、备份与恢复']]],
  ['clash','处理交锋',[['声明行动','指定行动与目标','declare'],['交锋图','连线指定目标与顺序','order'],['战报','查看原骰与伤害','recap'],['回退','恢复上一轮前的编排','undoRound'],['保存编队',offline?'保留在本机':'同步给全桌','saveTeam']]],
  ['stage','现场演出',[['场景','地图标记与氛围','scenery'],['留声机','曲库与收听音量','openScore'],['导演台','编辑场次与字幕','directorDesk'],['时间轴','串联镜头、音乐与转场'],['印记与音效','换主题、播放音效'],['私密提词','只有本机可见','gmMemo']]],
- ['tools','个人设置',[['快捷栏','绑定常用操作'],['面板设置','调整左栏显示','workbench'],['我的能力','个人备忘','mine'],['双人模式','退出群战','backPair']]]
+ ['tools','个人设置',[['快捷栏','绑定常用操作'],['面板设置','调整左栏显示','workbench'],['我的能力','个人备忘','mine']]]
  ]:[
  ['team','我的角色',[['选择角色','绑定地图棋子','pickSelf'],['乘客证','记录秘仪、仪轨和资源'],['我的能力','个人备忘','mine'],['历石存档','导出或恢复角色卡']]],
  ['clash','本轮行动',[['交锋图','查看主持人共享的目标与顺序','readClashes'],['声明行动','提交给主持人','myTurn'],['战报','查看双方的原骰和伤害','recap'],['收听设置','开启音乐与环境声','openScore']]]
@@ -26005,7 +28474,7 @@ function squad(obr,buildLabel,curve,legacy,buildImage,buildEffect){
  const h=document.createElement('h3');h.append(stationIcon(icon),title);grid.append(h)
  for(let [label,sub,id] of rows){
  const target=id?$(id):[...toolsBar.children].find(x=>x.textContent===label)
- if(!target||target.hidden&&id==='backPair')continue
+ if(!target)continue
  const b=act(label,()=>{$('sheet').close();target.click()})
  b.disabled=target.disabled
  let detail=document.createElement('small');detail.textContent=sub;b.append(detail);grid.append(b)
@@ -26028,7 +28497,8 @@ function squad(obr,buildLabel,curve,legacy,buildImage,buildEffect){
  index.textContent=(host?'调度台':'乘客席')+'　/　'+(playing||done&&!n?'第 '+state.round+' 轮':'第 '+(state.round+1)+' 轮')+(offline?'　·　单机演练':'')
  if(host){
  titleLine.textContent=review?'等待复核':resume?'交锋暂停':playing?'交锋 '+currentStep+' / '+totalSteps:chosen?'选择 '+title(chosen)+' 的目标':trials.length?'试掷完成':!teams?'先把棋子分成两队':n?n+' 组交锋待结算':done?'本轮已结算':'指定第一组交锋'
- tip.textContent=review?'右栏点骰调整，或使用「原骰继续」。':playing?'可以在组后暂停，记录伤害或切换阶段。':chosen?'点击另一队的头像。再点自己可取消。':trials.length?'试掷只在本机显示，正式结算会重新掷骰。':!teams?'点「棋子编队」，将双方分别放入甲、乙两队。':n?'点地图棋子查看或更换行动，确认后再结算。':done?'在右侧「战况」记录伤害，或拖头像开始下一轮。':'点地图棋子选招，再点对方确认。也可从侧栏选招。'
+ const liveClock=playing&&sequence?.items[sequence.index]?.clock
+ tip.textContent=review?'右栏点骰调整，或使用「原骰继续」。':liveClock?'速度 '+liveClock.speed+' · '+liveClock.label+(liveClock.parallel?' · 同速一起扣血':'')+' · 可组后暂停':playing?'点组后暂停可保留预伤，等你裁定。':chosen?'点击另一队的头像。再点自己可取消。':trials.length?'试掷只在本机显示，正式结算会重新掷骰。':!teams?'点「棋子编队」，将双方分别放入甲、乙两队。':n?'点「正式结算」预览并调整时序，确认后自动执行。':done?'点本轮统计查看实扣和击倒。待裁伤害可在「战况」补记。':'点地图棋子选招，再点对方确认。也可从侧栏选招。'
  }else{
  titleLine.textContent=mine?title(mine.id):controlled().length?'选择已授权的棋子':'等待主持人分配棋子'
  tip.textContent=mine?'点能力或拖到目标头像，确认后才会发送。':controlled().length?'先选角色，再用乘客证记录能力。私人笔记仅保存在本机。':'可点棋子查看公开信息。主持人在「控制权」分配并发布后就能行动。'
@@ -26037,7 +28507,7 @@ function squad(obr,buildLabel,curve,legacy,buildImage,buildEffect){
   const a=mapAim
   index.textContent=(host?'调度台':'乘客席')+'　/　第 '+(state.round+1)+' 轮　·　'+a.move
   titleLine.textContent=title(a.actor)+(a.target?' → '+title(a.target):a.range?' · '+a.count+' 个可选目标':' · 防御')
-  tip.textContent=a.error||(a.target?(host?'确认攻击后加入交锋队列。':'提交给主持人后等待采纳。'):!a.range?'本轮放弃攻击。':a.count?'点地图上亮起的敌人，棋子重叠时可点浮窗里的名字。':'没有可达目标。可重选招式，或在浮窗查看原因。')
+  tip.textContent=a.error||(a.target?(host?'确认攻击后加入交锋队列。':'提交给主持人后等待采纳。'):!a.range?guardText(unit(a.actor)):a.count?'点地图上亮起的敌人，棋子重叠时可点浮窗里的名字。':'没有可达目标。可重选招式，或在浮窗查看原因。')
   step=a.target?2:1
  }
  if(learning){
@@ -26045,7 +28515,7 @@ function squad(obr,buildLabel,curve,legacy,buildImage,buildEffect){
  const part=logged?4:done?3:n||playing?2:1
  index.textContent='练习　'+part+' / 4　 ·　不会写入战局'
  titleLine.textContent=logged?'完成 · 去战报查看这次交锋':done?'给受伤方记一笔伤害':playing?'看双方保留的两颗骰':n?'点亮起的「本机结算」':chosen?'再点另一队的头像':'点击甲方「落选者」的头像'
- tip.textContent=logged?'点「退出练习」返回原战局。':done?'在战况里选棋子，填写伤害，点「记入战报」。击倒由你决定。':n||playing?'骰子总分决定这次拼点胜负，伤害需要单独记录。':'两次点击就能指定目标，也可以拖动头像。'
+ tip.textContent=logged?'点「退出练习」返回原战局。':done?'在战况里选棋子，填写伤害，点「记入战报」。击倒由你决定。':n||playing?'本次练习手动记伤。正式结算会自动扣除已设血量，暂停时可手动裁定。':'两次点击就能指定目标，也可以拖动头像。'
  root.dataset.lesson=part
  const aside=root.querySelector('.inspector')
  if(aside){
@@ -26106,33 +28576,49 @@ function squad(obr,buildLabel,curve,legacy,buildImage,buildEffect){
  function report(l){
  const names=resultNames(l)
  let extra=l.ids.map((id,k)=>l.hits?.[k]?names[k]+' '+outcomeText(l.hits[k]):'').filter(Boolean)
- const prior=readSummary(l)||('第 '+l.round+' 轮 · '+names.join(' / ')+'　'+(l.tot||[]).join(' ∶ '))
+ let prior=readSummary(l)||('第 '+l.round+' 轮 · '+names.join(' / ')+'　'+(l.tot||[]).map((v,i)=>i===l.direct?'—':v).join(' ∶ '))
+ if(l.direct!=null){
+  const old='　'+names[l.direct]+' 失败'
+  prior=prior.replace(old,()=> '　'+names[1-l.direct]+' 单向命中').replace('单向命中 · 单向命中','单向命中')
+ }
+ if(extra.length&&l.win>=0&&l.hits?.[1-l.win]){
+  const target=names[1-l.win]+' ',at=prior.lastIndexOf(target)
+  if(at>=0&&/^(?:预计)?受伤 \d+(?: · 击倒)?$/.test(prior.slice(at+target.length)))prior=prior.slice(0,at).replace(/[ ·]+$/,'')
+ }
+ const reply=l.estimate?.[l.win]
+ if(reply?.floorPower!=null)extra.unshift(names[1-l.win]+' 保底威力 '+reply.floorPower+(!l.hits?.[l.win]?' · 预伤 '+reply.damage:''))
  return [prior,...extra].join('　')
  }
  function reportEntry(l,trial=false){
  const {ids,win,tot,pools,mods,broken,override,hits}=l
- const notes=ids.flatMap((id,i)=>hits?.[i]?[title(id)+' '+outcomeText(hits[i])]:[])
- if(l.direct!=null)notes.push('单向命中 · '+resultNames(l)[l.direct]+' 未对拼')
- if(l.estimate)l.estimate.forEach((hit,i)=>{if(hit&&!l.hits?.[i])notes.push(resultNames(l)[i]+' 预计受伤 '+hit.damage)})
- if(Array.isArray(l.arts)&&l.arts.length===2)notes.unshift(knownArts(l).map((art,i)=>title(ids[i])+' · '+(art?.label||'交锋')).join(' / '))
- return {names:resultNames(l),direct:l.direct,win,tot,pools,mods,broken,override,notes,trial,summary:(trial?'试掷 · ':'')+report(l)}
+ const notes=[],noteKinds=[]
+ const note=(text,kind='')=>{notes.push(text);noteKinds.push(kind)}
+ if(Array.isArray(l.arts)&&l.arts.length===2)note(knownArts(l).map((art,i)=>title(ids[i])+' · '+(art?.label||'交锋')).join(' / '))
+ ids.forEach((id,i)=>{
+  const hit=hits?.[i]
+  if(hit)note(title(id)+' '+outcomeText(hit),hit.estimate?'preview':hit.damage!==''?'recorded':'')
+ })
+ if(l.estimate?.[win]?.floorPower!=null)note(resultNames(l)[1-win]+' 保底威力 '+l.estimate[win].floorPower)
+ if(l.direct!=null)note('单向命中 · '+resultNames(l)[l.direct]+' 未对拼')
+ if(l.estimate)l.estimate.forEach((hit,i)=>{if(hit&&!hits?.[i])note(resultNames(l)[i]+' 预计受伤 '+hit.damage,'preview')})
+ return {names:resultNames(l),direct:l.direct,win,tot,pools,mods,broken,override,notes,noteKinds,trial,summary:(trial?'试掷 · ':'')+report(l)}
  }
  function blockRuling(){
  return playing&&!resume?'请在组后暂停或结算完成时裁定':dirty&&!offline?'请先发布编队，再同步战况':trials.length?'请先清除试掷，再裁定正式交锋':''
  }
  function rulingState(){
- const units=state.units.filter(u=>token(u.id)).map(u=>({id:u.id,label:(u.side?'乙':'甲')+' · '+title(u.id)+' · '+u.id.slice(-4),phase:u.phase,condition:u.condition,down:u.down,durability:u.durability,
+ const units=state.units.filter(u=>token(u.id)).map(u=>({id:u.id,label:(u.side?'乙':'甲')+' · '+title(u.id)+' · '+u.id.slice(-4),phase:u.phase,condition:u.condition,down:u.down,durability:u.durability,tier:u.tier,
   profiles:(sessionBook.profiles||[]).filter(p=>p.id===u.id).map(p=>[p.key,p.phase+(p.cue!==''&&p.cue!=null?' · 含演出':'')])}))
  const results=allResults()
  // A departed combatant can still be adjudicated, without rejoining the map.
  for(const l of results)l.ids.forEach((id,k)=>{
   if(!units.some(u=>u.id===id)&&(l.estimate?.[k]||l.hits?.[k]))units.push({id,gone:true,label:'离场 · '+resultNames(l)[k]+' · '+id.slice(-4)})
  })
- return {historyPick:workspace==='log'?historyPick:null,busy:boothBusy||resetBusy,resetId:state.resetId,playing,block:blockRuling(),pick:inspected,mapPick:lastSelected,units,
+ return {historyPick:historyPick?.paused?(resume?historyPick:null):workspace==='log'?historyPick:null,busy:boothBusy||resetBusy,resetId:state.resetId,playing,block:blockRuling(),pick:inspected,mapPick:lastSelected,units,
  logs:results.map(l=>{
   const index=l.index??state.log.indexOf(l),old=l.round!=null
   const names=resultNames(l)
-  return {entry:old?null:reportEntry(l),key:recordKey(l,index),ids:l.ids,names,win:l.win,direct:l.direct,tot:l.tot,hits:l.hits,estimate:l.estimate,pending:turns.pending(l),old,
+  return {entry:old?null:reportEntry(l),key:recordKey(l,index),ids:l.ids,names,win:l.win,direct:l.direct,tot:l.tot,hits:l.hits,estimate:l.estimate,pending:turns.pending(l),due:turns.pendingSides(l),old,
    label:'第 '+(l.round??state.round)+' 轮 · '+(index+1)+' 组　'+names.join(' / '),summary:report(l)}
  })}
  }
@@ -26143,41 +28629,46 @@ function squad(obr,buildLabel,curve,legacy,buildImage,buildEffect){
  if(b.op==='profile'){
   const p=sessionBook.profiles?.find(p=>p.id===u.id&&p.key===b.profile)
   if(!p)throw Error('请先选择此棋子的阶段档案')
-  await applyPhase(p);return '已切换至 '+p.phase
+  await applyPhase(p);flashEvent('阶段',title(p.id)+' · '+p.phase);return '已切换至 '+p.phase
  }
  if(b.op!=='status'&&(!l||k<0))throw Error('请选择正式交锋')
  if(b.op==='replay'){
  if(playing||!l.pools||!l.ids.every(token))throw Error('仅本轮可回放，请等待本组结束并确认双方在场')
  let e=reviewedRoll(l.pools,l.mods,l.broken,l.override)
  e.labels=l.ids.map(title);endArrow(false)
- e.direct=l.direct;stage.play({...castArt(l.ids),direct:l.direct,replay:true,arts:knownArts(l)||castArt(l.ids).arts,ids:l.ids,pools:l.pools,mods:l.mods,broken:l.broken,override:l.override,labels:e.labels,dir:l.dir||'both',hits:l.hits||l.estimate,start:Date.now()})
+ e.direct=l.direct;e.beat=l.beat
+ stage.play({...castArt(l.ids),direct:l.direct,beat:l.beat,replay:true,pointFrame:l.pointFrame,arts:knownArts(l)||castArt(l.ids).arts,ids:l.ids,pools:l.pools,mods:l.mods,broken:l.broken,override:l.override,labels:e.labels,dir:l.dir||'both',hits:l.hits||l.estimate,start:Date.now()})
  dock.roll(e);return '仅本机回放 · 沿用原骰'
  }
  if(blockRuling())throw Error(blockRuling())
  let before={...u},old=l?.hits
  if(b.op==='status'){
+ if([6,7,8,9].includes(b.tier))u.tier=b.tier
  u.phase=b.phase.slice(0,22);u.condition=b.condition.slice(0,56);u.down=!!b.down
  u.durability=(b.durability??u.durability??'').slice(0,36)
  }else{
  if(!b.damage&&!b.knock)throw Error('请填写实际伤害，零伤害填 0，稍后再记可点「暂缓」')
  if(b.damage!==''&&!/^\d+(?:\.\d+)?$/.test(b.damage))throw Error('请填写非负伤害值，或留空表示未定')
  if(b.deduct){
-  if(!u||old?.[k])throw Error('此项已裁定或目标已离场，未重复扣血')
+  if(!u||old?.[k]&&old[k].damage!=='')throw Error('此项已裁定或目标已离场，未重复扣血')
   if((u.durability||'').trim()!==b.durability)throw Error('耐久已变化，请核对再提交')
   const next=spendDurability(u.durability,Number(b.damage))
   if(next==null||!b.damage)throw Error('需要有效血条与整数伤害')
   u.durability=next
+  if(readDurability(next).value===0)b.knock=true
  }
  l.hits=old?old.slice():[null,null]
- l.hits[k]={damage:b.damage,down:!!b.knock}
+ const applied=b.deduct?readDurability(before.durability).value-readDurability(u.durability).value:old?.[k]?.applied
+ l.hits[k]={damage:b.damage,down:!!b.knock,...(applied!=null?{applied}:{})}
  if(b.knock&&u)u.down=true
  }
  let wasDirty=dirty
  try{await publish()}catch(err){
- if(id===epoch){if(u)for(let field of ['phase','condition','down','durability'])u[field]=before[field];if(l)l.hits=old;dirty=wasDirty;render()}
+ if(id===epoch){if(u)for(let field of ['phase','condition','down','durability','tier'])u[field]=before[field];if(l)l.hits=old;dirty=wasDirty;render()}
  throw err
  }
  if(id!==epoch)return ''
+ if(b.op==='damage'&&u&&typeof wjVitalsCinema!=='undefined')wjVitalsCinema.commit([before],[u],l,old)
  if(b.op==='damage'&&!learning&&!state.drill)try{keepHit(l,k)}catch{note('本机履历保存失败')}
  render()
  if(state.log.length)$('match').textContent=report(state.log.at(-1))
@@ -26269,10 +28760,10 @@ function squad(obr,buildLabel,curve,legacy,buildImage,buildEffect){
  function protection(plan,side,actors,upcoming){
   const policy=plan?.boss.settlement||bossRuleSpec.defaults
   const defense=plan?bossDefense(policy,bossValues(plan.boss,plan.bossState)):{armor:0,ratio:1,rosterOnly:true}
-  const penalty=actors.map((to,k)=>Number(!!tactical.check(actors[1-k],to).cover)+Number(to.kind==='防御'))
+  const penalty=actors.map((to,k)=>Number(!!tactical.check(actors[1-k],to).cover) )
   const same=upcoming.every(p=>p.extra.target===upcoming[0].extra.target)
   const follow=upcoming.slice(0,same?1:4).map(p=>title(p.extra.target)).join('、')+(!same&&upcoming.length>4?'…':'')
-  return {side,policy,...defense,penalty,health:actors.map(u=>u.durability||''),remaining:upcoming.length,follow}
+  return {side,policy,...defense,penalty,guards:actors.map(guardAmount),health:actors.map(u=>u.durability||''),remaining:upcoming.length,follow}
  }
  function lastScene(){
   return !show&&closedScene&&closedScene.plan===(selectedEncounter()?.id||'')&&closedScene.round===state.round?closedScene:null
@@ -26304,13 +28795,13 @@ function squad(obr,buildLabel,curve,legacy,buildImage,buildEffect){
    if(run)row.append(button(label,()=>{run()}))
   }
   const latest=outstanding.at(-1)
-  if(latest)next('全部战报 · '+outstanding.length+' 笔待裁',latest.label+' · '+latest.names[latest.pending]+' 预伤 '+latest.estimate[latest.pending].damage,'定位待裁伤害',pendingDesk)
+  if(latest)next('全部战报 · '+outstanding.flatMap(l=>l.due).length+' 笔待裁',latest.label+' · '+latest.names[latest.pending]+' 预伤 '+latest.estimate[latest.pending].damage,'定位待裁伤害',pendingDesk)
   else next('战报 · 无待裁伤害','可在记录层查看交锋与演出。')
   if(batches)next('本场 · '+batches+' 批棋子在场','收场保留棋子。需要暂藏时可在批次里操作。','管理投放批次',()=>batchDesk())
   if(handoffVolume(plan))next('下一场','按当前剧本的分支与条件核对。','剧情走向',openChoices)
   else next('下一场','切换遭遇不会自动投放或播出。','切换遭遇',callPlan)
   card.append(button('开场检查',()=>{readiness()}))
-  status.textContent='仅主持人 · 不自动扣血或移除棋子'
+  status.textContent='收场核对仅供主持人查看，不追加扣血或移除棋子'
  }
  function readiness(){
   const {area,button,status}=work('开场检查 · 仅主持人')
@@ -26423,6 +28914,7 @@ function squad(obr,buildLabel,curve,legacy,buildImage,buildEffect){
  }
  // 本标签页的主持人游标，绝不以恢复为由重新发布阶段、音频或字幕。
  function logPerformance(kind,name){
+  if(!['反应点','首领拼点','首领回合','遭遇','剧目'].includes(kind))flashEvent(kind,name)
   if(!host)return
   cueHistory.unshift({script:handoffVolume()?.id,time:new Date().toLocaleTimeString(),name:'第 '+state.round+' 轮 · '+kind+(name?' · '+name:'')})
   cueHistory.length=Math.min(100,cueHistory.length)
@@ -26752,12 +29244,26 @@ function squad(obr,buildLabel,curve,legacy,buildImage,buildEffect){
  const selected=cueState(plan)
  const encounter=plan?.steps.length===0&&!handoffVolume(plan)?null:selected
  let {slots,external}=library(),m=music.current()
- return {workspace:learning?null:workspace,encounter,battle:!!show,wrapped:!!lastScene(),story:!!show?.story,hold,pausedGroup:!!resume,mapPick:lastSelected,base:manualBase(),maps:fronts?.choices()||[],native:!!fronts,front:show?.front,ruling:rulingState(),slots:slots.map((s,j)=>({key:String(j),name:s.name,detail:[s.preset,s.front?.kind,s.effect,s.link?external.find(v=>v.url===s.link)?.title||'曲目已移除':stationCues[s.slot]?.[0]||'无音乐',soundscapes[s.bed],s.actor&&token(s.actor)?title(s.actor):'',s.caption].filter(Boolean).join(' · ')})),
+ return {workspace:learning?null:workspace,encounter,battle:!!show,stagePreview:cuePreview,subtitles:subtitles.state(),wrapped:!!lastScene(),story:!!show?.story,hold,pausedGroup:!!resume,mapPick:lastSelected,base:manualBase(),maps:fronts?.choices()||[],native:!!fronts,front:show?.front,ruling:rulingState(),slots:slots.map((s,j)=>({key:String(j),name:s.name,detail:[s.preset,s.front?.kind,s.effect,s.link?external.find(v=>v.url===s.link)?.title||'曲目已移除':stationCues[s.slot]?.[0]||'无音乐',soundscapes[s.bed],s.actor&&token(s.actor)?title(s.actor):'',s.caption].filter(Boolean).join(' · ')})),
  songs:[...stationCues.map(([name],i)=>[String(i),name]),...external.map((v,i)=>['web'+i,'外链 · '+v.title])],
  reply:boothReply,review:$('sheet').open&&$('sheetBody').querySelector('.seqQuick')?null:review,arm:armed,pick:inspected,busy:boothBusy,message:boothMessage,paused:m.paused,label:[stageLabel(show||state.weather),show?.front?.kind,m.title,show?.bed?soundscapes[show.bed]:''].filter(Boolean).join(' / ')}
  }
  function manualBase(){
  return {lead:show?.lead,signature:show?.signature,front:show?.front||null,preset:show?.preset||state.weather?.preset||'无动效',layers:show?.layers||state.weather?.layers,bed:show?.bed||0,slot:-1,caption:'',actor:''}
+ }
+ // Keep the same public endpoints for a local rehearsal and for the actual take.
+ function stageCast(b){
+  const actor=b.actor||'',fxTarget=b.fx&&b.target&&b.target!==actor?b.target:''
+  for(const id of [actor,fxTarget]){
+   const t=id&&token(id)
+   if(id&&(!t||t.visible===false))throw Error('演出棋子已离场或不可见，请重新选择')
+  }
+  if(b.fx){
+   if(!motifs.includes(b.fx)||b.fx==='素描')throw Error('未识别的棋子特效')
+   return {actor:actor||fxTarget,...(actor&&fxTarget?{fxTarget}:{}),effect:b.fx,onlyEffect:true,caption:''}
+  }
+  if(!actor&&!b.caption?.trim())throw Error('请选择登场人物或填写台词')
+  return {actor,caption:b.caption||''}
  }
  async function command(b){
  if(b.op==='localRole'&&!host&&!resetBusy){askIntel();render();return}
@@ -26767,8 +29273,11 @@ function squad(obr,buildLabel,curve,legacy,buildImage,buildEffect){
   boothReply=b.request;boothMessage='仅战斗 · 当前场次仅供主持人推进';inspect();return
  }
  if(op==='stopGroup'){stopGroup();boothReply=b.request;boothMessage='连播已停 · 保留待播位置';inspect();return}
- if(op!=='playGroup')stopGroup()
- if(op!=='confirmStep')confirmCue=-1
+ const cinematicOp=['cinema','cinemaPreview','cinemaStop'].includes(op)
+ const subtitleOp=['subtitlePlay','subtitleStop','subtitlePreview','subtitleStopPreview'].includes(op)
+ const localStageOp=['previewStage','previewCast','stopPreview','locate'].includes(op)
+ if(!cinematicOp&&!subtitleOp&&!localStageOp&&op!=='playGroup')stopGroup()
+ if(!cinematicOp&&!subtitleOp&&!localStageOp&&op!=='confirmStep')confirmCue=-1
  if(workspace!=='live'&&stageBroadcastOps.has(op)){
   boothMessage='请到表现层操作全桌演出';boothReply=b.request;inspect();return
  }
@@ -26808,8 +29317,33 @@ function squad(obr,buildLabel,curve,legacy,buildImage,buildEffect){
  let version=epoch
  boothBusy=true;boothMessage='正在切换…';inspect()
  try{
+ if(subtitleOp){boothMessage=await subtitles.command(op,b.subtitle);if(['subtitlePlay','subtitleStop'].includes(op))flashEvent('字幕',op==='subtitleStop'?'停止字幕':b.subtitle?.text||'演出字幕');return}
  if(['status','damage','replay','profile'].includes(op)){boothMessage=await adjudicate(b);return}
  let {slots,external}=library(),s=slots[Number(b.slot)],link=String(b.song).startsWith('web')?external[Number(b.song.slice(3))]:null,base=manualBase()
+ if(cinematicOp){
+  if(op==='cinemaStop'){
+   if(cuePreview==='剧场试演')climate()
+   boothMessage='已停止本机剧场试演';return
+  }
+  const current=boothState().encounter
+  if(b.encounter!==current?.id||b.cueVersion!==current?.version)throw Error('场次已变更，请核对')
+  if(playing||review||autoQueue||reel||confirmCue===cueVersion||rehearsal||(cuePreview&&cuePreview!=='剧场试演'))throw Error('请先完成当前交锋、排练或待确认步骤')
+  if(privateWait(selectedEncounter())||show?.persist)throw Error('请先结束等待')
+  const {data,keep}=wjCineCommand(b.cinema,base,id=>token(id)&&token(id).visible!==false)
+  if(data.actor&&!data.cinema.speaker)data.cinema.speaker=title(data.actor)
+  if(op==='cinemaPreview'){
+   if(cuePreview)climate()
+   const sky=skyConfig(data.front)
+   stage.climate({layers:data.layers||villagePresets[data.preset]||[0,0,0,0],speed:1,front:sky?{...sky,screen:true,official:false}:null,
+    show:{...data,name:data.actor?title(data.actor):'',start:Date.now()}})
+   previewFor('剧场试演',data.span+100,'本机试演结束')
+   boothMessage='本机试演 · 不切换现场音乐';return
+  }
+  if(!show||show.story||deskOnly()||workspace!=='live')throw Error('请先在表现层开战')
+  await perform(data,keep,false)
+  if(version===epoch)logPerformance('剧场',data.cinema.phaseTag||data.cinema.speaker||'张力 '+data.cinema.tension)
+  boothMessage=offline?'已应用 · 单机':'已提交全桌演出';return
+ }
  if(op==='cancelStep'){boothMessage='已取消 · 未播出';return}
  if(op==='choices'){openChoices();boothMessage='在左栏核对去向';return}
  if(op==='sendClue'){
@@ -26844,13 +29378,16 @@ function squad(obr,buildLabel,curve,legacy,buildImage,buildEffect){
   boothMessage=op==='beginStory'?'演出中 · 未启动交锋':'战斗中 · 可布景或播放场次';return
  }
  if(['scene','fire','bed','fx','intro','embers','clear'].includes(op)&&!show)throw Error('请先开战，备场可使用本机试演')
+ if(localStageOp&&op!=='locate'){
+  if(autoQueue||rehearsal||cuePreview&&!['布景与天气','临时特效','角色登场'].includes(cuePreview))throw Error('请先结束当前连播或试演')
+  if(op==='stopPreview'&&!cuePreview){boothMessage='已在现场';return}
+ }
  if(op==='previewCast'){
   if(cuePreview)climate()
-  if(b.actor&&!token(b.actor))throw Error('起点已离场')
-  if(!b.actor&&!b.caption&&!b.fx)throw Error('请指定登场棋子或填写字幕')
-  const live=manualBase()
-  stage.climate({layers:live.layers||villagePresets[live.preset]||[0,0,0,0],speed:1,front:live.front?.screen?live.front:null,
-   show:{actor:b.actor,name:b.actor?title(b.actor):'',caption:b.caption,effect:b.fx,onlyEffect:!!b.fx,start:Date.now()}})
+  const take=stageCast(b),live=manualBase()
+  stage.climate({layers:live.layers||villagePresets[live.preset]||[0,0,0,0],speed:1,
+   front:live.front?.screen||!fronts?live.front:null,
+   show:{...take,name:take.actor?title(take.actor):'',start:Date.now()}})
   boothMessage='排练中 · 仅主持人可见'
   previewFor(b.fx?'临时特效':'角色登场',b.fx?1900:7600,'排练结束')
   return
@@ -26897,8 +29434,11 @@ function squad(obr,buildLabel,curve,legacy,buildImage,buildEffect){
  if(op==='scene'){base.preset=b.preset;base.layers=b.layers;base.front=skyConfig(b.front)}
  else if(op==='clear'){base.preset='无动效';base.front=null;base.layers=[0,0,0,0]}
  else if(op==='bed'){base.bed=b.bed}
- else if(op==='intro'){base.caption=b.caption;base.actor=b.actor;if(!base.caption&&!base.actor)throw Error('请选择登场人物或填写字幕')}
- else if(op==='fx'){base.effect=b.fx;base.onlyEffect=true;base.actor=b.actor}
+ else if(op==='intro')Object.assign(base,stageCast({...b,fx:''}))
+ else if(op==='fx'){
+  if(!b.fx||show.story)throw Error('请在战斗中选择特效')
+  Object.assign(base,stageCast(b))
+ }
  else return
  await perform(base,true,['scene','clear'].includes(op))
  }
@@ -26933,18 +29473,21 @@ function squad(obr,buildLabel,curve,legacy,buildImage,buildEffect){
  if(!host&&!offline&&id!=='self'&&controlled().length===1)return controlled()[0]
  }
  function resultTally(entries,id){
-  const wins=entries.filter(l=>l.ids[l.win]===id).length,draws=entries.filter(l=>l.win<0).length
-  const lost=entries.length-wins-draws
-  return [wins&&wins+'胜',lost&&lost+'负',draws&&draws+'平'].filter(Boolean).join(' ')
+  const duels=entries.filter(l=>l.direct==null)
+  const wins=duels.filter(l=>l.ids[l.win]===id).length,draws=duels.filter(l=>l.win<0).length
+  const lost=duels.length-wins-draws
+  const incoming=entries.filter(l=>l.ids[l.direct]===id).length,outgoing=entries.length-duels.length-incoming
+  return [wins&&wins+'胜',lost&&lost+'负',draws&&draws+'平',outgoing&&outgoing+'次单向命中',incoming&&incoming+'次单向受击'].filter(Boolean).join(' ')
  }
  function personalInfo(u){
   const card=sessionBook.cards?.find(c=>c.id===sessionBook.links?.[u.id])
   const local=[card?.rank,card?.aspect,card?.resource].filter(Boolean).join(' · ')
+  const defense=exchange.bySlot(u.id,'@guard')
   const action=playerStatus(u)||[u.move?visibleMove(u,0):u.kind||'未选招',u.target?'→ '+title(u.target):''].filter(Boolean).join(' ')
   const incoming=actionRows(state.units).filter(r=>token(r.u.id)&&r.a.target===u.id).map(r=>title(r.u.id)+' · 点'+(r.i+1)+' '+visibleMove(r.u,r.i))
-  const available=(u.skill||'').split('\n').filter(s=>s&&!action.includes(s)).join('、')
+  const available=pointChoices(u,0).map(m=>m.face?m.face+'击 0'+(1+m.card)+' '+m.name:m.name).join('、')
   return [[tactical.label(u),'拼点 '+sign(u.mod),u.durability&&'耐久 '+u.durability,unitCondition(u),u.fx].filter(Boolean).join(' · '),
-   local,'我的行动　'+action,available&&'可用招式　'+available,incoming.length&&'指向我　'+incoming.join('、')].filter(Boolean).join('\n')
+   local,'我的行动　'+action+(defense?' · 防御 '+turns.receipt(defense):u.guard?' · '+guardText(u):''),available&&'可用招式　'+available,incoming.length&&'指向我　'+incoming.join('、')].filter(Boolean).join('\n')
  }
  function paintRole(){
  $('saveTeam').classList.toggle('needsPublish',host&&dirty&&!offline&&!playing)
@@ -26957,7 +29500,7 @@ function squad(obr,buildLabel,curve,legacy,buildImage,buildEffect){
  roles.querySelector('.gmCue').hidden=!host||!!layout.noCue
  roles.querySelector('.myTicket').hidden=host
  $('practice').hidden=!host||!!layout.noTrial
- $('backPair').hidden=!host||!!layout.noLegacy
+
  $('readClashes').hidden=host
  $('live').parentElement.hidden=!host||offline
  root.querySelector('.wj-compact-bar').hidden=learning||offline&&!host
@@ -26965,14 +29508,15 @@ function squad(obr,buildLabel,curve,legacy,buildImage,buildEffect){
  $('scenery').hidden=!host
  $('declare').hidden=!host
  $('myTurn').disabled=remote||playing||!controlled().length
- $('roundTag').textContent='第 '+((state.round||0)+(playing?0:1))+' 轮 · '+ordered().length+' 组待发'
+ const waiting=ordered().length
+ $('roundTag').textContent=!playing&&!remote&&!waiting&&state.log.length?'第 '+state.round+' 轮 · 已结算 '+state.log.length+' 组':'第 '+((state.round||0)+(playing||remote?0:1))+' 轮 · '+waiting+' 组待发'
  $('pendingTag').textContent=playing?'交锋中':dirty?(offline?'未保存':'未发布'):saved?(offline?'已保存':'已同步'):'待编排'
  $('pendingTag').classList.toggle('unsent',dirty)
  $('inbox').classList.toggle('unsent',!!proposals.length)
  $('openScore').textContent=host?'留声机':'收听设置'
  if(!host){
  let u=own()
- const entry=exchange.sent.get(u?.id)
+ const entry=currentOrder(u?.id)
  withdraw.hidden=!['pending','unconfirmed'].includes(entry?.status)
  revise.hidden=!['pending','unconfirmed','returned','accepted'].includes(entry?.status)
  withdraw.disabled=revise.disabled=playing||remote
@@ -26988,7 +29532,7 @@ function squad(obr,buildLabel,curve,legacy,buildImage,buildEffect){
  ticketBar.hidden=(!host&&!playing&&!remote)||(host&&!!layout.noRail&&!playing&&!remote)
  music.status()
  }
- $('localWeather').onclick=()=>{hideWeather=!hideWeather;climate();paintRole()}
+ $('localWeather').onclick=()=>{hideWeather=!hideWeather;if(hideWeather)subtitles.clear();climate();paintRole()}
  function readShow(meta,initial=false){
  if(!meta||!Object.hasOwn(meta,showKey))return
  let v=meta[showKey]
@@ -26997,11 +29541,14 @@ function squad(obr,buildLabel,curve,legacy,buildImage,buildEffect){
  if(!v||typeof v.id!=='string'||!Number.isFinite(v.start)||typeof v.caption!=='string'||v.caption.length>44||typeof v.actor!=='string'||!Number.isInteger(v.bed)||v.bed<0||v.bed>3||![...Object.keys(villagePresets),'无动效'].includes(v.preset))return
  if(v.id===show?.id)return
  closedScene=null
- show={story:v.story===true,persist:v.persist===true,span:Number.isInteger(v.span)&&v.span>=2000&&v.span<=60000?v.span:7500,lead:v.lead||'',signature:motifs.includes(v.signature)?v.signature:'',front:skyConfig(v.front),id:v.id,start:v.start,caption:v.caption,actor:v.actor,name:token(v.actor)?title(v.actor):'',preset:v.preset,bed:v.bed,layers:weatherSpec(v)?.layers,onlyEffect:v.onlyEffect===true,effect:motifs.includes(v.effect)?v.effect:''}
+ const tail=show?.persist&&v.releaseLine===true&&!v.caption&&!v.story?{caption:show.caption,name:show.name}:null
+ const cinema=v.story?null:wjCinePublic(v.cinema)
+ show={...(cinema?{cinema}:{}),...(tail?{cinemaTail:tail}:{}),story:v.story===true,persist:v.persist===true,span:Number.isInteger(v.span)&&v.span>=2000&&v.span<=60000?v.span:7500,lead:v.lead||'',signature:motifs.includes(v.signature)?v.signature:'',front:skyConfig(v.front),id:v.id,start:v.start,caption:v.caption,actor:v.actor,name:token(v.actor)?title(v.actor):'',preset:v.preset,bed:v.bed,layers:weatherSpec(v)?.layers,fxTarget:v.onlyEffect===true&&typeof v.fxTarget==='string'?v.fxTarget:'',onlyEffect:v.onlyEffect===true,effect:motifs.includes(v.effect)?v.effect:''}
  }else{
   if(host&&show&&!learning)closedScene={plan:selectedEncounter()?.id||'',step:cueIndex,total:cuePlan?.steps.length||0,round:state.round}
   show=null;if(reel)stopReel();if(!limited())playheads.clear();setCursor(selectedEncounter());stage.announce?.()
  }
+ if(!show||show.story)subtitles.clear()
  music.setBed(show?.bed||0);climate();paintRole();paintStudio();inspect()
  if(!initial)savePlayhead()
  }
@@ -27027,6 +29574,8 @@ function squad(obr,buildLabel,curve,legacy,buildImage,buildEffect){
  const retainedName=!weather?show?.cueName:null
  let id=epoch,v=data?{story:!!show?.story,...data,lead:data.lead??data.actor,id:crypto.randomUUID(),start:Date.now()}:null
  if(v){
+  if(release)v.releaseLine=true
+  if(!v.cinema&&!v.story&&!begin&&show?.cinema?.tension>1)v.cinema={kind:'tension',tension:show.cinema.tension}
   if(!v.layers)delete v.layers
   v.front=skyConfig(v.front)
   if(v.front&&!v.front.screen&&fronts&&!fronts.choices().some(([id])=>!v.front.map||id===v.front.map))throw Error('未找到对应底图，请改选地图或使用画面天气')
@@ -27053,7 +29602,7 @@ function squad(obr,buildLabel,curve,legacy,buildImage,buildEffect){
  $('workbench').onclick=()=>{
  if(!host)return
  let area=box('调度台 · 本机布局')
- for(let [k,text] of [['dense','紧凑编队'],['noRail','收起行程票'],['noCue','收起场记快捷栏'],['noTrial','隐藏试掷'],['noLegacy','隐藏双人模式']]){
+ for(let [k,text] of [['dense','紧凑编队'],['noRail','收起行程票'],['noCue','收起场记快捷栏'],['noTrial','隐藏试掷']]){
  let row=document.createElement('label'),input=document.createElement('input');row.className='formLine';input.type='checkbox';input.checked=!!layout[k]
  input.onchange=()=>{layout[k]=input.checked;try{localStorage.setItem('wm:dmLayout',JSON.stringify(layout))}catch{};paintRole()}
  row.append(input,text);area.append(row)
@@ -27081,17 +29630,20 @@ function squad(obr,buildLabel,curve,legacy,buildImage,buildEffect){
  trials=[];clearTrial.hidden=true;inspect();if(ordered().length)hintArrow(ordered()[0].a.id,ordered()[0].b.id,true)
  }
  function inspect(){
+ syncRail()
  syncTestButtons()
  if(arena)stage.sync()
  stage.vitals?.(root.hidden?[]:state.units.filter(u=>token(u.id)).map(u=>{
   const hud=pawnVitals(u,u.id===lastSelected)
   if(!arena)hud.name=title(u.id)
-  if(routing)hud.dots=[]
+  hud.dots=[]
   return hud
  }))
  root.querySelectorAll(".unit").forEach(row=>row.classList.toggle("mapSelected",row.dataset.id===inspected))
  let u=unit(inspected)
- dock.set({host,watching:remote,skin:styleIndex(),booth:host?boothState():null,prefix:uid?key+'/private/'+uid+'/':'',choices:controlled().map(u=>[u.id,title(u.id)+' · '+u.id.slice(-4),personalInfo(u)]),mine:own()?.id,name:token(inspected)?title(inspected):'',detail:!token(inspected)?'':u&&!host&&u===own()?['本人 · '+tactical.label(u),'效果 · '+(u.fx||'无'),unitCondition(u)].filter(Boolean).join('　'):u?tactical.label(u)+(u.durability?' · 耐久 '+u.durability:'')+' · 拼点 '+sign(u.mod)+'　'+(token(u.target)?'→ '+title(u.target):'待命')+'\n'+(intentOf(u)?intentOf(u)+'\n':'')+(u.skill?(intentOf(u).split(' · ').includes(u.skill)?'':u.skill):'未记录公开能力')+'\n效果 · '+(u.fx||'无')+(unitCondition(u)?'\n'+unitCondition(u):''):'尚未编队',round:state.round,log:(trials.length?trials:state.log).map(l=>reportEntry(l,!!trials.length)),involved:state.log.map(l=>l.ids),match:focus.map(title).join(' / ')})
+ const recap=wjRoundSummary(state,resultNames,{busy:!!(playing||remote||state.cast&&state.stamp===saved&&Date.now()-state.cast.start<2300),trial:!!trials.length})
+ updateMapRecap?.(recap)
+ dock.set({host,recap,watching:remote,skin:styleIndex(),booth:host?boothState():null,prefix:uid?key+'/private/'+uid+'/':'',choices:controlled().map(u=>[u.id,title(u.id)+' · '+u.id.slice(-4),personalInfo(u)]),mine:own()?.id,name:token(inspected)?title(inspected):'',detail:!token(inspected)?'':u&&!host&&u===own()?['本人 · '+tactical.label(u),'效果 · '+(u.fx||'无'),unitCondition(u)].filter(Boolean).join('　'):u?tactical.label(u)+(u.durability?' · 耐久 '+u.durability:'')+' · 拼点 '+sign(u.mod)+'　'+(token(u.target)?'→ '+title(u.target):'待命')+'\n'+(intentOf(u)?intentOf(u)+'\n':'')+(u.skill?(intentOf(u).split(' · ').includes(u.skill)?'':u.skill):'未记录公开能力')+'\n效果 · '+(u.fx||'无')+(unitCondition(u)?'\n'+unitCondition(u):''):'尚未编队',round:state.round,log:(trials.length?trials:state.log).map(l=>reportEntry(l,!!trials.length)),involved:state.log.map(l=>l.ids),match:focus.map(title).join(' / ')})
  }
  let lastSelected='',deselectTimer
  function mapSelect(ids,explicit=false){
@@ -27129,13 +29681,22 @@ function squad(obr,buildLabel,curve,legacy,buildImage,buildEffect){
    else mapSelect(p.selection)
   }
  })
+ function quickHand(a){
+  if(!hasDeck(a))return
+  const hand=pointChoices(a,0)
+  if(hand.some(m=>m.card===a.card&&m.name===a.move))return
+  const m=hand[0]
+  Object.assign(a,{card:m.card,move:m.name,kind:'交锋',object:'',motif:'素描'})
+  note('快捷连线 · '+m.face+'击 0'+(m.card+1)+' '+m.name+' · 点选招可更换')
+ }
  function assignDrag(from,to){
  if(!from||!to)return
  if(playing||remote)return
  if(!host){if(unit(from.dataset.id)?.side===unit(to.dataset.id)?.side)return note('请拖到对方或使用声明行动');return declare(from.dataset.id,to.dataset.id)}
  let a=unit(from.dataset.id),b=unit(to.dataset.id)
  if(!a||!b||a.side===b.side){note('请拖到对方的棋子上');return}
- if(a.kind==='防御')return tactical.open(a.id)
+
+ quickHand(a)
  let err=tactical.issue(a,b);if(err){note(err);return tactical.open(a.id)}
  if(!['拦截','交锋'].includes(a.kind)&&a.kind)Object.assign(a,{kind:'交锋',object:'',move:'',motif:'素描'})
  delete a.aim;a.target=b.id;inspected=b.id;chosen='';changed();hintArrow(a.id,b.id,true)
@@ -27207,6 +29768,9 @@ function squad(obr,buildLabel,curve,legacy,buildImage,buildEffect){
  const bind=document.createElement('input');bind.type='checkbox';bind.checked=!!u.bound;bind.disabled=fx.disabled
  const row=field(body,'阵线 · '+tactical.label(u),['自动','前排','后排'],u.row||'自动')
  row.disabled=fx.disabled
+ const tier=field(body,'防御位格',[9,8,7,6].map(n=>[String(n),n+' 阶 · 挡 '+(12-n)]),String(u.tier||9))
+ tier.disabled=fx.disabled
+ if(host&&u.guard&&!playing)body.append(act('撤销防御',()=>{delete u.guard;delete u.guardPaid;$('sheet').close();changed()}))
  body.append('拼点加值　',mod,bind,' 受限 · 状态标记',skill,'每行一招，可标「远程」或「长柄」，默认近战。前后排仅供怪物策略使用。',fx)
  const entries=ordered().map((p,i)=>[p,i]).filter(([p])=>p.a===u||p.b===u)
  for(const [p,i] of entries){
@@ -27214,7 +29778,7 @@ function squad(obr,buildLabel,curve,legacy,buildImage,buildEffect){
  }
  if(host&&!playing)body.append(act('应用',()=>{
  let m=mod.valueAsNumber;if(!Number.isInteger(m)||Math.abs(m)>99){mod.reportValidity();return}
- u.row=row.value;u.bound=bind.checked;u.mod=m;u.skill=skill.value.trim();u.fx=fx.value.trim();$('sheet').close();changed()
+ u.tier=Number(tier.value);u.row=row.value;u.bound=bind.checked;u.mod=m;u.skill=skill.value.trim();u.fx=fx.value.trim();$('sheet').close();changed()
  }))
  }
  function personal(which){
@@ -27237,7 +29801,8 @@ function squad(obr,buildLabel,curve,legacy,buildImage,buildEffect){
  inspected=u.id;if(!host){targetPick=u.id;paintRole()}inspect();hintArrow(u.id,'',true);if(!host||playing)return
  let a=unit(chosen)
  if(!a||a.side===u.side){chosen=chosen===u.id?'':u.id;render();note(chosen?'已选 '+title(chosen)+'，点对方头像指定目标':'已取消选中');return}
- if(a.kind==='防御')return tactical.open(a.id)
+
+ quickHand(a)
  let err=tactical.issue(a,u);if(err){note(err);return tactical.open(a.id)}
  if(!['拦截','交锋'].includes(a.kind)&&a.kind)Object.assign(a,{kind:'交锋',object:'',move:'',motif:'素描'})
  delete a.aim;a.target=u.id;chosen='';changed();hintArrow(a.id,u.id,true)
@@ -27261,13 +29826,13 @@ function squad(obr,buildLabel,curve,legacy,buildImage,buildEffect){
  row.dataset.id=f.dataset.id=u.id;f.dataset.caption=title(u.id);f.title='点击查看或拖到对方指定目标';let info=document.createElement('div'),name=document.createElement('b'),fx=document.createElement('small'),intent=document.createElement('span')
  name.textContent=tactical.label(u)+' · '+title(u.id)+'  '+sign(u.mod)
  const entries=state.log.filter(l=>l.ids.includes(u.id)),last=entries.at(-1)
- let result=entries.length>1?resultTally(entries,u.id):last?(last.win<0?'平局':last.ids[last.win]===u.id?'胜出':last.direct!=null?'单向受击':'失败'):''
+ let result=entries.length>1?resultTally(entries,u.id):last?(last.direct!=null?(last.ids[last.direct]===u.id?'单向受击':'单向命中'):last.win<0?'平局':last.ids[last.win]===u.id?'胜出':'失败'):''
  const request=host&&proposals.find(p=>p.actor===u.id)
- const status=host?(request?'有提案':''):turns.receipt(exchange.sent.get(u.id))
+ const status=host?(request?'有提案':''):turns.receipt(currentOrder(u.id))
  intent.className='targetText wj-unit-detail wj-meta'
- intent.textContent=[token(u.target)?title(u.target):u.kind||(!status&&!result?'待命':''),status,result].filter(Boolean).join('　')
+ intent.textContent=[token(u.target)?title(u.target):u.kind||(!status&&!result&&!u.guard?'待命':''),u.guard&&'防御 · 挡 '+guardLimit(u),status,result].filter(Boolean).join('　')
  if(token(u.target))intent.classList.add('aimed')
- if(result==='失败')intent.style.color='#ff8267'
+ if(result==='失败'||result==='单向受击')intent.style.color='#ff8267'
  const observed=currentLens()?.rows.find(r=>r.id===u.id)
  const unlocked=observed?.clues?.flatMap((label,i)=>label?['点'+(i+1)+' '+label]:[]).join(' · ')
  fx.textContent=[unlocked,unitCondition(u),!u.target&&describe({...u,move:u.move?visibleMove(u,0):''}),u.fx].filter(Boolean).join('　');fx.hidden=!fx.textContent&&!u.bound;fx.title=u.fx
@@ -27315,7 +29880,7 @@ function squad(obr,buildLabel,curve,legacy,buildImage,buildEffect){
  $('practice').disabled=remote||playing||!pairs().length
  $('settle').disabled=playing||!pairs().length
  $('live').disabled=playing
- orders.refresh();$('backPair').disabled=playing
+ orders.refresh()
  if(openGraph?.active()&&!openGraph.editable)openGraph.paint()
  syncClashMap()
  inspect();refreshInbox()
@@ -27387,28 +29952,34 @@ function squad(obr,buildLabel,curve,legacy,buildImage,buildEffect){
    x=snapshot
   }
  }catch{note('本机原稿不可读，已保留公开版本')}
- if(trials.length)clearPractice();dirty=false;saved=x.stamp;state=structuredClone(x);climate();chosen='';let run=++animation
+ const priorBattle=saved&&!offline?state:null
+ if(trials.length)clearPractice();dirty=false;saved=x.stamp;state=structuredClone(x)
+ for(const u of state.units)if(u.kind==='防御')Object.assign(u,{guard:true,kind:'',move:''})
+ climate();chosen='';let run=++animation
+ if(priorBattle&&typeof wjVitalsCinema!=='undefined')wjVitalsCinema.receive(priorBattle,state)
  if(!host){remoteArts=null;if(x.cast)points.close();exchange.sync(state,playerId);askIntel()}else publishedPoints=structuredClone(state)
  if(arena&&state.drill)for(const [i,u] of state.units.entries())if(!token(u.id))items.push({id:u.id,index:u.side*3+i%3,position:u.localPos,name:u.alias})
  if(!(openGraph?.active()&&!openGraph.editable)&&!$('sheetBody').dataset.preserveMusic&&!$('sheetBody').matches('[data-private]')&&!$('sheetBody').querySelector('[data-private]'))$('sheet').close()
  remote=false;focus=[];render()
  // A publication refreshes the local draft in render(). Do not replace its
  // preview with the first scheduled attack while the player is still aiming.
- if(x.cast&&Math.abs(Date.now()-x.cast.start)>=2300)endArrow()
+ const filmLimit=2300+wjClashCinema.extra(x.cast?.beat)
+ if(x.cast&&Math.abs(Date.now()-x.cast.start)>=filmLimit)endArrow()
  if(!x.cast&&!orders.aiming()){
-  const p=!host&&exchange.sent.get(own()?.id)
+  const p=!host&&currentOrder(own()?.id)
   if(p&&turns.open(p)&&p.target&&['交锋','拦截'].includes(p.kind))hintArrow(p.actor,p.target,tactical.r.option(unit(p.actor),p.move))
   else if(!x.log.length&&ordered().length)hintArrow(ordered()[0].a.id,ordered()[0].b.id)
   else{endArrow();stage.stop(!x.log.length||!pairs().length)}
  }
- if(!host&&x.cast&&Math.abs(Date.now()-x.cast.start)<2300&&Array.isArray(x.cast.ids)&&x.cast.ids.length===2&&x.cast.ids.every(id=>token(id))){
+ if(!host&&x.cast&&Math.abs(Date.now()-x.cast.start)<filmLimit&&Array.isArray(x.cast.ids)&&x.cast.ids.length===2&&x.cast.ids.every(id=>token(id))){
  try{
  let roll=reviewedRoll(x.cast.pools,x.cast.mods,x.cast.broken,x.cast.override);roll.direct=x.cast.direct
- endArrow(false);remote=true;focus=x.cast.ids;render();cue(x.cast.start);setTimeout(()=>{if(run===animation&&remote){remote=false;focus=[];stage.stop();render();note('等待主持人同步结果')}},4600);$('match').textContent=focus.map(title).join('　↔　')
+ endArrow(false);remote=true;focus=x.cast.ids;render();cue(x.cast.start,x.cast.beat);setTimeout(()=>{if(run===animation&&remote){remote=false;focus=[];stage.stop();render();note('等待主持人同步结果')}},4600);$('match').textContent=focus.map(title).join('　↔　')
  note('主持人正在结算 · 同步骰面')
- roll.labels=focus.map(title)
+ roll.labels=focus.map(title);roll.beat=x.cast.beat
  remoteArts=Array.isArray(x.cast.arts)&&x.cast.arts.length===2?knownArts(x.cast,true):castArt(focus).arts
- stage.play({...x.cast,arts:remoteArts,theme:x.cast.theme||state.theme,labels:roll.labels});dock.roll(roll,Math.max(0,Date.now()-x.cast.start));runTray(ctx,roll,()=>run===animation,Math.max(0,Math.min(1700,Date.now()-x.cast.start)))
+ const elapsed=Math.max(0,Date.now()-x.cast.start)
+ stage.play({...x.cast,arts:remoteArts,theme:x.cast.theme||state.theme,labels:roll.labels});dock.roll(roll,elapsed);runTray(ctx,roll,()=>run===animation,elapsed)
  return
  }catch{}
  }
@@ -27430,7 +30001,8 @@ function squad(obr,buildLabel,curve,legacy,buildImage,buildEffect){
    return [{record:recordKey(l,log.indexOf(l)),ruled:l.direct==null&&l.override!=null,sides:l.ids.map((id,k)=>({
     name:names[k]+(items.some(it=>it.id!==id&&title(it.id)===names[k])?' · '+id.slice(-4):''),
     url:(token(unit(id)?.face)||token(id)).image?.url||'',
-    total:l.direct===k?'—':l.tot[k],result:l.win<0?'平':l.win===k?'胜':'负'
+    damage:l.hits?.[k]?.applied,down:l.hits?.[k]?.down,due:!!l.estimate?.[k]&&!l.hits?.[k],
+    total:l.direct===k?'—':l.tot[k],result:l.direct!=null?(l.direct===k?'受击':'命中'):l.win<0?'平':l.win===k?'胜':'负'
    }))}]
   }))
  }
@@ -27445,11 +30017,12 @@ function squad(obr,buildLabel,curve,legacy,buildImage,buildEffect){
    const parts=[]
    if(l){
     const incoming=l.direct===k
-    parts.push(incoming?'受击':(l.win<0?'平':l.win===k?'胜':'败')+' '+(l.tot?.[k]??''))
+    parts.push(incoming?'受击':(l.direct!=null?'命中':l.win<0?'平':l.win===k?'胜':'败')+' '+(l.tot?.[k]??''))
     if(l.direct==null&&l.override!=null)parts.push('主持人裁定')
     if(entries.length>1)parts[0]=resultTally(entries,u.id)
     const hit=l.hits?.[k]||l.estimate?.[k]
-    if(hit?.damage)parts.push((hit.estimate?'预伤 ':'伤 ')+hit.damage)
+    if(hit?.damage)parts.push(hit.applied!=null?'实扣 '+hit.applied:(hit.estimate?'预伤 ':'伤 ')+hit.damage)
+    if(hit?.down)parts.push('击倒')
    }
   // Status stays below the token even when results are cleared or targeting is active.
    if(parts.length)labels.push({id:u.id,side:u.side,ink:u.down||l&&l.win>=0&&l.win!==k?'#ff9475':'#ffe2a1',text:(practice?'试 · ':'')+parts.join(' · ')})
@@ -27488,15 +30061,31 @@ function squad(obr,buildLabel,curve,legacy,buildImage,buildEffect){
  if(playing||placing||!host||boothBusy||resetBusy)return
  if(show?.persist||privateWait(selectedEncounter()))return note('请先结束等待')
  resetTransport()
- let queue=ordered(),id=epoch
+ let queue=planRun?.queue.slice()||ordered(),id=epoch
  if(!queue.length)return
  if(write&&!checked&&(proposals.length||turnSummary().invalid.length))return preflight(true)
  const invalid=tactical.problem(state.units);if(invalid){note(invalid);return}
  if(write&&!learning&&!planRun)return showSequence(checked)
  sequence=planRun
- if(planRun)sequenceDraft=null
+ if(planRun){sequenceDraft=null;planRail(planRun.items)}
  workspace="live";orders.clear();endArrow(false);hold=fast=false;currentStep=0;totalSteps=queue.length;playing=true;chosen='';clearTimeout(timer);const run=++animation
  const priorUndo=undo,wasDirty=dirty
+ const deckUse=new Map(),plannedCards=new Map()
+ if(write)for(const p of queue){
+  const cards=[]
+  for(const [i,u] of [p.a,p.b].entries()){
+   if(!hasDeck(u)||p.dir===(i?'a':'b'))continue
+   const a=pointAction(p,i),index=actionSlots(u).indexOf(a)
+   if(index<0||index>2)continue
+   const hand=pointChoices(u,index)
+   const picked=hand.find(m=>m.card===a.card&&m.name===a.move)||hand.find(m=>m.name===a.move)
+   if(picked?.card==null)continue
+   if(!deckUse.has(u))deckUse.set(u,{base:structuredClone(u),spent:[]})
+   cards.push([u,picked.card])
+  }
+  plannedCards.set(p,cards)
+ }
+ const pointFrames=new Map(queue.map(p=>[p,pointFrame(p)]))
  const link=write&&bossAuto(bossLink?.plan?.boss)?{...bossLink}:null
  if(link){
   const {boss,bossState}=link.plan
@@ -27504,6 +30093,24 @@ function squad(obr,buildLabel,curve,legacy,buildImage,buildEffect){
   link.more=[]
  }
  let log=[],started=false,original=null,checkpoint=null
+ const buffered=[]
+ function flushHits(){
+  const applied=[]
+  for(const {actor,v,row} of buffered.splice(0)){
+   // Spend simultaneous hits on the same target cumulatively.
+   const verdict={...v}
+   if(verdict.mode==='apply'&&verdict.after!=null){
+    const after=spendDurability(actor.durability,verdict.damage)
+    if(after!=null){verdict.after=after;verdict.down=readDurability(after).value===0}
+   }
+   const hit=applyConfirmedHit(state.units,actor,verdict)
+   if(hit){
+    row.hits??=[null,null];row.hits[v.k]=hit
+    applied.push({row,k:v.k,down:verdict.down})
+   }
+  }
+  return applied
+ }
  function beginRound(){
   if(started||!write)return
   started=true;exchange.closeRound();drafts.clear()
@@ -27523,6 +30130,13 @@ function squad(obr,buildLabel,curve,legacy,buildImage,buildEffect){
  }
  for(const [index,pair] of queue.entries()){
  const {a,b,extra}=pair
+ if(sequence){
+  const k=attackKey(pair),at=railRows.findIndex(r=>r.id===k)
+  if(at>=0)railRows=railRows.filter((r,i)=>i>=at||r.id.startsWith('cue-'))
+  syncRail()
+  await drainCues(k,id,run)
+  if(id!==epoch||run!==animation)return
+ }
  let dir=pair.dir
  if(pair.generated&&link.stop){totalSteps--;continue}
  if(a.down||b.down){totalSteps--;continue}
@@ -27540,7 +30154,8 @@ function squad(obr,buildLabel,curve,legacy,buildImage,buildEffect){
  const encounterBoss=write&&pendingBoss(pair,link||undefined)
  if(pair.generated&&!encounterBoss){totalSteps--;continue}
  const auto=!!(link&&encounterBoss)
- const party=write&&!learning&&partyDefender(pair,reactionRows(),link?.plan.boss.reaction?link.actor:'')
+ const reserved=write&&!learning?reactionRows().map(row=>unit(row.id)?.guard&&!unit(row.id).guardPaid?changeReaction(row,'spend'):row):[]
+ const party=write&&!learning&&!pair.clock?.split&&partyDefender(pair,reserved,link?.plan.boss.reaction?link.actor:'')
  let active=encounterBoss&&!encounterBoss.passive
  const first=auto&&active&&!link.fired&&!link.stop
  const follow=first?followActions(link,pair,encounterBoss.side):[]
@@ -27562,12 +30177,13 @@ function squad(obr,buildLabel,curve,legacy,buildImage,buildEffect){
  if(active)e=rollBoss(e)
  // A one-way attack may become a contest only by explicit GM policy. Choosing
  // either option never rerolls the attack or spends anything before publication.
- if(auto&&encounterBoss.passive&&link.plan.boss.reaction){
+ if(!pair.clock?.split&&auto&&encounterBoss.passive&&link.plan.boss.reaction){
   const bossActor=actors[encounterBoss.side],incoming=actors[1-encounterBoss.side]
   const reach=tactical.check(bossActor,incoming,tactical.r.option(bossActor,'默认攻击')).error
   const p=ctxHit.reaction=reactionOpportunity(link.plan.boss,link.plan.bossState,{
    down:readDurability(bossActor.durability)?.value===0,reach
   })
+  plannedReply(p,pair,sequence?.clock)
   p.name=title(bossActor.id)+' · 首领'
   if(!p.blocked){
    let alternative
@@ -27585,6 +30201,7 @@ function squad(obr,buildLabel,curve,legacy,buildImage,buildEffect){
   }
  }else if(party){
   const p=ctxHit.reaction=partyCheck(party,actors,pair)
+  plannedReply(p,pair,sequence?.clock)
   if(!p.blocked){
    options=[false,true].map(respond=>{
     const mods=e.mods.slice()
@@ -27599,14 +30216,16 @@ function squad(obr,buildLabel,curve,legacy,buildImage,buildEffect){
  }
  fast=false;currentStep++;focus=[a.id,b.id];render()
  const triggered=write&&pauseMatch(e)
- const checkEach=auto?ctxHit.policy.review:!!bossRoll
+ const checkEach=(!sequence||sequence.each||sequence.manualReview)&&(auto?ctxHit.policy.review:!!bossRoll)
  const marked=sequence?.before.has(sequence.active)
- if(armed||triggered||marked||sequence?.each||checkEach||options&&ctxHit.reaction.mode==='manual'){
+ const armedCheck=!!(armed||triggered||marked||sequence?.each)
+ const manualCheck=armedCheck||!!(options&&ctxHit.reaction.mode==='manual'&&(!sequence||sequence.manualReview))
+ if(manualCheck||checkEach){
  const text=options?options[+reacted].reason:bossRoll?.reason||(auto?'首领受击':'')
  const reason=[text,pair.generated&&'追加 '+pair.generated,triggered&&pauseLabel(),marked&&'公布前停'].filter(Boolean).join(' · ')||'预约复核'
  if(triggered&&!pauseRule().repeat)setPause(null)
  const context=ctxHit||(sequence?protection(null,0,actors,[]):null)
- const picked=await reviewOnce(e,reason,reacted?'both':dir,context,options,marked||sequence?.each||sequence?.manualReview)
+ const picked=await reviewOnce(e,reason,reacted?'both':dir,context,options,marked||sequence?.each||sequence?.manualReview&&!sequence?.dockReview)
  if(id!==epoch||run!==animation)return
  if(!picked){
   if(encounterBoss)bossLink=null
@@ -27636,7 +30255,7 @@ function squad(obr,buildLabel,curve,legacy,buildImage,buildEffect){
  if(!e){if(auto||party){if(link)link.stop=true;break}continue}
  if(auto&&e.ruling?.stop)link.stop=true
  const impact=tactical.impact(actors[0],actors[1],e,dir)
- const verdict=(auto||e.ruling?.delta)&&bossDamage(ctxHit||protection(null,0,actors,[]),e.win,e.tot[e.win],e.ruling)
+ let verdict=(auto||e.ruling?.delta)&&bossDamage(ctxHit||protection(null,0,actors,[]),e.win,e.tot[e.win],e.ruling)
  if(verdict){
   const k=verdict.k
   if((actors[k].durability||'')!==([a,b][k].durability||''))throw Error('耐久已改变，未执行本击')
@@ -27644,33 +30263,59 @@ function squad(obr,buildLabel,curve,legacy,buildImage,buildEffect){
   impact.text=title(focus[k])+(verdict.mode==='manual'?' 预计受伤 ':' 受伤 ')+verdict.damage+(verdict.down?' · 击倒':'')
  }
  if(dir!=='both'&&e.win===(dir==='a'?0:1))e.direct=1-e.win
+ // The comparison stays on the original roll. Only damage uses the losing dice at one.
+ let fallback=null
+ if(dir==='both'&&e.win>=0&&!learning){
+  const loser=1-e.win,hp=readDurability(actors[loser].durability||'')
+  const overflow=hp?Number(impact.hits[loser].damage)-hp.value:0
+  if(overflow<5){
+   const numeric=bossRoll&&encounterBoss?.side===loser?bossRoll.numeric||0:0
+   const floorPower=Math.max(0,e.keep[loser].length+e.mods[loser]-numeric)
+   const reply=tactical.impact(...actors,{win:loser,tot:[floorPower,floorPower]},dir)
+   fallback=auto?bossDamage(ctxHit,loser,floorPower):fieldHit(actors,reply,loser)
+   impact.hits[e.win]={...reply.hits[e.win],floorPower,damage:String(fallback?.damage??reply.hits[e.win].damage)}
+  }
+ }
  $('match').textContent=title(a.id)+'　'+(dir==='both'?'↔':dir==='a'?'→':'←')+'　'+title(b.id)
  note((write?'正式':'试掷')+'　'+(log.length+1)+' / '+queue.length)
  await stage.open()
  if(id!==epoch||run!==animation)return
- let cast={...castArt(focus,pair),direct:e.direct,hits:impact.hits,ids:focus.slice(),mods:e.mods,pools:e.pools,override:e.override??null,broken:e.broken||[-1,-1],dir,start:Date.now()}
+ let cast={...castArt(focus,pair),pointFrame:pointFrames.get(pair)||pointFrame(pair),direct:e.direct,hits:impact.hits,ids:focus.slice(),mods:e.mods,pools:e.pools,override:e.override??null,broken:e.broken||[-1,-1],dir,start:Date.now()}
  if(reacted)cast.arts[party?party.side:encounterBoss.side]={label:'接招',kind:'交锋',motif:'素描'}
+ const beat=wjClashCinema.prepare(pair,e.win)
+ if(beat){cast.beat=beat;e.beat=beat}
  if(write&&!offline)await publish(cast)
  if(id!==epoch||run!==animation)return
  if(!offline)beginRound()
- cue(Date.now());stage.play({...cast,labels:focus.map(title),start:Date.now()})
- e.labels=focus.map(title);dock.roll(e);if(!await runTray(ctx,e,()=>epoch===id&&run===animation&&!fast)){if(epoch!==id||run!==animation)return;dock.roll(e,2200);paintTray(ctx,e,2200)}
+ const filmStart=beat?cast.start:Date.now(),elapsed=Math.max(0,Date.now()-filmStart)
+ cue(filmStart,beat);stage.play({...cast,labels:focus.map(title),start:filmStart})
+ e.labels=focus.map(title);dock.roll(e,elapsed);if(!await runTray(ctx,e,()=>epoch===id&&run===animation&&!fast,elapsed)){if(epoch!==id||run!==animation)return;dock.roll(e,2200+wjClashCinema.extra(beat));paintTray(ctx,e,2200)}
  stage.stop(false)
  if(!token(a.id)||!token(b.id))continue
- let summary=(e.audit||'')+focus.map((i,k)=>e.direct===k?title(i)+' · 未对拼':title(i)+'〈'+cast.arts[k].label+'〉'+' ['+e.pools[k].map((v,j)=>e.broken?.[k]===j?'×'+v:v).join(' ')+'] '+equation(e,k,2000)).join('　/　')+'　'+(e.win<0?'平局':title(focus[1-e.win])+' 失败')
+ let summary=(e.audit||'')+focus.map((i,k)=>e.direct===k?title(i)+' · 未对拼':title(i)+'〈'+cast.arts[k].label+'〉'+' ['+e.pools[k].map((v,j)=>e.broken?.[k]===j?'×'+v:v).join(' ')+'] '+equation(e,k,2000)).join('　/　')+'　'+(e.direct!=null?title(focus[e.win])+' 单向命中':e.win<0?'平局':title(focus[1-e.win])+' 失败')
  summary+=(ties?' · 再投 '+ties+' 次':'')+(impact.text?' · '+impact.text:'')
- log.push({...(pair.points||extra?{points:pair.points||[dir==='a'?extra.id:'',dir==='b'?extra.id:'']}:{}),direct:e.direct,estimate:impact.hits,record:crypto.randomUUID(),dir,arts:cast.arts,ids:focus.slice(),names:focus.map(title),win:e.win,tot:e.tot,summary,mods:e.mods,pools:e.pools,override:e.override??null,broken:e.broken||[-1,-1]})
+ log.push({...(beat?{beat}:{}),...(pair.points||extra?{points:pair.points||[dir==='a'?extra.id:'',dir==='b'?extra.id:'']}:{}),direct:e.direct,estimate:impact.hits,pointFrame:cast.pointFrame,record:crypto.randomUUID(),dir,arts:cast.arts,ids:focus.slice(),names:focus.map(title),win:e.win,tot:e.tot,summary,mods:e.mods,pools:e.pools,override:e.override??null,broken:e.broken||[-1,-1]})
  if(write){
  // Restore the last completed exchange if the final map write fails.
- if(auto||party)checkpoint=structuredClone(state)
+ checkpoint=structuredClone(state)
+ const payGuard=state.units.filter(u=>u.guard&&!u.guardPaid)
+ for(const u of payGuard)u.guardPaid=true
+ const pauseHit=hold||sequence?.after.has(sequence.active)
+ if((pauseHit||armedCheck)&&verdict)verdict={...verdict,mode:'manual',after:null,down:false,desc:'暂停 · 待裁'}
+ if(!auto&&!verdict&&!learning&&!manualCheck&&!checkEach&&!pauseHit&&!e.ruling?.defer)
+  verdict=fieldHit(actors,impact,e.win)
+ if(verdict?.mode==='apply'&&actors[verdict.k].durability!==[a,b][verdict.k].durability)throw Error('耐久已改变，未执行本击')
  state.log=log.slice()
- if(verdict){
-  const hit=bossApplyHit(state.units,[a,b][verdict.k],verdict)
-  if(hit){
-   const row=log.at(-1)
-   row.hits=[null,null];row.hits[verdict.k]=hit
-  }
- }
+ for(const [k,actor] of [a,b].entries())if(impact.hits?.[k]&&actor.guard)delete actor.guard
+ if(verdict)buffered.push({actor:[a,b][verdict.k],v:verdict,row:log.at(-1)})
+ if(fallback&&(verdict?.mode!=='manual')&&!pauseHit&&!armedCheck&&!e.ruling?.defer&&(auto||!manualCheck&&!checkEach))
+  buffered.push({actor:[a,b][fallback.k],v:fallback,row:log.at(-1)})
+ // Independent opposing attacks show sequentially, then apply HP together.
+ const nextPair=queue[index+1]
+ const waiting=pair.clock?.parallel&&!pauseHit&&!first&&!armedCheck&&!manualCheck&&!checkEach&&
+  nextPair?.clock?.parallel&&nextPair.clock.speed===pair.clock.speed&&
+  !nextPair.a.down&&!nextPair.b.down&&token(nextPair.a.id)&&token(nextPair.b.id)
+ const applied=waiting?[]:flushHits()
  if(first){
   link.fired=true
   if(!link.stop){
@@ -27679,11 +30324,17 @@ function squad(obr,buildLabel,curve,legacy,buildImage,buildEffect){
    totalSteps+=link.more.length
   }
  }
+ for(const [u,card] of plannedCards.get(pair)||[]){
+  const {base,spent}=deckUse.get(u),copy=structuredClone(base)
+  spent.push(card)
+  sixCards(copy,state.resetId,tactical.rawOptions(u)).deal(Math.min(3,actionSlots(base).length),spent)
+  u.six=copy.six
+ }
  if(!pair.generated)consumePoints(pair)
- if(auto&&(verdict?.down||link.stop)){
+ if(applied.some(x=>x.down)||auto&&link.stop){
   for(let j=queue.length-1;j>index;j--){
    const q=queue[j]
-   if(q.a.down||q.b.down||q.generated&&link.stop){queue.splice(j,1);totalSteps--}
+   if(q.a.down||q.b.down||q.generated&&link?.stop){queue.splice(j,1);totalSteps--}
   }
  }
  if(currentStep===totalSteps&&!pairs().length&&!learning)tactical.step()
@@ -27691,6 +30342,8 @@ function squad(obr,buildLabel,curve,legacy,buildImage,buildEffect){
  await publish()
  if(id!==epoch||run!==animation)return
  checkpoint=null
+ if(payGuard.length&&reserved.length)saveReactionTurn(original,reserved)
+ if(typeof wjVitalsCinema!=='undefined'&&wjVitalsCinema.commit(actors,[a,b],log.at(-1),null,true))inspect()
  beginRound()
  if(party){
   const {row}=party,p=ctxHit.reaction
@@ -27719,17 +30372,23 @@ function squad(obr,buildLabel,curve,legacy,buildImage,buildEffect){
   rememberBoss(plan,plan.boss,end)
   backup.after=JSON.stringify(end)
   backup.hits.add(log.at(-1).record)
-  if(verdict&&log.at(-1).hits&&!learning&&!state.drill){
-   try{keepHit(log.at(-1),verdict.k)}catch{note('本机履历保存失败')}
-  }
   logPerformance('首领拼点',plan.name+' · '+message)
+ }
+ if(!learning&&!state.drill)for(const {row,k} of applied){
+  try{keepHit(row,k)}catch{note('本机履历保存失败')}
  }
  await marks(false,id)
  }else{trials=log;clearTrial.hidden=false;inspect();await marks(false,id,trials)}
  if(id!==epoch)return
- $('match').textContent=summary
+ $('match').textContent=write?report(log.at(-1)):summary
  if(sequence){
-  sequence.tail=queue.slice(index+1)
+  const remaining=queue.slice(index+1)
+  const keys=new Set(remaining.map(attackKey))
+  railRows=railRows.filter(r=>r.id.startsWith('cue-')||keys.has(r.id))
+  const inserted=remaining.filter(p=>p.generated&&!railRows.some(r=>r.id===attackKey(p)))
+  railRows.unshift(...inserted.map(p=>({id:attackKey(p),type:'追加',label:title(p.a.id)+' / '+title(p.b.id)})))
+  syncRail()
+  sequence.tail=remaining
   sequence.link=link
   if(sequence.after.has(sequence.active)){hold=true;sequence.manualReview=true}
  }
@@ -27742,8 +30401,21 @@ function squad(obr,buildLabel,curve,legacy,buildImage,buildEffect){
   resume=null
   if(run!==animation)return
   if($('sheetBody').querySelector('.seqDesk'))$('sheet').close()
+  // A GM ruling can knock out the only remaining actor while the queue is paused.
+  if(write&&queue.slice(index+1).some(q=>q.a.down||q.b.down)){
+   const beforeResume=structuredClone(state)
+   for(const u of state.units)if(u.down)cancelDownActions(state.units,u)
+   for(let j=queue.length-1;j>index;j--)if(queue[j].a.down||queue[j].b.down){
+    queue.splice(j,1);totalSteps--
+   }
+   if(currentStep===totalSteps&&!pairs().length&&!learning)tactical.step()
+   try{await publish()}catch(err){if(run===animation)state=beforeResume;throw err}
+   if(run!==animation)return
+  }
  }
  }
+ if(sequence&&currentStep===totalSteps&&log.length)await drainCues(null,id,run)
+ if(buffered.length&&id===epoch&&run===animation){flushHits();await publish()}
  if(write&&!log.length&&original){rollback();if(started)await publish();note(link?.short?'不足三骰 · 本轮未结算，请手裁':'本轮未结算 · 保留原编排');return}
  if(link?.reactionCommitted&&currentStep===totalSteps&&!pairs().length&&!link.short){
   const {plan}=link
@@ -27752,12 +30424,12 @@ function squad(obr,buildLabel,curve,legacy,buildImage,buildEffect){
   bossBackups.get(original).after=JSON.stringify(next)
   logPerformance('首领回合',plan.name+' · '+next.history[0])
  }
- const report=write&&log.length&&currentStep===totalSteps&&!pairs().length&&!link?.short?completeReactions(original):''
- note(write?'结算完成 · '+log.length+' 组'+(offline?' · 单机':' · 已播报')+(link?.short?' · 首领不足三骰，剩余动作请手裁':'')+report:'试掷完成 · 未发布')
+ const reactionReport=write&&log.length&&currentStep===totalSteps&&!pairs().length&&!link?.short?completeReactions(original):''
+ note(write?'结算完成 · '+log.length+' 组'+(offline?' · 单机':' · 已播报')+(link?.short?' · 首领不足三骰，剩余动作请手裁':'')+reactionReport:'试掷完成 · 未发布')
  }catch(err){if(checkpoint&&id===epoch&&run===animation){state=log.length===1?original:checkpoint;if(log.length===1)undo=priorUndo;mapResults()}else if(!started)rollback();if(id===epoch)note('结算中断 · '+err.message)}
  finally{if(run===animation){if(link)bossLink=null
  if(sequence&&$('sheetBody').querySelector('.seqDesk'))$('sheet').close()
- sequence=null;stage.stop();playing=false;hold=false;resume=null;focus=[];render()}}
+ railRows=[];syncRail();sequence=null;stage.stop();playing=false;hold=false;resume=null;focus=[];render()}}
  }
  function visible(it){return (it.type==='IMAGE'||it.type==='LABEL'&&(it.metadata?.[key+'/stand-in']||it.metadata?.[key+'/monster']))&&it.visible!==false&&!['MAP','FOG'].includes(it.layer)}
  function sceneItems(all){
@@ -27766,10 +30438,11 @@ function squad(obr,buildLabel,curve,legacy,buildImage,buildEffect){
  items=all.filter(visible);render()
  }
  async function init(){
- sequence=null;sequenceDraft=null
+ subtitles.clear()
+ sequence=null;sequenceDraft=null;timingRound='';pendingCues=[];railRows=[];flash=null;clearTimeout(flashTimer);stage.rail?.([]);localRail?.([]);railSerial=''
  cloud.reset()
  clues.reset();resetTransport();remoteArts=lens=publishedPoints=null;sharedKnowledge={};clearTimeout(intelTimer)
- hoverUnit='';temporaryLink=null;mapArrows?.reset()
+ hoverUnit='';stage.routes?.(null)
  fronts?.reset()
  stopReel()
  resetBusy=false;root.inert=false;clearTimeout(deselectTimer);stage.announce?.();stage.report?.([])
@@ -27783,7 +30456,7 @@ function squad(obr,buildLabel,curve,legacy,buildImage,buildEffect){
  state.units=items.map((p,i)=>({id:p.id,mod:people[i].mod,side:+(i>=3),target:'demo'+(i+3)%6,fx:'',motif:motifs[[1,2,3,4,5,0][i]],move:['持握雷霆 · 远程','余音 · 远程','远程攻击','远程攻击','远程攻击','远程攻击'][i]}))
  if(arena)for(const [i,u] of state.units.entries()){
   u.target='';u.skill=u.move==='远程攻击'?'':u.move;u.move='';u.motif=''
-  u.durability=['3｜3｜3','3｜2｜0','3｜3｜1','3｜3','3｜1','3｜3'][i]
+  u.durability=['24/24','14/24','19/24','3｜3','3｜1','3｜3'][i]
   u.condition=['护盾','潮湿、隐秘','','虚弱','燃烧×2、流血',''][i]
  }
  if(villageRun){
@@ -27821,7 +30494,7 @@ function squad(obr,buildLabel,curve,legacy,buildImage,buildEffect){
  if(id!==epoch)return
  await tactical.grid();if(id!==epoch)return
  sceneItems(all);note(host?'编队后点地图棋子，选招再点敌人':'等待主持人发布编队')
- music.receive(m);readShow(m,true);apply(m);restorePlayhead();cloud.start(scope);mapArrows.start()
+ music.receive(m);readShow(m,true);apply(m);restorePlayhead();cloud.start(scope)
  obr.player.getSelection().then(ids=>{if(epoch===id&&!lastSelected)mapSelect(ids)}).catch(()=>{})
  unsub=obr.scene.onMetadataChange(meta=>{if(epoch===id){cloud.receive(meta);music.receive(meta);readShow(meta);apply(meta)}})
  }catch(e){note('场景读取失败 · '+e.message)}
@@ -27844,9 +30517,11 @@ function squad(obr,buildLabel,curve,legacy,buildImage,buildEffect){
  $('removeMarks').textContent='收起结果'
  $('recap').onclick=()=>{
  let area=box('最近一轮 · 公开结果')
+ const stats=wjRoundSummary(state,resultNames,{busy:!!(playing||remote)})
+ if(stats)wjRoundPanel(area,'sheet')(stats)
  for(let l of state.log)area.append(clashReportRow(reportEntry(l)))
  if(!state.log.length){area.textContent='暂无结算';return}
- let msg=['【外境 · 第 '+state.round+' 轮】',...state.log.map((l,j)=>(j+1)+'. '+report(l))].join('\n')
+ let msg=['【外境 · 第 '+state.round+' 轮】',...(stats?[stats.groups+' 组 · 实扣 '+stats.applied+' · 击倒 '+stats.downs+' · 待裁 '+stats.pending]:[]),...state.log.map((l,j)=>(j+1)+'. '+report(l))].join('\n')
  let copy=act('复制 QQ 战报',async()=>{
  try{await navigator.clipboard.writeText(msg);copy.textContent='已复制，可粘贴到 QQ'}
  catch{let field=document.createElement('textarea');field.readOnly=true;field.value=msg;area.append(field);field.select();copy.textContent='请按 Ctrl+C 复制';copy.disabled=true}
@@ -27857,13 +30532,9 @@ function squad(obr,buildLabel,curve,legacy,buildImage,buildEffect){
  if(offline){$('removeMarks').hidden=true;$('saveTeam').textContent='本机保存';$('settle').textContent='本机结算';$('live').parentNode.hidden=true;$('lines').hidden=true}
  else{
  obr.scene.items.onChange(sceneItems);obr.scene.onReadyChange(init)
- 
+
  }
- $('backPair').textContent=offline?'返回轮战':'双人模式'
- $('backPair').onclick=()=>{if(arena){location.search='?team';return}stopReel();orders.clear();root.hidden=true;syncClashMap();fronts?.set(null);stage.vitals?.([]);stage.announce?.();stage.report?.([]);stage.climate(null);stage.stop();legacy.hidden=false}
- let go=act('群战',()=>{if(offline)seek(t,false);legacy.hidden=true;root.hidden=false;climate();render()})
- ;(offline?document.querySelector('.tools'):legacy.querySelector('.top')).append(go)
- legacy.hidden=true;init()
+ legacy.remove();init()
 }
 
 
@@ -27871,324 +30542,6 @@ function squad(obr,buildLabel,curve,legacy,buildImage,buildEffect){
 
 
 'use strict'
-const KEY='cn.westmarch.clash/board'
-function attachRoom(OBR,buildLabel){
- let seen='',unsub,epoch=0
- const button=$('obr')
- button.hidden=false
- async function gm(){if(await OBR.player.getRole()!=='GM')throw Error('仅主持人可以同步编排')}
- function receive(meta){
- let data=meta[KEY]
- if(!data||data.stamp===seen)return
- try{
- restore(data.state);seen=data.stamp;if($('binding')&&!$('binding').hidden){$('binding').hidden=true;document.querySelector('main').hidden=false}
- if(data.start){let elapsed=Math.max(0,Date.now()-data.start);$('speed').value='1';seek(elapsed,true)}
- closePanel();message('已读取房间战图')
- }catch(e){message('房间数据不兼容')}
- }
- async function watch(){
- let id=++epoch
- unsub?.();unsub=null;seen=''
- if(!await OBR.scene.isReady()||id!==epoch){message('等待场景');return}
- unsub=OBR.scene.onMetadataChange(receive)
- let m=await OBR.scene.getMetadata()
- if(id===epoch)receive(m)
- }
- async function pull(){
- await gm()
- let sel=await OBR.player.getSelection()||[]
- let tokens=(await OBR.scene.items.getItems()).filter(it=>it.type==='IMAGE'&&it.layer==='CHARACTER'&&it.visible&&(!sel.length||sel.includes(it.id)))
- if(tokens.length!==6)throw Error('请在地图上选择六枚可见的角色棋子')
- // Left and right groups are mapped independently, top to bottom.
- tokens.sort((a,b)=>a.position.x-b.position.x)
- tokens=[0,3].flatMap(k=>tokens.slice(k,k+3).sort((a,b)=>a.position.y-b.position.y))
- let xs=tokens.map(it=>it.position.x),ys=tokens.map(it=>it.position.y)
- let fit=(v,arr,size,pad)=>Math.min(...arr)===Math.max(...arr)?size/2:pad+(v-Math.min(...arr))*(size-2*pad)/(Math.max(...arr)-Math.min(...arr))
- let used=new Set()
- let updated=tokens.map((it,i)=>{
- let idx=people.findIndex(p=>p.token===it.id)
- if(idx<0||Math.floor(idx/3)!==Math.floor(i/3))idx=i
- used.add(idx)
- let p=people[idx],src=it.image.url
- if(!/^https:\/\//.test(src))src=''
- return {...p,name:(it.text?.plainText||it.name||p.name).trim().slice(0,8),src,token:it.id,x:fit(xs[i],xs,W,132),y:fit(ys[i],ys,B,100)}
- })
- if(used.size!==6)throw Error('棋子与已绑定席位冲突，请重新打开白板后导入')
- let mapping=updated.map(p=>people.findIndex(x=>x.token===p.token))
- if(mapping.every((idx,i)=>idx>=0&&Math.floor(idx/3)===Math.floor(i/3)))updated=mapping.map((_,i)=>updated[mapping.indexOf(i)])
- people=updated;home();loadEvents(events.map(e=>({...e,mods:e.ids.map(id=>people[id].mod)})))
- message('已导入六枚棋子 · 请核对阵营和加值');closePanel()
- }
- async function markers(clear){
- await gm()
- const all=await OBR.scene.items.getItems(),tag=KEY+'/marker'
- const prior=all.filter(it=>it.type==='LABEL'&&it.metadata?.[tag]===true).map(it=>it.id)
- if(clear){
- if(prior.length)await OBR.scene.items.deleteItems(prior)
- message('已清除轮战标签');closePanel();return
- }
- const done=events.filter((_,j)=>t>=j*D+H)
- if(!done.length)throw Error('请至少结算一场再标记')
- const labels=people.flatMap((p,id)=>{
- let e=done.findLast(ev=>ev.ids.includes(id))
- if(!e)return []
- let token=all.find(it=>it.id===p.token&&it.visible&&it.layer==='CHARACTER')
- if(!token)throw Error('请先从当前场景读取六枚棋子，确认棋子可见')
- let k=e.ids.indexOf(id),state=e.win<0?'平局':e.win===k?'胜出':'打断'
- let label=buildLabel().plainText(equation(e,k,H)+'  '+state)
- .position({x:token.position.x,y:token.position.y+76}).attachedTo(token.id)
- .fontSize(20).fillColor(C[k]).backgroundColor('#17110e').backgroundOpacity(.94)
- .metadata({[tag]:true}).build()
- return [label]
- })
- await OBR.scene.items.addItems(labels)
- if(prior.length)await OBR.scene.items.deleteItems(prior)
- message('已在棋子旁标记最近一次结果');closePanel()
- }
- async function publish(){
- await gm()
- let state=structuredClone(snapshot())
- if(state.people.some(p=>p.src.startsWith('data:'))||state.paper.startsWith('data:'))throw Error('本地图片只用于单机存档。房间请使用默认底图和默认或平台头像')
- state.t=0
- let payload={state,stamp:crypto.randomUUID(),start:Date.now()}
- if(new TextEncoder().encode(JSON.stringify(payload)).length>14500)throw Error('轨迹过长，请撤去部分标绘')
- seen=payload.stamp
- await OBR.scene.setMetadata({[KEY]:payload})
- seen='';receive({[KEY]:payload})
- }
- button.onclick=async()=>{
- try{
- if(!await OBR.scene.isReady())throw Error('请先打开 Owlbear 场景')
- let host=await OBR.player.getRole()==='GM'
- panel('Owlbear Rodeo','<p>房间中的扩展窗口共享同一套战图。同步会替换当前编排，并向全房间公开全部骰面。手动暂停和回看只影响自己。</p>'+(host?'<p>选六枚可见角色，按左右各三枚分队，各队从上到下对应席位。导入只读取棋子，不会移动原图。</p><button id="pull">读取所选棋子</button><button id="push" class="primary">发布并开战</button>':'')+'<button id="fetch">读取房间进度</button>')
- let guard=fn=>()=>fn().catch(e=>alert(e.message))
- if(host){
- $('pull').onclick=guard(pull);$('push').onclick=guard(publish)
- if(buildLabel){
- let p=document.createElement('p');p.textContent='以下操作会更新原地图上所有人可见的轮战标签。只替换本扩展创建的标签。';$('content').append(p)
- for(let clear of [false,true]){
- let b=document.createElement('button');b.textContent=clear?'清除轮战标签':'标记已结算结果';b.onclick=guard(()=>markers(clear));$('content').append(b)
- }
- }
- }
- $('fetch').onclick=guard(async()=>{let m=await OBR.scene.getMetadata();if(!m[KEY])throw Error('主持人尚未发布');seen='';receive(m)})
- }catch(e){message(e.message)}
- }
- OBR.scene.onReadyChange(()=>watch().catch(e=>message(e.message)))
- watch().catch(e=>message(e.message))
-}
-function previewMap(obr,curve,root,bound){
- const tag='cn.westmarch.clash/preview-v1',local=obr.scene.local
- const box=document.createElement('div')
- box.id='aim'
- box.innerHTML=`<button id="preview" aria-pressed="false">地图预览</button>
- <select id="aimDir" aria-label="箭头方向"><option value="both">双向拼点</option><option value="a">甲 → 乙</option><option value="b">乙 → 甲</option></select>
- <label>弧度 <input type="range" min="-100" max="100" step="2" value="32" id="bend"></label>
- <button id="straight">拉直</button><button id="small">收窄面板</button><span id="aimNote" role="status">仅自己可见</span>`
- $('sides').after(box)
- const note=s=>$('aimNote').textContent=s
- let on=false,compact=false,dirty=false,running=false,version=0,old=null,serial=''
- function parts(a,b){
- let dx=b.x-a.x,dy=b.y-a.y,d=Math.hypot(dx,dy)
- if(d<1)return []
- let h=Number($('bend').value)/100*Math.min(680,Math.max(190,d))
- let at=u=>({x:a.x+dx*u+dy/d*h*4*u*(1-u),y:a.y+dy*u-dx/d*h*4*u*(1-u)})
- let mode=$('aimDir').value,paths=[]
- let cut=Math.min(.23,54/Math.hypot(d,4*h))
- function branch(u,v,color){
- let points=Array.from({length:29},(_,i)=>at(u+(v-u)*i/28))
- let end=at(v),prev=at(v-(v-u)/50),r=Math.atan2(end.y-prev.y,end.x-prev.x)
- let size=Math.min(30,Math.max(8,Math.hypot(d,h)*.092))
- let wing=j=>({x:end.x-size*Math.cos(r+j*.45),y:end.y-size*Math.sin(r+j*.45)})
- paths.push({points,color,width:5},{points:[wing(-1),end,wing(1)],color,width:7})
- }
- if(mode==='both'){branch(cut,.48,'#ffbf49');branch(1-cut,.52,'#ff6445')}
- else if(mode==='a')branch(cut,1-cut,'#ffbf49')
- else branch(1-cut,cut,'#ff6445')
- return [true,false].flatMap(shadow=>paths.map(({points,color,width})=>curve().name('外境 · 本地指向').layer('POINTER').locked(true).metadata({[tag]:true}).points(points).tension(0).closed(false).fillOpacity(0).strokeWidth(width+(shadow?4:0)).strokeColor(shadow?'#190f08':color).strokeOpacity(shadow?.9:1).build()))
- }
- async function sync(){
- let v=version
- if(!old){
- if(!await obr.scene.isReady())return
- const list=await local.getItems()
- if(v!==version)return
- old=list.filter(it=>it.type==='CURVE'&&it.metadata?.[tag]===true)
- }
- let pair=bound(),ok=on&&pair.every(Boolean)&&pair[0].id!==pair[1].id&&!root.hidden
- let signature=ok?JSON.stringify([pair.map(p=>[p.id,p.position]),$('aimDir').value,$('bend').value]):'-'
- if(serial===signature)return
- let next=ok?parts(pair[0].position,pair[1].position):[]
- if(old.length!==next.length){
- if(old.length)await local.deleteItems(old.map(it=>it.id))
- if(v!==version)return
- old=[]
- if(next.length)await local.addItems(next)
- }else if(next.length){
- next.forEach((item,k)=>item.id=old[k].id)
- await local.updateItems(old,items=>{items.forEach((it,k)=>{it.points=next[k].points;it.style=next[k].style})})
- }
- if(v!==version)return
- old=next;serial=signature
- note(!on?'仅自己可见':!ok?'请选择两枚棋子':!next.length?'棋子重叠，请移开一枚':'地图预览中 · 仅自己可见')
- }
- async function update(){
- dirty=true;if(running)return
- running=true
- try{while(dirty){dirty=false;await sync()}}
- catch(e){old=null;serial='';note('预览失败 · '+(e.message||String(e)))}
- finally{running=false}
- }
- function toggle(v){
- on=v;$('preview').classList.toggle('active',on);$('preview').setAttribute('aria-pressed',String(on));$('preview').textContent=on?'关闭预览':'地图预览';serial='';update()
- }
- $('preview').onclick=()=>toggle(!on)
- $('straight').onclick=()=>{$('bend').value=0;update()}
- $('bend').oninput=$('aimDir').onchange=update
- $('small').onclick=async()=>{
- compact=!compact;root.classList.toggle('narrow',compact);$('small').textContent=compact?'展开面板':'收窄面板'
- try{await obr.action.setWidth(compact?420:1050);await obr.action.setHeight(compact?465:680)}catch{note('当前窗口不支持自动调整大小')}
- }
- obr.scene.onReadyChange(ready=>{version++;old=null;serial='';if(ready)toggle(false)})
- new MutationObserver(()=>{if(root.hidden){toggle(false);if(compact)$('small').click()}}).observe(root,{attributes:true,attributeFilter:['hidden']})
- window.addEventListener('pagehide',()=>{if(old?.length)local.deleteItems(old.map(it=>it.id)).catch(()=>{})})
- update()
- return update
-}
-function startMap(obr,buildLabel,curve){
- const root=$('binding'), key='cn.westmarch.clash/pair-v1'
- root.innerHTML=`<div class="top"><b>外 境　 /　地图拼点</b><button id="refresh">重新读取</button><button id="six">三对三轮战</button></div>
- <p id="count">等待读取场景…</p>
- <div id="sides"></div><canvas id="duel" width="1800" height="460"></canvas>
- <p id="report" role="status"></p><div class="top"><button id="fight" class="primary" disabled>拼点并标记到地图</button><button id="retry">本地试掷</button><button id="erase">清除本扩展的双人标签</button></div>
- <p>选中两枚地图棋子后打开扩展，或直接从上方列表选择。以棋子 ID 绑定，拖动后标签随行。正式拼点将向房间写入公开结果，不更改原棋子。</p>`
- const ids=[0,1],ctx=$('duel').getContext('2d')
- for(let i of ids){
- let d=document.createElement('section')
- d.innerHTML='<img hidden alt=""><div><b>'+['甲方','乙方'][i]+'</b>　<span></span><br><select aria-label="棋子"></select><br>加值 <input aria-label="加值" type="number" min="-99" max="99" value="0"></div>'
- $('sides').append(d)
- }
- const cards=[...$('sides').children],sels=cards.map(s=>s.querySelector('select')),mods=cards.map(s=>s.querySelector('input'))
- let tokens=[],host=false,busy=false,gen=0,lastSel='',useSelection=true
- const say=s=>$('report').textContent=s
- const valid=it=>it.type==='IMAGE'&&it.visible!==false&&it.layer!=='MAP'&&it.layer!=='FOG'
- const name=it=>it.text?.plainText?.trim()||it.name||'未命名'
- const bound=()=>sels.map(s=>tokens.find(v=>v.id===s.value))
- const redraw=previewMap(obr,curve,root,bound)
- function show(){
- redraw()
- let pair=bound(),ok=pair.every(Boolean)&&pair[0].id!==pair[1].id
- $('fight').disabled=!host||!ok||busy;$('erase').disabled=!host||busy;$('retry').disabled=!ok||busy
- $('six').disabled=busy
- for(let i of ids){
- let it=pair[i],pic=cards[i].querySelector('img')
- cards[i].querySelector('span').textContent=it?'已绑定 · '+it.id.slice(-6):'未选择'
- let url=it?.image?.url
- if(url&&/^https:\/\//.test(url)){if(pic.getAttribute('src')!==url)pic.src=url;pic.hidden=false;pic.onerror=()=>pic.hidden=true}else pic.hidden=true
- sels[i].disabled=mods[i].disabled=busy
- }
- }
- function reset(){ctx.clearRect(0,0,1800,330);say('请选择两枚不同棋子。金色与红色表示本次对阵的两方。')}
- for(let i of ids){
- sels[i].onchange=()=>{useSelection=false;mods[i].value=0;reset();show()}
- mods[i].oninput=()=>reset()
- }
- async function read(force=false){
- if(busy)return
- const version=++gen
- try{
- if(!await obr.scene.isReady()){tokens=[];show();$('count').textContent='尚未打开场景';return}
- const [all,sel,role]=await Promise.all([obr.scene.items.getItems(),obr.player.getSelection(),obr.player.getRole()])
- if(busy||gen!==version)return
- host=role==='GM'
- let before=sels.map(s=>s.value)
- tokens=all.filter(valid).sort((a,b)=>a.position.x-b.position.x)
- let selected=tokens.filter(it=>sel?.includes(it.id))
- let sig=selected.map(it=>it.id).sort().join('|')
- if(force||sig!==lastSel&&selected.length===2)useSelection=true
- lastSel=sig
- let pair=useSelection&&selected.length===2?selected.map(it=>it.id):before
- if(!force&&pair.every(x=>before.includes(x)))pair=before
- if(tokens.length===2&&!pair.some(Boolean))pair=tokens.map(it=>it.id)
- for(let i of ids){
- let s=sels[i];s.replaceChildren(new Option('选择地图棋子',''))
- for(let it of tokens)s.add(new Option(name(it).slice(0,24)+' · '+it.id.slice(-6),it.id))
- s.value=pair[i]||''
- if(before[i]!==s.value){mods[i].value=0;reset()}
- }
- $('count').textContent='已连接 Owlbear　 /　'+(host?'主持人':'玩家 · 仅本地试掷')+'　 /　可用棋子 '+tokens.length+'　 /　选中 '+selected.length
- show()
- }catch(err){tokens=[];show();say('读取场景失败：'+err.message)}
- }
- function paint(e,age){
- ctx.setTransform(2,0,0,2,0,0);ctx.fillStyle='#110e0b';ctx.fillRect(0,0,900,165)
- for(let i of ids){
- let X=i?675:225,loss=e.win===1-i&&age>=1480
- for(let k=0;k<3;k++){
- let x=X+(k-1)*88;ctx.save()
- if(loss){
- ctx.translate(x,57);ctx.scale(.84,.84)
- shatter(0,0,e.pools[i][k],i,clamp((age-1480)/400))
- }else{
- if(age>=600&&!e.keep[i].includes(k))ctx.globalAlpha=.35
- die(x,57,59,e.pools[i][k],i,(1-clamp(age/(450+65*k)))**2)
- if(age>=600&&e.keep[i].includes(k)){ctx.strokeStyle=C[i];ctx.lineWidth=2;ctx.strokeRect(x-35,22,70,70)}
- }
- ctx.restore()
- }
- text(equation(e,i,age),X,128,24,C[i])
- }
- text(age<1480?'VS':(['>','<'][e.win]||'='),450,74,36,gold)
- }
- async function clear(){
- let all=await obr.scene.items.getItems()
- let old=all.filter(it=>it.type==='LABEL'&&it.metadata?.[key]===true).map(it=>it.id)
- if(old.length)await obr.scene.items.deleteItems(old)
- say('已清除 '+old.length+' 枚双人拼点标签')
- }
- async function fight(write){
- if(busy)return
- let pair=bound(),m=mods.map(s=>s.valueAsNumber)
- if(!pair.every(Boolean)||pair[0].id===pair[1].id)return
- if(m.some(v=>!Number.isInteger(v)||Math.abs(v)>99)){say('加值应为 −99 至 99 的整数');return}
- busy=true;show()
- try{
- let e=resolve({ids:[0,3],mods:m,pools:ids.map(()=>ids.concat(2).map(()=>1+Math.floor(Math.random()*6)))})
- say(pair.map(name).join('　VS　'))
- await runTray(ctx,e)
- let result=e.win<0?'平局 · 双方保留':name(pair[e.win])+' 胜出，'+name(pair[1-e.win])+' 行动打断'
- say(result+'　·　本地结果')
- if($('preview').getAttribute('aria-pressed')==='true')$('preview').click()
- if(!write)return
- if(await obr.player.getRole()!=='GM')throw Error('只有主持人可以写入')
- let all=await obr.scene.items.getItems()
- let labels=pair.map((p,i)=>{
- let token=all.find(v=>v.id===p.id&&valid(v))
- if(!token)throw Error('棋子已移除或隐藏')
- let state=e.win===-1?'平局':e.win===i?'胜出':'打断'
- return buildLabel().plainText(equation(e,i,2000)+'  '+state)
- .position({x:token.position.x,y:token.position.y-78}).attachedTo(token.id)
- .fontSize(20).fillColor(C[i]).backgroundColor('#17110e').backgroundOpacity(.94)
- .metadata({[key]:true}).build()
- })
- let prev=all.filter(it=>it.type==='LABEL'&&it.metadata?.[key]===true&&pair.some(p=>p.id===it.attachedTo)).map(it=>it.id)
- await obr.scene.items.addItems(labels)
- say(result+'　·　已写入地图')
- if(prev.length)await obr.scene.items.deleteItems(prev)
- }catch(err){say('地图操作失败 · '+err.message)}
- finally{busy=false;show();read()}
- }
- $('refresh').onclick=()=>read(true)
- $('fight').onclick=()=>fight(true);$('retry').onclick=()=>fight(false)
- $('erase').onclick=()=>clear().catch(e=>say(e.message))
- $('six').onclick=()=>{root.hidden=true;document.querySelector('main').hidden=false;message('三对三模式 · 在房间菜单中导入六枚角色')}
- let back=document.createElement('button');back.textContent='地图拼点';back.onclick=()=>{seek(t,false);document.querySelector('main').hidden=true;root.hidden=false;read(true)}
- document.querySelector('.tools').prepend(back)
- let timer;function update(){if(!timer)timer=setTimeout(()=>{timer=null;read()},85)}
- obr.player.onChange(update);obr.scene.items.onChange(update);obr.scene.onReadyChange(update)
- reset();read(true)
-}
-
 if(floatKey)detachedLeft()
 else if(ordersKey)ordersWindow()
 else if(pointWindowKey)pointWindow()
@@ -28204,16 +30557,16 @@ else if(window.parent!==window&&new URLSearchParams(location.search).has('obrref
  root.querySelector('p').textContent=msg
  root.querySelector('button').onclick=()=>location.reload()
  }
- wait('正在连接 Owlbear · 本机版 3.17.0')
+ wait('正在连接 Owlbear · 外境战图')
  let timer=setTimeout(()=>wait('未收到 Owlbear 房间握手，请刷新整个房间页面。'),7000)
  try{
  const {OBR,buildLabel,buildCurve,buildImage,buildEffect}=localSDK()
- OBR.onReady(()=>{clearTimeout(timer);try{startMap(OBR,buildLabel,buildCurve);attachRoom(OBR,buildLabel);squad(OBR,buildLabel,buildCurve,root,buildImage,buildEffect)}catch(err){wait(err.message)}})
+ OBR.onReady(()=>{clearTimeout(timer);try{squad(OBR,buildLabel,buildCurve,root,buildImage,buildEffect)}catch(err){wait(err.message)}})
  }catch(err){clearTimeout(timer);wait(err.message)}
 }
 
 
-if(window.parent===window&&location.search.includes('team'))squad(null,null,null,document.querySelector('main'))
+if(window.parent===window&&document.querySelector('main')?.hasAttribute('inert')&&!floatKey&&!ordersKey&&!pointWindowKey&&!stageToken&&!dockToken)squad(null,null,null,document.querySelector('main'))
 
 /* @owlbear-rodeo/sdk 3.1.0 via https://esm.sh/@owlbear-rodeo/sdk@3.1.0/es2022/sdk.bundle.mjs (2026-12-15) 
 MIT License

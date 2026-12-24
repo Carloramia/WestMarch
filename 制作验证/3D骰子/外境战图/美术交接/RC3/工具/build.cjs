@@ -7,6 +7,17 @@ const data=require('./tasks.cjs'),sample=require('./sample.cjs')
 const {tasks,marks,nav}=data
 const script=['const data='+JSON.stringify(data),'const example='+JSON.stringify(sample),'const background="data:image/png;base64,'+fs.readFileSync('station.png').toString('base64')+'"','const clamp=x=>Math.max(0,Math.min(1,x))',project('livery.js'),project('village.js').split('function villageDesk(')[0],project('atmosphere.js').split('// SkSL')[0],project('atmosphere.js').split('function impactGlyph(').map((s,i)=>i?'function impactGlyph('+s:'').join(''),project('vitals.js').slice(project('vitals.js').indexOf('const statusEmblems='),project('vitals.js').indexOf('function vitalFeedback(')),read('lab.js')].join('\n')
 write('03_返件试映台.html',read('lab.html').replace('/*INCLUDE*/',()=>script))
+if(process.argv.includes('--delivery-v1')){
+ const payload=JSON.parse(read('../返件-v1/wm-art-1.json'))
+ const init='const wjDelivery='+JSON.stringify(payload).replace(/</g,'\\u003c')+'\n'
+ const html=read('lab.html').replace('/*INCLUDE*/',()=>init+script)
+  .replace('外境 · 返件试映台','外境 · 刻纹 v1 对照').replace('RC3　·　仅本机','刻纹 v1　·　离线对照')
+  .replace('载入示例前请导出你的稿件。','重载刻纹或载入示例前请导出你的稿件。')
+ const output=P.resolve(__dirname,'../返件-v1/试演')
+ fs.mkdirSync(output,{recursive:true})
+ fs.writeFileSync(P.join(output,'04_刻纹试映.html'),html)
+ require('./preview-v1.cjs')
+}
 write('04_返件模板/示例_试映用_非正式稿.json',JSON.stringify(sample,null,2))
 const icons=tasks.filter(t=>['ST','NV'].includes(t.lab)).map(t=>({id:t.id,path:(t.lab==='NV'?nav:marks)[+t.id.slice(2)-1].path}))
 write('04_返件模板/原始22枚图标路径.json',JSON.stringify({format:'wm-art-1',items:icons},null,2))

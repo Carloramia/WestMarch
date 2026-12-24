@@ -9,6 +9,7 @@ function makeInspector(node,send){
  const get=s=>node.querySelector(s),sel=get('select'),surface=get('canvas'),paper=surface.getContext('2d'),strip=document.createElement('canvas')
  strip.width=1800;strip.height=460
  const desk=makeBooth(node,send)
+ const updateRecap=wjRoundPanel(node,'dock')
  const filter=document.createElement('button')
  filter.textContent='与我有关';filter.hidden=true
  get('.reports').previousElementSibling.append(filter)
@@ -55,7 +56,7 @@ function makeInspector(node,send){
  const serial=++turn
  function tick(){
  if(serial!==turn)return
- let age=Math.max(0,Date.now()-event.start)
+ let age=wjClashCinema.clock(Math.max(0,Date.now()-event.start),event.beat)
  paintTray(strip.getContext('2d'),event,age)
  paper.clearRect(0,0,900,920)
  for(let i=0;i<2;i++){
@@ -67,7 +68,7 @@ function makeInspector(node,send){
  tick()
  }
  return data=>{
- node.dataset.skin=data.skin||0;desk.apply(data)
+ node.dataset.skin=data.skin||0;desk.apply(data);updateRecap(data.recap)
  get('.dockTitle b').textContent=data.host?({config:'主持人·备场',log:'主持人·记录'}[data.booth?.workspace]||'主持人·演出席'):'乘客·随身簿';choices=data.choices;prefix=data.prefix
  let mark=JSON.stringify([data.choices,prefix,data.mine])
  let pick=sel.value
@@ -316,7 +317,7 @@ function splitView(obr,root,edit,command){
  },set(data){
   if(!data.host){storyboard=null;pickShot=null}
   view=data;followCast(data);sync()
- },roll(e,elapsed=0){roll=e?{direct:e.direct,override:e.override,broken:e.broken,labels:e.labels,ids:e.ids,mods:e.mods,pools:e.pools,keep:e.keep,tot:e.tot,win:e.win,key:crypto.randomUUID(),start:Date.now()-elapsed}:null;sync()}}
+ },roll(e,elapsed=0){roll=e?{beat:e.beat,direct:e.direct,override:e.override,broken:e.broken,labels:e.labels,ids:e.ids,mods:e.mods,pools:e.pools,keep:e.keep,tot:e.tot,win:e.win,key:crypto.randomUUID(),start:Date.now()-elapsed}:null;sync()}}
 }
 
 function bindSkillDrag(zone,origin,send){

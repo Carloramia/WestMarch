@@ -29,23 +29,24 @@ function pointSlot(u,id){return !u?null:id?u.extra?.find(a=>a.id===id):u}
 function actionRows(units){
  return units.flatMap(u=>actionSlots(u).map((a,i)=>({u,a,i,key:i?a.id:''})))
 }
-function pointClaim(units,row){
+function pointClaim(units,row,initiative){
  const {u,a}=row,v=units.find(t=>t.id===a.target)
  if(!v||v.side===u.side)return
  const b=pointSlot(v,a.aim||'')
  if(!b||!b.target||u.down||v.down)return
  if(b.target===u.id&&(b.aim==null||b.aim===row.key)&&(!row.i||a.aim!=null||b.aim===row.key))return b
  if(a.aim==null||a.kind!=='拦截'||b.target===u.id||b.kind==='拦截')return
+ if(initiative)return initiative(u,a)>initiative(v,b)?b:undefined
  const speed=x=>['低速','中速','高速'].indexOf(x.speed)
  if(speed(a)===0||speed(a)>=0&&speed(b)>speed(a))return
  return b
 }
-function actionPairs(units,available){
+function actionPairs(units,available,initiative,preferred=()=>0){
  const rows=actionRows(units).filter(r=>available(r.u.id)).sort((a,b)=>Number(!!a.i)-Number(!!b.i)),taken=new Set(),mates=new Map()
  // Explicit endpoints take precedence over the legacy main-to-main shortcut.
- for(const r of [...rows].sort((l,r)=>Number(r.a.kind==='拦截')-Number(l.a.kind==='拦截')||Number(r.a.aim!=null)-Number(l.a.aim!=null))){
+ for(const r of [...rows].sort((l,r)=>Number(r.a.kind==='拦截')-Number(l.a.kind==='拦截')||(initiative&&l.a.kind==='拦截'?initiative(r.u,r.a)-initiative(l.u,l.a)||preferred(r)-preferred(l):0)||Number(r.a.aim!=null)-Number(l.a.aim!=null))){
   if(taken.has(r.a))continue
-  const b=pointClaim(units,r),other=rows.find(t=>t.a===b)
+  const b=pointClaim(units,r,initiative),other=rows.find(t=>t.a===b)
   if(!other||taken.has(b))continue
   if(r.a.aim==null&&b.aim!=null&&pointClaim(units,other)!==r.a)continue
   mates.set(r.a,other);mates.set(b,r);taken.add(r.a);taken.add(b)
@@ -74,7 +75,7 @@ function consumePoints(p){
   if(p.dir===(i?'a':'b'))continue
   const id=p.points?.[i]||p.extra?.id
   if(id)u.extra=u.extra.filter(a=>a.id!==id)
-  else{Object.assign(u,{target:'',kind:'',move:'',motif:''});delete u.aim}
+  else{Object.assign(u,{target:'',kind:'',move:'',motif:''});delete u.aim;delete u.card}
  }
 }
 function skillMarks(text){
@@ -88,6 +89,7 @@ function publicActions(state){
  for(const u of safe.units){
   if(u.skill&&!['长柄','默认攻击','远程攻击','防御'].includes(u.skill)){u.hasSkills=true;delete u.skill}
   for(const a of actionSlots(u)){
+   delete a.card
    if(hiddenMove(a)){
     a.danger=!!a.danger||skillMarks(a.move).includes('高危')
     a.move='未知技能';a.motif='素描'

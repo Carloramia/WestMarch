@@ -3,8 +3,8 @@ const {fork,execFileSync}=require('node:child_process')
 const {once}=require('node:events')
 const assert=require('node:assert/strict')
 const cwd=__dirname
-const logic=['action-points','server','round','field','vitals','arbitration','physics','drill','monsters','prepare','captions','script-archive','boss','settlement','reaction','party-reaction','skills/waijing-script/scripts/compile','skills/waijing-script/scripts/unpack']
-const ui=['point-room','boss-ui','settlement-ui','reaction-ui','party-reaction-ui','mixed-reaction','party-transfer','cloud-trial','story-tree','handoff','cloud','story','clue-ui','clues','cast-batches','script','workspace','monster-import','village-run','stage-board','encounter','narrow','panel-layout','flow','session','sequence','map-sync','round-ui','field-ui','atmosphere','vitals-ui','arena']
+const logic=['six-cards','timing','stage-subtitle','round-summary','cinematic-title','cinematic-clash','cinematic-vitals','clash-art-v1','weather-art-v1','action-points','server','round','field','vitals','arbitration','physics','drill','monsters','prepare','captions','script-archive','boss','settlement','reaction','party-reaction','skills/waijing-script/scripts/compile','skills/waijing-script/scripts/unpack']
+const ui=['deck-rail','timing-ui','immediate','cinematic-room','cinematic-prep','art-v1','point-room','boss-ui','settlement-ui','reaction-ui','party-reaction-ui','mixed-reaction','party-transfer','cloud-trial','story-tree','handoff','cloud','story','clue-ui','clues','cast-batches','script','workspace','monster-import','village-run','stage-board','encounter','narrow','panel-layout','flow','session','sequence','map-sync','round-ui','field-ui','atmosphere','vitals-ui','arena']
 const fixtures={booth:['','SQUAD PASS'],multi:['multi','MULTI PASS'],learn:['team&learn','LESSON PASS']}
 async function fixture(name){
  const [query,expected]=fixtures[name],learn=name==='learn'
@@ -37,6 +37,7 @@ async function verify(){
   console.log('→ '+name)
   try{
    if(Object.hasOwn(fixtures,name))await fixture(name)
+   else if(name==='cinematic-clash'||name==='round-summary'||name==='stage-subtitle')run(name+'-test.cjs',...(args[0]==='--logic'?[]:['--ui']))
    else if(name==='point-room'){run('action-points-test.cjs','--ui');run('point-room-test.cjs')}
    else run(name+'-test.cjs')
   }catch(e){failed.push(name);console.error(e.message)}

@@ -211,7 +211,6 @@ function handoffDesk({work,book,motifs,volume,read,apply,scene,cloud}){
  const guard=()=>{
   if(localStorage.getItem(ctx.scope)!==original)throw Error('本机战役已在别处更新，请刷新后再接续')
  }
- const needsCurrent=!!book.reactions?.length||!!book.monsters?.some(m=>m.reaction)||!!volume?.stagePolicy||handoffPlans(volume||{scenes:[]},book).some(p=>p?.boss?.settlement||p?.boss?.reaction)
  function snapshot(){
   guard()
   const file=read()
@@ -233,7 +232,7 @@ function handoffDesk({work,book,motifs,volume,read,apply,scene,cloud}){
  save.disabled=!volume
  head.append(save)
  const more=el(panel,'details','handoffLocal')
- el(more,'summary','','本机恢复点与旧版导出')
+ el(more,'summary','','本机恢复点')
  const point=el(more,'p','')
  const backup=button('保存恢复点',()=>{
   const file=snapshot()
@@ -245,21 +244,13 @@ function handoffDesk({work,book,motifs,volume,read,apply,scene,cloud}){
   // work() owns the status on this button. Schedule load after it releases it.
   setTimeout(()=>load([new Blob([JSON.stringify(file)])]),0)
  })
- const older=button('导出 3.17 格式',()=>{
-  guard()
-  if(needsCurrent)throw Error('新版结算需要 3.18 或更高版本')
-  const file=read()
-  unpackHandoff(file,{},motifs)
-  downloadHandoff(file)
-  return '已导出 3.17 格式 · 不含投放关联'
- })
  const updateRecent=()=>{
   const file=recent()
   point.textContent=file?file.script.name+'　·　第 '+(file.active+1)+' 场　·　'+time(file.savedAt):'本机还没有恢复点'
-  restore.disabled=!file;backup.disabled=!volume||!!scene().state.drill;older.disabled=!volume||needsCurrent
+  restore.disabled=!file;backup.disabled=!volume||!!scene().state.drill
  }
- more.append(backup,restore,older)
- el(more,'small','','本浏览器按房间和主持人保留最近一份。'+(ctx.state.drill?'5v5 演练期间保留原恢复点。':'导出新版也会更新。')+(needsCurrent?'已配置演出边界、首领机制或反应点，无法导出旧版。':'旧版仅带剧情进度，不带投放关联。'))
+ more.append(backup,restore)
+ el(more,'small','','本浏览器按房间和主持人保留最近一份。'+(ctx.state.drill?'5v5 演练期间保留原恢复点。':'导出交接包也会更新。'))
  updateRecent()
  cloud?.mount(panel,(file,head)=>load([new Blob([JSON.stringify(file)])],head),reset)
  const drop=el(panel,'label','handoffDrop')

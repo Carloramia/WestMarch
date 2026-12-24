@@ -64,8 +64,8 @@ async function fiveAside({obr,buildImage,buildLabel,key,uid,state,items,restore,
      }
     }
     const {id,mod=0,skill='',alias='',face='',size=''}=actor
-    const durability=readDurability(source?.durability)?editDurability(source.durability,'full'):'3｜3｜3'
-    display.units.push({id,side,mod,alias,face,size,skill,...(actor.pilot?{pilot:actor.pilot}:{}),durability,fx:'',target:'',row:'自动',kind:'',move:'',phase:'',condition:'',down:false,...(obr?{}:{localPos:p})})
+    const durability=readDurability(source?.durability)?editDurability(source.durability,'full'):'24/24'
+    display.units.push({id,side,tier:actor.tier,mod,alias,face,size,skill,...(actor.pilot?{pilot:actor.pilot}:{}),durability,fx:'',target:'',row:'自动',kind:'',move:'',phase:'',condition:'',down:false,...(obr?{}:{localPos:p})})
    }
   }
   localStorage.setItem(storage,JSON.stringify(record))

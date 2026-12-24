@@ -90,13 +90,36 @@ function pointRoutes(model,w,h){
  }
  return routes
 }
+// Read-only and interactive maps use the same screen coordinates and routes.
+function placeActionPoint(row,anchor){
+ const {x,y,compact,ry}=anchor
+ return {...row,anchor,x:x+(row.n-(row.count+1)/2)*56,
+  y:y-Math.max(compact?68:80,(ry||0)+46)-Math.min(2,row.n-1)*22}
+}
+// Only public ordinals and danger travel with a cast. Snapshot the queue before
+// consumption so removing the previous extra never renumbers the next hit.
+function pointFrame(pair){
+ const attack=pair.dir==='b'?pair.b:pair.a
+ const move=pair.extra||attack
+ return [pair.a,pair.b].map((u,i)=>{
+  const acting=pair.dir!==(i?'a':'b')
+  const slot=acting?pointAction(pair,i):pointSlot(u,move.aim)||u
+  const list=actionSlots(u),n=Math.max(1,list.indexOf(slot)+1)
+  return [n,list.length,!!(acting&&(slot?.danger||skillMarks(slot?.move).includes('高危')))]
+ })
+}
 function pointBoard(parent,send){
  const board=document.createElement('div')
- board.className='pointBoard'
- board.innerHTML='<svg width="100%" height="100%"></svg><div class="pointTools"><b>行动点</b><span>拖动己方圆点到敌方圆点 · 右键撤线</span><button>撤线</button><button>返回地图</button></div>'
+ const interactive=typeof send==='function'
+ board.className=interactive?'pointBoard':'mapPoints'
+ if(!interactive){
+  board.setAttribute('aria-hidden','true')
+  board.style='position:'+(parent===document.body?'fixed':'absolute')+';inset:0;pointer-events:none;z-index:2;overflow:hidden'
+ }
+ board.innerHTML=!interactive?'<svg width="100%" height="100%"></svg>':'<svg width="100%" height="100%"></svg><div class="pointTools"><b>行动点</b><span>拖动己方圆点到敌方圆点 · 右键撤线</span><button>撤线</button><button>返回地图</button></div>'
  parent.append(board)
  const svg=board.querySelector('svg'),hint=board.querySelector('span'),[undo,exit]=board.querySelectorAll('button')
- let model=[],from=null,chosen=null,pointer=null
+ let source=[],model=[],from=null,chosen=null,pointer=null
  const id=o=>JSON.stringify([o.unit,o.slot])
  const find=k=>model.find(x=>id(x)===k)
  const here=e=>{const r=board.getBoundingClientRect();return {x:e.clientX-r.left,y:e.clientY-r.top}}
@@ -106,6 +129,7 @@ function pointBoard(parent,send){
   parent.append(el);return el
  }
  let routes=[],hovered='',preview,mask=''
+ const metal=()=>typeof wjArtV1==='function'&&wjArtV1()
  function spotlight(key){
   hovered=key
   const dense=routes.length>=4&&routes.some(({a})=>id(a)===key||a.to===key)
@@ -117,17 +141,25 @@ function pointBoard(parent,send){
  }
  function line({a,b,segments},live=false){
   if(Math.hypot(b.x-a.x,b.y-a.y)<18)return
-  const color=live?'#fff6d9':a.paired?'#71ffec':a.side?'#ff6049':'#ffe58d'
+  const art=metal(),draft=live||a.pending,paired=a.paired&&!draft
+  const color=live||art&&draft?'#fff6d9':a.paired?'#71ffec':a.side?'#ff6049':'#ffe58d'
   const g=element('g',live?{}:{'data-from':id(a),'data-to':a.to,'data-paired':!!a.paired})
   const [,,x2,y2]=segments.at(-1)
   const t=Math.atan2(b.y-y2,b.x-x2),x=b.x-18*Math.cos(t),y=b.y-18*Math.sin(t)
   const d='M'+a.x+' '+a.y+segments.map(([cx,cy,ex,ey,p])=>' C'+cx+' '+cy+' '+ex+' '+ey+' '+(p===b?x:p.x)+' '+(p===b?y:p.y)).join('')
-  for(const w of [8,3]){
-   const p=element('path',{d,stroke:w===8?'#120d10':color,'stroke-width':w,fill:'none','stroke-linecap':'round'},g)
+  const ink=art?'#121519':'#120d10',widths=art?(paired?[6.5,2.2]:[7.5,2.7]):[8,3]
+  for(const w of widths){
+   const p=element('path',{d,stroke:w===widths[0]?ink:color,'stroke-width':w,fill:'none','stroke-linecap':'round'},g)
    if(mask)p.setAttribute('mask',mask)
-   if(a.pending&&!live)p.setAttribute('stroke-dasharray','8 8')
+   if(art?draft:a.pending&&!live)p.setAttribute('stroke-dasharray','8 8')
   }
-  element('polygon',{points:'0,0 -15,-7 -12,0 -15,7',transform:'translate('+x+' '+y+') rotate('+t*180/Math.PI+')',fill:color,stroke:'#120d10','stroke-width':2,'stroke-linejoin':'round'},g)
+  const transform='translate('+x+' '+y+') rotate('+t*180/Math.PI+')'
+  const points=art?(paired?'0,0 -10,-5 -10,5':'0,0 -13,-6 -13,6'):'0,0 -15,-7 -12,0 -15,7'
+  element('polygon',{points,transform,fill:art&&draft?ink:color,stroke:art&&draft?color:ink,'stroke-width':2,'stroke-linejoin':'round'},g)
+  // Mark a confirmed pair on its arrowhead, never where unrelated lines cross.
+  if(art&&paired&&Math.hypot(b.x-a.x,b.y-a.y)>100){
+   element('rect',{x:-4,y:-4,width:8,height:8,transform:transform+' translate(-18 0) rotate(45)',fill:ink,stroke:color,'stroke-width':1.65},g)
+  }
   return g
  }
  function dragLine(){
@@ -166,24 +198,89 @@ function pointBoard(parent,send){
   for(const r of routes)if(id(r.a)!==from)line(r)
   spotlight(from||hovered);dragLine()
  }
- const describe=a=>a.name+' · '+a.n+'　'+(a.danger?'⚠ 高危　':'')+a.move+'　'+a.status
+ if(!interactive){
+  let last=''
+  function pin(a){
+   const ink='#121519',color=a.paired?'#71ffec':a.side?'#ff927c':'#ffe58d'
+   const pin=element('g',{'data-pin':id(a),'data-danger':!!a.danger,transform:'translate('+a.x+' '+a.y+')'})
+   element('circle',{r:13,fill:ink,stroke:ink,'stroke-width':4},pin)
+   element('circle',{r:12,fill:ink,stroke:color,'stroke-width':1.8},pin)
+   const label={fill:color,'font-size':14,'font-weight':700,'text-anchor':'middle','font-family':'system-ui,sans-serif'}
+   element('text',{...label,y:5},pin).textContent=a.n
+   if(a.danger){
+    element('path',{d:'M-16 -35 H16 L21 -26 L16 -17 H-16 L-21 -26 Z',fill:'#a32e20',stroke:ink,'stroke-width':2},pin)
+    element('text',{...label,y:-22,fill:'#fff8e8','font-size':12},pin).textContent='高危'
+   }
+  }
+  function draw(plan,pawns,cast,age,feedbackIds){
+   const strike=cast&&!cast.preview,w=board.clientWidth,h=board.clientHeight
+   const compact=parent.classList.contains('compactFormation')
+   const positions=new Map(pawns.map(({id,x,y,ry})=>[id,{x,y,ry,compact}]))
+   let list=plan?.rows||[]
+   if(plan?.enabled===false)list=list.map(a=>({...a,to:'',paired:false}))
+   if(strike){
+    list=[]
+    if(cast.arrows&&age>=0&&age<1430&&cast.ids?.length===2){
+     list=cast.ids.map((unit,side)=>{
+      const ordinal=cast.pointFrame?.[side]
+      const count=Number.isInteger(ordinal?.[1])&&ordinal[1]>=1&&ordinal[1]<=512?ordinal[1]:1
+      const n=Number.isInteger(ordinal?.[0])&&ordinal[0]>=1&&ordinal[0]<=count?ordinal[0]:1
+      const paired=cast.dir==='both'
+      return {unit,slot:'',n,count,side,danger:!!ordinal?.[2],paired,
+       to:paired||cast.dir===(side?'b':'a')?id({unit:cast.ids[1-side],slot:''}):''}
+     })
+    }
+   }else if(cast?.draft&&cast.arrows){
+    // The tentative target replaces only the selected action, never its extras.
+    const {from,to}=cast.draft
+    list=list.map(a=>id(a)===from?{...a,to,paired:false,pending:true}:a.to===from?{...a,paired:false}:a)
+   }
+   const rows=list.filter(a=>positions.has(a.unit)).map(a=>placeActionPoint(a,positions.get(a.unit)))
+   const key=JSON.stringify([w,h,!!strike,rows,metal(),plan?.hover,[...feedbackIds]])
+   if(last===key)return
+   // The dice and score must always sit above an incoming trajectory.
+   board.style.zIndex=strike?'1':'2'
+   last=key;source=rows;model=layoutPoints(rows,w,h);routes=pointRoutes(model,w,h)
+   hovered=!strike&&plan?.hover?id({unit:plan.hover,slot:''}):''
+   lines()
+   // Yield the idle marker to damage text until the pulse clears. Never
+   // conceal a pending threat or any endpoint still connected to an action.
+   for(const a of model){
+    if(!strike&&feedbackIds.has(a.unit)&&!a.danger&&!a.to&&!routes.some(r=>r.b===a))continue
+    pin(a)
+   }
+  }
+  return {draw}
+ }
+ const describe=a=>a.name+' · '+a.n+'　'+(a.danger&&!(metal()&&/【高危】/.test(a.move))?'⚠ 高危　':'')+a.move+'　'+a.status
  const picker=document.createElement('select')
  picker.setAttribute('aria-label','本次行动招式')
  hint.setAttribute('role','status');hint.after(picker)
+ const hand=document.createElement('div');hand.className='pipHand';picker.after(hand)
  const empty='拖动圆点连线 · 可先选招 · 右键撤线'
  function choose(key){
   const a=find(key)
   if(!a?.can)return
-  const last=key===chosen?picker.value:''
+  const last=key===chosen?picker.value:'',oldIndex=key===chosen?picker.selectedIndex:-1
   chosen=key
-  picker.replaceChildren(...a.choices.map(m=>new Option(m,m)))
-  picker.value=a.choices.includes(last)?last:a.choices.includes(a.move)?a.move:'默认攻击'
-  picker.hidden=false;undo.disabled=false
+  picker.replaceChildren(...a.choices.map((m,i)=>new Option(a.cards?.[i]!=null?'0'+(a.cards[i]+1)+' · '+m:m,m)))
+  picker.value=a.choices.includes(last)?last:a.choices.includes(a.move)?a.move:a.choices[0]||''
+  if(oldIndex>=0&&a.choices[oldIndex]===last)picker.selectedIndex=oldIndex
+  picker.hidden=!!a.cards?.some(n=>n!=null);undo.disabled=false
+  hand.replaceChildren()
+  if(picker.hidden)a.cards.forEach((n,i)=>{
+   const b=document.createElement('button')
+   b.className='sixPick';b.dataset.face=['轻','轻','轻','中','中','重'][n]
+   b.textContent=b.dataset.face+'击 0'+(n+1)+' · '+a.choices[i]
+   b.setAttribute('aria-pressed',String(i===picker.selectedIndex))
+   b.onclick=()=>{picker.selectedIndex=i;for(const child of hand.children)child.setAttribute('aria-pressed',String(child===b))}
+   hand.append(b)
+  })
   for(const el of board.querySelectorAll('.actionPip'))el.setAttribute('aria-pressed',String(el.dataset.key===key))
   hint.textContent=describe(a)
  }
  function clearChoice(){
-  chosen=from=null;picker.hidden=true;picker.replaceChildren();undo.disabled=true
+  chosen=from=null;hand.replaceChildren();picker.hidden=true;picker.replaceChildren();undo.disabled=true
   for(const el of board.querySelectorAll('.actionPip'))el.removeAttribute('aria-pressed')
   hint.textContent=empty
  }
@@ -191,7 +288,7 @@ function pointBoard(parent,send){
  function cancel(){if(find(chosen)?.can)send({from:chosen,clear:true})}
  function link(a,b){
   if(!a?.can||!b||a.side===b.side)return
-  const data={from:id(a),to:id(b),move:picker.value}
+  const data={from:id(a),to:id(b),move:picker.value,card:a.cards?.[picker.selectedIndex]??undefined}
   if(!a.gm||!b.attack||b.attack===a.unit)return send(data)
   const box=document.createElement('dialog')
   box.innerHTML='<p></p><button>取消</button><button>确认拦截</button>'
@@ -221,7 +318,6 @@ function pointBoard(parent,send){
   hovered=hit?.dataset.key||'';from=null;lines()
  }
  board.onpointercancel=()=>{from=null;lines()}
- let source=[]
  function draw(rows,message){
   source=rows
   const prev=find(chosen)
@@ -229,7 +325,7 @@ function pointBoard(parent,send){
   routes=pointRoutes(model,board.clientWidth,board.clientHeight)
   const current=find(chosen)
   if(!current?.can)clearChoice()
-  else if(JSON.stringify(prev?.choices)!==JSON.stringify(current.choices)||prev?.move!==current.move){
+  else if(JSON.stringify(prev?.choices)!==JSON.stringify(current.choices)||prev?.move!==current.move||JSON.stringify(prev?.cards)!==JSON.stringify(current.cards)){
    picker.value=''
    choose(chosen)
   }
@@ -267,7 +363,9 @@ function pointBoard(parent,send){
  }
  const resize=new ResizeObserver(()=>draw(source))
  resize.observe(board)
- return {draw,close:()=>{resize.disconnect();board.remove()}}
+ const repaint=()=>draw(source)
+ document.addEventListener('wj-art-change',repaint)
+ return {draw,close:()=>{document.removeEventListener('wj-art-change',repaint);resize.disconnect();board.remove()}}
 }
 function pointWindow(){
  document.body.replaceChildren();document.body.className='pointMode'
@@ -276,7 +374,7 @@ function pointWindow(){
  window.addEventListener('pagehide',()=>{bc.postMessage({close:true});bc.close()},{once:true})
  bc.postMessage({ready:true})
 }
-function pointTransport(obr,rows,act,toggle){
+function pointTransport(obr,rows,act,toggle,projected){
  let name='',generation=0,sequence=0
  let bc,ui,timer,last='',busy=false
  function close(){
@@ -296,15 +394,13 @@ function pointTransport(obr,rows,act,toggle){
    for(const a of list){
     if(!points.has(a.unit)){
      const el=court?.querySelector('[data-unit="'+CSS.escape(a.unit)+'"]')?.getBoundingClientRect()
-     points.set(a.unit,obr?obr.viewport.transformPoint(a.pos):el?{x:el.x+el.width/2-rect.x,y:el.y-rect.y+el.height/2}:a.pos)
+     points.set(a.unit,projected?.(a.unit)||(obr?obr.viewport.transformPoint(a.pos):el?{x:el.x+el.width/2-rect.x,y:el.y-rect.y+el.height/2}:a.pos))
     }
    }
    await Promise.all(list.map(async a=>{
     const p=await points.get(a.unit)
     const compact=!!court?.classList.contains('compactFormation')
-    a.anchor={x:p.x,y:p.y,compact}
-    a.x=p.x+(a.n-(a.count+1)/2)*56
-    a.y=p.y-(compact?68:80)-Math.min(2,a.n-1)*22
+    Object.assign(a,placeActionPoint(a,{x:p.x,y:p.y,ry:p.ry,compact}))
    }))
    if(version!==generation||ticket!==sequence)return
    const sig=JSON.stringify(list)

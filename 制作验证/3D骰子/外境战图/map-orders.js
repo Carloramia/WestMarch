@@ -1,3 +1,49 @@
+// The published deck contains only physical card numbers. Card names come from
+// the observer's own skill list. A reset starts a new shuffle.
+function sixCards(u,reset,options,slot=0){
+ let seed=2166136261
+ for(const c of JSON.stringify([reset||'',u.id]))seed=Math.imul(seed^c.charCodeAt(0),16777619)
+ const shuffle=(a,n)=>{
+  let x=seed^Math.imul(n+1,2654435761)
+  for(let i=a.length-1;i>0;i--){
+   x=(Math.imul(x,1664525)+1013904223)>>>0
+   const j=Math.floor((x/4294967296)*(i+1))
+   ;[a[i],a[j]]=[a[j],a[i]]
+  }
+  return a
+ }
+ const valid=u.six&&Array.isArray(u.six.cards)&&u.six.cards.slice().sort().join(',')==='0,1,2,3,4,5'&&Number.isInteger(u.six.used)&&u.six.used>=0&&u.six.used<=6
+ const deck=valid?structuredClone(u.six):{cards:shuffle([0,1,2,3,4,5],0),used:0,cycle:0}
+ const available=options.filter(m=>m.range)
+ const custom=available.filter(m=>!['默认攻击','远程攻击'].includes(m.name))
+ const pool=[...custom,...available.filter(m=>!custom.includes(m))]
+ const cards=Array.from({length:6},(_,n)=>({...pool[n%pool.length],card:n,face:['轻','轻','轻','中','中','重'][n]}))
+ function refill(count){
+  if(6-deck.used<count&&deck.used){
+   deck.cards.push(...shuffle(deck.cards.splice(6-deck.used),++deck.cycle))
+   deck.used=0
+  }
+ }
+ function deal(count,spent=[]){
+  if(count<1||count>3)return []
+  refill(count*2)
+  const live=deck.cards.slice(0,count*2),draw=deck.cards.slice(count*2,6-deck.used)
+  const discard=deck.cards.slice(6-deck.used)
+  const holes=[]
+  for(const id of new Set(spent)){
+   const i=live.indexOf(id)
+   if(i<0)continue
+   holes.push(i);discard.push(id)
+  }
+  for(const i of holes){
+   if(!draw.length)draw.push(...shuffle(discard.splice(0),++deck.cycle))
+   live[i]=draw.shift()
+  }
+  if(holes.length)u.six={cards:[...live,...draw,...discard],used:discard.length,cycle:deck.cycle}
+  return live.slice(2*slot,2*slot+2).map(i=>cards[i])
+ }
+ return {hand:deal(Math.min(3,Math.max(slot+1,1+(u.extra?.length||0)))),deal}
+}
 // The popover is a local view. Only the main action can commit or propose orders.
 const ordersKey=new URLSearchParams(location.search).get('wmOrders')
 function ordersWindow(){
@@ -32,6 +78,13 @@ function orderCard(container,bc){
   line('small',data.info)
   for(const [action,label,disabled,detail] of data.buttons){
    const b=line('button',label);b.disabled=disabled;b.onclick=()=>send(action)
+   if(action.startsWith('pick')&&detail?.face){
+    b.className='sixPick';b.dataset.face=detail.face
+    b.textContent=''
+    const n=document.createElement('span');n.textContent=detail.face+'击 · 0'+(1+detail.card)
+    const t=document.createElement('b');t.textContent=label
+    b.append(n,t)
+   }
    if(action==='commit')b.className='primary'
    if(action.startsWith('target:')){
     b.className='aimChoice'
@@ -48,11 +101,12 @@ function mapOrders({obr,stage,tactical,read,unit,title,token,own,note,submit,cha
  let actor='',target='',move='',version=0,queue=Promise.resolve(),sending=false,warning=''
  const can=u=>read().host||own()?.id===u.id
  const list=()=>read().units.filter(u=>token(u.id))
- const choice=u=>tactical.options(u).find(m=>m.name===move)
+ let card,rankOpen=false
+ const choice=u=>tactical.options(u).find(m=>m.name===move&&(card==null||card===m.card))
  function clear(){
   if(!actor)return
   if(move)endArrow(false)
-  actor=target=move=warning='';version++
+  actor=target=move=warning='';card=undefined;rankOpen=false;version++
   tactical.showAim()
   guideAim(null)
   stage.badges([])
@@ -80,11 +134,11 @@ function mapOrders({obr,stage,tactical,read,unit,title,token,own,note,submit,cha
   if(!can(u))info=[info,u.skill,'仅查看 · 选择自己的棋子下令'].filter(Boolean).join('\n')
   else if(!u.down){
    if(m&&!m.range){
-    info='防御 · 放弃本轮攻击，每次受击预计减伤 1'
+    info=guardText(u)
     buttons.push(['commit',read().host?'确认防御':'提交给主持人',sending],['back','重选招式'])
    }else if(m){
     const err=target?tactical.issue(u,v,m):''
-    const match=target&&!err?(v.target===actor?'双方对拼':v.kind==='防御'?'单向攻击 · 对方防御':'单向攻击'):''
+    const match=target&&!err?(v.target===actor?'互相指定':guardAmount(v)?'单向攻击 · 对方防御':'单向攻击'):''
     info=m.name+' · '+(target?[title(target),tactical.desc(tactical.check(u,v,m)),match].filter(Boolean).join(' · '):count?'点亮起的敌人或名字 ('+count+')':'无可达目标，请重选')
     if(target)buttons.push(['commit',read().host?'确认攻击':'提交给主持人',!!err||sending])
     if(target)buttons.push(['retarget','换目标'])
@@ -94,8 +148,12 @@ function mapOrders({obr,stage,tactical,read,unit,title,token,own,note,submit,cha
      buttons.push(['target:'+t.id,title(t.id)+(duplicate?' · '+t.id.slice(-4):''),!!x.error||sending,t.down?'已倒地':tactical.label(t)+' · '+tactical.desc(x)])
     }
    }else{
-    tactical.options(u).forEach((m,i)=>buttons.push(['pick'+i,tactical.r.menuLabel(m),sending]))
-    if(read().host)for(const row of ['自动','前排','后排'])buttons.push(['row'+row,(u.row||'自动')===row?'✓ '+row:row])
+    const picked=tactical.options(u)
+    if(picked.some(m=>m.face))info='行动槽 01 · 六抽二　选一张，再指定目标'+(u.guard?' · 已防御':'')
+    if(read().host)buttons.push(['rank','阵线 · '+tactical.label(u)])
+    if(read().host&&rankOpen)for(const row of ['自动','前排','后排'])buttons.push(['row'+row,(u.row||'自动')===row?'✓ '+row:row])
+    picked.forEach((m,i)=>buttons.push(['pick'+i,m.face?m.name:tactical.r.menuLabel(m),sending,m.face&&{card:m.card,face:m.face}]))
+
    }
   }
   bc.postMessage({version,name:title(actor)+' · '+tactical.label(u),info:warning||info||'选择行动',buttons})
@@ -151,13 +209,14 @@ function mapOrders({obr,stage,tactical,read,unit,title,token,own,note,submit,cha
    endArrow(false)
    return hadTarget?pickTarget(actor):refresh()
   }
+  if(read().host&&a==='rank'){rankOpen=!rankOpen;return refresh()}
   if(read().host&&['row自动','row前排','row后排'].includes(a)){
    u.row=a.slice(3);changed();return refresh()
   }
   if(a.startsWith('pick')){
    const m=tactical.options(u)[Number(a.slice(4))]
    if(!m)return
-   move=m.name;target='';endArrow(false)
+   move=m.name;card=m.card;target='';endArrow(false)
    return refresh()
   }else if(a!=='commit')return
   const m=choice(u),v=unit(target)
@@ -165,7 +224,7 @@ function mapOrders({obr,stage,tactical,read,unit,title,token,own,note,submit,cha
   const rev=version
   sending=true
   try{
-   await submit({actor,target,move,kind:m.range?'交锋':'防御',motif:u.motif||'素描'})
+   await submit({actor,target,move,card,kind:m.range?'交锋':'防御',motif:u.motif||'素描'})
    if(rev===version){clear();if(v)highlight(u.id,v.id,read().host?undefined:m)}
   }catch(e){warning=e.message}finally{sending=false;refresh()}
  }

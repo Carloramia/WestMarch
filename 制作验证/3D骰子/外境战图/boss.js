@@ -151,7 +151,7 @@ function bossFirstRoll(boss,state,side,base,die){
  const pools=base.pools.map(p=>p.slice()),mods=base.mods.slice()
  pools[side]=v.keep.slice(0,3).map(d=>d[1]);mods[side]+=v.mod
  if(Math.abs(mods[side])>99)throw Object.assign(Error('首领修正超过骰盘上限，请手裁'),{code:'BOSS_MOD_LIMIT'})
- return {roll:resolve({ids:base.ids,pools,mods}),state:rolled,
+ return {roll:resolve({ids:base.ids,pools,mods}),state:rolled,numeric:v.threes*v.sum('perThree'),
   reason:'首领 · '+v.keep.map(([n,x])=>'d'+n+'·'+x).join(' ')+'　修正 '+(v.mod>0?'+':'')+v.mod}
 }
 function bossDesk({config,plan,work,field,control,act,players,actors,armed,opponent,save,bind,existing,healthWarning}){
@@ -195,12 +195,17 @@ function bossDesk({config,plan,work,field,control,act,players,actors,armed,oppon
   const hint=el(calc,'p','bossEquation')
   function explain(){
    const p=settings()
-   const n=p.base==='field'?'场地预伤':'拼点威力'
+   inputs.order.disabled=inputs.rounding.disabled=p.base==='field'
+   if(p.base==='field'){
+    hint.textContent='向下取整（威力 × 承伤倍率）− 护甲 − 掩体 − 防御 · 最低 0'
+    return
+   }
+   const n='拼点威力'
    const ratio=p.resistance==='multiplier'?'抗性':'(1 − 抗性)'
    hint.textContent=(p.order==='armor'?'('+n+' − 护甲) × '+ratio:n+' × '+ratio+' − 护甲')+'\n最低 0 · '+spec.settlement.rounding.options[p.rounding]+'取整'+(p.review?' · 公布前复核':' · 按暂停条件复核')
   }
   calc.addEventListener('change',explain);explain()
-  el(calc,'small','','护甲和抗性仅作用于首领受击。无抗性时按原伤害。场地预伤按威力除三向下取整，扣除掩体、防御。拼点威力直接使用胜方总点数。自动扣耐久对双方生效，缺少血条则待裁。')
+  el(calc,'small','','护甲和抗性仅作用于首领受击。无抗性时按原伤害。场地预伤按完整威力计算，先乘抗性向下取整，再扣护甲、掩体和本次防御。拼点威力直接使用胜方总点数。自动扣耐久对双方生效，缺少血条则待裁。')
   el(calc,'small','','追加从第一组主动攻击派生，已有追加优先。依次分配按编队顺序轮换。关闭逐次复核后，仍可预约暂停。')
   const reply=fold(panel,'反应点')
   const startReply=draft.reaction||spec.reactionDefaults
@@ -459,7 +464,7 @@ function bossDesk({config,plan,work,field,control,act,players,actors,armed,oppon
   armedLine.textContent=binding?'已预约 · '+(actors.find(x=>x[0]===binding)?.[1]||'棋子已离场'):v.d6+v.d4<3?'不足三枚骰，请手动裁定':'本轮仅下一次匹配此棋子的拼点生效'
   if(auto){
    const labels=spec.settlement,{armor,ratio}=bossDefense(policy,v)
-   verdict.textContent=[labels.damage.options[policy.damage],labels.extras.options[policy.extras],policy.review?'逐次复核':'条件暂停'].join(' · ')+'\n'+labels.base.options[policy.base]+(policy.order==='armor'?' − '+armor+' 后 × '+ratio:' × '+ratio+' − '+armor)+' · '+labels.rounding.options[policy.rounding]+'取整'
+   verdict.textContent=[labels.damage.options[policy.damage],labels.extras.options[policy.extras],policy.review?'逐次复核':'条件暂停'].join(' · ')+'\n'+labels.base.options[policy.base]+(policy.base==='field'?' × '+ratio+' 向下取整 − '+armor+' − 掩体与防御':policy.order==='armor'?' − '+armor+' 后 × '+ratio:' × '+ratio+' − '+armor)+(policy.base==='field'?'':' · '+labels.rounding.options[policy.rounding]+'取整')
    if(!binding)armedLine.textContent=v.d6+v.d4<3?'少于三骰 · 仅处理单向受击':'本轮匹配的全部攻防'
    cap.disabled=!!binding;cap.parentElement.hidden=policy.extras==='manual'
    planCount();showExample()

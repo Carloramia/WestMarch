@@ -100,7 +100,7 @@ async function run(script=fixture(),output){
   await g.button(/确认攻击/).click()
   await l.locator('.unit[data-id="'+actor+'"] .targetText').filter({hasText:'落选者'}).waitFor()
   await l.locator('#saveTeam').click()
-  await l.locator('.routeSteps [data-step="2"]').click();await l.locator('.seqRun .primary').click()
+  await l.locator('.routeSteps [data-step="2"]').click();await l.locator('.seqRun button:has-text("按预约复核")').click()
   await r.getByText(/公布前暂停 · 首领/).first().waitFor()
   assert(await pc.evaluate(()=>!logs.cast))
   await shot('首领复核','#dock')

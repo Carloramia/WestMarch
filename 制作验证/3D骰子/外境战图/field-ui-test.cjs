@@ -10,7 +10,7 @@ const {chromium}=require('playwright'),fs=require('node:fs'),assert=require('nod
  const html=`<!doctype html><meta charset="utf-8"><iframe width="504" height="960"></iframe><script>
  const f=document.querySelector('iframe'),meta={},local=[],key='cn.westmarch/formation2'
  let items=['A','B'].map((id,i)=>({id,type:'IMAGE',visible:true,name:id,position:{x:i*400,y:0},layer:'CHARACTER',image:{url:''}}))
- meta[key]={units:items.map((t,side)=>({id:t.id,side,fx:'',skill:'回声 射程 5',target:'',mod:0})),log:[],round:0,stamp:'start'}
+ meta[key]={units:items.map((t,side)=>({id:t.id,side,fx:'',six:{cards:[0,2,1,3,4,5],used:0,cycle:0},skill:'回声 射程 5',target:'',mod:0})),log:[],round:0,stamp:'start'}
  onmessage=({data:m,source})=>{
  if(!m.nonce)return
  if(m.id==='OBR_POPOVER_OPEN'&&m.data.url?.includes('wmOrders')){
@@ -64,7 +64,7 @@ const {chromium}=require('playwright'),fs=require('node:fs'),assert=require('nod
  await at('.routeSteps button').nth(2).click();await at('.seqRun .primary').click()
  await page.waitForFunction(()=>meta[key].log.length>0)
  const log=await page.evaluate(()=>meta[key].log[0])
- assert.equal(log.win,0);assert.match(log.summary,/掩体 −1.*防御 −1/);assert.equal(+log.estimate[1].damage,Math.max(0,Math.floor(log.tot[0]/3)-2))
+ assert.equal(log.win,0);assert.match(log.summary,/掩体 −1.*防御 −3/);assert.equal(+log.estimate[1].damage,Math.max(0,log.tot[0]-4))
  await at('.tacticStrip').getByText('选招连线').waitFor()
  assert.equal((await page.evaluate(()=>meta[key].step)),'attack')
  assert.deepEqual(errors,[])

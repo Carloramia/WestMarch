@@ -1,5 +1,11 @@
 // Original scene effects. Only parameters travel between clients.
 const climateTypes=['关闭','雨幕','落雪','灰烬','花潮','尘风','云影']
+// Starting looks for a fresh layer. Native Weather quantizes them to its existing levels.
+const stageWeatherLooks={
+ 雨幕:{angle:104,wind:48,density:55},落雪:{angle:108,wind:25,density:58},
+ 灰烬:{angle:254,wind:42,density:46},花潮:{angle:308,wind:55,density:47},
+ 尘风:{angle:7,wind:70,density:48},云影:{angle:16,wind:24,density:62}
+}
 function skyConfig(v){
  if(!v||!climateTypes.includes(v.kind)||v.kind==='关闭')return null
  const limit=(n,max)=>Math.max(0,Math.min(max,Number(n)||0))
@@ -10,9 +16,14 @@ function weatherVector(s){
  const a=s.angle*Math.PI/180
  return [Math.cos(a),Math.sin(a)]
 }
+function activeWeatherArt(){
+ return typeof wjWeatherV1!=='undefined'&&typeof wjArtV1==='function'&&wjArtV1()?wjWeatherV1:null
+}
 function paintFront(c,w,h,s,now){
  if(!s?.density||!w||!h)return
  const [dx,dy]=weatherVector(s),kind=climateTypes.indexOf(s.kind),t=now*.001*s.wind/50
+ const art=activeWeatherArt()
+ if(art&&kind>0)return art.paint(c,w,h,s,now,kind,dx,dy)
  const wrap=(a,b)=>a-b*Math.floor(a/b)
  c.save()
  if(kind===6){
@@ -68,11 +79,13 @@ half4 main(float2 coord){
 }`
 function localClimate(obr,buildEffect,warn){
  const key='cn.westmarch/front',api=obr.scene.local
+ const motion=typeof wjWeatherV1!=='undefined'?wjWeatherV1.motion:null
  let regions=[],maps=[],wanted=null,last='',queue=Promise.resolve(),revision=0
  function sync(force=false){
   const s=wanted,m=s?.map?maps.find(t=>t.id===s.map):maps[0]
   const active=!!(s?.density&&!s.official&&!s.screen&&m)
-  const sig=JSON.stringify(active?[s,m.id,m.position,m.rotation]:null)
+  const art=activeWeatherArt(),still=!!(art&&motion?.matches)
+  const sig=JSON.stringify(active?[s,m.id,m.position,m.rotation,!!art,still]:null)
   if(!force&&sig===last)return queue
   last=sig
   const rev=++revision
@@ -83,12 +96,22 @@ function localClimate(obr,buildEffect,warn){
    if(old.length)await api.deleteItems(old.map(t=>t.id))
    if(!active||rev!==revision)return
    const [x,y]=weatherVector(s),mode=climateTypes.indexOf(s.kind)
-   const effect=buildEffect().attachedTo(m.id).effectType('ATTACHMENT').position(m.position)
+   const effect=shader=>buildEffect().attachedTo(m.id).effectType('ATTACHMENT').position(m.position)
     .rotation(m.rotation||0).locked(true).disableHit(true).disableAttachmentBehavior(['COPY'])
-    .disableAutoZIndex(true).layer('RULER').zIndex(0).metadata({[key]:true}).sksl(frontShader)
-    .uniforms([{name:'drift',value:{x,y}},{name:'power',value:s.wind/50*[0,4,.48,.71,.59,1.3,.16][mode]},
+    .disableAutoZIndex(true).layer('RULER').zIndex(0).metadata({[key]:true}).sksl(shader)
+    .uniforms([{name:'drift',value:{x,y}},{name:'power',value:still?0:s.wind/50*[0,4,.48,.71,.59,1.3,.16][mode]},
       {name:'cover',value:s.density/100},{name:'mode',value:mode}]).build()
-   await api.addItems([effect])
+   if(art){
+    try{await api.addItems([effect(art.shader)]);return}
+    catch{
+     if(rev!==revision)return
+     const partial=(await api.getItems()).filter(t=>t.metadata?.[key]===true)
+     if(partial.length)await api.deleteItems(partial.map(t=>t.id))
+     if(rev!==revision)return
+     warn('新版地图天气加载失败，尝试切回原版天气')
+    }
+   }
+   await api.addItems([effect(frontShader)])
   }).catch(()=>{last='';warn('地图天气加载失败，可切换到「画面」再布景')})
   return queue
  }
@@ -97,7 +120,14 @@ function localClimate(obr,buildEffect,warn){
   maps=items.filter(t=>t.type==='IMAGE'&&t.layer==='MAP'&&t.visible!==false).sort((a,b)=>(b.zIndex||0)-(a.zIndex||0)||a.id.localeCompare(b.id))
   sync()
  }
- window.addEventListener('pagehide',()=>{wanted=null;sync(true)})
+ const refresh=()=>sync()
+ motion?.addEventListener?.('change',refresh)
+ globalThis.document?.addEventListener?.('wj-art-change',refresh)
+ window.addEventListener('pagehide',()=>{
+  motion?.removeEventListener?.('change',refresh)
+  globalThis.document?.removeEventListener?.('wj-art-change',refresh)
+  wanted=null;sync(true)
+ })
  return {collect,choices:()=>[...maps,...regions].map(m=>[m.id,m.name||'地图',m.metadata?.[nativeSkyKey],m.layer]),set(s){wanted=skyConfig(s);return sync()},reset(){regions=[];maps=[];wanted=null;return sync(true)}}
 }
 const emberModes={'火矢':'fire_bolt','雷震':'thunderwave','焰爆':'fireball.explosion'}
@@ -153,8 +183,68 @@ function impactGlyph(c,m,k){
   c.restore()
  }
 }
+// Manual stage effects use the chosen portraits only. No action or dice data is consumed.
+function paintStageCast(c,w,h,info,from,to,age){
+ if(age<0||age>=1700)return
+ if(info.actor&&!from||info.fxTarget&&!to)return
+ const src=from||{x:w/2,y:h/2},dest=to||src,m=info.effect
+ const dx=dest.x-src.x,dy=dest.y-src.y,len=Math.hypot(dx,dy)
+ const quiet=globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches
+ const ink=({'雷霆':'#ffd477','余音':'#aed9df','烛火':'#ff9c57','墨迹':'#b2a1c3','蝶翼':'#e5b6b8'})[m]
+ if(!ink)return
+ if(quiet){
+  paintImpact(c,dest,m,290)
+  if(len>86){
+   c.save();c.translate(src.x,src.y);c.rotate(Math.atan2(dy,dx))
+   c.strokeStyle=ink;c.lineWidth=1.4;c.beginPath();c.moveTo(38,0)
+   c.lineTo(len-40,0);c.lineTo(len-49,-4);c.stroke();c.restore()
+  }
+  return
+ }
+ if(len<86){
+  if(m!=='雷霆')traceArt(c,dest,dest,{motif:m},age+200,ink)
+  paintImpact(c,dest,m,age-195)
+  return
+ }
+ const travel=Math.round(Math.min(730,Math.max(415,len*.95)))
+ const launch=120,arrival=launch+travel
+ traceArt(c,src,dest,{motif:m},age+(m==='雷霆'?200:245),ink)
+ if(age>=launch&&age<arrival+240){
+  const a=Math.min(1,(age-launch)/travel)
+  const bend=Math.min(68,len*.115)*(m==='雷霆'?0:dx<0?1:-1)
+  const x=f=>32+(len-64)*f,y=f=>bend*Math.sin(f*Math.PI)
+  c.save();c.translate(src.x,src.y);c.rotate(Math.atan2(dy,dx))
+  c.lineCap='round'
+  // A tapered wake converges on the target rim. The portrait centre stays legible.
+  const tail=Math.max(0,(age-launch-240)/travel),alpha=Math.min(1,(arrival+240-age)/235)
+  for(let j=1;j<=18;j++){
+   const f=tail+(a-tail)*j/18,prev=tail+(a-tail)*(j-1)/18
+   c.globalAlpha=alpha*j/20
+   c.strokeStyle=m==='墨迹'?'#211827':ink;c.lineWidth=(m==='墨迹'?9:3)*j/18
+   c.beginPath();c.moveTo(x(prev),y(prev));c.lineTo(x(f),y(f));c.stroke()
+  }
+  if(a<1){
+   c.translate(x(a),y(a));c.fillStyle=ink;c.strokeStyle=ink;c.globalAlpha=.9;c.lineWidth=1.6
+   if(m==='余音'){
+    for(let j=0;j<3;j++){
+     c.beginPath();c.ellipse(-12*j,0,5,19-4*j,0,-1.45,1.45);c.stroke()
+    }
+   }else if(m==='蝶翼'){
+    for(const sign of [-1,1]){
+     c.beginPath();c.ellipse(-2,sign*6,9,3+2*Math.cos(age*.038),sign*.7,0,Math.PI*2);c.fill()
+    }
+   }else{
+    c.shadowBlur=9;c.shadowColor=ink
+    c.beginPath();c.ellipse(0,0,9,3.5,0,0,Math.PI*2);c.fill()
+   }
+  }
+  c.restore()
+ }
+ paintImpact(c,dest,m,age-arrival)
+}
 function paintImpact(c,p,m,t){
  if(!p||t<0||t>820||!['雷霆','余音','烛火','墨迹','蝶翼'].includes(m))return
+ if(typeof wjArtAt==='function'&&wjArtAt(c,'IM',m,p,null,t))return
  const k=t/820,angle=Math.PI*2
  c.save();c.translate(p.x,p.y);c.globalAlpha=(1-k)**1.5
  c.strokeStyle=({雷霆:'#f9ec9c',余音:'#93edff',烛火:'#ff9d51',墨迹:'#d6a6f1',蝶翼:'#ecadc0'})[m]

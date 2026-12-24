@@ -20,9 +20,11 @@ async function test(){
   assert.equal(await left.getByText('预览三步遭遇示例').count(),0)
   await right.locator('.encounterBar:visible').waitFor()
   const failures=[]
-  for(const theme of ['obsidian','paper','black-chapter']){
+  for(const art of ['rc3','v1'])for(const theme of ['obsidian','paper','black-chapter']){
    await left.locator('.panelRail summary').click()
-   await left.locator('.panelRail select').selectOption(theme)
+   await left.locator('.panelRail select[data-room-look="art"]').selectOption(art)
+   await left.locator('.panelRail select[data-room-look="theme"]').selectOption(theme)
+   await right.locator(art==='v1'?'html[data-wj-art="v1"]':'html:not([data-wj-art])').waitFor()
    await left.locator('.panelRail summary').click()
    await right.locator('html[data-wj-theme="'+theme+'"]').waitFor()
    for(const [mode,name] of [['config','配置'],['log','记录'],['live','表现']]){
@@ -85,7 +87,7 @@ async function test(){
   assert.equal(await sheet.locator('.packPreview span').count(),20)
   assert.deepEqual(errors,[])
   assert.deepEqual(failures,[])
-  console.log('PASS 3 themes × 3 workspaces × 4 widths × 2 panels')
+  console.log('PASS 2 art versions × 3 themes × 3 workspaces × 4 widths × 2 panels')
  }finally{await browser.close()}
 }
 test().catch(e=>{console.error(e);process.exitCode=1})

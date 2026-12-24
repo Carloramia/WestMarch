@@ -12,6 +12,20 @@ async function test(){
   await q('button[data-index="0"]').click()
   await q('.skyTab').click()
   assert.equal(await q('.skyKinds button:visible').count(),6)
+  assert.equal(await q('.castMode').inputValue(),'test')
+  assert(await q('.castMode').isDisabled())
+  const windValues=()=>q('.windBank input').evaluateAll(a=>a.map(r=>+r.value))
+  const climates=[]
+  for(const item of await q('.skyKinds button').all()){
+   await item.click();climates.push((await windValues()).join('/'))
+  }
+  assert.equal(new Set(climates).size,6)
+  await q('.engine').selectOption('local')
+  await q('.fineWind summary').click()
+  await q('.windBank input').first().fill('65')
+  await q('.skyKinds button').nth(1).click()
+  assert.equal((await windValues())[0],65)
+  await q('.fineWind summary').click()
   await q('.skyKinds button').first().click()
   assert.equal(await q('.frontType').inputValue(),'雨幕')
   assert(await q('.frontMap').isVisible())
@@ -31,6 +45,7 @@ async function test(){
   await q('.layerStack input').first().uncheck()
   await q('.saveStage').click();await q('.copyStage').click()
   await tab(0);assert.equal(await q('.stageList option').count(),2)
+  assert.match(await q('.stageList option').last().textContent(),/副本/)
   await q('.deleteStage').click();await q('.stageConfirm button').first().click()
   assert.equal(await q('.stageList option').count(),1)
   await q('.loadStage').click();await q('.stageConfirm button').first().click()
@@ -49,7 +64,7 @@ async function test(){
   await g.right.locator('.inspector[data-workspace=live]').waitFor()
   assert.equal(await q('button[data-index="0"]').getAttribute('aria-pressed'),'true')
   await btn('previewStage').click()
-  await btn('stopPreview').last().click()
+  await q('.studioPublish [data-op=stopPreview]').click()
   assert(await btn('scene').isDisabled())
   await btn('beginBattle').click()
   await btn('end').waitFor()
@@ -95,7 +110,54 @@ async function test(){
   await btn('intro').click()
   await q('.onAir').filter({hasText:'排练中'}).waitFor()
   await q('.castPane [data-op=stopPreview]').click()
+  const fx=i=>q('.fxKeys button').nth(i)
+  const snapshot=()=>player.evaluate(()=>JSON.stringify(sceneData()))
+  const old=await snapshot()
+  await q('.caption').fill('尚未公开的登场台词')
+  await fx(1).hover()
+  await fx(1).click()
+  await q('.onAir').filter({hasText:'排练中'}).waitFor()
+  assert.equal(await snapshot(),old)
+  await q('.castPane [data-op=stopPreview]').click()
   await q('.castMode').selectOption('live')
+  await fx(4).focus()
+  await fx(0).hover()
+  await gm.waitForTimeout(140)
+  assert.equal(await snapshot(),old)
+  // Record the actual projected endpoints in the player overlay, independently of GM metadata.
+  await player.waitForFunction(()=>typeof document.querySelector('#stage')?.contentWindow.paintStageCast==='function')
+  await player.evaluate(()=>{
+   const w=document.querySelector('#stage').contentWindow,paint=w.paintStageCast
+   window.takes=[]
+   w.paintStageCast=(c,width,h,info,from,to,age)=>{
+    if(from&&age>=0&&age<1700)takes.push([info.effect,from.x,to?.x,age])
+    return paint(c,width,h,info,from,to,age)
+   }
+  })
+  for(const [i,style] of ['雷霆','余音','墨迹','烛火','蝶翼'].entries()){
+   await fx(i).click()
+   await player.waitForFunction(m=>takes.some(([effect,x,y,t])=>effect===m&&x===724&&y===1076&&t>=230),style)
+   const take=await player.evaluate(()=>sceneData()['cn.westmarch/show1'])
+   assert.equal(take.fxTarget,'D')
+   assert.equal(take.front.kind,'落雪')
+   assert.equal(take.caption,'')
+   assert(!(await snapshot()).includes('尚未公开的登场台词'))
+   if(i===0){
+    if(process.env.WJ_STAGE_OUTPUT)await player.screenshot({path:require('node:path').join(process.env.WJ_STAGE_OUTPUT,'cast-flight.png')})
+    await player.evaluate(()=>window.camera={k:1.1,x:10,y:5})
+    await player.waitForFunction(()=>takes.some(([,a,b])=>Math.abs(a-806.4)<.01&&Math.abs(b-1193.6)<.01))
+    await player.evaluate(()=>window.camera=null)
+   }
+  }
+  await q('.swapCast').click()
+  await fx(0).click()
+  await player.waitForFunction(()=>takes.some(([,a,b])=>a===1076&&b===724))
+  await q('.swapCast').click()
+  await q('.emberTarget').selectOption('')
+  await fx(1).click()
+  await player.waitForFunction(()=>takes.some(([m,a,b])=>m==='余音'&&a===724&&!b))
+  await q('.caption').fill('')
+  await q('.emberTarget').selectOption('D')
   for(const name of ['火矢','雷震','焰爆']){
    await q('.emberMode').selectOption(name);await btn('embers').click()
   }
@@ -143,7 +205,7 @@ async function test(){
   await q('.layerStack button').last().click()
   assert.equal(await q('.layerStack input').count(),0)
   assert.deepEqual(errors,[])
-  console.log('PASS paired map weather, local hide, screen mode, Embers packets, clear')
+  console.log('PASS automatic weather looks and manual override, dual stage, private preview, five targeted effects, viewport tracking, swap and solo, Embers, clear')
  }catch(e){console.log(errors,await gText());throw e}finally{await browser.close()}
  async function gText(){return gm.evaluate(()=>document.querySelector('#dock')?.contentDocument.querySelector('.onAir')?.textContent)}
 }

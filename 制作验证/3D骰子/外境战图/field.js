@@ -1,3 +1,6 @@
+function guardAmount(u){return u?.guard||u?.kind==='防御'?guardLimit(u):0}
+function guardLimit(u){return [6,7,8,9].includes(u?.tier)?12-u.tier:3}
+function guardText(u){return '防御 · 反应 1 · 本轮下一次伤害 −'+guardLimit(u)+' · 保留攻击'}
 // Scene coordinates determine automatic rows and terrain intersections.
 // Ranks are inputs to optional monster tactics. Only terrain can obstruct the line.
 function fieldRules(){
@@ -9,7 +12,7 @@ function fieldRules(){
    &&cross(a,b,c)*cross(a,b,d)<=1e-6&&cross(c,d,a)*cross(c,d,b)<=1e-6
  }
  function actions(u){
-  const list=[{name:'默认攻击',range:'近战'},{name:'远程攻击',range:'远程'},{name:'防御',range:''}]
+  const list=[{name:'默认攻击',range:'近战'},{name:'远程攻击',range:'远程'},{name:'防御',range:'',block:guardLimit(u),ready:!!u.guard}]
   for(const line of (u.skill||'').split('\n')){
    const name=line.trim().slice(0,96)
    if(!name||list.some(a=>a.name===name))continue
@@ -23,7 +26,8 @@ function fieldRules(){
   return actions(u).find(a=>a.name===name)||actions({skill:name||''})[3]||actions(u)[0]
  }
  function menuLabel(m){
-  const suffix=m.range||'减伤 1'
+  if(!m.range)return (m.ready?'已防御':'防御')+' · 反应 1 · 挡 '+m.block
+  const suffix=m.range
   return m.name.split('·').at(-1).trim()===suffix?m.name:m.name+' · '+suffix
  }
  function rank(u,units,pos,g){
@@ -41,14 +45,18 @@ function fieldRules(){
  }
  return {actions,option,menuLabel,point,attack,rank,dist}
 }
-function battleField({obr,curve,bar,read,token,title,act,box,field,note,commit,publish,declareMove,close,tag,own,controls,skills,inspectId}){
+function battleField({obr,curve,bar,read,token,title,act,box,field,note,commit,publish,declareMove,close,tag,own,controls,skills,handFor,inspectId}){
  const r=fieldRules(),offline=!obr,mark=tag+'/ground'
  let dpi=offline?140:150,terrain=[],busy=false
  const state=()=>read().state
  const pos=id=>offline&&r.point(state().units.find(u=>u.id===id)?.localPos)?state().units.find(u=>u.id===id).localPos:token(id)?.position
  function rank(u){return r.rank(u,state().units,pos,dpi)}
  const label=rank
- function options(u){return r.actions({skill:[u.skill,skills(u.id)].filter(Boolean).join('\n')})}
+ function rawOptions(u){return r.actions({tier:u.tier,guard:u.guard,skill:[u.skill,skills(u.id)].filter(Boolean).join('\n')})}
+ function options(u,i=0){
+  const all=rawOptions(u),hand=handFor?.(u,i,all)
+  return hand?[...hand,...all.filter(m=>!m.range)]:all
+ }
  const walls=()=>offline?(state().ground||[]):terrain
  function collect(all){
   terrain=[]
@@ -88,17 +96,17 @@ function battleField({obr,curve,bar,read,token,title,act,box,field,note,commit,p
  function impact(a,b,e,dir){
   const i=e.win
   if(i<0)return {}
-  const [from,to]=i?[b,a]:[a,b],cover=check(from,to).cover,defend=to.kind==='防御'
-  const raw=Math.max(0,Math.floor(e.tot[i]/3)),damage=Math.max(0,raw-Number(cover)-Number(defend))
+  const [from,to]=i?[b,a]:[a,b],cover=check(from,to).cover,defend=guardAmount(to)
+  const raw=Math.max(0,Math.floor(e.tot[i])),damage=Math.max(0,raw-Number(cover)-Number(defend))
   const hits=[null,null]
   hits[1-i]={damage:String(damage),down:false,estimate:true}
-  const text=[dir==='both'?'':'单向命中',cover?'掩体 −1':'',defend?'防御 −1':'',title(to.id)+' 预计受伤 '+damage].filter(Boolean).join(' · ')
+  const text=[cover?'掩体 −1':'',defend?'防御 −'+defend:'',title(to.id)+' 预计受伤 '+damage].filter(Boolean).join(' · ')
   return {hits,text}
  }
  function step(){
   state().step='attack'
   for(const u of state().units){
-   delete u.walked
+   delete u.walked;delete u.guard;delete u.guardPaid
    if(u.kind&&!u.target)Object.assign(u,{kind:'',move:'',target:'',object:'',motif:''})
    if(u.delegate?.round<=state().round)delete u.delegate
   }
@@ -152,7 +160,7 @@ function battleField({obr,curve,bar,read,token,title,act,box,field,note,commit,p
   function reset(){
    u=list.find(v=>v.id===who.value)
    mode='';start=end=target=null
-   choice=r.option(u,initial||u.move);initial=''
+   choice=options(u).find(m=>m.name===(initial||u.move))||options(u)[0];initial=''
    draw()
   }
   who.onchange=reset
@@ -165,11 +173,10 @@ function battleField({obr,curve,bar,read,token,title,act,box,field,note,commit,p
    }catch(e){info.textContent=e.message}}
    {
     const menu=el('div','','fieldMenu')
-    let options=r.actions({skill:[u.skill,skills(u.id)].filter(Boolean).join('\n')})
-    if(!options.some(v=>v.name===choice.name))options.push(choice)
-    for(const m of options){
-     let b=act(r.menuLabel(m),()=>{choice=m;start=end=target=null;mode='';draw()})
-     b.classList.toggle('primary',!mode&&choice.name===m.name);menu.append(b)
+    const cards=options(u)
+    for(const m of cards){
+     let b=act(m.face?m.face+'击 0'+(m.card+1)+' · '+m.name:r.menuLabel(m),()=>{choice=m;start=end=target=null;mode='';draw()})
+     b.classList.toggle('primary',!mode&&choice.name===m.name&&choice.card===m.card);menu.append(b)
     }
     pane.append(menu)
    }
@@ -246,12 +253,12 @@ function battleField({obr,curve,bar,read,token,title,act,box,field,note,commit,p
      b.disabled=!!x.error;b.classList.toggle('on',target===v);opts.append(b)
     }
     err=u.down?'已倒地':choice.range?target?issue(u,target,choice):'点对方棋子或下方目标':''
-    info.textContent=err||(choice.range?title(u.id)+' → '+title(target.id)+' · '+desc(check(u,target,choice)):'本轮放弃攻击，受到的每次攻击伤害 −1')
+    info.textContent=err||(choice.range?title(u.id)+' → '+title(target.id)+' · '+desc(check(u,target,choice)):guardText(u))
     pane.append(opts)
     button=act(host?(choice.range?'确认连线':'确认防御'):'提交给主持人',run(async()=>{
      const error=choice.range&&issue(u,target,choice)
      if(error)throw Error(error)
-     await declareMove({actor:u.id,target:choice.range?target.id:'',move:choice.name,kind:choice.range?'交锋':'防御',motif:u.motif||'素描'})
+     await declareMove({actor:u.id,target:choice.range?target.id:'',move:choice.name,card:choice.card,kind:choice.range?'交锋':'防御',motif:u.motif||'素描'})
     }))
    }
    button.className='primary';button.disabled=!!err;pane.append(button)
@@ -259,5 +266,5 @@ function battleField({obr,curve,bar,read,token,title,act,box,field,note,commit,p
   }
   reset()
  }
- return {open,paint,step,collect,grid,check,issue,desc,spec,problem,rank,label,options,impact,r,pos,showAim}
+ return {open,paint,step,collect,grid,check,issue,desc,spec,problem,rank,label,options,rawOptions,impact,r,pos,showAim}
 }

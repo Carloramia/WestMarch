@@ -34,6 +34,8 @@ function roomAppearanceControls(balance){
  }
  label.append(input)
  settings.append(label)
+ if(typeof wjArtControl==='function')settings.append(wjArtControl())
+ if(typeof wjCinemaControl==='function')settings.append(wjCinemaControl())
  if(balance){
   const reset=document.createElement('button')
   reset.type='button';reset.className='resetPaneLayout';reset.textContent='双栏归位'

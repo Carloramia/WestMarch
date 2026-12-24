@@ -1,14 +1,38 @@
 // Passenger insignia and chapter ambience. Presentation only.
 function banner(c,x,y,i,color,age,loss,art){
  let hit=age-1430,impact=loss&&hit>=0&&hit<390?Math.sin(hit/390*Math.PI)*(1-hit/440):0
+ const metal=typeof wjArtV1==='function'&&wjArtV1()
+ const still=metal&&typeof matchMedia==='function'&&matchMedia('(prefers-reduced-motion: reduce)').matches
+ if(still)impact=0
  c.save();c.translate(x,y);c.rotate((i?1:-1)*impact*.23)
- let open=1-(1-clamp(age/280))**3
+ let open=still?1:1-(1-clamp(age/280))**3
  c.scale(.9+.1*open,.9+.1*open)
  const shape=(pts,fill,stroke,width=1)=>{
  c.beginPath();for(let p of pts)c.lineTo(...p);c.closePath();c.fillStyle=fill;c.fill()
  c.strokeStyle=stroke;c.lineWidth=width;c.stroke()
  }
  c.shadowColor='#080307';c.shadowBlur=5
+ if(metal){
+  // Leave the 32 px portrait aperture free, even on a folding pennant.
+  const rim=i?'#c45a4a':'#b7c4d4',brass=i?'#d4a076':'#dec387'
+  const defeated=loss&&hit>=0,cloth=defeated?'#34272a':i?'#3d1716':'#1e242d'
+  const fold=(1-open)*18+impact*12
+  shape([[-18,28],[18,28],[14,52-.4*fold],[0,68-fold],[-14,52-fold]],cloth,rim,1.5)
+  c.shadowBlur=0
+  c.beginPath();c.arc(0,0,34.5,0,Math.PI*2)
+  c.strokeStyle='#101317';c.lineWidth=5;c.stroke()
+  c.strokeStyle=rim;c.lineWidth=2;c.stroke()
+  for(const a of [0,Math.PI]){
+   c.beginPath();c.arc(0,0,44,a-.45,a+.45);c.strokeStyle=brass;c.lineWidth=1.25;c.stroke()
+  }
+  shape([[0,-44],[4,-39],[0,-34],[-4,-39]],cloth,brass)
+  if(open>.72){
+   c.fillStyle=brass;c.font='bold 13px Georgia,SimSun';c.textAlign='center';c.textBaseline='middle'
+   c.fillText(({雷霆:'ϟ',余音:'◎',墨迹:'◆',烛火:'✦',蝶翼:'⋈'})[art?.motif]||(i?'Ⅱ':'Ⅰ'),0,46)
+   c.fillRect(-.5,54,1,Math.max(0,8-fold))
+  }
+  c.restore();return
+ }
  let cloth=i?'#6a211b':'#263442'
  if(loss&&hit>=0)cloth='#34272a'
  let tip=33+open*38
@@ -45,6 +69,7 @@ function atmosphere(c,w,h,t,theme){
  let vignette=c.createRadialGradient(w*.5,h*.46,h*.19,w*.5,h*.5,Math.hypot(w,h)*.55)
  vignette.addColorStop(0,tint+'00');vignette.addColorStop(1,tint+'b0')
  c.fillStyle=vignette;c.fillRect(0,0,w,h)
+ if(typeof wjArtTheme==='function'&&wjArtTheme(c,w,h,t,theme)){c.restore();return}
  if(theme&&theme!=='常夜'){
  for(let j=1;j<=52;j++){
  let k=theme==='聚巢',ash=theme==='余烬',v=j%7+2
@@ -62,6 +87,7 @@ function atmosphere(c,w,h,t,theme){
 function traceArt(c,p,q,art,t,color){
  let type=art?.motif
  if(!type||type==='素描'||t<250||t>=1780)return
+ if(typeof wjArtAt==='function'&&wjArtAt(c,'TR',type,p,q,t-250))return
  let dx=q.x-p.x,dy=q.y-p.y,len=Math.hypot(dx,dy)||1,ux=dx/len,uy=dy/len
  let phase=Math.floor(t/55),power=t>1430?1-(t-1430)/350:clamp((t-250)/330)
  c.save();c.translate(p.x,p.y);c.globalAlpha=power*.85

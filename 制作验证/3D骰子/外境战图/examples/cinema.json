@@ -1,0 +1,18 @@
+{
+  "encounter": "雾村 · 雾中伏击",
+  "tensionDefault": 2,
+  "bossThreeLines": {
+    "unitName": "执旗者",
+    "onEnter": "站台已封。报出你们的车票编号。",
+    "onHighDangerOrDefeat": "风暴不留活口——接下这一击试试。",
+    "onLowHpOrExit": "钟声停了……你们还是走不出去。"
+  },
+  "phaseShifts": [
+    {
+      "phaseTag": "Ⅱ · 雾落井底",
+      "quote": "别回头看站台上的钟。",
+      "stagePreset": "血盲",
+      "bgmTrack": "五界分株礼"
+    }
+  ]
+}

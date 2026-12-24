@@ -3,7 +3,7 @@ function roundTools(){
  const next=s=>(s.round||0)+1
  const controller=(u,s)=>u?.delegate?.round===next(s)?u.delegate.id:u?.pilot||''
  const open=p=>p&&['sending','pending','withdrawing','accepted','unconfirmed'].includes(p.status)
- const matched=(u,p)=>!!u&&[u,...(u.extra||[])].some(a=>(p.aim==null||(a===u?'':a.id)===p.slot&&a.aim===p.aim)&&a.kind===p.kind&&(a.move===p.move||a.move==='未知技能')&&(a.target||a.object||'')===p.target)
+ const matched=(u,p)=>p.kind==='防御'?!!u?.guard:!!u&&[u,...(u.extra||[])].some(a=>(p.aim==null||(a===u?'':a.id)===p.slot&&a.aim===p.aim)&&a.kind===p.kind&&(a.move===p.move||a.move==='未知技能')&&(a.target||a.object||'')===p.target)
  const label={sending:'发送中',pending:'待主持人确认',accepted:'已采纳 · 等待发布',locked:'已锁定',returned:'已退回',withdrawn:'已撤回',withdrawing:'撤回中',expired:'已过期',done:'已结算',unconfirmed:'未收到回执 · 可重发'}
  function receipt(entry){
   if(!entry)return ''
@@ -31,14 +31,18 @@ function roundTools(){
   const rows=units.filter(u=>!u.down).map(u=>{
    const proposal=proposals.find(p=>p.actor===u.id)
    const error=problem(u)
-   const ready=!!(u.target||u.extra?.length||u.kind&&!['交锋','拦截'].includes(u.kind))&&!error
+   const ready=!!(u.guard||u.target||u.extra?.length||u.kind&&!['交锋','拦截'].includes(u.kind))&&!error
    return {id:u.id,player:!!controller(u,s),ready,error,proposal}
   })
   const tally=group=>[group.filter(r=>r.ready).length,group.length].join('/')
   return {rows,players:tally(rows.filter(r=>r.player)),gm:tally(rows.filter(r=>!r.player)),
    invalid:rows.filter(r=>r.error),idle:rows.filter(r=>!r.ready&&!r.error)}
  }
- const pending=l=>l?.estimate?.findIndex((h,i)=>h&&(!l.hits?.[i]||l.hits[i].damage===''))??-1
+ function pendingSides(l){
+  const first=l?.win>=0?1-l.win:0
+  return [first,1-first].filter(i=>l?.estimate?.[i]&&(!l.hits?.[i]||l.hits[i].damage===''))
+ }
+ const pending=l=>pendingSides(l)[0]??-1
  // A compact copy of previous outcomes keeps unresolved estimates available
  // after the full dice log rotates. Previously confirmed entries can be trimmed.
  function archive(s){
@@ -73,5 +77,5 @@ function roundTools(){
    default:return false
   }
  }
- return {shouldPause,next,controller,open,matched,label,receipt,issue,summary,pending,archive,fit}
+ return {shouldPause,next,controller,open,matched,label,receipt,issue,summary,pending,pendingSides,archive,fit}
 }

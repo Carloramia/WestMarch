@@ -68,7 +68,7 @@ function pawnVitals(u,selected=false){
   else if(m.stack&&!seen.stack)seen.stack=m.stack
  }
  if(u.down)add('倒地')
- else if(u.kind==='防御')add('防御')
+ else if(u.guard||u.kind==='防御')add('防御')
  if(u.bound)add('受限')
  for(const t of splitConditions(u.condition))add(t)
  // Freeform ability descriptions do not become conditions.
@@ -80,7 +80,10 @@ function pawnVitals(u,selected=false){
  }
  const raw=String(u.durability??'').trim()
  const dots=typeof actionSlots==='function'?actionSlots(u).map(a=>!!a.danger||skillMarks(a.move).includes('高危')):[]
- return {dots,id:u.id,side:u.side,hp:readDurability(raw),raw,marks,down:!!u.down,selected}
+ const hud={dots,id:u.id,side:u.side,hp:readDurability(raw),raw,marks,down:!!u.down,selected}
+ const cue=typeof wjVitalsCinema!=='undefined'&&wjVitalsCinema.forToken(u)
+ if(cue)hud.cinemaCue=cue
+ return hud
 }
 
 // The host may put its native name above, below or inside a label token.
@@ -134,7 +137,8 @@ function vitalLayout(units,w,h,plates=enemyPlates(units,w,h)){
 }
 const emblemPaths=new Map()
 function paintMark(c,m,x,y,size){
- const [ink,path]=!m.phase&&Object.hasOwn(statusEmblems,m.key)?statusEmblems[m.key]:[m.phase?'#efbf71':'#f0dfc5']
+ const [ink,glyph]=!m.phase&&Object.hasOwn(statusEmblems,m.key)?statusEmblems[m.key]:[m.phase?'#efbf71':'#f0dfc5']
+ const path=glyph&&typeof wjArtIcon==='function'&&wjArtIcon('ST',m.key)||glyph
  c.save();c.translate(x,y);c.scale(size/22,size/22)
  c.beginPath();c.moveTo(-7,-10);c.lineTo(7,-10);c.lineTo(10,-7);c.lineTo(10,7)
  c.lineTo(7,10);c.lineTo(-7,10);c.lineTo(-10,7);c.lineTo(-10,-7);c.closePath()
@@ -157,22 +161,26 @@ function paintMark(c,m,x,y,size){
 // Keep the animation local. Never infer HP or a knockdown from a dice result.
 function vitalFeedback(){
  let previous=new Map()
- return (c,units,w,h)=>{
+ return (c,units,w,h,feedbackIds)=>{
   const now=performance.now(),next=new Map()
+  const cinema=typeof wjVitalsCinema==='undefined'?null:wjVitalsCinema
+  const quiet=cinema?.quiet()
   let moving=false
   for(const p of units){
+   if(cinema?.paint(c,p,w,h)){moving=true;feedbackIds?.add(p.id)}
    const old=previous.get(p.id),hp=p.hp
    let pulse=old?.pulse
    if(old?.hp&&hp&&old.hp.total===hp.total&&old.hp.value!==hp.value){
     pulse={at:now,delta:hp.value-old.hp.value,down:p.down&&!old.down}
    }else if(old&&p.down&&!old.down)pulse={at:now,delta:0,down:true}
    if(pulse&&now-pulse.at<1050){
+    feedbackIds?.add(p.id)
     moving=true
     const t=(now-pulse.at)/1050
-    const x=Math.max(56,Math.min(w-56,p.x)),y=Math.max(25,Math.min(h-25,p.y-p.ry-34-38*(1-(1-t)**3)))
+    const x=Math.max(56,Math.min(w-56,p.x)),y=Math.max(25,Math.min(h-25,p.y-p.ry-34-(quiet?38:38*(1-(1-t)**3))))
     const value=pulse.delta>0?'耐久 +'+pulse.delta:pulse.delta||''
     const text=value+(pulse.down?' 击倒':'')
-    c.save();c.translate(x,y);c.globalAlpha=Math.min(1,(1-t)*4)
+    c.save();c.translate(x,y);c.globalAlpha=quiet?1:Math.min(1,(1-t)*4)
     c.textAlign='center';c.textBaseline='middle';c.font='bold 25px Georgia,SimSun,serif'
     c.lineWidth=6;c.lineJoin='round';c.strokeStyle='#180f0d';c.strokeText(text,0,0,106)
     c.fillStyle=pulse.down?'#ffc564':pulse.delta>0?'#86f3ce':'#ff8867';c.fillText(text,0,0,106)
@@ -184,7 +192,25 @@ function vitalFeedback(){
   return moving
  }
 }
+// PL07. The active pawn and legal targets come from drawOrderBadges.
+function wjSelectionRing(c,b){
+ const r=Math.max(14,b.rx||32,b.ry||32)+(b.active?7:8)
+ c.save();c.translate(b.x,b.y);c.beginPath()
+ if(b.active){
+  for(let j=0;j<4;j++){
+   c.rotate(Math.PI/2)
+   c.moveTo(r-3,0);c.lineTo(r+4,0)
+   c.moveTo(r*Math.cos(.11),r*Math.sin(.11));c.arc(0,0,r,.11,Math.PI/2-.11)
+  }
+ }else{
+  c.setLineDash([6,4]);c.arc(0,0,r,0,Math.PI*2)
+ }
+ c.lineWidth=4.5;c.strokeStyle='#121519db';c.stroke()
+ c.lineWidth=1.8;c.strokeStyle=b.active?'#e6ca8b':'#7edcc9';c.stroke()
+ c.restore()
+}
 function drawVitals(c,units,w,h){
+ const metal=typeof wjArtV1==='function'&&wjArtV1()
  const plates=enemyPlates(units,w,h)
  c.save()
  for(const {p} of plates){
@@ -231,8 +257,12 @@ function drawVitals(c,units,w,h){
   const half=width/k/2
   c.beginPath();c.moveTo(-half,0);c.lineTo(-half+6,-8);c.lineTo(half-6,-8);c.lineTo(half,0)
   c.lineTo(half-6,8);c.lineTo(-half+6,8);c.closePath()
-  c.strokeStyle='#100908';c.lineWidth=3.5;c.stroke();c.fillStyle='#1d1113';c.fill()
-  c.strokeStyle=p.raw?rim:'#aa967b';c.lineWidth=1;c.stroke()
+  c.strokeStyle='#100908';c.lineWidth=3.5;c.stroke();c.fillStyle=metal?'#121519':'#1d1113';c.fill()
+  c.strokeStyle=metal&&!p.selected?'#c8b082':p.raw?rim:'#aa967b';c.lineWidth=1;c.stroke()
+  if(metal){
+   c.fillStyle=p.selected?rim:'#c8b082'
+   for(const edge of [-1,1])c.fillRect(edge*(half-4)-.75,-5,1.5,10)
+  }
   let textX=0,textMax=half*2-16
   if(hp){
    const grad=c.createLinearGradient(0,-6,0,6)
@@ -248,9 +278,12 @@ function drawVitals(c,units,w,h){
     c.fillStyle='#402328';c.fillRect(left+.8,-5.5,bar,11)
     if(s.n){
      c.fillStyle=grad;c.fillRect(left+.8,-5.5,bar*s.n/s.max,11)
-    }else{
-     c.save();c.beginPath();c.rect(left+.8,-5.5,bar,11);c.clip()
-     c.strokeStyle='#805152';c.lineWidth=1.2;c.beginPath()
+    }
+    if(!s.n||metal&&s.n<s.max){
+     const fill=bar*s.n/s.max
+     c.save();c.beginPath();c.rect(left+.8+fill,-5.5,bar-fill,11);c.clip()
+     if(metal){c.fillStyle='#23262c';c.fill()}
+     c.strokeStyle=metal?'#645652':'#805152';c.lineWidth=1.2;c.beginPath()
      for(let i=0;i<bar+8;i+=6){c.moveTo(left+i,-6);c.lineTo(left+i-7,6)}
      c.stroke();c.restore()
     }

@@ -107,7 +107,7 @@ async function run(script=fixture(),output,fast=false){
    await l.locator('.unit[data-id="'+from+'"] .targetText').filter({hasText:to==='A'?'落选者':scene.rows[0].name}).waitFor()
    await l.locator('#saveTeam').click()
    await pc.waitForFunction(([a,b])=>snapshot().state.units.find(u=>u.id===a)?.target===b,[from,to])
-   await l.locator('.routeSteps [data-step="2"]').click();await l.locator('.seqRun .primary').click()
+   await l.locator('.routeSteps [data-step="2"]').click();await l.locator(fast?'.seqRun .primary':'.seqRun button:has-text("按预约复核")').click()
    if(!fast)await verdict.waitFor()
   }
   async function confirm(round,count){
@@ -244,7 +244,7 @@ async function run(script=fixture(),output,fast=false){
 
   // The rewind restores the original order. Defer this hit and adjudicate it later.
   await reserve()
-  await l.locator('.routeSteps [data-step="2"]').click();await l.locator('.seqRun .primary').click()
+  await l.locator('.routeSteps [data-step="2"]').click();await l.locator(fast?'.seqRun .primary':'.seqRun button:has-text("按预约复核")').click()
   await click(verdict,'仅本击待裁')
   await verdict.locator('[data-value="defer"][aria-pressed=true]').waitFor()
   await click(verdict,'取消后续追加')

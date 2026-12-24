@@ -14,8 +14,18 @@ function stationIcon(key){
  }
  const svg=document.createElementNS('http://www.w3.org/2000/svg','svg')
  svg.setAttribute('viewBox','0 0 24 24');svg.setAttribute('aria-hidden','true')
- const path=document.createElementNS(svg.namespaceURI,'path');path.setAttribute('d',paths[key]);svg.append(path)
+ svg.setAttribute('data-station-icon',key)
+ const icon=typeof wjArtIcon==='function'&&wjArtIcon('NV',key)
+ const path=document.createElementNS(svg.namespaceURI,'path');path.setAttribute('d',icon||paths[key]);svg.append(path)
  return svg
+}
+if(typeof document!=='undefined'&&document.addEventListener){
+ document.addEventListener('wj-art-change',()=>{
+  for(const svg of document.querySelectorAll('svg[data-station-icon]')){
+   const icon=stationIcon(svg.getAttribute('data-station-icon'))
+   svg.replaceChildren(icon.firstChild)
+  }
+ })
 }
 
 function segmentLabel(button,index,label){
@@ -69,12 +79,18 @@ function clashReportRow(entry){
  label.className='wj-meta'
  if(override!=null&&entry.direct==null)label.classList.add('rulingSeal')
  label.textContent=trial?'试掷':entry.direct!=null?'单向命中':override!=null?'主持人裁定':'拼点结算'
- result.append(label,clashTag(win===-1?'平局':names[win]+' 胜出',win===-1?'':'win'))
+ result.append(label,clashTag(win===-1?'平局':names[win]+(entry.direct!=null?' 命中':' 胜出'),win===-1?'':'win'))
  row.append(grid,result)
  if(notes.length){
   const details=document.createElement('div')
   details.className='wj-clash-notes'
-  details.textContent=notes.join(' / ')
+  notes.forEach((note,i)=>{
+   if(i)details.append(' / ')
+   const span=document.createElement('span')
+   span.textContent=note
+   if(entry.noteKinds?.[i])span.dataset.damage=entry.noteKinds[i]
+   details.append(span)
+  })
   row.append(details)
  }
  return row
@@ -148,162 +164,12 @@ function drawAssignments(board,units,list,selected,photo,title,token,choose){
  board.insertBefore(svg,board.lastChild)
 }
 
-function formationArrows(obr,curve,tag,warn){
- const local=obr.scene.local
- let desired=[],signature='',drawn=null,generation=0,revision=0,running=false,ready=false
- let pulse,phase=0,dpi=150,zoom=1,scaleTimer,unwatch,tracking=0
- // This SDK exposes viewport.getScale but no viewport change event.
- // Poll only when links are displayed and never queue overlapping requests.
- async function measure(scene,watch=++tracking){
-  if(!ready||generation!==scene||!desired.length)return
-  if(!document.hidden){
-   try{
-    const value=await obr.viewport.getScale()
-    if(!ready||scene!==generation||watch!==tracking)return
-    if(Number.isFinite(value)&&value>0&&value!==zoom){zoom=value;revision++;sync()}
-   }catch{} // Retain the last valid scale across transient viewport changes.
-  }
-  if(ready&&scene===generation&&watch===tracking&&desired.length)scaleTimer=setTimeout(()=>measure(scene,watch),120)
- }
- function setDpi(value){
-  if(Number.isFinite(value)&&value>0&&value!==dpi){dpi=value;revision++;sync()}
- }
- function stopTracking(){
-  clearTimeout(scaleTimer);clearInterval(pulse);unwatch?.();unwatch=null
- }
- function paths({a,b,dir,settled,black,active,dim}){
-  if(![a?.x,a?.y,b?.x,b?.y].every(Number.isFinite))return []
-  const dx=b.x-a.x,dy=b.y-a.y,d=Math.hypot(dx,dy)
-  if(d<.001)return []
-  // Clamp the appearance in screen pixels, then convert to scene coordinates.
-  const u=dpi/150
-  const size=(n,min,max)=>Math.max(min,Math.min(max,n*u*zoom))/zoom
-  const width=size(active||dir==='both'?6:5,active||dir==='both'?2.8:2.3,active||dir==='both'?6:5)
-  const edge=size(11,5.5,11),wingLength=size(22,10,22)
-  const radius=p=>p.cells*dpi*.55+edge/2
-  const ra=radius(a),rb=radius(b)
-  const normal=Math.min(54*u,d*.15)
-  const clearance=Math.max(ra,rb)+wingLength*1.5
-  const bend=d>ra+rb+wingLength*2?normal:Math.max(normal,Math.sqrt(Math.max(0,clearance**2-(d/2)**2)))
-  const at=(t,h)=>({x:a.x+dx*t+dy/d*h*4*t*(1-t),y:a.y+dy*t-dx/d*h*4*t*(1-t)})
-  // Solve the distance on the curve independently at each token's rim.
-  function trim(r){
-   let lo=0,hi=1
-   for(let i=0;i<16;i++){
-    const t=(lo+hi)/2
-    if(Math.hypot(d*t,bend*4*t*(1-t))<r)lo=t
-    else hi=t
-   }
-   return hi
-  }
-  const left=trim(ra),right=1-trim(rb)
-  function branch(start,end,h,color,arrow=true){
-   const points=Array.from({length:17},(_,i)=>at(start+(end-start)*i/16,h))
-   if(arrow){
-    const tip=points.at(-1),prev=points.at(-2),angle=Math.atan2(tip.y-prev.y,tip.x-prev.x)
-    const wing=side=>({x:tip.x-wingLength*Math.cos(angle+side*.48),y:tip.y-wingLength*Math.sin(angle+side*.48)})
-    points.push(wing(-1),tip,wing(1))
-   }
-   const strength=dim?.3:active?1:settled?.9:1
-   const line=(z,w,ink,opacity,pts=points)=>curve().name('外境 · 交锋箭头').layer('DRAWING').locked(true).disableHit(true)
-    .metadata({[tag]:true}).zIndex(100+z).points(pts).tension(0).closed(false).fillOpacity(0)
-    .strokeWidth(w).strokeColor(ink).strokeOpacity(opacity*strength)
-   if(!black)return [line(0,edge,'#211810',.9).build(),line(1,width,active?'#fff1c4':color,1).build()]
-   const ink=dir==='both'?'#d45b54':active?'#ffe2a4':'#c8b082'
-   const thread=points.slice(0,17),r=size(3,1.6,3)
-   const pin=({x,y})=>line(3,size(1,.8,1.5),'#c8b082',1,Array.from({length:12},(_,i)=>({
-    x:x+r*Math.cos(i*Math.PI/6),y:y+r*Math.sin(i*Math.PI/6)
-   }))).closed(true).fillColor('#0c0c0e').fillOpacity(strength).build()
-   return [line(0,edge,'#0c0c0e',.85).build(),line(1,width,ink,active||dir==='both'?1:.92).build(),
-    line(2,size(2,1,2),'#efeae0',active?.95:.65,thread).strokeDash([size(10,4,10),size(22,9,22)]).build(),pin(thread[0]),pin(thread.at(-1))]
-  }
-  if(dir==='both')return [...branch(left,right,bend,'#ffd16c'),...branch(right,left,-bend,'#ff8963')]
-  if(dir==='a')return branch(left,right,bend,'#ffd16c')
-  if(dir==='b')return branch(right,left,-bend,'#ff8963')
-  return branch(left,right,bend,'#e9dbc4',false)
- }
- // Advance only local highlight dashes. Keep the original geometry for every tick.
- async function tick(){
-  if(running||!ready||!drawn||document.hidden)return
-  const flows=drawn.filter(x=>x.zIndex===102&&x.style.strokeOpacity>.8)
-  if(!flows.length)return
-  phase=(phase+1)%8
-  const offset=new Map(flows.map(({id,points})=>{
-   let remain=phase*flows[0].style.strokeDash.reduce((a,b)=>a+b,0)/8,i=1
-   for(;i<points.length;i++){
-    const a=points[i-1],b=points[i],length=Math.hypot(b.x-a.x,b.y-a.y)
-    if(remain<length)return [id,[{x:a.x+(b.x-a.x)*remain/length,y:a.y+(b.y-a.y)*remain/length},...points.slice(i)]]
-    remain-=length
-   }
-   return [id,points]
-  }))
-  running=true
-  const before=revision
-  try{await local.updateItems(flows,items=>items.forEach(x=>{x.points=offset.get(x.id)}))}
-  catch{clearInterval(pulse)}
-  finally{running=false;if(before!==revision)sync()}
- }
- async function sync(){
-  if(running||!ready)return
-  running=true
-  let tried
-  try{
-   do{
-    tried=revision
-    const scene=generation
-    const old=drawn??(await local.getItems()).filter(it=>it.type==='CURVE'&&it.metadata?.[tag]===true)
-    if(scene!==generation)continue
-    const next=desired.flatMap(paths)
-    if(old.length){
-     const retained=old.slice(0,next.length)
-     const updates=new Map(retained.map((item,i)=>[item.id,next[i]]))
-     if(retained.length)await local.updateItems(retained,items=>items.forEach(item=>{
-      const replacement=updates.get(item.id)
-      if(replacement){item.points=replacement.points;item.style=replacement.style;item.zIndex=replacement.zIndex}
-     }))
-     if(scene!==generation)continue
-     if(old.length>next.length)await local.deleteItems(old.slice(next.length).map(item=>item.id))
-    }
-    if(scene!==generation)continue
-    if(next.length>old.length)await local.addItems(next.slice(old.length))
-    if(scene===generation)drawn=next.map((item,i)=>old[i]?{...item,id:old[i].id}:item)
-   }while(ready&&tried!==revision)
-  }catch(error){drawn=null;signature='';warn(error)}
-  finally{running=false;if(ready&&tried!==revision)sync()}
- }
- window.addEventListener('pagehide',()=>{
-  stopTracking();ready=false;generation++
-  if(drawn?.length)local.deleteItems(drawn.map(item=>item.id)).catch(()=>{})
- })
- return {
-  reset(){stopTracking();generation++;revision++;ready=false;drawn=null;desired=[];signature=''},
-  start(){
-   const scene=generation
-   ready=true
-   unwatch=obr.scene.grid.onChange(grid=>{if(scene===generation)setDpi(grid?.dpi)})
-   obr.scene.grid.getDpi().then(value=>{if(scene===generation)setDpi(value)}).catch(()=>{})
-   measure(scene);sync()
-  },
-  set(links){
-   const key=JSON.stringify(links)
-   if(key===signature)return
-   clearInterval(pulse)
-   if(links.some(x=>x.black&&x.active)&&!matchMedia('(prefers-reduced-motion: reduce)').matches)pulse=setInterval(tick,200)
-   const wasEmpty=!desired.length
-   signature=key;desired=links;revision++
-   if(!links.length){tracking++;clearTimeout(scaleTimer)}
-   else if(wasEmpty&&ready)measure(generation)
-   sync()
-  }
- }
-}
-
 function guideBooth(box,groups){
  const tabs=document.createElement('nav');tabs.className='sceneTabs wj-seg-rail';tabs.setAttribute('aria-label','演出席')
  const entries=[[4,'I','战况'],[0,'II','舞台'],[1,'III','音乐'],[2,'IV','场次'],[3,'V','干涉']]
- let current=0,all=false,stamp,prior=0,queued=false,workspace,battle=false,planTip=''
+ let current=0,all=false,stamp,prior=0,queued=false,workspace,battle=false,planTip='',pausedPick
  const preferredPane=new Map()
- const words=['先看预览，点「布景」同步给全桌。','播放与暂停影响全桌，收听音量由个人设置。','先选场次，点「开演」同步场景与配乐。','预约后，下一组在公布前等待你确认。','已预选受伤方。核对伤害后记入战报，可跨轮补记。']
+ const words=['先看预览，点「布景」同步给全桌。','播放与暂停影响全桌，收听音量由个人设置。','先选场次，点「开演」同步场景与配乐。','预约后，下一组在公布前等待你确认。','自动结算后查看实扣。暂停或无血条的伤害可跨轮补记。']
  const hint=box.querySelector('.onAir')
  hint.after(tabs)
  const caption=document.createElement('div');caption.className='guideTip';tabs.after(caption)
@@ -316,10 +182,18 @@ function guideBooth(box,groups){
  b.classList.toggle('active',!all&&i===current)
  groups[i].classList.toggle('activePane',i===current)
  }
- caption.textContent=all?'':workspace==='config'&&current<3?['修改后保存舞台，试演仅本机可见。','选择配乐后可在场次中保存。','保存新场次，切换到表现层开演。'][current]:
+ caption.textContent=all?'':current===0?stageHint():workspace==='config'&&current<3?['修改后保存舞台，试演仅本机可见。','选择配乐后可在场次中保存。','保存新场次，切换到表现层开演。'][current]:
   workspace==='live'&&current===2&&planTip?planTip:
   workspace==='live'&&!battle&&current<3?'开始演出或开战后，可向全桌同步。':words[current]
  }
+ function stageHint(){
+  const page=box.querySelector('.studio')?.dataset.page
+  if(page==='cast')return box.querySelector('.castMode')?.value==='live'?'点特效向全桌播放，登场只用起点和台词。':'点特效只在本机试演。'
+  if(page==='subtitle')return '试演仅自己可见，播出时只发送当前一句。'
+  if(page==='cinema')return '点试演核对当前台词或转场。'
+  return workspace==='live'&&battle?'保存只改本机，点「布景」同步给全桌。':'可直接试演。开战后可以全桌布景。'
+ }
+ box.addEventListener('stageRefresh',()=>{if(!all&&current===0)caption.textContent=stageHint()})
  function show(i){
  if(groups[i].hidden)i=entries.find(([j])=>!groups[j].hidden)?.[0]??i
  current=i;groups[i].open=true;paint()
@@ -345,10 +219,14 @@ function guideBooth(box,groups){
   sampleLandscape(background)
  }
  const cast=scene.classList.contains('castSample')
+ const live=cast&&box.querySelector('.castMode')?.value==='live'
+ scene.querySelector('small').textContent=cast?(live?'悬停预览 · 点击向全桌播放':'悬停预览 · 点击本机试演'):'本机效果预览 · 不更换地图'
  scene.querySelector('b').textContent=cast?box.querySelector('.route')?.textContent||'选择起点和目标':box.querySelector('.stageName')?.value||weather.value
  pen.drawImage(background,0,0)
  paintVillage(pen,840,372,{layers:box.layers?.()||ranges().map(x=>Number(x.value)),speed:1},performance.now())
  paintFront(pen,840,372,box.front(),performance.now())
+ if(cast)box.paintCast?.(pen,840,372)
+ if(scene.classList.contains('subtitleSample'))box.paintSubtitle?.(pen,840,372)
  }
  const visible=new IntersectionObserver(([e])=>{
  clearInterval(timer);if(e.isIntersecting){draw();if(!matchMedia('(prefers-reduced-motion: reduce)').matches)timer=setInterval(draw,80)}
@@ -380,6 +258,12 @@ function guideBooth(box,groups){
  if(id&&!queued){prior=current;queued=true;groups[3].hidden=false;show(3)}
  if(!id&&queued){queued=false;show(prior)}
  if(last&&last!==stamp&&!queued&&workspace!=='config'&&!groups[4].hidden)show(4)
+ const pick=view.ruling.historyPick
+ if(pick?.paused&&pausedPick!==pick.nonce&&!queued){
+  pausedPick=pick.nonce
+  groups[4].hidden=false;groups[4].open=true;show(4)
+  groups[4].scrollIntoView({block:'nearest'})
+ }
  stamp=last
  if(changed)paint()
  }

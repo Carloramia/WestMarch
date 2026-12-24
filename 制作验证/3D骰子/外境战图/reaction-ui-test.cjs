@@ -90,7 +90,16 @@ async function run(script=fixture(),output,scenario){
    await l.locator('#saveTeam').click()
    await pc.waitForFunction(n=>(snapshot().state.units.find(u=>u.id==='A').extra||[]).length===n,extras)
   }
-  async function play(){await l.locator('.routeSteps [data-step="2"]').click();await l.locator('.seqRun .primary').click();await verdict.waitFor()}
+  async function play(){await l.locator('.routeSteps [data-step="2"]').click();
+   if(scenario){
+    const speed=d.locator('.seqClock input:not([aria-label^="落选者"])').first()
+    if(await speed.count()){await speed.fill('9');await speed.press('Tab')}
+   }
+   const pair=l.getByLabel('相遇判定')
+   if(await pair.count())await pair.first().selectOption('duel')
+   const policy=l.getByText('按预约复核',{exact:true})
+   await (await policy.count()?policy:l.locator('.seqRun .primary')).click()
+   await verdict.waitFor()}
   async function confirm(round,count){
    // If the original toss ties, explicitly rule it to avoid a variable number of clicks.
    if((await r.locator('.reviewDice .rollRead').first().innerText()).includes('同点')){

@@ -8,7 +8,7 @@ const cover={...wall,type:'cover'}
 const shot=(name,terrain=[])=>r.attack(p(0),p(3000),r.option(a,name),terrain)
 assert.equal(r.menuLabel(r.option(a,'持握雷霆 · 远程')),'持握雷霆 · 远程')
 assert.equal(r.menuLabel(r.option(a,'远程攻击')),'远程攻击 · 远程')
-assert.equal(r.menuLabel(r.option(a,'防御')),'防御 · 减伤 1')
+assert.equal(r.menuLabel(r.option(a,'防御')),'防御 · 反应 1 · 挡 3')
 for(const name of ['默认攻击','长柄','远程攻击']){
  assert.deepEqual(shot(name),{error:'',cover:false})
  assert.equal(shot(name,[wall]).error,'阻挡')
@@ -25,3 +25,9 @@ for(const side of [0,1]){
  assert.equal(r.rank({...left,row:'后排'},team,pos,101),'后排')
 }
 console.log('PASS mirrored ranks, reach, cover, wall, legacy skill')
+
+const guards=Function(src+';return {guardAmount,guardLimit}')()
+for(const tier of [9,8,7,6]){
+ assert.equal(guards.guardAmount({tier,guard:true}),12-tier)
+ assert.equal(guards.guardAmount({tier,guard:false}),0)
+}

@@ -57,7 +57,9 @@ async function run(script=fixture(),output){
     return actions.every(([a,b])=>u(a)?.target===b)&&(!extra||u(extra[0])?.extra?.[0].target===extra[1])
    },{actions,extra})
   }
-  const play=async()=>{await l.locator('.routeSteps [data-step="2"]').click();await l.locator('.seqRun .primary').click()}
+  const play=async()=>{await l.locator('.routeSteps [data-step="2"]').click();const speed=d.getByLabel('落选者 第1槽速度')
+   if(await speed.count()){await speed.fill('9');await speed.press('Tab')}
+   const pair=l.getByLabel('相遇判定');if(await pair.count())await pair.first().selectOption('duel');const policy=l.getByText('按预约复核',{exact:true});await (await policy.count()?policy:l.locator('.seqRun .primary')).click()}
   async function finish(round,count){
    await pc.waitForFunction(([round,count])=>snapshot().state.round===round&&snapshot().state.log.length===count,[round,count],{timeout:30000})
    await button(l,'反应点').click()
@@ -138,6 +140,14 @@ async function run(script=fixture(),output){
    assert.deepEqual(await read(),saved)
    await close()
    report.refresh=true
+   // Keep participants alive while this multi-round fixture exercises the reaction budget.
+   const snapshotWithHP=await gm.evaluate(()=>{
+    const s=structuredClone(snapshot().state)
+    s.stamp=crypto.randomUUID()
+    s.units.forEach(u=>u.durability='200/200')
+    return {id:'OBR_SCENE_SET_METADATA',data:{update:{'cn.westmarch/formation2':s}}}
+   })
+   for(const page of [gm,pc])await page.evaluate(msg=>deliver(msg),snapshotWithHP)
 
    // Same round: a deployed monster and a player both respond. Mutual attacks
    // need no reaction. A repeat attack against the first target exhausts it.

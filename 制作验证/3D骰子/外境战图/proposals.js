@@ -46,7 +46,7 @@ function actionExchange({obr,tools,context,channel,update,note}){
    Object.assign(p,{target,kind,move,motif,adjusted:true})
    reason='主持人已调整'
   }
-  if(status==='accepted')accepted.set(slotKey(p.actor,p.slot),p)
+  if(status==='accepted')accepted.set(slotKey(p.actor,p.kind==='防御'?'@guard':p.slot),p)
   ack(p,status,reason)
  }
  function closeRound(){
@@ -94,7 +94,7 @@ function actionExchange({obr,tools,context,channel,update,note}){
   const ctx=context(),{user,valid,state,stamp,blocked}=ctx
   if(blocked)throw Error('结算中，请稍后再试')
   if(!stamp)throw Error('请等待主持人发布编队')
-  const actor=proposal.actor,key=slotKey(actor,proposal.slot),previous=sent.get(key)
+  const actor=proposal.actor,key=slotKey(actor,proposal.kind==='防御'?'@guard':proposal.slot),previous=sent.get(key)
   const p=cancel?previous:{...proposal,user,id:crypto.randomUUID(),round:tools.next(state),reset:state.resetId||''}
   if(cancel&&(!p||!['pending','unconfirmed'].includes(p.status)))throw Error('当前提案无法撤回')
   if(!cancel){
@@ -143,7 +143,7 @@ function actionExchange({obr,tools,context,channel,update,note}){
   const p={id:d.id,actor:d.actor,sender:connectionId,user:from?.id,round:d.round,reset:d.reset}
   if(!from||from.role!=='PLAYER')return ack(p,'returned','未识别到在线玩家，请重试')
   if(blocked||d.round!==tools.next(state)||d.reset!==(state.resetId||''))return ack(p,'expired','本轮已结束')
-  const old=inbox.find(x=>x.user===p.user&&x.actor===p.actor&&(d.type==='withdraw'?x.id===p.id:(x.slot||'')===(d.proposal?.slot||'')))
+  const old=inbox.find(x=>x.user===p.user&&x.actor===p.actor&&(d.type==='withdraw'?x.id===p.id:(x.kind==='防御')===(d.proposal?.kind==='防御')&&(x.slot||'')===(d.proposal?.slot||'')))
   if(d.type==='withdraw'){
    if(old?.id===p.id){remove(old,'withdrawn');update()}
    else ack(p,[...accepted.values()].some(v=>v.id===p.id&&v.user===p.user)?'accepted':'returned','提案已处理，请核对编排')
@@ -153,6 +153,7 @@ function actionExchange({obr,tools,context,channel,update,note}){
   if(!valid(d.proposal)||d.proposal.actor!==p.actor)return ack(p,'returned','无效行动')
   const {move,kind,target,motif,slot,aim}=d.proposal
   if(typeof aim==='string'&&typeof slot==='string')Object.assign(p,{slot,aim})
+  if(Number.isInteger(d.proposal.card)&&d.proposal.card>=0&&d.proposal.card<6)p.card=d.proposal.card
   Object.assign(p,{move:kind==='防御'?'防御':move,kind,target,motif})
   const error=issue(p)
   if(error)return ack(p,'returned',error)

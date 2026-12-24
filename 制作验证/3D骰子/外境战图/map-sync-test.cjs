@@ -302,6 +302,7 @@ async function main() {
   assert(await submit.isEnabled())
   // Rank changes preserve the selected target and use the current room stamp.
   await gm.locator('#B').click()
+  await g.button(/^阵线/).click()
   await g.button(/^前排$/).click()
   await g.button(/✓ 前排/).waitFor()
   await g.left.locator('#saveTeam').click()

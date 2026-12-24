@@ -70,15 +70,7 @@ async function castTransfer(browser,errors,real){
  assert.equal(batch.actors.length,count)
  assert(!JSON.stringify(file).includes('"pilot"'))
  await a.d.locator('.handoffLocal summary').click()
- const isNew=script.scenes.some(s=>s.boss?.settlement)
- assert.equal(await a.d.getByRole('button',{name:'导出 3.17 格式'}).isDisabled(),isNew)
- if(!isNew){
-  const [dl]=await Promise.all([a.gm.waitForEvent('download'),a.act('导出 3.17 格式')])
-  const legacy=JSON.parse(fs.readFileSync(await dl.path(),'utf8'))
-  await dl.delete()
-  assert.equal(legacy.format,'westmarch/handoff-1')
-  assert(!Object.hasOwn(legacy,'source'))
- }
+ assert.equal(await a.d.getByRole('button',{name:'导出 3.17 格式'}).count(),0)
  await a.act('保存恢复点');await a.status(/已更新本机恢复点/)
  await a.act('预览恢复点');await a.d.locator('.handoffConsent').waitFor()
  assert(await a.d.getByRole('button',{name:'确认接续'}).isDisabled())

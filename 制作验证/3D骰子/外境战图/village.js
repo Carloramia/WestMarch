@@ -12,6 +12,8 @@ function weatherSpec(v){
 }
 function paintVillage(c,w,h,spec,now){
  let [fog,petal,fire,blood]=spec.layers.map(n=>Math.min(100,Math.max(0,Number(n)||0))),t=now*.001*spec.speed
+ const engraved=typeof wjArtV1==='function'&&wjArtV1()
+ if(engraved&&typeof wjArtReduced!=='undefined'&&wjArtReduced?.matches)t=2.3
  const hash=j=>{let n=Math.sin(j*74.121)*9533;return n-Math.floor(n)}
  c.save()
  if(fog){
@@ -27,11 +29,11 @@ function paintVillage(c,w,h,spec,now){
    c.fillStyle=f;c.fillRect(-320,-320,640,640);c.restore()
   }
  }
- c.globalAlpha=fog*.006
+ c.globalAlpha=fog*(engraved?.004:.006)
  let wash=c.createLinearGradient(0,0,0,h)
  wash.addColorStop(0,'#41555399');wash.addColorStop(.58,'#65817b11');wash.addColorStop(1,'#a6ae96c9')
  c.fillStyle=wash;c.fillRect(0,0,w,h)
- for(let i=0;i<11;i++){
+ if(!engraved)for(let i=0;i<11;i++){
  let x=(hash(i+3)*(w+700)+t*(9+hash(i)*12))%(w+700)-350,y=h*(.68+.28*hash(91+i)) + Math.sin(i+t*.37)*20
  c.save();c.translate(x,y);c.scale(1,.22+hash(i)*.16)
  let f=c.createRadialGradient(0,0,1,0,0,365)
@@ -41,12 +43,12 @@ function paintVillage(c,w,h,spec,now){
  }
  if(blood){
  let pulse=.84+.12*Math.sin(t*2.2)+.035*Math.sin(t*5)
- c.globalAlpha=blood*.009*pulse
+ c.globalAlpha=blood*(engraved?.007:.009)*pulse
  c.save();c.scale(w,h)
  let tone=c.createRadialGradient(.5,.47,.21,.5,.47,.67)
  tone.addColorStop(0,'#4b091000');tone.addColorStop(.65,'#5b0d18a6');tone.addColorStop(1,'#240408f0')
  c.fillStyle=tone;c.fillRect(0,0,1,1);c.restore()
- for(let j=0;j<5;j++){
+ if(!engraved)for(let j=0;j<5;j++){
  c.save();c.translate((.5+.45*Math.cos(j*1.256-1.57))*w,(.5+.44*Math.sin(j*1.256-1.57))*h)
  c.strokeStyle='#ef9d6480';c.lineWidth=1.2
  for(let k=0;k<7;k++){
@@ -55,6 +57,7 @@ function paintVillage(c,w,h,spec,now){
  c.restore()
  }
  }
+ if(engraved){wjArtVillage(c,w,h,t*1000,fog,petal,fire,blood);c.restore();return}
  for(let j=0;j<Math.floor(fire*.92);j++){
  let f=(t*(.04+.08*hash(j+53))+hash(j+6))%1,x=w*hash(j+22)+Math.sin(t*.91+j+f*7)*25,y=h*(1-f*.91)
  c.globalAlpha=Math.sin(f*Math.PI)*(.57+.38*Math.sin(j+3*t))

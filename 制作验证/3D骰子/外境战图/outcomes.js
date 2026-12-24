@@ -4,7 +4,7 @@ function unitCondition(u){
 }
 function outcomeText(hit){
  if(hit?.estimate)return '预计受伤 '+hit.damage
- return hit?[hit.damage!==''?'受伤 '+hit.damage:'',hit.down?'击倒':'未击倒'].filter(Boolean).join(' · '):''
+ return hit?[hit.damage!==''?'受伤 '+hit.damage:'',hit.applied!=null?'实扣 '+hit.applied:'',hit.down?'击倒':'未击倒'].filter(Boolean).join(' · '):''
 }
 function outcomeDesk(box,send){
  let lastPick=''
@@ -16,7 +16,7 @@ function outcomeDesk(box,send){
  <div class="boothRow"><input class="phase" maxlength="22" placeholder="阶段" aria-label="当前阶段"><input class="condition" maxlength="56" placeholder="状态" title="如燃烧×2、虚弱" aria-label="当前状态"><button type="button" class="toggleMarks" aria-expanded="false">状态图标</button></div>
  <div class="markChoices" hidden></div>
  <div class="boothRow" hidden><select class="phaseList" aria-label="本机阶段档案"></select><button data-op="profile">应用阶段</button></div>
- <div class="boothRow editVitals"><select aria-label="血条预设" class="barPresets"><option value="">血条预设</option><option value="3｜3">凡人　3｜3</option><option value="3｜3｜3">九阶　3｜3｜3</option><option value="full">当前各段补满</option><option value="clear">清空耐久</option></select>
+ <div class="boothRow editVitals"><select aria-label="血条预设" class="barPresets"><option value="">血条预设</option><option value="3｜3">凡人　3｜3</option><option value="24/24">九阶　24/24</option><option value="30/30">八阶　30/30</option><option value="36/36">七阶　36/36</option><option value="45/45">六阶　45/45</option><option value="full">当前各段补满</option><option value="clear">清空耐久</option></select>
   <button type="button" class="hpMinus" aria-label="减少耐久" title="从右边仍有耐久的一段减 1">−</button>
   <input class="durability" maxlength="36" placeholder="耐久 6/9 或 3｜2｜0" title="填当前值/上限或用竖线分段。自定义段长可写 4/4｜1/2。" aria-label="公开耐久">
   <button type="button" class="hpPlus" aria-label="增加耐久" title="只补当前未耗尽的一段。跨段请手填。">＋</button></div>
@@ -85,12 +85,14 @@ function outcomeDesk(box,send){
  hp.oninput=conditions.oninput=previewVitals
  q('.hpMinus').onclick=()=>{hp.value=editDurability(hp.value,'minus');previewVitals()}
  q('.hpPlus').onclick=()=>{hp.value=editDurability(hp.value,'plus');previewVitals()}
+ let draftTier
  preset.onchange=()=>{
   const op=preset.value
+  draftTier=({'24/24':9,'30/30':8,'36/36':7,'45/45':6})[op]
   if(op)hp.value=op==='clear'?'':op==='full'?editDurability(hp.value,'full'):op
   preset.value='';previewVitals()
  }
- const statusInput=()=>JSON.stringify([q('.phase').value,q('.condition').value,q('.down').checked,q('.durability').value])
+ const statusInput=()=>JSON.stringify([q('.phase').value,q('.condition').value,q('.down').checked,q('.durability').value,draftTier])
  const hitInput=()=>JSON.stringify([q('.damage').value,q('.knock').checked])
  function list(select,rows){
  const old=select.value,signature=JSON.stringify(rows)
@@ -99,13 +101,16 @@ function outcomeDesk(box,send){
  if(rows.some(([id])=>id===old))select.value=old
  select._signature=signature
  }
- function waiting(){return model.logs.filter(l=>l.pending>=0&&model.units.some(u=>u.id===l.ids[l.pending]))}
+ function waiting(){
+  return model.logs.flatMap(l=>(l.due||[l.pending]).filter(i=>i>=0&&model.units.some(u=>u.id===l.ids[i]))
+   .map(i=>({...l,pending:i,option:i===l.pending?l.key:JSON.stringify([l.key,i])})))
+ }
  function jump(log){
   if(!log)return
   who.value=log.ids[log.pending]
   refresh(log.key)
  }
- pending.onchange=()=>!preventLoss()&&jump(waiting().find(l=>l.key===pending.value))
+ pending.onchange=()=>!preventLoss()&&jump(waiting().find(l=>l.option===pending.value))
  function refresh(prefer){
  const u=model.units.find(x=>x.id===who.value)
  const key=JSON.stringify([u?.id,u?.phase,u?.condition,u?.down,u?.durability,u?.gone])
@@ -113,7 +118,7 @@ function outcomeDesk(box,send){
  list(profiles,u?.profiles||[])
  profiles.parentElement.hidden=!profiles.length
  if(unitKey!==key){
- showChoices(false)
+ draftTier=undefined;showChoices(false)
  unitKey=key;q('.phase').value=u?.phase||'';q('.condition').value=u?.condition||'';q('.down').checked=!!u?.down
  q('.durability').value=u?.durability||'';statusBaseline=statusInput()
  }
@@ -123,8 +128,8 @@ function outcomeDesk(box,send){
  if(prefer&&rows.some(l=>l.key===prefer))pair.value=prefer
  const l=rows.find(x=>x.key===pair.value),idx=l?.ids.indexOf(who.value),hit=l?.hits?.[idx],estimate=l?.estimate?.[idx]
  const queue=waiting()
- list(pending,[['','待裁定 '+queue.length+' 项'],...queue.map(x=>[x.key,x.label+' · '+x.names[x.pending]+' 预伤 '+x.estimate[x.pending].damage])])
- pending.value=l&&l.pending===idx?l.key:''
+ list(pending,[['','待裁定 '+queue.length+' 项'],...queue.map(x=>[x.option,x.label+' · '+x.names[x.pending]+' 预伤 '+x.estimate[x.pending].damage])])
+ pending.value=queue.find(x=>x.key===l?.key&&x.pending===idx)?.option||''
  selectedUnit=who.value;selectedPair=pair.value;selectedPending=pending.value
  pending.disabled=!queue.length||model.busy
  q('[data-op=defer]').disabled=!pending.value||model.busy
@@ -136,14 +141,14 @@ function outcomeDesk(box,send){
  let strip=q('.scoreStrip');strip.replaceChildren()
  if(l?.tot)for(let i of [0,1]){
  let cell=document.createElement('div'),name=document.createElement('span'),n=document.createElement('b'),tag=document.createElement('small')
- name.textContent=l.names[i];n.textContent=l.tot[i];tag.textContent=l.win<0?'平局':l.win===i?'胜出':'失败'
+ name.textContent=l.names[i];n.textContent=l.tot[i];tag.textContent=l.win<0?'平局':l.direct!=null?'单向命中':l.win===i?'胜出':'失败'
  if(l.direct===i){n.textContent='—';tag.textContent='单向受击'}
  cell.classList.toggle('winner',l.win===i);cell.append(name,n,tag);strip.append(cell)
  }
  strip.hidden=!!l?.entry
  q('.rollRead').replaceChildren(l?.entry?clashReportRow(l.entry):l?.summary||'暂无该棋子的正式交锋')
- q('.estimate').textContent=l?l.names[idx]+' · '+(hit?'已记录 '+outcomeText(hit):estimate?'演示预伤 '+estimate.damage+' · 请核算后裁定':'未预计受伤 · 可手动指定'):''
- q('.rulingTip').textContent=model.block||(u?.gone?'已离场。仅补记战报，不改变地图。':'扣耐久从右侧开始。仅记录不扣血，击倒需手动勾选。')
+ q('.estimate').textContent=l?l.names[idx]+' · '+(hit?'已记录 '+outcomeText(hit):estimate?'待裁预伤 '+estimate.damage+' · 请核算后裁定':'未预计受伤 · 可手动指定'):''
+ q('.rulingTip').textContent=model.block||(u?.gone?'已离场。仅补记战报，不改变地图。':'正式拼点自动扣耐久。手动裁定时可勾选击倒，仅记录不会扣血。')
  for(const op of ['damage','lessDamage','moreDamage','status','profile','replay'])q('[data-op='+op+']').disabled=model.busy||!u||(op==='replay'?model.playing||!l||l.old:!!model.block||!['status','profile'].includes(op)&&!l)
  const commit=q('[data-op=applyHit]')
  commit.hidden=!!u?.gone||!!hit
@@ -185,7 +190,7 @@ function outcomeDesk(box,send){
   const row=view.logs.find(l=>l.key===pick.key)
   if(editing&&preventLoss())return
   if(row){
-   const idx=row.pending>=0?row.pending:row.direct??(row.win===0?1:0)
+   const idx=pick.side??(row.pending>=0?row.pending:row.direct??(row.win===0?1:0))
    const id=[row.ids[idx],...row.ids].find(id=>view.units.some(u=>u.id===id))
    if(!id){q('.rulingTip').textContent='双方均已离场，无法定位到当前单位';return}
    who.value=id;prefer=row.key;panel.open=true
@@ -204,7 +209,7 @@ function outcomeDesk(box,send){
  }
  if(['defer','takeUnit','profile'].includes(op)&&preventLoss())return
  if(op==='defer'){
-  const rows=waiting(),i=rows.findIndex(l=>l.key===pair.value)
+  const rows=waiting(),i=rows.findIndex(l=>l.option===pending.value)
   if(rows.length>1)jump(rows[(i+1)%rows.length])
   else q('.rulingTip').textContent='已保留在待裁定列表，可在下轮继续。'
   return
@@ -214,7 +219,7 @@ function outcomeDesk(box,send){
  else q('.rulingTip').textContent='请先在地图上选中已编队棋子'
  return
  }
- send(op==='applyHit'?'damage':op,{deduct:op==='applyHit',subject:who.value,record:pair.value,profile:profiles.value,durability:q('.durability').value.trim(),phase:q('.phase').value.trim(),condition:q('.condition').value.trim(),down:q('.down').checked,damage:q('.damage').value.trim(),knock:q('.knock').checked})
+ send(op==='applyHit'?'damage':op,{deduct:op==='applyHit',subject:who.value,tier:draftTier,record:pair.value,profile:profiles.value,durability:q('.durability').value.trim(),phase:q('.phase').value.trim(),condition:q('.condition').value.trim(),down:q('.down').checked,damage:q('.damage').value.trim(),knock:q('.knock').checked})
  }
  }
 }

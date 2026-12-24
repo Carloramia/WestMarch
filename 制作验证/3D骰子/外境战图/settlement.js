@@ -21,20 +21,20 @@ function bossDefense(p,v){
 function bossDamage(ctx,win,total,edit={}){
  if(win<0)return null
  const {policy:p,side}=ctx,k=1-win
- const base=p.base==='power'?Math.max(0,total):Math.max(0,Math.floor(total/3)-ctx.penalty[k])
+ const field=p.base==='field',base=Math.max(0,total),penalty=(field?ctx.penalty[k]:0)+(ctx.guards?.[k]||0)
  const armor=k===side&&!edit.pierce?ctx.armor:0
  const ratio=k===side&&!edit.ignore?ctx.ratio:1
  // Decimal factors have at most four places. Round the product once before choosing an integer.
- const x=p.order==='armor'?(base-armor)*ratio:base*ratio-armor
- const value=Math[p.rounding](Math.max(0,+x.toFixed(6)))
+ const x=!field&&p.order==='armor'?(base-armor)*ratio:base*ratio-armor
+ const value=Math.max(0,Math[field?'floor':p.rounding](+x.toFixed(6))-penalty)
  const damage=Math.max(0,value+(edit.delta||0))
  const hp=ctx.health[k],after=spendDurability(hp,damage)
  const missing=p.damage==='apply'&&after==null
  const mode=edit.defer||missing?'manual':p.damage
  const deduct=mode==='apply',down=deduct&&readDurability(hp).value>0&&readDurability(after).value===0
  const factor=armor<0?' + '+Math.abs(armor):' − '+armor
- const equation=p.order==='armor'?'('+base+factor+') × '+ratio:base+' × '+ratio+factor
- const detail=(k===side?equation+' → '+value:'基数 '+base)+(edit.pierce?' · 穿甲':'')+(edit.ignore?' · 忽略抗性':'')
+ const equation=!field&&p.order==='armor'?'('+base+factor+') × '+ratio:base+' × '+ratio+factor
+ const detail=(k===side?equation:'基数 '+base)+(penalty?' − '+penalty:'')+(' → '+value)+(edit.pierce?' · 穿甲':'')+(edit.ignore?' · 忽略抗性':'')
  const desc=detail+(edit.delta?' · 手改 '+damage:'')+' · '+(missing?'无有效耐久，待裁':mode==='manual'?'待裁':deduct?hp+' → '+after+(down?' · 击倒':''):'仅记战报')
  return {k,base,armor,ratio,damage,desc,down,mode,after:deduct?after:null}
 }
@@ -107,15 +107,37 @@ function bossRulingEdit(review,op){
   if(v)m.delta=Math.min(9999,Math.max(-v.damage+(m.delta||0),(m.delta||0)+(op==='less'?-1:1)))
  }
 }
+// A normal attack uses the same mitigated estimate shown during its cast.
+// Resolve only after playback so a live pause can still reserve this hit for the GM.
+function fieldHit(actors,impact,win){
+ if(win!==0&&win!==1)return null
+ const k=1-win,damage=Number(impact.hits?.[k]?.damage)
+ if(!Number.isFinite(damage))return null
+ const before=actors[k].durability,after=spendDurability(before,damage)
+ if(after==null)return null
+ return {mode:'apply',damage,k,after,desc:before+' → '+after,down:readDurability(before).value>0&&readDurability(after).value===0}
+}
+function applyConfirmedHit(units,actor,v){
+ const before=actor.durability
+ const hit=bossApplyHit(units,actor,v)
+ if(hit&&v.mode==='apply')hit.applied=readDurability(before).value-readDurability(actor.durability).value
+ return hit
+}
 function bossApplyHit(units,u,v){
  if(v.mode==='manual')return
  if(v.after!==null)u.durability=v.after
  if(v.down){
   u.down=true
-  for(const x of units){
-   if(x===u||x.target===u.id)Object.assign(x,{target:'',kind:'',move:'',object:'',motif:''})
-   if(x.extra)x.extra=x===u?[]:x.extra.filter(a=>a.target!==u.id)
-  }
+  cancelDownActions(units,u)
  }
  return {damage:String(v.damage),down:v.down}
+}
+function cancelDownActions(units,u){
+ for(const x of units){
+  if(x===u||x.target===u.id){
+   Object.assign(x,{target:'',kind:'',move:'',object:'',motif:''})
+   delete x.aim
+  }
+  if(x.extra)x.extra=x===u?[]:x.extra.filter(a=>a.target!==u.id)
+ }
 }

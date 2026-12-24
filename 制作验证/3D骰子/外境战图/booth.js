@@ -1,5 +1,5 @@
 // Local inspector view. The room controller validates and executes every command.
-const stageBroadcastOps=new Set(['scene','fire','clear','bed','song','pause','stop','embers','beginBattle','beginStory','end','playStep','playGroup','confirmStep','releaseLine','fx','intro'])
+const stageBroadcastOps=new Set(['cinema','subtitlePlay','subtitleStop','scene','fire','clear','bed','song','pause','stop','embers','beginBattle','beginStory','end','playStep','playGroup','confirmStep','releaseLine','fx','intro'])
 // The directory only selects a step. All playback still uses the existing host controls.
 function mountCueDesk(bar,picker){
  const q=s=>bar.querySelector(s)
@@ -126,10 +126,10 @@ function makeBooth(node,send){
  <div class="faders"></div>
  <div class="boothRow"><select class="frontType" aria-label="天气类型"></select><select class="frontMap" aria-label="天气范围"></select></div>
  <div class="windBank" hidden></div>
- <div class="boothRow"><select class="actor"></select><button data-op="follow">取选中</button></div>
- <div class="boothRow"><input class="caption" maxlength="44" placeholder="全桌字幕，可留空"><button data-op="intro">登场</button></div>
+ <div class="boothRow"><select class="actor" aria-label="特效起点或登场棋子"></select><button data-op="follow">取选中</button></div>
+ <div class="boothRow"><input class="caption" maxlength="44" placeholder="登场台词，可留空" aria-label="登场台词"><button data-op="intro">登场</button></div>
  <div class="fxKeys"></div>
- <div class="boothRow embersRow"><select class="emberMode" aria-label="Embers 效果"></select><select class="emberTarget" aria-label="特效目标"></select><button data-op="embers" title="以上方人物为起点，需启用 Embers">联动播放</button></div></details>
+ <div class="boothRow embersRow"><select class="emberMode" aria-label="Embers 效果"></select><select class="emberTarget" aria-label="特效落点"></select><button data-op="embers" title="以上方人物为起点，需启用 Embers">联动播放</button></div></details>
  <details open><summary>留声机　/　环境声</summary>
  <div class="boothRow"><select class="songs"></select><button data-op="song">播放</button><button data-op="pause">暂停</button><button data-op="stop">停止</button></div>
  <div class="boothRow"><select class="ambience"></select><button data-op="bed">换环境声</button><button data-op="mix">音量 / 曲库</button></div></details>
@@ -207,20 +207,14 @@ function makeBooth(node,send){
  label.append(name,r,n);q('.faders').append(label);return r
  })
  q('.weather').onchange=()=>faders(villagePresets[q('.weather').value])
- for(const [name,preset,type,angle,speed,density] of [
+ for(const [name,preset,kind,angle,speed,density] of [
   ['村口细雨','村口 · 暮霭','雨幕',104,36,44],
   ['祭场花潮','五界分株礼','花潮',308,59,48],
   ['余烬逆风','祭典之后','灰烬',254,42,64]
  ]){
   const button=document.createElement('button');button.textContent=name
   button.title='填入预览，点布景后同步'
-  button.onclick=()=>{
-   q('.weather').value=preset;q('.weather').onchange()
-   kind.value=type;kind.onchange()
-   wind.angle.value=angle;wind.wind.value=speed;wind.density.value=density
-   for(const r of Object.values(wind))r.oninput()
-   kind.dispatchEvent(new Event('input',{bubbles:true}))
-  }
+  button.look={name,preset,kind,angle,wind:speed,density}
   q('.weatherShortcuts').append(button)
  }
  q('.weather').onchange()
@@ -228,6 +222,8 @@ function makeBooth(node,send){
  q('.opening').add(new Option(fx,fx));let b=document.createElement('button');b.textContent=fx;b.dataset.op='fx';b.dataset.fx=fx;q('.fxKeys').append(b)
  }
  const studio=mountStageEditor(box,groups[0],sliders,wind)
+ const cinemaPanel=wjCinemaConsole(groups[0],send)
+ const subtitlePanel=wjSubtitlePanel(box,groups[0],send)
  function describe(){
  let p=view?.slots[q('.slots').selectedIndex]
  q('.cueInfo').textContent=p?p.detail:''
@@ -315,7 +311,7 @@ function makeBooth(node,send){
  let b=e.target.closest('button[data-op]');if(!b||!view)return
  let op=b.dataset.op
  if(b.closest('.ruling'))return ruling.act(op)
- if(['intro','fx'].includes(op)&&(view.workspace==='config'||q('.castMode').value==='test'))op='previewCast'
+ if(['intro','fx'].includes(op)&&(view.workspace!=='live'||!view.battle||view.story||q('.castMode').value==='test'))op='previewCast'
  if(op==='layout'){q('.layoutOpts').hidden=!q('.layoutOpts').hidden;return}
  if(op==='follow')return studio.take()
  if(['store','scene','previewStage'].includes(op)&&!studio.valid())return
@@ -330,6 +326,8 @@ function makeBooth(node,send){
  }
  function apply(data){
  node.dataset.workspace=data.host?data.booth?.workspace||'':''
+ cinemaPanel.update(data)
+ subtitlePanel.update(data)
  box.hidden=!data.host
  if(!data.host){
  paintDesk(null);updateClock(0);paintPin(null)
@@ -408,19 +406,30 @@ function makeBooth(node,send){
  q('[data-op=pause]').textContent=view.paused?'继续':'暂停'
  options(region,[...(view.maps||[]).map(([id,name,,layer])=>[id,(layer==='FOG'?'雾区 · ':'地图 · ')+name]),['@screen','画面 · 全屏']])
  q('.embersRow').hidden=!view.native
- options(q('.emberTarget'),[['','选择目标'],...data.choices.map(([id,name])=>[id,name])])
- options(q('.actor'),[['','无指定人物'],...data.choices.map(([id,name])=>[id,name])])
+ // Only keep the short token ID when names collide in this cast.
+ const counts=new Map()
+ const castNames=data.choices.map(([id,label])=>{
+  const suffix=' · '+id.slice(-4)
+  const name=label.endsWith(suffix)?label.slice(0,-suffix.length):label
+  counts.set(name,(counts.get(name)||0)+1)
+  return [id,name,label]
+ }).map(([id,name,label])=>[id,counts.get(name)>1?label:name])
+ options(q('.emberTarget'),[['','原地播放'],...castNames])
+ options(q('.actor'),[['','无指定人物'],...castNames])
  const cast=q('.castMode')
- if(view.workspace==='config'){
+ const testOnly=view.workspace!=='live'||!view.battle||view.story||plan?.deskOnly
+ if(testOnly){
   if(!cast.disabled)cast.dataset.beforePrep=cast.value
   cast.value='test';cast.disabled=true
+ }else if(cast.disabled){cast.disabled=false;cast.value=cast.dataset.beforePrep||'live'}
+ if(view.workspace==='config'){
   for(const el of box.querySelectorAll('button[data-op]')){
    if(stageBroadcastOps.has(el.dataset.op)&&!['intro','fx'].includes(el.dataset.op)){
     el.disabled=true;el.title='切换到表现层后发送到全桌';el.dataset.prepLock='1'
    }
   }
  }else{
-  if(cast.disabled){cast.disabled=false;cast.value=cast.dataset.beforePrep||'live'}
+  // A pre-battle preview stays local until combat opens.
   for(const el of box.querySelectorAll('[data-prep-lock]')){
    delete el.dataset.prepLock
    if(el.title==='切换到表现层后发送到全桌')el.removeAttribute('title')
@@ -477,6 +486,10 @@ function arbiterPreview(d){
 function directWinner(dir,override){
  return override==null&&(dir==='a'||dir==='b')?(dir==='a'?0:1):null
 }
+function reviewTotals(d,r,separator){
+ const direct=directWinner(d.dir,r.override)
+ return r.tot.map((n,i)=>direct!=null&&i!==direct?'—':n).join(separator)
+}
 function decisionText(d,r){
  const direct=directWinner(d.dir,r.override)
  if(direct!=null)return '单向命中 · '+(direct?'乙 → 甲':'甲 → 乙')
@@ -490,7 +503,7 @@ function interventionUI(el,d){
  let r=arbiterPreview(d)
  let info=document.createElement('div');info.className='rollRead'
  info.setAttribute('role','status')
- info.textContent=['原骰复核','取骰与加值','胜负裁定'][d.step]+'　'+r.tot.join(' ∶ ')+'\n'+decisionText(d,r)+(r.audit?'\n'+r.audit:'')
+ info.textContent=['原骰复核','取骰与加值','胜负裁定'][d.step]+'　'+reviewTotals(d,r,' ∶ ')+'\n'+decisionText(d,r)+(r.audit?'\n'+r.audit:'')
  el.append(info)
  if(d.settlement)bossVerdictUI(el,d,r)
  if(d.step===0)for(let [op,label] of [['break','破坏'],['roll','重掷'],['lock','锁定'],...Array.from({length:6},(_,i)=>[String(i+1),String(i+1)])]){

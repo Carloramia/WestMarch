@@ -19,7 +19,14 @@ function validPath(s,id){
  const p=new Path2D(s)
  if(k==='ST')c.fill(p,'evenodd')
  else{c.lineWidth=k==='NV'?1.7:10;c.stroke(p)}
- if(!c.getImageData(0,0,80,80).data.some(v=>v))fail(id+' 路径为空或超出试映区')
+ const visible=()=>c.getImageData(0,0,80,80).data.some(v=>v)
+ if(visible())return
+ // At 7% a two-pixel flake can disappear entirely during browser rasterisation.
+ if(k!=='ST'&&k!=='NV'){
+  c.setTransform(1,0,0,1,40,40);c.lineWidth=1;c.stroke(p)
+  if(visible())return
+ }
+ fail(id+' 路径为空或超出试映区')
 }
 function check(obj){
  if(!obj||obj.format!=='wm-art-1'||!Array.isArray(obj.items)||!obj.items.length||obj.items.length>48)fail('需提供 wm-art-1 的非空 items 数组，至多 48 项')
@@ -132,12 +139,14 @@ function draw(c,job,changed){
  const has=k=>changed&&items[k]
  if(['ST','NV'].includes(lab)){mark(c,id,+id.slice(2)-1,lab,changed);return}
  if(lab==='TR'||lab==='IM'){
-  const local=lab==='TR'?t-250:t-1430
-  const p=lab==='TR'?a:b
-  if(!has(id)){
-   if(lab==='TR')traceArt(c,a,b,{motif:key},t,'#efce88')
-   else paintImpact(c,b,key,local)
-  }else if(local>=0&&local<(lab==='TR'?1530:820))layers(c,id,p.x,p.y,local,b)
+  for(const part of byId('pair').checked?['TR','IM']:[lab]){
+   const local=part==='TR'?t-250:t-1430
+   const p=part==='TR'?a:b,pairId=part+id.slice(2)
+   if(!has(pairId)){
+    if(part==='TR')traceArt(c,a,b,{motif:key},t,'#efce88')
+    else paintImpact(c,b,key,local)
+   }else if(local>=0&&local<(part==='TR'?1530:820))layers(c,pairId,p.x,p.y,local,b)
+  }
  }
  if(lab==='TH'){
   if(has(id))layers(c,id,480,270,t,null,1,90,0)
@@ -180,6 +189,7 @@ function list(){
 function select(id){
  const job=db.get(id);selected=id
  const still=['NV','ST'].includes(job.lab),loop=['VL','WX','MX'].includes(job.lab)
+ byId('pair').disabled=!['TR','IM'].includes(job.lab)
  byId('heading').textContent=job.name;byId('pill').textContent=id
  byId('mode').textContent=job.lab==='MX'?'组合复验　/　使用已导入的图层':from.has(id)?'替换　/　'+from.get(id):'未导入　/　沿用现版'
  slider.max=loop?8000:job.lab==='TH'?2220:2250
@@ -213,8 +223,15 @@ byId('query').oninput=list
 byId('play').onclick=()=>toggle(!playing)
 byId('near').onclick=()=>{closeRange=!closeRange;byId('near').textContent=closeRange?'切换远距':'切换近距';refresh()}
 slider.oninput=()=>{toggle(false);clock=+slider.value;refresh()}
-byId('back').onchange=byId('safe').onchange=refresh
+byId('pair').onchange=byId('back').onchange=byId('safe').onchange=refresh
 document.addEventListener('dragover',e=>{e.preventDefault();document.body.classList.add('drop')})
 document.addEventListener('dragleave',()=>document.body.classList.remove('drop'))
 document.addEventListener('drop',e=>{e.preventDefault();document.body.classList.remove('drop');upload([...e.dataTransfer.files])})
-backdrop.onload=refresh;toggle(playing);byId('demo').click();requestAnimationFrame(step)
+backdrop.onload=refresh;toggle(playing)
+if(typeof wjDelivery!=='undefined'){
+ const reload=byId('delivery')
+ reload.hidden=false
+ reload.onclick=()=>{byId('pair').checked=true;mount([{demo:true,name:'刻纹 v1 · 原始图层',obj:wjDelivery}]);select('TR02')}
+ reload.click()
+}else byId('demo').click()
+requestAnimationFrame(step)

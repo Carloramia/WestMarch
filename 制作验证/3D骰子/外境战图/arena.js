@@ -1,6 +1,6 @@
 // Local rehearsal. No SDK, network, scene writes or room data.
 function practiceMap({root,read,token,title,select,enabled,villageRun,exerciseHint}){
- const pulses=vitalFeedback()
+ const pulses=vitalFeedback(),backdrop=stageBackdrop()
  document.body.classList.add('arenaMode')
  document.title='外境 · 阵线演练'
  const board=document.createElement('section')
@@ -12,6 +12,8 @@ function practiceMap({root,read,token,title,select,enabled,villageRun,exerciseHi
  const court=board.querySelector('.parquet'),card=court.querySelector('.orderWindow')
  const canvas=court.querySelector('canvas'),ctx=canvas.getContext('2d')
  const go=board.querySelector('footer button'),hint=board.querySelector('footer span')
+ const actionLayer=pointBoard(court,null)
+ let projection=null
  const ground=villageRun?villageGround():null
  if(ground){
   document.title='雾村 · 井畔伏击 | 外境演练'
@@ -29,7 +31,7 @@ function practiceMap({root,read,token,title,select,enabled,villageRun,exerciseHi
   canvas.className='villageEffects'
  }
  const buttons=new Map()
- let actor='',sky=null,badges=[],cast=null,frame=0
+ let actor='',sky=null,badges=[],cast=null,subtitle=null,frame=0
  const localCard={postMessage:data=>receive({data})}
  const receive=orderCard(card,{postMessage:data=>localCard.onmessage?.({data})})
  const project=p=>{
@@ -60,13 +62,17 @@ function practiceMap({root,read,token,title,select,enabled,villageRun,exerciseHi
    canvas.width=Math.round(w*d);canvas.height=Math.round(h*d)
   }
   ctx.setTransform(d,0,0,d,0,0);ctx.clearRect(0,0,w,h)
+  const now=Date.now(),small=court.classList.contains('compactFormation')
+  const health=read().state.units.filter(u=>token(u.id)).map(u=>({
+   ...pawnVitals(u,u.id===read().inspection),...position(u.id),rx:small?26:34,ry:small?26:34,gap:small?24:28
+  }))
+  backdrop(ctx,w,h,sky,sky?.show,health,now)
   for(const wall of read().state.ground||[]){
    const a=project(wall.a),b=project(wall.b)
    ctx.beginPath();ctx.moveTo(a.x,a.y);ctx.lineTo(b.x,b.y)
    ctx.strokeStyle='#140d0b';ctx.lineWidth=6;ctx.stroke()
    ctx.strokeStyle=wall.type==='wall'?'#ef7a5a':'#6ed2b2';ctx.lineWidth=3;ctx.stroke()
   }
-  const now=Date.now()
   if(sky){
    if(ground&&sky.layers?.[2]>0){
     ctx.save();ctx.translate(.538*w,.503*h);ctx.scale(w/1000,h/1000)
@@ -77,30 +83,31 @@ function practiceMap({root,read,token,title,select,enabled,villageRun,exerciseHi
     }
     ctx.restore()
    }
-   paintVillage(ctx,w,h,sky,now%3600000);paintFront(ctx,w,h,sky.front,now%3600000)
-   if(sky.show)stageTitle(ctx,w,h,sky.show,token(sky.show.actor)?position(sky.show.actor):null)
+   if(sky.show){
+    const atToken=id=>id&&token(id)&&token(id).visible!==false?position(id):null
+    stageTitle(ctx,w,h,sky.show,atToken(sky.show.actor),atToken(sky.show.fxTarget))
+   }
   }
-  const small=court.classList.contains('compactFormation')
-  const health=read().state.units.filter(u=>token(u.id)).map(u=>({
-   ...pawnVitals(u,u.id===read().inspection),...position(u.id),rx:small?26:34,ry:small?26:34,gap:small?24:28
-  }))
-  const routing=!!court.querySelector('.pointBoard')
-  if(routing)for(const p of health)p.dots=[]
-  if(!routing&&cast?.preview&&cast.ids.every(token))drawEncounter(ctx,{...cast,points:cast.ids.map(position),arrows:enabled()},Math.min(now-cast.start,420),w,h)
+  // Action dots are drawn by the independent map layer.
+  for(const p of health)p.dots=[]
+  if(cast&&!cast.preview&&now-cast.start>2500+wjClashCinema.extra(cast.beat))cast=null
+  const active=cast?.ids.every(token)?{...cast,arrows:enabled()}:null
+  const writing=subtitle&&wjSubtitle.paint(ctx,w,h,subtitle,now-subtitle.start,health)
   const reserved=drawVitals(ctx,health,w,h)
   if(cast&&!cast.preview&&cast.ids.every(token)){
    const age=Math.max(0,now-cast.start)
    const winner=cast.roll.win
    if(winner===0||winner===1){
     const loser=cast.ids[1-winner],btn=buttons.get(loser)
-    const [dx,dy]=recoilOffset(position(cast.ids[winner]),position(loser),age)
+    const [dx,dy]=recoilOffset(position(cast.ids[winner]),position(loser),wjClashCinema.clock(age,cast.beat))
     if(btn)btn.style.translate=dx+'px '+dy+'px'
    }
-   if(age>2500)cast=null
-   else drawEncounter(ctx,{...cast,points:cast.ids.map(position),arrows:enabled()},age,w,h,health)
+   drawEncounter(ctx,{...cast,points:cast.ids.map(position),arrows:false},age,w,h,health)
   }
   if(badges.length)drawOrderBadges(ctx,badges.filter(b=>token(b.id)).map(b=>({...b,...position(b.id)})),w,h,reserved)
-  if(pulses(ctx,health,w,h)||sky||cast&&(!cast.preview||now-cast.start<420))redraw()
+  const feedbackIds=new Set(),moving=pulses(ctx,health,w,h,feedbackIds)
+  actionLayer.draw(court.querySelector('.pointBoard')?null:projection,health,active,active?now-active.start:0,feedbackIds)
+  if(writing||moving||sky||cast&&(!cast.preview||now-cast.start<420))redraw()
  }
  function redraw(){if(!frame)frame=requestAnimationFrame(draw)}
  function place(){
@@ -122,9 +129,10 @@ function practiceMap({root,read,token,title,select,enabled,villageRun,exerciseHi
   return btn
  }
  function sync(){
-  const {state,blocked,field,inspection}=read()
+  const {state,blocked,field,inspection,paused}=read()
   const list=state.units.filter(u=>token(u.id))
   for(const [id,btn] of buttons)if(!list.some(u=>u.id===id)){btn.remove();buttons.delete(id)}
+  const ready=list.some(u=>!u.down&&actionSlots(u).some(a=>token(a.target)))
   for(const u of list){
    const btn=buttons.get(u.id)||addUnit(u.id),i=token(u.id).index
    btn.style.backgroundPosition=(i%3)*50+'% '+(i>2?100:0)+'%'
@@ -134,15 +142,15 @@ function practiceMap({root,read,token,title,select,enabled,villageRun,exerciseHi
    btn.classList.toggle('down',!!u.down)
    btn.firstChild.textContent=title(u.id)
    const last=state.log.filter(l=>l.ids.includes(u.id)).at(-1)
-   const result=last&&(last.win<0?'平':last.ids[last.win]===u.id?'胜':'败')
-   btn.lastChild.textContent=u.down?'倒地':u.kind==='防御'?'防御':result&&!blocked?result+' · '+last.tot[last.ids.indexOf(u.id)]:field.label(u)
+   const k=last?.ids.indexOf(u.id)
+   const result=last&&(last.direct===k?'受击':(last.direct!=null?'命中':last.win<0?'平':last.win===k?'胜':'败')+' · '+last.tot[k])
+   btn.lastChild.textContent=u.down?'倒地':u.guard||u.kind==='防御'?'防御':result&&!blocked&&!ready?result:field.label(u)
    btn.title=[title(u.id),field.label(u),u.durability&&'耐久 '+u.durability,unitCondition(u),u.skill,u.fx].filter(Boolean).join(' · ')
   }
-  const ready=list.some(u=>token(u.target))
   go.disabled=blocked||!ready
-  go.textContent=blocked?'交锋中':'结算交锋'
+  go.textContent=paused?'已暂停':blocked?'交锋中':'结算交锋'
   const help=ground&&exerciseHint()
-  hint.textContent=blocked?'交锋演出中':ready?(ground?'核对目标 → 结算交锋':'点棋子更改行动　·　行动点连线'):help||'点棋子选招　·　行动点连线'
+  hint.textContent=paused?'已暂停 · 继续不会重复扣血':blocked?'交锋演出中':ready?(ground?'核对目标 → 结算交锋':'点棋子更改行动　·　行动点连线'):help||'点棋子选招　·　行动点连线'
   place()
  }
  go.onclick=()=>$('settle').click()
@@ -178,10 +186,12 @@ function practiceMap({root,read,token,title,select,enabled,villageRun,exerciseHi
   if(narrow.matches)closeDrawers()
  }
  new ResizeObserver(place).observe(court)
- return {localCard,showCard,hideCard,sync,open:async()=>{},
+ return {localCard,showCard,hideCard,sync,projected:position,open:async()=>{},
+  routes(value){projection=value;redraw()},
   play(data){cast={...data,roll:data.preview?{win:-1}:reviewedRoll(data.pools,data.mods,data.broken,data.override)};redraw()},
   stop(){cast=null;for(const b of buttons.values())b.style.translate='';redraw()},
   climate(value){sky=value;redraw()},
+  subtitle(value){subtitle=value;redraw()},
   badges(next){badges=next;redraw()}
  }
 }

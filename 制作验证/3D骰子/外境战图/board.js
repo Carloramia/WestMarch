@@ -220,7 +220,7 @@ $('next').onclick=()=>seek((current()+1)*D,playing)
 $('replay').onclick=()=>seek(0,true)
 $('fresh').onclick=()=>loadEvents(plan(true),0,true)
 $('sound').onclick=()=>{audio??=new AudioContext();audio.resume();muted=!muted;$('sound').textContent=muted?'音效关':'音效开';sound(false)}
-onkeydown=e=>{if(e.code==='Space'&&c.isConnected&&e.target===document.body&&!$('panel').open){e.preventDefault();$('go').click()}}
+if(!c.closest('[inert]'))onkeydown=e=>{if(e.code==='Space'&&c.isConnected&&e.target===document.body&&!$('panel').open){e.preventDefault();$('go').click()}}
 function zoom(f,x=W/2,y=B/2){
  let z=Math.max(.55,Math.min(3,cam.z*f))
  cam={x:x-(x-cam.x)*z/cam.z,y:y-(y-cam.y)*z/cam.z,z};draw()
@@ -319,7 +319,7 @@ $('files').onclick=()=>{
  $('import').onchange=async e=>{try{restore(JSON.parse(await e.target.files[0].text()));closePanel()}catch(err){alert(err.message)}}
 }
 // Auxiliary windows reuse the drawing helpers but never mount a board.
-if(!['wmStage','wmOrders','wmDock','wmLeft'].some(k=>new URLSearchParams(location.search).has(k)))loadEvents(plan(),1070)
+if(!c.closest('[inert]')&&!['wmStage','wmOrders','wmDock','wmLeft'].some(k=>new URLSearchParams(location.search).has(k)))loadEvents(plan(),1070)
 $('go').textContent='开始轮战'
 
 

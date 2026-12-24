@@ -56,7 +56,7 @@ async function run(){
  await reset(false)
  assert.equal(state.units[0].skill,'风暴')
  assert.equal(state.units[0].durability,'4/4｜2/2')
- assert(state.units.slice(1).every(u=>u.durability==='3｜3｜3'))
+ assert(state.units.slice(1).every(u=>u.durability==='24/24'))
  assert.equal(state.units[0].mod,2)
  assert(state.units.every(u=>!u.down&&!u.phase))
  assert.deepEqual(data.slice(1,4),start.slice(1))

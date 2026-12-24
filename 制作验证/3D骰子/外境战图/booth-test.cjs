@@ -19,7 +19,7 @@ onmessage=({data:m,source})=>{
  if(m.id==='OBR_SCENE_SET_METADATA')Object.assign(meta,m.data.update)
  if(m.id==='OBR_SCENE_ITEMS_DELETE_ITEMS')items=items.filter(x=>!m.data.ids.includes(x.id))
  const data={scale:mapScale,dpi:150,ready:true,width:2400,height:1200,role,id:role==='GM'?'dm-check':'guest-check',metadata:meta,selection:['A','C'],items}
- if(m.id==='OBR_VIEWPORT_TRANSFORM_POINT')data.point={x:m.data.point.x+300,y:m.data.point.y+170}
+ if(m.id==='OBR_VIEWPORT_TRANSFORM_POINT')data.point={x:m.data.point.x*mapScale+300,y:m.data.point.y*mapScale+170}
  if(m.id.startsWith('OBR_SCENE_LOCAL_'))data.items=local
  if(m.id==='OBR_SCENE_LOCAL_ADD_ITEMS')local.push(...m.data.items)
  if(m.id==='OBR_SCENE_LOCAL_DELETE_ITEMS')local=local.filter(x=>!m.data.ids.includes(x.id))
@@ -97,14 +97,24 @@ f.onload=async()=>{
  find('sheetBody').querySelector('p:last-child button:last-child').click()
  const head=i=>d.querySelectorAll('.unit .head')[i].click()
  drag(d.querySelector('.head'),d.querySelectorAll('.unit')[2]);await wait();head(1);head(2);head(2);head(0)
- const arrows=()=>local.filter(x=>x.metadata?.['cn.westmarch/formation2/arrows'])
- for(let i=0;i<15&&arrows().length!==6;i++)await wait()
- assert(arrows().length===6&&arrows().every(x=>x.layer==='DRAWING'&&x.disableHit),'map arrows '+arrows().length)
- const oldPoints=JSON.stringify(arrows().map(x=>x.points))
+ const oldCurves=()=>local.filter(x=>x.metadata?.['cn.westmarch/formation2/arrows'])
+ const display=()=>[...document.querySelectorAll('#mapfx')].at(-1)?.contentDocument?.querySelector('.mapPoints')
+ const arrows=()=>[...display()?.querySelectorAll('g[data-from]')||[]]
+ const geometry=()=>JSON.stringify(arrows().map(g=>g.querySelector('path').getAttribute('d')))
+ for(let i=0;i<15&&arrows().length!==3;i++)await wait()
+ assert(arrows().length===3&&arrows().filter(g=>g.dataset.paired==='true').length===2,'map action links '+arrows().length)
+ assert(display().style.pointerEvents==='none'&&!oldCurves().length,'read-only map projection, no duplicate SDK curves')
+ const oldPoints=geometry()
  items.find(x=>x.id==='C').position={x:250,y:210}
  w.postMessage({id:'OBR_SCENE_ITEMS_EVENT_CHANGE',data:{items}},location.origin)
- for(let i=0;i<15&&oldPoints===JSON.stringify(arrows().map(x=>x.points));i++)await wait()
- assert(oldPoints!==JSON.stringify(arrows().map(x=>x.points)),'arrows follow moved token')
+ for(let i=0;i<15&&oldPoints===geometry();i++)await wait()
+ assert(oldPoints!==geometry()&&arrows().length===3,'arrows follow moved token')
+ for(const scale of [.25,.5,1.5,1]){
+  mapScale=scale
+  await new Promise(done=>setTimeout(done,200))
+  assert(arrows().length===3&&arrows().every(g=>Number(g.querySelectorAll('path')[1].getAttribute('stroke-width'))>=2.2),'projected readable strokes at '+scale)
+  assert(display().querySelectorAll('[data-pin]').length===5,'each visible action has one numbered endpoint')
+ }
  d.querySelector('.unit button:nth-child(2)').click()
  find('sheetBody').querySelector('textarea').value='Skill';find('sheetBody').querySelectorAll('textarea')[1].value='wet'
  find('sheetBody').querySelector('button').click()
@@ -114,6 +124,11 @@ f.onload=async()=>{
  w.addEventListener('error',e=>out.textContent='JS '+e.message);let now=performance.now();w.requestAnimationFrame=fn=>setTimeout(()=>fn(now+=260),10)
  await wait();assert(find('squad').classList.contains('split'),'split')
  d.querySelector('.routeSteps [data-step="1"]').click()
+ function setDuel(){
+  const pick=d.querySelector('[aria-label="相遇判定"]')
+  assert(pick,'mutual target setup')
+  pick.value='duel';pick.onchange()
+ }
  if(location.search.includes('multi')){
   for(const id of ['C','D']){
    d.querySelector('.wj-add-move').click()
@@ -129,11 +144,11 @@ f.onload=async()=>{
   assert(d.querySelectorAll('.unit[data-id="A"] .action').length===3,'three action tags')
   await find('saveTeam').onclick()
   assert(meta['cn.westmarch/formation2'].units.find(u=>u.id==='A').extra.length===2,'publish extras')
-  await find('settle').onclick();await d.querySelector('.seqRun .primary').onclick();await wait()
+  await find('settle').onclick();setDuel();await d.querySelector('.seqRun .primary').onclick();await wait()
   const round=meta['cn.westmarch/formation2']
   const original=JSON.parse(localStorage.getItem(Object.keys(localStorage).find(k=>k.startsWith('wm:action-vault/')&&k.endsWith('/'+round.stamp)))).data
-  assert(original.log.length===4&&original.log[2].arts[0].label==='行动C'&&original.log[3].arts[0].label==='行动D'&&!round.units.some(u=>u.extra?.length),'resolve all actions')
-  assert(round.log.length===4&&round.log.slice(2).every(l=>l.arts[0].label==='未知技能')&&!/行动[CD]/.test(JSON.stringify(round)),'redact extra actions')
+  assert(original.log.length===4&&['行动C','行动D'].every(name=>original.log.some(l=>l.arts[0].label===name))&&!round.units.some(u=>u.extra?.length),'resolve all actions')
+  assert(round.log.length===4&&round.log.filter(l=>l.arts[0].label==='未知技能').length>=2&&!/行动[CD]/.test(JSON.stringify(round)),'redact extra actions')
   const report=document.querySelector('#mapfx').contentDocument.querySelector('.wj-score-feed')
   assert(report.children.length===3&&report.querySelectorAll('strong').length===6,'last three results')
   out.textContent='MULTI PASS';return
@@ -165,7 +180,7 @@ f.onload=async()=>{
  await tap('fire');assert(meta[show]?.layers[0]===73&&meta[show].effect==='余音'&&meta[show].caption==='病村'&&meta[score].id!==original,'preset')
  await tap('end');assert(!meta[show],'end')
  await tap('arm')
- await find('settle').onclick();let rolling=d.querySelector('.seqRun .primary').onclick();for(let k=0;k<40&&!side.querySelector('.checkDie');k++)await wait()
+ await find('settle').onclick();setDuel();let rolling=d.querySelector('.seqRun .primary').onclick();for(let k=0;k<40&&!side.querySelector('.checkDie');k++)await wait()
  await tap('break');assert(side.querySelector('.broken'),'broken')
  await tap('undo');assert(!side.querySelector('.broken'),'undo')
  await tap('step');await tap('extra');await tap('delta');await tap('step');await tap('override');await tap('undo')
@@ -176,7 +191,7 @@ f.onload=async()=>{
  assert(frames.some(x=>x.ids.join()==='A,C')&&frames.some(x=>x.ids.join()==='B,C')&&frames.every(x=>x.points.length===2),'sequential '+frames.map(x=>x.ids.join()).join(';'))
  let state=meta['cn.westmarch/formation2']
  assert(state.log[0].broken[0]===0&&state.log[0].summary.includes('×')&&state.log[1].broken[0]===-1,'review result')
- assert(!state.units.some(u=>u.target)&&arrows().length===6&&arrows().every(x=>x.style.strokeOpacity>=.8&&x.style.strokeOpacity<1),'settled arrows');assert(state.log.length===2&&items.length===5,'results '+items.length)
+ assert(!state.units.some(u=>u.target)&&!arrows().length&&!oldCurves().length,'settled arrows');assert(state.log.length===2&&items.length===5,'results '+items.length)
  const sideFrame=document.querySelector('#inspectwin')
  const widths=[260,280,290,320]
  function fits(doc,selector,count){
@@ -193,38 +208,11 @@ f.onload=async()=>{
  const theme=d.querySelector('[data-room-look="theme"]')
  theme.value='black-chapter';theme.onchange();await wait()
  assert(d.documentElement.dataset.wjTheme==='black-chapter'&&side.documentElement.dataset.wjTheme==='black-chapter','black chapter in both panels')
- const mainLines=()=>arrows().filter(x=>x.zIndex===101)
- const changeGrid=dpi=>w.postMessage({id:'OBR_SCENE_GRID_EVENT_CHANGE',data:{grid:{dpi}}},location.origin)
- const refreshTokens=()=>w.postMessage({id:'OBR_SCENE_ITEMS_EVENT_CHANGE',data:{items}},location.origin)
- const ta=items.find(x=>x.id==='A'),tc=items.find(x=>x.id==='C')
- const savedPos=tc.position
- Object.assign(ta,{grid:{dpi:300},scale:{x:.5,y:.5},image:{width:300,height:300,url:''}})
- Object.assign(tc,{grid:{dpi:300},scale:{x:-2,y:2},image:{width:300,height:300,url:''},position:{x:900,y:0}})
- refreshTokens();await wait()
- const checkRims=(dpi)=>{
-  const shaft=mainLines()[0].points
-  const radius=(p,t)=>Math.hypot(p.x-t.position.x,p.y-t.position.y)
-  const edge=arrows().find(x=>x.zIndex===100).style.strokeWidth
-  assert(Math.abs(radius(shaft[0],ta)-(.275*dpi+edge/2))<.1&&Math.abs(radius(shaft[16],tc)-(1.1*dpi+edge/2))<.1,'token rim at '+dpi)
- }
- checkRims(150)
- changeGrid(75);await wait();checkRims(75)
- for(const scale of [.1,.25,.5,1,3]){
-  mapScale=scale
-  await new Promise(done=>setTimeout(done,240))
-  assert(mainLines().length===3&&mainLines().every(x=>x.style.strokeWidth*scale>=2.29&&x.style.strokeWidth*scale<=6.01),'visible strokes at '+scale)
-  checkRims(75)
- }
- mapScale=1;changeGrid(150);tc.position=savedPos;refreshTokens();await wait();await wait()
- checkRims(150)
  const firstRow=d.querySelector('.unit')
  firstRow.onmouseenter();await wait()
- const shimmer=()=>arrows().filter(x=>x.zIndex===102&&x.style.strokeOpacity>.8)
- const startThread=JSON.stringify(shimmer().map(x=>x.points))
- await new Promise(resolve=>setTimeout(resolve,270))
- assert(shimmer().length>0&&JSON.stringify(shimmer().map(x=>x.points))!==startThread,'local flow follows focus')
+ assert(!arrows().length,'hovering a completed exchange must not re-create an attack')
  firstRow.onmouseleave();await wait()
- assert(!shimmer().length&&arrows().length===15,'restore settled threads')
+ assert(!arrows().length&&!oldCurves().length,'settled threads stay gone')
  const copper=side.defaultView.getComputedStyle(side.querySelector('.sceneTabs .active .idx')).color
  const scoreLine=side.defaultView.getComputedStyle(side.querySelector('.wj-clash-score')).borderTopColor
  assert(copper==='rgb(184, 164, 126)'&&scoreLine==='rgba(184, 164, 126, 0.28)','black chapter accents')
@@ -368,12 +356,13 @@ f.onload=async()=>{
  mutual.dispatchEvent(new q.PointerEvent('pointerleave'))
  ok=ok&&!svg.classList.contains('has-hover')
  doc.querySelector('.graphMapToggle').click();await wait();ok=ok&&!arrows().length
- doc.querySelector('.graphMapToggle').click();await wait();ok=ok&&arrows().length===15&&arrows().filter(x=>x.zIndex===102&&x.style.strokeDash.join()==='10,22').length===3
+ doc.querySelector('.graphMapToggle').click();await wait();ok=ok&&!arrows().length&&!oldCurves().length
  const update=structuredClone(snapshot())
  update.stamp='test-live-graph';update.units.find(u=>u.id==='A').target='C'
  q.postMessage({id:'OBR_SCENE_METADATA_EVENT_CHANGE',data:{metadata:{...meta,'cn.westmarch/formation2':update}}},location.origin)
  await wait()
- ok=ok&&doc.querySelector('#sheet').open&&doc.querySelector('#sheetBody').textContent.includes('待结算')&&arrows().length===5
+ for(let i=0;i<8&&!arrows().length;i++)await wait()
+ ok=ok&&doc.querySelector('#sheet').open&&doc.querySelector('#sheetBody').textContent.includes('待结算')&&arrows().length===1&&!oldCurves().length
  doc.getElementById('sheet').close()
  update.stamp='player-feed';update.log.at(-1).record='new-player-result'
  q.postMessage({id:'OBR_SCENE_METADATA_EVENT_CHANGE',data:{metadata:{...meta,'cn.westmarch/formation2':update}}},location.origin)

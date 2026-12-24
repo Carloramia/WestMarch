@@ -1,7 +1,9 @@
 // Felt tray. Fixed-step contact simulation; the supplied rolls remain authoritative.
 const surfaces=new Map()
 function mineral(n,i){
- let key=i*10+n
+ const skin=typeof wjArtV1==='function'&&wjArtV1()&&typeof clashArtV1!=='undefined'?clashArtV1:null
+ let key=i*10+n+(skin?100:0)
+ if(skin&&!surfaces.has(key))surfaces.set(key,skin.tile(n,i))
  if(!surfaces.has(key)){
  let tile=document.createElement('canvas');tile.width=tile.height=200
  let ctx=tile.getContext('2d'),seed=key*61+17,rnd=()=>((seed=Math.imul(1664525,seed)+1013904223>>>0)/4294967296)
@@ -40,7 +42,7 @@ function runTray(ctx,e,check=()=>true,elapsed=0){
  let start=performance.now()-elapsed
  function tick(now){
  try{if(!check())return ok(false)
- let age=Math.max(0,now-start);paintTray(ctx,e,age)
+ let age=wjClashCinema.clock(Math.max(0,now-start),e.beat);paintTray(ctx,e,age)
  if(age<2190)requestAnimationFrame(tick);else ok(true)
  }catch(err){fail(err)}
  }
@@ -57,6 +59,7 @@ function paintTray(ctx,e,age){
  const frames=e.motion??=simulate(e),step=frames[Math.min(frames.length-1,Math.floor(age*.178))]
  const impact=age-1430,hit=impact>=0,pull=1-(1-clamp((age-1020)/175))**3
  const ruled=e.override!=null&&e.direct==null
+ const skin=typeof wjArtV1==='function'&&wjArtV1()&&typeof clashArtV1!=='undefined'?clashArtV1:null
  for(let i of [0,1]){
  let center=i?684:216,color=i?'#ff8962':'#ffd276',loss=e.win===1-i
  g.save();g.translate(center,0);g.beginPath();g.rect(-216,0,432,230);g.clip()
@@ -67,8 +70,8 @@ function paintTray(ctx,e,age){
  for(let j=-215;j<240;j+=11)line(j,0,j-30,46,color,.6)
  g.globalAlpha=1
  if(e.direct===i){text(hit?'单向受击':'未对拼',0,112,28,color);g.restore();continue}
- if(hit&&impact<150&&e.win>=0)g.translate(Math.sin(impact*.23)*(1-impact/150)*(loss?6:2),0)
- if(hit&&impact<330&&e.win>=0){
+ if(hit&&impact<150&&e.win>=0&&!skin?.quiet)g.translate(Math.sin(impact*.23)*(1-impact/150)*(loss?6:2),0)
+ if(hit&&impact<330&&e.win>=0&&!skin?.quiet){
   const t=impact/330
   g.save()
   g.globalAlpha=(1-t)**3*.48;g.fillStyle=loss?'#ff805d':'#ffdc84';g.fillRect(-216,0,432,230)
@@ -83,15 +86,23 @@ function paintTray(ctx,e,age){
  for(let p of step.slice(i*3,i*3+3).sort((a,b)=>a.z-b.z)){
  let kept=e.keep[i].includes(p.k),x=(p.x-center)*(.95-.95*pull)+pull*(p.k-1)*102,y=102+(23+(p.y-95)*.85)*(1-pull)
  g.save();g.translate(x,y)
- if(e.broken?.[i]===p.k&&age>=1100){
- let pen=g;pen.scale(.65,.65);shatter(0,0,p.n,i,clamp((age-1100)/300))
+ if(e.broken?.[i]===p.k&&age>=1100&&!(skin&&hit&&loss)){
+ let pen=g
+ if(skin){skin.frame(g,i,false,true);pen.scale(.65,.65);skin.fragments(g,p.n,i,clamp((age-1100)/300))}
+ else{pen.scale(.65,.65);shatter(0,0,p.n,i,clamp((age-1100)/300))}
  pen.fillStyle='#ff9676';pen.font='bold 38px Georgia';pen.textAlign='center';pen.fillText('×'+p.n,0,10);pen.restore();continue
  }
- if(hit&&loss){g.scale(.65,.65);shatter(0,0,p.n,i,clamp(impact/325));g.restore();continue}
+ if(hit&&loss){
+  g.scale(.65,.65)
+  if(skin){if(e.broken?.[i]!==p.k)skin.fragments(g,p.n,i,clamp(impact/325))}
+  else shatter(0,0,p.n,i,clamp(impact/325))
+  g.restore();continue
+ }
  g.save();g.translate(5+p.z*.06,10);g.scale(1,.72);glow(0,0,54+p.z*.1,p.z>12?'#0000008c':'#000000fa');g.restore()
  g.translate(0,-p.z*.09*(1-pull))
  if(age>=1160){
- if(!kept)g.globalAlpha=.38
+ if(skin){skin.frame(g,i,kept);if(!kept)g.globalAlpha=.47}
+ else if(!kept)g.globalAlpha=.38
  else{g.shadowColor=color;g.shadowBlur=13;g.strokeStyle=color;g.lineWidth=2;g.strokeRect(-32,-32,64,64);g.shadowBlur=0}
  }
  if(pull===1)mineralAtRest(p)
@@ -103,15 +114,18 @@ function paintTray(ctx,e,age){
  g.textAlign='left';g.textBaseline='middle';g.fillStyle=color;g.font='bold 21px Georgia,SimSun,serif'
  g.fillText((i?'乙  /  ':'甲  /  ')+(e.labels?.[i]||['甲方','乙方'][i]),-200,21,hit&&ruled?208:277)
  if(hit){
- let tag=e.win<0?'平 局':loss?'败 北':'胜 出'
+ let tag=e.direct!=null?'命 中':e.win<0?'平 局':loss?'败 北':'胜 出'
  if(ruled)tag='主持人裁定 · '+tag.replace(' ','')
+ if(skin&&ruled)skin.seal(g,121,20,188,37)
+ else{
  g.fillStyle=loss?'#9c3027':e.win<0?'#716a65':'#ffd17a'
  g.beginPath();g.moveTo(ruled?18:98,39);g.lineTo(ruled?42:122,0);g.lineTo(216,0);g.lineTo(216,39);g.fill()
- text(tag,ruled?124:164,20,ruled?20:22,loss||e.win<0?'#ffefe3':'#20141a')
+ }
+ text(tag,ruled?(skin?121:124):164,20,ruled?20:22,loss||e.win<0||(skin&&ruled)?'#ffefe3':'#20141a')
  if(loss&&impact>=330){
  g.save();g.globalAlpha=clamp((impact-330)/70)
  text('拼 点 失 败',0,90,31,'#ff947b')
- text('原骰   '+e.pools[i].join('   ·   '),0,128,19,'#f6cbb5')
+ text('原骰   '+e.pools[i].map((v,j)=>skin&&e.broken?.[i]===j?'×'+v:v).join('   ·   '),0,128,19,'#f6cbb5')
  g.restore()
  }
  }

@@ -77,3 +77,6 @@ for(const [type,n] of [['nth',2],['tie',1],['gap',2],['low',7]]){
 assert(turns.shouldPause({type:'gap',n:2,only:'B'},1,[4,6],['A','B'],x=>x))
 assert(!turns.shouldPause({type:'actor',actor:'gone'},1,[4,6],['A','B'],()=>''))
 console.log('PASS optional participant filter, legacy pause fields, missing spawn and exact threshold')
+
+assert.deepEqual(turns.pendingSides({win:0,estimate:[{damage:'1'},{damage:'8'}]}),[1,0])
+assert.deepEqual(turns.pendingSides({win:0,estimate:[{damage:'1'},{damage:'8'}],hits:[null,{damage:'8'}]}),[0])

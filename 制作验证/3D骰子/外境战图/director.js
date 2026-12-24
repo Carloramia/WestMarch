@@ -42,21 +42,25 @@ function captionLayout(ctx,text,width,font){
  captionLayoutCache.set(ctx,{text,width,font,lines})
  return lines
 }
-function stageTitle(ctx,w,h,info,point){
+function stageTitle(ctx,w,h,info,point,landing){
  const age=Date.now()-info.start
  if(info.effect){
- if(age>=0&&age<1700){let p=point||{x:w*.5,y:h*.5};let q={x:p.x+w*.25,y:p.y-h*.22};paintImpact(ctx,p,info.effect,age-230);traceArt(ctx,p,q,{motif:info.effect},age+200,'#ffd67a')}
+ paintStageCast(ctx,w,h,info,point,landing,age)
  if(info.onlyEffect)return
  }
+ if(typeof wjCinemaTitle==='function'&&wjCinemaTitle(ctx,w,h,info,point,age))return
  const span=info.persist?Infinity:info.span||7500
  if(age<0||age>span||(!info.caption&&!info.name))return
- let k=clamp(age/420)*clamp((span-age)/880),accent='#efc679'
+ const metal=typeof wjArtV1==='function'&&wjArtV1()
+ const still=metal&&typeof matchMedia==='function'&&matchMedia('(prefers-reduced-motion: reduce)').matches
+ let k=still?1:clamp(age/420)*clamp((span-age)/880),accent=metal?'#dfc48a':'#efc679'
  ctx.save();ctx.globalAlpha=k
- if(point&&Number.isFinite(point.x)&&Number.isFinite(point.y)){
+ if(point&&Number.isFinite(point.x)&&Number.isFinite(point.y)&&(!metal||age<1700)){
  ctx.save();ctx.translate(point.x,point.y)
- let r=46+25*(1-k)
- ctx.strokeStyle=accent;ctx.lineWidth=2;ctx.shadowColor='#e3a254';ctx.shadowBlur=9
- for(let j=0;j<4;j++){ctx.rotate(Math.PI/2);ctx.beginPath();ctx.arc(0,0,r,.13,1.43);ctx.stroke()}
+ if(metal&&!still)ctx.globalAlpha*=clamp((1700-age)/300)
+ const r=46+(metal?10:25)*(1-k),gap=metal?.17:.13
+ ctx.strokeStyle=accent;ctx.lineWidth=metal?1.5:2;ctx.shadowColor=metal?'#101419':'#e3a254';ctx.shadowBlur=metal?4:9
+ for(let j=0;j<4;j++){ctx.rotate(Math.PI/2);ctx.beginPath();ctx.arc(0,0,r,gap,metal?Math.PI/2-gap:1.43);ctx.stroke()}
  ctx.restore()
  }
  const width=Math.max(60,Math.min(w-22,580)),limit=width*.8
@@ -65,7 +69,8 @@ function stageTitle(ctx,w,h,info,point){
  const body=(info.name?27:0)+rows.length*lineHeight,half=Math.max(41,body/2+10)
  ctx.translate(w/2,Math.max(half+8,76,h*.16))
  let fade=ctx.createLinearGradient(-width/2,0,width/2,0)
- for(let [v,col] of [[0,'#0c0b1000'],[.14,'#151116ed'],[.86,'#151116ed'],[1,'#0c0b1000']])fade.addColorStop(v,col)
+ const iron=metal?'#11151af5':'#151116ed'
+ for(let [v,col] of [[0,'#0c0b1000'],[.14,iron],[.86,iron],[1,'#0c0b1000']])fade.addColorStop(v,col)
  ctx.fillStyle=fade;ctx.fillRect(-width/2,-half,width,half*2)
  ctx.fillStyle=accent
  for(let y of [1-half,half-2])ctx.fillRect(-width*.36,y,width*.72,1)
